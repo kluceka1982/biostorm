@@ -1,33 +1,44 @@
 # Biostorm
 
-Vertikal scrollender Koop-Space-Shooter für den Browser. Reines HTML/JavaScript ohne Build.
+*Two pilots. One swarm. The last stand.*
 
-## Spielen
+A vertically scrolling co-op space shooter for the browser, in the spirit of the classic Amiga shooters.
+Plain HTML/JavaScript, no build step. English by default, German available in the options menu.
 
-`index.html` im Browser öffnen (Doppelklick reicht).
+## Play
 
-- Menü mit Pfeilen/WASD/Stick, Feuer bestätigt (Kurzwahl 1–4)
-- **3** Online-Spiel hosten (zeigt einen Raumcode), **4** online mit Raumcode beitreten
-- Pilot 1: WASD + Leertaste · Pilot 2: Pfeiltasten + Enter / Num 0
-- Gamepads (Xbox, PlayStation, Switch Pro): Stick/Steuerkreuz, untere Taste feuert, Start pausiert
-- **Esc/P/Start** Pause-Menü (online für beide) · **F** Vollbild · **M** Musik
+Open `index.html` in a browser (a double-click is enough).
 
-## Ordner
+- Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
+- **3** hosts an online game (shows a room code), **4** joins with a room code
+- Pilot 1: WASD + Space · Pilot 2: arrow keys + Enter / Num 0
+- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, Start pauses
+- **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
+- Options: controls, music and effects volume, fullscreen, language (saved in the browser)
+
+## Game
+
+- Three sectors: Brood Nest (bio), Kerberos Station (mech), Infested Core (hive)
+- Shared credits for both pilots, spent at Quoll the arms dealer between sectors
+- Each sector ends with a boss that is beaten by tactics, not by shooting at it:
+  Mother Core, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
+
+## Project layout
 
 ```
-index.html        Startseite (Doppelklick)
-css/              Layout
-js/               Spiellogik, je Thema eine Datei
-lib/              PeerJS für Online-Koop
-assets/           alle Grafiken und Sounds als Dateien (austauschbar, siehe assets/README.md)
-tools/            Export-Werkzeug, das assets/ neu erzeugt
-CLAUDE.md         Projektregeln
+index.html        start page (double-click)
+css/              layout
+js/               game code, one file per topic (i18n.js holds all translations)
+lib/              PeerJS for online co-op
+assets/           all graphics and sounds as replaceable files (see assets/README.md)
+tools/            export tool that regenerates assets/
+CLAUDE.md         project rules
 ```
 
-## Online-Koop
+## Online co-op
 
-Peer-to-Peer über [PeerJS](https://peerjs.com) (MIT, liegt in `lib/`). Der öffentliche PeerJS-Server
-vermittelt nur den Verbindungsaufbau, danach laufen die Daten direkt zwischen den Browsern.
-Der Gastgeber rechnet das Spiel, der Gast schickt nur seine Eingaben und bekommt ~30 Zustände pro Sekunde.
+Peer-to-peer via [PeerJS](https://peerjs.com) (MIT, bundled in `lib/`). The public PeerJS server only
+brokers the connection; after that the data flows directly between the browsers.
+The host runs the game, the guest only sends inputs and receives about 30 state updates per second.
 
-In der Claude-Artifact-Vorschau ist WebRTC gesperrt, online geht nur aus der lokalen Datei oder von einer Webseite (z. B. GitHub Pages).
+WebRTC is blocked in the Claude artifact preview, so online play only works from the local file or a website (e.g. GitHub Pages).

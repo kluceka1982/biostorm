@@ -1,6 +1,10 @@
 # Biostorm · Projektregeln
 
-Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen, Grafiken und Musik eigen). Sprache von UI und Kommentaren: Deutsch.
+Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen, Grafiken und Musik eigen). Spiel zweisprachig: Englisch (Standard) und Deutsch, umschaltbar im Optionsmenü. Code-Kommentare: Deutsch. README und GitHub-Beschreibung: nur Englisch.
+
+## Sprachen
+- Texte im Code auf Deutsch schreiben; `txt()`, `wrap()` und die Seitenleisten übersetzen automatisch über `tr()` aus `js/i18n.js`.
+- Jeden neuen sichtbaren Text in `I18N` (fest) oder `I18N_PAT` (mit Zahlen/Namen) in `js/i18n.js` eintragen. Texte direkt im DOM selbst mit `tr()` übersetzen.
 
 ## Technik (nicht brechen)
 - Reines HTML/CSS/JS, kein Build, keine Abhängigkeiten außer `lib/peerjs.min.js`.
@@ -9,7 +13,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `js/`: core → audio → game → boss → player → shop → sprites → render → mode7 → ui → net → `assets/manifest.js` → assets → main.
+- `index.html` · `css/style.css` · `js/`: core → i18n → audio → game → boss → player → shop → sprites → render → mode7 → ui → net → `assets/manifest.js` → assets → main.
 - Zwei Canvases: `#lo` Welt in 480×320 (pixelig), `#g` Overlay für Text/HUD. Logik rechnet in 960×640, `lx()` halbiert.
 - `assets/`: alle Grafiken (PNG) und Sounds (WAV) als austauschbare Dateien; fehlt eine, erzeugt der Code sie selbst. Neue Grafik/neuer Sound: im Code erzeugen, in `manifest.js` eintragen, mit `node tools/export.mjs <teilpfad>` exportieren, `assets/README.md` aktuell halten.
 - `tools/export.mjs` überschreibt `assets/`. Nicht blind laufen lassen, wenn eigene Dateien eingesetzt wurden.

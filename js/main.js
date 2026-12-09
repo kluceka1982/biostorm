@@ -38,6 +38,7 @@ const OPTION_ITEMS = () => [
   { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { n: 'Vollbild', a: toggleFS },
+  { n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
   { n: 'Zurück', a: () => (OPT = null) }
 ];
 /** Einträge des Pausenmenüs. */
@@ -92,6 +93,12 @@ function navMenu(m, items) {
   if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('tick'));
   m.cur %= items.length;
   const it = items[m.cur];
+  if (it.val && (k.left || k.right)) {
+    // Umschalter (z. B. Sprache): links/rechts wie Bestätigen
+    sfx('tick');
+    it.a();
+    return k;
+  }
   if (it.vol && (k.left || k.right)) {
     setVol(it.vol, k.left ? -0.1 : 0.1);
     return k;

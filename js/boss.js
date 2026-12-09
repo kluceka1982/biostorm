@@ -197,7 +197,15 @@ function updBossDeath(b, dt) {
   explode(cx, b.y, 80, '#ffd25e', 1);
   addShake(8);
   for (let j = 0; j < 24; j++)
-    G.pk.push({ k: 'c', v: 15, x: cx + R(-60, 60), y: b.y + R(-40, 40), vy: R(20, 80), vx: R(-60, 60), t: 0 });
+    G.pk.push({
+      k: 'c',
+      v: 15,
+      x: cx + R(-60, 60),
+      y: b.y + R(-40, 40),
+      vy: R(20, 80),
+      vx: R(-60, 60),
+      t: 0
+    });
   const bonus = G.players.filter(p => !p.out).length * (200 + G.level * 60);
   G.cash += bonus;
   fText(W / 2, H / 2 + 60, '+' + bonus + ' Bonus', '#ffe9a8');
@@ -294,7 +302,9 @@ function updMother(b, dt) {
     ring(b.x, b.y, b.rage ? 16 : 12, 115 + G.level * 10, b.t);
     return;
   }
-  const m = pick(b.rage ? ['spread', 'veins', 'spawn', 'rain'] : ['spread', 'veins', 'spawn', 'spread', 'veins']);
+  const m = pick(
+    b.rage ? ['spread', 'veins', 'spawn', 'rain'] : ['spread', 'veins', 'spawn', 'spread', 'veins']
+  );
   if (m == 'spread') {
     // Fächer aus 5 (wütend 7) Schüssen auf den nächsten Spieler
     const p = target(b.x, b.y),
@@ -321,7 +331,8 @@ function updMother(b, dt) {
     }
   if (m == 'rain')
     // Nur wütend: Sporenregen quer über das ganze Feld
-    for (let j = 0; j < 9; j++) eShot(W * (0.1 + j * 0.1), b.y - 20, Math.PI / 2 + R(-0.15, 0.15), ebs() * 0.8);
+    for (let j = 0; j < 9; j++)
+      eShot(W * (0.1 + j * 0.1), b.y - 20, Math.PI / 2 + R(-0.15, 0.15), ebs() * 0.8);
 }
 
 /** Laserblick des offenen Auges: zielt (gestrichelt), feuert dann und folgt dem Ziel langsam. */

@@ -3,7 +3,7 @@
 const PXF = '"Press Start 2P",monospace';
 /** Text auf der Overlay-Ebene. w = 700 nutzt die Pixelschrift, mw = maximale Breite (verkleinert automatisch). */
 function txt(s, x, y, size, c, al = 'center', w = 700, mw = W - 16) {
-  s = String(s);
+  s = tr(String(s)); // in die eingestellte Sprache übersetzen
   if (w == 700) {
     const ps = size <= 12 ? 8 : size <= 16 ? 12 : size <= 24 ? 16 : size <= 36 ? 24 : 32;
     ctx.font = `${ps}px ${PXF}`;
@@ -28,6 +28,7 @@ function txt(s, x, y, size, c, al = 'center', w = 700, mw = W - 16) {
 }
 /** Bricht Text in Zeilen von höchstens w Pixeln um. */
 function wrap(s, x, y, mw, lh, size, c) {
+  s = tr(s);
   ctx.font = `500 ${size}px ${FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = c;
@@ -80,10 +81,10 @@ function sidePilot(p, i) {
   const e = Math.max(0, Math.round(p.energy)),
     lives = '▲'.repeat(Math.max(0, Math.min(p.lives, 6)));
   return (
-    `<div class="blk p${i + 1}"><span class="lab">PILOT ${i + 1}</span>` +
+    `<div class="blk p${i + 1}"><span class="lab">${tr('PILOT ' + (i + 1))}</span>` +
     `<span class="val">${String(p.score).padStart(7, '0')}</span>` +
     `<span class="meter" style="color:${e > 30 ? p.c : '#ff4646'}"><i style="width:${e}%"></i></span>` +
-    `<span class="lives">${p.out ? 'AUS' : lives}</span></div>`
+    `<span class="lives">${p.out ? tr('AUS') : lives}</span></div>`
   );
 }
 
@@ -92,7 +93,7 @@ function sideInfo() {
   const b = G.boss,
     pct = b ? clamp(b.hp / b.max, 0, 1) : Math.min(1, G.t / G.len),
     col = b ? '#ff3b6b' : PAL.rim,
-    name = b ? PAL.boss.toUpperCase() : 'SEKTOR ' + (G.level + 1);
+    name = tr(b ? PAL.boss : 'SEKTOR ' + (G.level + 1)).toUpperCase();
   return (
     `<div class="blk"><span class="lab" style="color:${col}">${name}</span>` +
     `<span class="meter" style="color:${col}"><i style="width:${Math.round(pct * 100)}%"></i></span>` +
@@ -247,6 +248,7 @@ function menuList(items, cur, y0, col, x = W / 2 - 160, w = 320) {
     }
     txt(String(j + 1).padStart(2, '0'), x + 16, y, 8, sel ? col : '#4a5a68', 'left');
     txt(it.n.toUpperCase(), x + 46, y, 12, c, 'left');
+    if (it.val) txt(it.val(), x + w - 16, y, 12, c, 'right');
     if (it.vol) {
       // Lautstärke als 10 Segmente, Pfeile zeigen die Bedienung an
       const v = Math.round(VOL[it.vol] * 10),

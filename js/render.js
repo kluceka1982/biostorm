@@ -474,7 +474,16 @@ function drawBoss(b) {
   else drawHeart(b);
   // Wut-Phase: dunkelroter Rauch steigt vom Boss auf (wird auch beim Gast lokal erzeugt)
   if (b.rage && !b.dying && Math.random() < 0.5)
-    G.pt.push({ x: b.x + R(-60, 60), y: b.y + R(-30, 40), vx: R(-15, 15), vy: R(-60, -20), l: 0.7, m: 0.7, c: '#ff3b30', s: 3 });
+    G.pt.push({
+      x: b.x + R(-60, 60),
+      y: b.y + R(-30, 40),
+      vx: R(-15, 15),
+      vy: R(-60, -20),
+      l: 0.7,
+      m: 0.7,
+      c: '#ff3b30',
+      s: 3
+    });
 }
 
 /** Weißes Aufblitzen in der Wut-Phase: alle 0,8 s kurz. */
@@ -487,7 +496,16 @@ function drawMother(b) {
     ey = b.y + C.eyeDy;
   for (const v of b.parts) {
     const e = veinEnd(b, v);
-    chain([[v.ax, v.ay], [v.x, v.y], [e.x, e.y]], SP.armB, !v.alive, '#c6ff5e');
+    chain(
+      [
+        [v.ax, v.ay],
+        [v.x, v.y],
+        [e.x, e.y]
+      ],
+      SP.armB,
+      !v.alive,
+      '#c6ff5e'
+    );
     if (v.alive) spr(SP.nodeB, v.x, v.y + Math.sin(tt * 6 + v.i) * 1.5, { fl: v.flash > 0, sh: 5 });
   }
   spr(SP.bossB, b.x, b.y, { sh: 10 });
@@ -632,7 +650,16 @@ function drawHeart(b) {
     if (h.alive) spr(SP.valve, h.x, h.y, { fl: h.flash > 0, sh: 5 });
     else if (Math.random() < 0.4)
       // Gekappter Schlauch: Kühlmittel-Dampf
-      G.pt.push({ x: h.x + R(-4, 4), y: h.y, vx: R(-20, 20), vy: R(20, 60), l: 0.5, m: 0.5, c: '#9aaac0', s: 2 });
+      G.pt.push({
+        x: h.x + R(-4, 4),
+        y: h.y,
+        vx: R(-20, 20),
+        vy: R(20, 60),
+        l: 0.5,
+        m: 0.5,
+        c: '#9aaac0',
+        s: 2
+      });
   }
 }
 
@@ -681,7 +708,16 @@ function drawHeartHalves(b) {
     } else {
       L.drawImage(im.sh, sx, 0, hw, im.h, dx, dy, hw, im.h);
       if (Math.random() < 0.4)
-        G.pt.push({ x: h.x + R(-30, 30), y: h.y, vx: R(-10, 10), vy: R(-40, -10), l: 0.6, m: 0.6, c: '#62718a', s: 3 });
+        G.pt.push({
+          x: h.x + R(-30, 30),
+          y: h.y,
+          vx: R(-10, 10),
+          vy: R(-40, -10),
+          l: 0.6,
+          m: 0.6,
+          c: '#62718a',
+          s: 3
+        });
     }
   }
 }

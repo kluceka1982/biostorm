@@ -1,0 +1,234 @@
+/* Biostorm · Sprachen: Englisch (Standard) und Deutsch, umschaltbar im Optionsmenü.
+   Der Code schreibt alle Texte auf Deutsch. txt(), wrap() und die Seitenleisten schicken jeden Text durch tr(),
+   das ihn bei Englisch über die Tabelle unten übersetzt. Neue Texte: hier eintragen (deutsch → englisch).
+   Online: Der Gastgeber schickt deutsche Texte im Spielzustand, jeder Browser übersetzt sie selbst. */
+
+/** Aktuelle Sprache: 'en' oder 'de', im Browser gespeichert. Standard Englisch. */
+let LANG = (() => {
+  try {
+    return localStorage.getItem('biostorm_lang') || 'en';
+  } catch (e) {
+    return 'en';
+  }
+})();
+
+/** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
+const I18N = {
+  // Menüs
+  'Ein Pilot': 'One pilot',
+  'Zwei Piloten · lokal': 'Two pilots · local',
+  'Online hosten': 'Host online',
+  'Online beitreten': 'Join online',
+  Optionen: 'Options',
+  OPTIONEN: 'OPTIONS',
+  HAUPTMENÜ: 'MAIN MENU',
+  Steuerung: 'Controls',
+  STEUERUNG: 'CONTROLS',
+  Musik: 'Music',
+  Effekte: 'Effects',
+  Vollbild: 'Fullscreen',
+  Sprache: 'Language',
+  Zurück: 'Back',
+  Weiterfliegen: 'Resume',
+  'Verbindung trennen': 'Disconnect',
+  'Zum Titel': 'Back to title',
+  PAUSE: 'PAUSE',
+  'Pausiert für beide Piloten': 'Paused for both pilots',
+  'Zwei Piloten. Ein Schwarm. Das letzte Gefecht.': 'Two pilots. One swarm. The last stand.',
+  'Ins Bild klicken · Ton startet mit der ersten Taste': 'Click the screen · sound starts with the first key',
+  'Vollbild ist hier gesperrt': 'Fullscreen is blocked here',
+  // Online
+  ONLINE: 'ONLINE',
+  'Dein Raumcode': 'Your room code',
+  'Gib ihn Pilot 2 · Esc bricht ab': 'Give it to pilot 2 · Esc cancels',
+  'Raumcode eingeben': 'Enter room code',
+  'Enter verbindet · Esc zurück': 'Enter connects · Esc back',
+  '5 Zeichen · Esc zurück': '5 characters · Esc back',
+  'Esc bricht ab': 'Esc cancels',
+  'Verbinde mit der Vermittlung …': 'Connecting to the broker …',
+  'Warte auf Pilot 2 …': 'Waiting for pilot 2 …',
+  'Verbindung zu Pilot 2 verloren.': 'Lost connection to pilot 2.',
+  'Verbunden! Gleich geht es los …': 'Connected! Launching soon …',
+  'Verbindung zum Gastgeber verloren.': 'Lost connection to the host.',
+  'Verbindung getrennt.': 'Disconnected.',
+  'Spiel verlassen.': 'Left the game.',
+  'Online braucht die Datei aus deinem Ordner oder die Webseite, nicht die Claude-Vorschau.':
+    'Online play needs the file from your folder or the website, not the Claude preview.',
+  // Steuerungshilfe
+  'Pilot 1': 'Pilot 1',
+  'Pilot 2': 'Pilot 2',
+  'WASD fliegen, Leertaste feuert': 'WASD to fly, Space fires',
+  'Pfeile fliegen, Enter oder Num 0 feuert': 'Arrows to fly, Enter or Num 0 fires',
+  Gamepads: 'Gamepads',
+  'Stick oder Kreuz, A / ✕ / B feuert, Start pausiert': 'Stick or D-pad, A / ✕ / B fires, Start pauses',
+  Menü: 'Menu',
+  'Hoch/runter wählen, Feuer bestätigt, links/rechts Lautstärke':
+    'Up/down to choose, fire confirms, left/right adjusts',
+  'Esc / P': 'Esc / P',
+  'Pause und Menü': 'Pause and menu',
+  'F / M': 'F / M',
+  'Vollbild / Musik': 'Fullscreen / music',
+  Online: 'Online',
+  'Hosten zeigt einen Raumcode, der Mitspieler tippt ihn ein':
+    'Hosting shows a room code, your partner types it in',
+  Händler: 'Trader',
+  'Gemeinsame Kasse, Weiter meldet dich bereit': 'Shared credits, Continue marks you ready',
+  'Feuer oder Esc schließt': 'Fire or Esc closes',
+  // Spiel
+  WARNUNG: 'WARNING',
+  'SEKTOR GESÄUBERT': 'SECTOR CLEARED',
+  'Der Schwarm wankt …': 'The swarm is faltering …',
+  'Der Händler wartet schon': 'The trader is waiting',
+  'Alle Schiffe verloren': 'All ships lost',
+  'Kanone +1': 'Cannon +1',
+  'Schild +40': 'Shield +40',
+  'Schnellfeuer!': 'Rapid fire!',
+  AUS: 'OUT',
+  // Sektoren und Bosse
+  Brutnest: 'Brood Nest',
+  'Station Kerberos': 'Kerberos Station',
+  'Befallener Kern': 'Infested Core',
+  Mutterkern: 'Mother Core',
+  Schwarmherz: 'Swarm Heart',
+  // Boss-Hinweise
+  'Zerstört die Nährstränge an den Seiten! Teilt euch links und rechts auf.':
+    'Destroy the feeding veins on the sides! Split up left and right.',
+  'Die Stränge wachsen nach. Noch einmal!': 'The veins grow back. Again!',
+  'Der Panzer ist offen: aufs Auge! Der Blick jagt euch abwechselnd.':
+    'The shell is open: hit the eye! Its gaze hunts you in turns.',
+  'Der Mutterkern rast! Er feuert schneller.': 'The Mother Core is enraged! It fires faster.',
+  'Schild aktiv: die Reaktor-Pylone an den Schienen zerstören!':
+    'Shield active: destroy the reactor pylons on the rails!',
+  'Pylon neu geladen. Beide müssen kurz nacheinander fallen!':
+    'Pylon recharged. Both must fall close together!',
+  'Schild wieder oben!': 'Shield back up!',
+  'Schild unten: alle auf den Kern!': 'Shield down: everyone on the core!',
+  'Bastion-7 überlastet: Schild dreht schneller, Salven werden länger!':
+    'Bastion-7 overloaded: shield spins faster, volleys get longer!',
+  'Kappt die drei Kühlschläuche an den Ventilen!': 'Cut the three cooling hoses at the valves!',
+  'Überhitzung!': 'Overheating!',
+  'Beide Hälften kurz nacheinander zerstören, sonst heilen sie sich!':
+    'Destroy both halves close together, or they heal!',
+  'Der Reaktor überhitzt!': 'The reactor is overheating!',
+  'Die Hälfte hat sich regeneriert!': 'The half has regenerated!',
+  'Hälften: beide aktiv': 'Halves: both active',
+  'Schnell, die andere Hälfte!': 'Quick, the other half!',
+  // Händler
+  'QUOLL · WAFFENHÄNDLER': 'QUOLL · ARMS DEALER',
+  'ohne Schiff': 'no ship',
+  BEREIT: 'READY',
+  MAX: 'MAX',
+  Plasmakanone: 'Plasma cannon',
+  'Mehr und breitere Hauptschüsse': 'More and wider main shots',
+  Flankenwerfer: 'Flank launcher',
+  'Feuert zu beiden Seiten': 'Fires to both sides',
+  Heckstachel: 'Tail spike',
+  'Feuert nach hinten': 'Fires backwards',
+  Suchsporen: 'Seeker spores',
+  'Zielsuchende Raketen': 'Homing missiles',
+  Begleitdrohne: 'Escort drone',
+  'Kreist um dich, feuert mit': 'Orbits you and fires along',
+  Triebwerk: 'Thrusters',
+  'Schneller manövrieren': 'Faster maneuvering',
+  'Schild laden': 'Recharge shield',
+  'Energie auf 100': 'Energy to 100',
+  Ersatzschiff: 'Spare ship',
+  '+1 Leben, holt dich zurück': '+1 life, brings you back',
+  Weiter: 'Continue',
+  'Bereit für den nächsten Sektor': 'Ready for the next sector',
+  'Willkommen, Piloten! Alles frisch aus dem Schwarm geerntet.':
+    'Welcome, pilots! All freshly harvested from the swarm.',
+  'Credits her, Waffen hin. So einfach ist Handel.': 'Credits in, weapons out. Trade is that simple.',
+  'Die Suchsporen beißen nicht. Meistens.': "The seeker spores don't bite. Mostly.",
+  'Ihr riecht nach Sieg. Und nach Schleim.': 'You smell of victory. And of slime.',
+  'Gute Wahl!': 'Good choice!',
+  'Damit wird es laut da draußen.': "That'll get loud out there.",
+  'Pfleglich behandeln, bitte.': 'Handle with care, please.',
+  'Ausgezeichnet. Wer ist der Nächste?': "Excellent. Who's next?",
+  'Mehr geht nicht. Das Ding ist schon am Anschlag.': "That's the limit. It's already maxed out.",
+  'Erst ein Schiff kaufen, dann laden.': 'Buy a ship first, then recharge.',
+  'Dein Schild ist schon voll.': 'Your shield is already full.',
+  'Zu wenig in der gemeinsamen Kasse.': 'Not enough in the shared credits.',
+  'W/S oder Stick wählen · Leertaste / A kaufen': 'W/S or stick to choose · Space / A to buy',
+  'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A':
+    'P1: W/S + Space   ·   P2: ↑/↓ + Enter   ·   Pads: stick + A',
+  // Ende
+  'GAME OVER': 'GAME OVER',
+  'Der Schwarm hat euch verschlungen.': 'The swarm has devoured you.',
+  'NEUER BESTWERT': 'NEW HIGH SCORE',
+  'Feuer: neue Runde · Esc: Verbindung trennen': 'Fire: new run · Esc: disconnect',
+  'Warte auf den Gastgeber · Esc: verlassen': 'Waiting for the host · Esc: leave',
+  'Leertaste, Enter oder Start: zum Titel': 'Space, Enter or Start: back to title',
+  SIEG: 'VICTORY',
+  'Der Schwarm ist gebrochen. Die Station ist frei.': 'The swarm is broken. The station is free.',
+  'Warte auf den Gastgeber': 'Waiting for the host',
+  'Feuer: weiterfliegen (schwerer) · Esc: Titel': 'Fire: fly on (harder) · Esc: title'
+};
+
+/** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
+const I18N_PAT = [
+  [/^SEKTOR (\d+)$/i, m => 'SECTOR ' + m[1]],
+  [/^PILOT (\d+)$/i, m => 'PILOT ' + m[1]],
+  [/^(.+) nähert sich$/, m => tr(m[1]) + ' approaches'],
+  [/^Sektor (\d+): (.+?)   ·   Kasse ◆ (\d+)$/, m => `Sector ${m[1]}: ${tr(m[2])}   ·   Credits ◆ ${m[3]}`],
+  [/^Erreicht: Sektor (\d+) · (.+)$/, m => `Reached: sector ${m[1]} · ${tr(m[2])}`],
+  [/^BESTER TEAMSCORE (.+)$/, m => 'BEST TEAM SCORE ' + m[1]],
+  [/^TEAMSCORE (.+)$/, m => 'TEAM SCORE ' + m[1]],
+  [/^Auge offen: (.+)$/, m => 'Eye open: ' + m[1]],
+  [/^Nährstränge: (.+)$/, m => 'Feeding veins: ' + m[1]],
+  [/^Schild unten: (.+ s)$/, m => 'Shield down: ' + m[1]],
+  [/^Schild aktiv · Pylone (.+)$/, m => 'Shield active · pylons ' + m[1]],
+  [/^Kühlschläuche: (.+)$/, m => 'Cooling hoses: ' + m[1]],
+  [/^Fenster: (.+)$/, m => 'Window: ' + m[1]],
+  [/^Strang gekappt! Noch (\d+)\.$/, m => `Vein cut! ${m[1]} left.`],
+  [/^Schlauch gekappt! Noch (\d+)\.$/, m => `Hose cut! ${m[1]} left.`],
+  [/^\+(\d+) Bonus$/, m => `+${m[1]} bonus`],
+  [/^(.+)-Controller verbunden$/, m => m[1] + ' controller connected'],
+  [/^(.+)-Controller getrennt$/, m => m[1] + ' controller disconnected'],
+  [/^Suche Raum (.+) …$/, m => `Looking for room ${m[1]} …`],
+  [/^Raum (.+) nicht gefunden\. Code prüfen\?$/, m => `Room ${m[1]} not found. Check the code?`],
+  [/^Online-Modus nicht verfügbar\. (.+)$/, m => 'Online mode not available. ' + tr(m[1])],
+  [/^Fehler beim Hosten \((.+)$/, m => 'Error while hosting (' + m[1]],
+  [/^Fehler beim Beitreten \((.+)$/, m => 'Error while joining (' + m[1]],
+  [/^Fehler: (.+)$/, m => 'Error: ' + m[1]]
+];
+
+/** Großgeschriebene Varianten (Menüs zeigen Texte in Großbuchstaben). */
+const I18N_UP = {};
+for (const k in I18N) I18N_UP[k.toUpperCase()] = I18N[k].toUpperCase();
+
+/** Übersetzt einen deutschen Text in die eingestellte Sprache. Unbekannte Texte bleiben unverändert. */
+function tr(s) {
+  if (LANG == 'de' || typeof s != 'string' || !s) return s;
+  if (s in I18N) return I18N[s];
+  if (s in I18N_UP) return I18N_UP[s];
+  for (const [re, fn] of I18N_PAT) {
+    const m = s.match(re);
+    if (m) return fn(m);
+  }
+  return s;
+}
+
+/** Texte der HTML-Seite (Kopfzeile, Hilfezeile) in der eingestellten Sprache. */
+function applyLangDom() {
+  document.documentElement.lang = LANG;
+  const fs = document.getElementById('fs'),
+    help = document.querySelector('.help');
+  if (fs) fs.textContent = tr('Vollbild');
+  if (help)
+    help.innerHTML =
+      LANG == 'de'
+        ? '<b class="a">P1</b> WASD + Leertaste · <b class="b">P2</b> Pfeile + Enter · <b>Pads</b> Stick + A/✕/B · <b>Esc</b> Menü und Pause · <b>F</b> Vollbild'
+        : '<b class="a">P1</b> WASD + Space · <b class="b">P2</b> Arrows + Enter · <b>Pads</b> stick + A/✕/B · <b>Esc</b> menu and pause · <b>F</b> fullscreen';
+}
+
+/** Wechselt zwischen Englisch und Deutsch und speichert die Wahl. */
+function toggleLang() {
+  LANG = LANG == 'en' ? 'de' : 'en';
+  try {
+    localStorage.setItem('biostorm_lang', LANG);
+  } catch (e) {}
+  applyLangDom();
+  if (typeof SIDE != 'undefined') SIDE.last = '';
+}
+applyLangDom();
