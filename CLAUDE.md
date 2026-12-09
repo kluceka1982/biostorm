@@ -26,5 +26,6 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
 
 ## Arbeitsweise
+- Code immer sauber und gut kommentiert halten (Phil): lesbare Zeilen statt gequetschter Einzeiler, sprechende Namen, deutsche Kommentare zu jeder Datei, jeder Funktion und jeder nicht offensichtlichen Rechnung.
 - Vor Push oder PR fragen (Push auf `main` ist freigegeben).
 - Nach Änderungen per file:// testen (Konsole fehlerfrei) und den Ordner beim Nutzer aktualisieren.
