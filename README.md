@@ -56,10 +56,10 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 ```
 index.html        start page (double-click)
 css/              layout
-js/               game code, one file per topic (i18n.js holds all translations)
-lib/              PeerJS for online co-op
+js/               game code, one file per topic (gfx.js = PixiJS stage, i18n.js = all translations)
+lib/              PixiJS (WebGL graphics) and PeerJS (online co-op)
 assets/           all graphics and sounds as replaceable files (see assets/README.md)
-tools/            export tool that regenerates assets/
+tools/            export tool that regenerates assets/, pack.mjs packs graphics for double-click
 CLAUDE.md         project rules
 ```
 
@@ -75,4 +75,4 @@ WebRTC is blocked in the Claude artifact preview, so online play only works from
 
 - **Code:** MIT License, see [`LICENSE`](LICENSE). Copyright (c) 2026 GlowishCoding.
 - **Graphics, music and sound effects** in `assets/`: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), see [`assets/LICENSE`](assets/LICENSE). Free to share and adapt with credit ("Biostorm by GlowishCoding"), but not for commercial use.
-- **Third-party libraries** in `lib/` keep their own licenses: [PeerJS](https://github.com/peers/peerjs) (MIT).
+- **Third-party libraries** in `lib/` keep their own licenses: [PixiJS](https://github.com/pixijs/pixijs) (MIT, see `lib/pixi.LICENSE`) and [PeerJS](https://github.com/peers/peerjs) (MIT).
