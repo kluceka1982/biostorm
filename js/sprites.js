@@ -308,32 +308,32 @@ function buildSprites() {
   SP.miniM = mkSpr(8, 8, (u, v) =>
     Math.hypot(u, v) < 0.25 ? { h: 4, c: '#ff3b30' } : Pt(ell(u, v, 0, 0, 0.9, 0.9, 4), RAMP.metal)
   );
-  // Bosse
-  SP.bossB = mkSpr(84, 70, (u, v) => {
+  // Bosse (seit dem breiten Spielfeld größer: Trefferzonen dazu stehen in BOSS_CFG in js/boss.js)
+  SP.bossB = mkSpr(116, 96, (u, v) => {
     const r = Math.hypot(u, v * 1.05),
       a = Math.atan2(v, u);
     if (ell(u, v, 0, 0.05, 0.42, 0.36, 1)) return { h: 0.6, m: RAMP.flesh, t: -6 };
     return Un(
-      Pt(ell(u, v, 0, 0, 0.97, 0.97, 24), RAMP.flesh, {
+      Pt(ell(u, v, 0, 0, 0.97, 0.97, 33), RAMP.flesh, {
         t: Math.abs(Math.sin(u * 9 + Math.sin(v * 7) * 2)) < 0.14 ? -1.5 : 0
       }),
-      r > 0.5 && Math.sin(a * 9) > 0.5 ? Pt(ell(u, v, 0, 0, 0.99, 0.99, 25.5), RAMP.chitin) : null
+      r > 0.5 && Math.sin(a * 9) > 0.5 ? Pt(ell(u, v, 0, 0, 0.99, 0.99, 35), RAMP.chitin) : null
     );
   });
-  SP.bossM = mkSpr(64, 50, (u, v, x, y) => {
+  SP.bossM = mkSpr(104, 80, (u, v, x, y) => {
     const oc = Math.max(Math.abs(u), Math.abs(v), (Math.abs(u) + Math.abs(v)) / 1.35);
     if (oc > 0.96) return null;
     if (ell(u, v, 0, 0, 0.34, 0.42, 1)) return { h: 0.5, m: RAMP.metal, t: -6 };
     for (const s of [-1, 1])
       if (Math.hypot(u - s * 0.62, v - 0.5) < 0.17)
-        return Pt(ell(u, v, s * 0.62, 0.5, 0.17, 0.17, 9) + 6, RAMP.steel);
-    return Pt(Math.min((0.96 - oc) * 40, 6), v > 0.68 ? RAMP.hazard : RAMP.metal, {
+        return Pt(ell(u, v, s * 0.62, 0.5, 0.17, 0.17, 14) + 9, RAMP.steel);
+    return Pt(Math.min((0.96 - oc) * 60, 9), v > 0.68 ? RAMP.hazard : RAMP.metal, {
       t: v > 0.68 && (x + y) % 6 < 3 ? -2 : x % 8 == 0 || y % 8 == 0 ? -1 : 0
     });
   });
-  SP.shellB = mkSpr(30, 24, (u, v) => {
+  SP.shellB = mkSpr(42, 34, (u, v) => {
     const a = Math.atan2(v, u);
-    return Pt(ell(u, v, 0, 0, 0.98, 0.98, 9), RAMP.chitin, {
+    return Pt(ell(u, v, 0, 0, 0.98, 0.98, 12), RAMP.chitin, {
       t: Math.abs(Math.sin(a * 3)) < 0.12 || Math.abs(u) < 0.06 ? -2 : 0
     });
   });
@@ -344,7 +344,7 @@ function buildSprites() {
       t: Math.abs(Math.sin(Math.atan2(v, u) * 4)) < 0.2 ? -1 : 0
     });
   });
-  SP.pylon = mkSpr(14, 20, (u, v) => {
+  SP.pylon = mkSpr(20, 28, (u, v) => {
     if (Math.abs(u) < 0.3 && Math.abs(v) < 0.25)
       return { h: 5, c: Math.abs(v) < 0.1 ? '#e0fbff' : '#38e8ff' };
     return Un(
@@ -354,17 +354,17 @@ function buildSprites() {
         : null
     );
   });
-  SP.reactor = mkSpr(84, 84, (u, v) => {
+  SP.reactor = mkSpr(108, 108, (u, v) => {
     const r = Math.hypot(u, v),
       a = Math.atan2(v, u),
       n = vnoise(u * 4 + 3, v * 4 + 7);
     if (r > 0.97) return null;
     if (r < 0.28) return { h: 1, m: RAMP.metal, t: -6 };
     if (n > 0.6 && r > 0.45)
-      return Pt(ell(u, v, 0, 0, 1, 1, 26) + 3, RAMP.flesh, {
+      return Pt(ell(u, v, 0, 0, 1, 1, 33) + 4, RAMP.flesh, {
         t: Math.abs(Math.sin(n * 14)) < 0.2 ? -1.5 : 0
       });
-    return Pt(ell(u, v, 0, 0, 1, 1, 26), r < 0.5 ? RAMP.steel : RAMP.metal, {
+    return Pt(ell(u, v, 0, 0, 1, 1, 33), r < 0.5 ? RAMP.steel : RAMP.metal, {
       t:
         Math.abs(Math.sin(a * 8)) < 0.08 || Math.abs(r - 0.5) < 0.03
           ? -2
@@ -376,7 +376,7 @@ function buildSprites() {
   SP.hoseSeg = mkSpr(9, 9, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 4), RAMP.rust, { t: Math.abs(v) < 0.15 ? -1 : 0 })
   );
-  SP.valve = mkSpr(16, 16, (u, v) => {
+  SP.valve = mkSpr(20, 20, (u, v) => {
     const r = Math.hypot(u, v);
     if (r < 0.25) return { h: 6, c: r < 0.12 ? '#ffd0a0' : '#ff3b30' };
     return Pt(ell(u, v, 0, 0, 0.95, 0.95, 6), r > 0.6 ? RAMP.hazard : RAMP.metal, {
@@ -392,10 +392,10 @@ function buildSprites() {
   SP.armM = mkSpr(10, 10, (u, v) =>
     Pt(box(u, v, 0.9, 0.9, 4), Math.abs(u) < 0.25 ? RAMP.hazard : RAMP.metal)
   );
-  SP.sclera = mkSpr(24, 18, (u, v) => Pt(ell(u, v, 0, 0, 0.98, 0.98, 7), RAMP.bone, { t: 1 }));
+  SP.sclera = mkSpr(34, 26, (u, v) => Pt(ell(u, v, 0, 0, 0.98, 0.98, 9), RAMP.bone, { t: 1 }));
   SP.iris = mkSpr(
-    10,
-    10,
+    14,
+    14,
     (u, v) => {
       const r = Math.hypot(u, v);
       return r < 0.95 ? { h: 3, c: r < 0.4 ? '#fff08a' : r < 0.75 ? '#e8bf3a' : '#8a5a0c' } : null;
@@ -403,8 +403,8 @@ function buildSprites() {
     null
   );
   SP.lens = mkSpr(
-    12,
-    14,
+    18,
+    20,
     (u, v) => {
       const r = Math.hypot(u, v * 0.85);
       return r < 0.95 ? { h: 3, c: r < 0.3 ? '#ffd0a0' : r < 0.6 ? '#ff3b30' : '#8a1010' } : null;

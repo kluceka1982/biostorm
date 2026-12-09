@@ -19,27 +19,27 @@
 
 /* ---------- 1. Werte zum Feintuning ---------- */
 const BOSS_CFG = {
-  introTime: 2.2, // Sekunden Auftritt: Boss schwebt ein, brüllt, schießt noch nicht
+  introTime: 2.6, // Sekunden Auftritt (passend zu M7_BOSS_T in mode7.js): Boss brüllt, schießt noch nicht
   rageAt: 0.5, // unter diesem Anteil Lebensenergie wird der Boss wütend (schneller, mehr Muster)
   rageSpeed: 0.7, // Faktor für die Angriffspausen in der Wut-Phase
-  mother: { restY: 150, sway: 120, hp: 150, veinHp: 22, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
+  mother: { restY: 150, sway: 120, hp: 210, veinHp: 28, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
   bastion: {
     restY: 160,
     sway: 170,
-    hp: 170,
-    pylonHp: 30,
+    hp: 240,
+    pylonHp: 38,
     pylonRespawn: 12,
     downTime: 8,
     coreR: 40,
     ringIn: 100, // Innen- und Außenradius des Schildrings
     ringOut: 132,
     gap: 0.55, // halbe Lückenbreite im Schildring (Bogenmaß)
-    gapDamage: 0.3, // Schaden durch die Lücke bei aktivem Schild (Anteil)
+    gapDamage: 0.12, // Schaden durch die Lücke bei aktivem Schild (Anteil)
     hullW: 100, // halbe Rumpfbreite und -höhe (gepanzert)
     hullH: 76,
     railX: 70 // Abstand der Pylon-Schienen vom Rand
   },
-  heart: { restY: 170, sway: 100, hoseHp: 24, halfHp: 95, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
+  heart: { restY: 170, sway: 100, hoseHp: 30, halfHp: 130, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
 };
 
 /* ---------- 2. Gemeinsame Helfer ---------- */

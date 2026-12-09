@@ -688,6 +688,10 @@ function drawHeartHalves(b) {
 /** Zeichnet die komplette Welt in der richtigen Reihenfolge (Hintergrund, Wände, Figuren, Vordergrund). */
 function drawWorld() {
   drawBG();
+  // Bildschirmbeben (Boss-Auftritt, Explosionen): alles außer dem Hintergrund wackelt
+  const shake = G.shake > 0 && !m7ReducedMotion() ? Math.min(4, G.shake) : 0;
+  L.save();
+  if (shake) L.translate(Math.round(R(-shake, shake)), Math.round(R(-shake, shake)));
   drawWalls();
   const sl = SC / 2;
   for (const k of G.pk) {
@@ -748,5 +752,6 @@ function drawWorld() {
     }
   }
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);
+  L.restore();
   m7DrawFlash();
 }
