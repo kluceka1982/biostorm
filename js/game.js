@@ -196,9 +196,12 @@ function spawnWave() {
   if (L >= 2) pool.push('darts', 'split');
   const k = pick(pool);
   if (k == 'worm') {
+    // Wurm: schlängelt von oben herab; jeder dritte kreuzt das breite Feld schräg von einer Seite zur anderen
     const n = 6 + ((Math.random() * 4) | 0),
-      x0 = R(130, W - 130),
-      A = R(50, 110),
+      cross = Math.random() < 0.35,
+      dir = Math.random() < 0.5 ? 1 : -1,
+      x0 = cross ? (dir > 0 ? 60 : W - 60) : R(180, W - 180),
+      A = cross ? R(40, 70) : R(60, 200),
       f = R(1.3, 2.2),
       sp = R(110, 150),
       ph = R(0, TAU);
@@ -212,6 +215,7 @@ function spawnWave() {
         f,
         sp,
         ph,
+        dir: cross ? dir : 0,
         t: -i * 0.13,
         r: i ? 10 : 13,
         hp: 1.5 * hk,
@@ -222,27 +226,30 @@ function spawnWave() {
         hid: 1
       });
   } else if (k == 'spores') {
-    const x0 = R(110, W - 110),
+    // Sporen-Säule; auf dem breiten Feld oft spiegelbildlich als zwei Säulen
+    const xa = R(140, W / 2 - 60),
+      cols = Math.random() < 0.6 ? [xa, W - xa] : [R(140, W - 140)],
       vy = R(70, 95);
-    for (let i = 0; i < 5; i++)
-      G.en.push({
-        k: 'spore',
-        x: x0,
-        y: -30 - i * 38,
-        x0,
-        t: i * 0.4,
-        r: 12,
-        hp: 2 * hk,
-        val: 5,
-        pts: 100,
-        flash: 0,
-        vy
-      });
+    for (const x0 of cols)
+      for (let i = 0; i < 5; i++)
+        G.en.push({
+          k: 'spore',
+          x: x0,
+          y: -30 - i * 38,
+          x0,
+          t: i * 0.4,
+          r: 12,
+          hp: 2 * hk,
+          val: 5,
+          pts: 100,
+          flash: 0,
+          vy
+        });
   } else if (k == 'jelly') {
-    for (let i = 0; i < (L >= 1 ? 2 : 1); i++)
+    for (let i = 0; i < (L >= 1 ? 3 : 2); i++)
       G.en.push({
         k: 'jelly',
-        x: R(120, W - 120),
+        x: R(140, W - 140),
         y: -40 - i * 40,
         ty: R(110, 230),
         t: 0,
@@ -254,11 +261,15 @@ function spawnWave() {
         flash: 0
       });
   } else if (k == 'darts') {
-    for (let i = 0; i < 3 + (L > 1 ? 2 : 0); i++)
+    // Pfeile: fliegen als V-Formation ein (Spitze vorn), dann stürzen sie sich einzeln auf die Piloten
+    const n = 5 + (L > 0 ? 2 : 0),
+      cx = R(260, W - 260);
+    for (let i = 0; i < n; i++) {
+      const o = i - (n - 1) / 2;
       G.en.push({
         k: 'dart',
-        x: R(80, W - 80),
-        y: -20 - i * 30,
+        x: cx + o * 56,
+        y: -20 - Math.abs(o) * 34,
         ty: R(80, 180),
         t: -i * 0.15,
         st: 0,
@@ -271,6 +282,7 @@ function spawnWave() {
         flash: 0,
         ang: Math.PI / 2
       });
+    }
   } else if (k == 'barn') {
     for (const s of [0, 1])
       if (WK > 0.5)
@@ -312,9 +324,16 @@ function updEnemies(dt) {
           break;
         }
         e.hid = 0;
-        e.y = -30 + e.t * e.sp;
-        e.x = e.x0 + e.A * Math.sin(e.t * e.f + e.ph);
-        if (e.y > H + 40) e.dead = 1;
+        if (e.dir) {
+          // Querflug: waagerecht übers Feld, dabei langsam nach unten und auf und ab
+          e.x = e.x0 + e.dir * e.t * e.sp * 1.6;
+          e.y = -30 + e.t * e.sp * 0.55 + e.A * Math.sin(e.t * e.f + e.ph);
+          if (e.x < -60 || e.x > W + 60 || e.y > H + 40) e.dead = 1;
+        } else {
+          e.y = -30 + e.t * e.sp;
+          e.x = e.x0 + e.A * Math.sin(e.t * e.f + e.ph);
+          if (e.y > H + 40) e.dead = 1;
+        }
         break;
       case 'spore':
         e.t += dt;

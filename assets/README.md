@@ -11,10 +11,10 @@ Welche Datei wofür steht, steht in `manifest.js` (dort kann man auch Dateinamen
 | Ordner | Inhalt | Größe |
 |---|---|---|
 | `sprites/` | Schiffe, Gegner, Bosse, Pickups, Händler | wie die vorhandene Datei, siehe unten |
-| `backgrounds/` | Parallax-Ebenen je Sektor: `far` (hinten), `mid`, `fg` (vorn, über allem) | 240 breit, 640 hoch (`fg` 960), oben und unten nahtlos kachelbar |
+| `backgrounds/` | Parallax-Ebenen je Sektor: `far` (hinten), `mid`, `fg` (vorn, über allem) | 480 breit, 640 hoch (`fg` 960), oben und unten nahtlos kachelbar |
 | `textures/` | Wandmaterial je Sektor | 64 × 96, in alle Richtungen nahtlos kachelbar |
 
-- **Auflösung:** Die Spielwelt ist 240 × 320 Pixel groß und wird hochskaliert. Ein Sprite-Pixel ist also ein Bildschirm-Pixel der Welt. Für den SNES-Look bitte ohne Weichzeichnung (Anti-Aliasing) zeichnen.
+- **Auflösung:** Die Spielwelt ist 480 × 320 Pixel groß und wird hochskaliert. Ein Sprite-Pixel ist also ein Bildschirm-Pixel der Welt. Für den SNES-Look bitte ohne Weichzeichnung (Anti-Aliasing) zeichnen.
 - **Mehrere Bilder (Frames):** liegen nebeneinander in einem Streifen, alle gleich breit. Beispiel `ship_p1.png` = 5 Frames à 18 × 20 (Kippen links … gerade … rechts), `enemy_dart_bio.png` = 16 Drehrichtungen à 12 × 12, `fx_explosion.png` = 7 Frames à 24 × 24, `pickup_credit.png` = 4 Frames à 6 × 8. Die Anzahl steht in `manifest.js` unter `frames`.
 - **Andere Größe:** geht, das Bild wird dann größer oder kleiner gezeichnet. Die Trefferzonen stehen aber im Code und bleiben gleich. Bei deutlich größeren Sprites sag Claude Bescheid, dann werden sie angepasst.
 - **Licht:** Die eingebauten Sprites sind von oben links beleuchtet. Der weiße Treffer-Blitz und der Schatten werden automatisch aus deinem Bild erzeugt.

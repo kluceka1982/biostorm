@@ -44,7 +44,7 @@ function wrap(s, x, y, mw, lh, size, c) {
 }
 /** Dunkles Feld mit Rahmen für Menüs und Hinweise. */
 function panel(x, y, w, h, stroke) {
-  ctx.fillStyle = '#05070bdd';
+  ctx.fillStyle = '#05070bf2';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = stroke || '#2a3646';
   ctx.lineWidth = 2;
@@ -54,64 +54,64 @@ function panel(x, y, w, h, stroke) {
 }
 /** HUD: Punkte, Energie, Leben, Sektor, Kasse, Boss-Status und Taktik-Hinweis. */
 function drawHUD() {
-  ctx.fillStyle = '#04060acc';
-  ctx.fillRect(0, 0, W, 46);
-  ctx.fillStyle = PAL.rim;
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(0, 46, W, 2);
-  ctx.globalAlpha = 1;
-  G.players.forEach((p, i) => {
-    const rt = i == 1,
-      x = rt ? W - 10 : 10,
-      al = rt ? 'right' : 'left',
-      sg = rt ? -1 : 1;
-    txt('P' + (i + 1), x, 20, 12, p.c, al);
-    txt(String(p.score).padStart(7, '0'), x + sg * 30, 20, 12, '#e8f1f4', al);
-    const bx = rt ? W - 10 - 90 : 10;
-    ctx.fillStyle = '#ffffff1a';
-    ctx.fillRect(bx, 29, 90, 8);
-    ctx.fillStyle = p.energy > 30 ? p.c : '#ff4646';
-    const ew = (Math.round((Math.max(0, p.energy) / 100) * 22) * 90) / 22;
-    ctx.fillRect(rt ? bx + 90 - ew : bx, 29, ew, 8);
-    ctx.fillStyle = '#04060a';
-    for (let k = 1; k < 22; k++) ctx.fillRect(bx + (k * 90) / 22, 29, 1, 8);
-    for (let j = 0; j < Math.min(p.lives, 6); j++) {
-      const lx2 = x + sg * (100 + j * 12);
-      ctx.fillStyle = p.c;
-      ctx.fillRect(lx2 - 1, 28, 3, 3);
-      ctx.fillRect(lx2 - 4, 31, 9, 5);
-    }
-    if (p.out) txt('AUS', x + sg * 112, 38, 11, '#ff6b6b', al);
-  });
-  const cx = G.n == 1 ? W - 90 : W / 2,
-    bw = G.n == 1 ? 150 : 96;
-  if (G.boss) {
-    const b = G.boss;
-    txt(PAL.boss, cx, 17, 11, '#ff9ab8');
-    ctx.fillStyle = '#ffffff1a';
-    ctx.fillRect(cx - bw / 2, 24, bw, 6);
-    ctx.fillStyle = '#ff3b6b';
-    ctx.fillRect(cx - bw / 2, 24, bw * clamp(b.hp / b.max, 0, 1), 6);
-    if (b.status && !b.dying) {
-      ctx.fillStyle = '#04060acc';
-      ctx.fillRect(W / 2 - 110, 48, 220, 20);
-      txt(b.status, W / 2, 63, 12, '#ffd0a0', undefined, 600);
-    }
-    if (b.hintT > 0 && !b.dying && (b.hintT > 1 || ((tt * 6) | 0) % 2)) {
-      ctx.globalAlpha = Math.min(1, b.hintT);
-      ctx.fillStyle = '#04060add';
-      ctx.fillRect(16, H - 120, W - 32, 30);
-      txt(b.hint, W / 2, H - 100, 15, PAL.acc, undefined, 700, W - 40);
-      ctx.globalAlpha = 1;
-    }
-  } else {
-    txt('SEKTOR ' + (G.level + 1), cx, 17, 11, PAL.rim);
-    ctx.fillStyle = '#ffffff1a';
-    ctx.fillRect(cx - bw / 2, 24, bw, 4);
-    ctx.fillStyle = PAL.rim;
-    ctx.fillRect(cx - bw / 2, 24, bw * Math.min(1, G.t / G.len), 4);
+  // Boss-Status und Taktik-Hinweis bleiben im Spielfeld, alles andere steht in den Seitenleisten
+  const b = G.boss;
+  if (!b || b.dying) return;
+  if (b.status) {
+    ctx.fillStyle = '#04060acc';
+    ctx.fillRect(W / 2 - 130, 8, 260, 22);
+    txt(b.status, W / 2, 24, 12, '#ffd0a0', undefined, 600);
   }
-  txt('◆ ' + G.cash, cx, 42, 11, '#ffd25e', undefined, 600);
+  if (b.hintT > 0 && (b.hintT > 1 || ((tt * 6) | 0) % 2)) {
+    ctx.globalAlpha = Math.min(1, b.hintT);
+    ctx.fillStyle = '#04060add';
+    ctx.fillRect(W / 2 - 300, H - 120, 600, 30);
+    txt(b.hint, W / 2, H - 100, 15, PAL.acc, undefined, 700, 580);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Seitenleisten (HTML neben dem Spielfeld) ---------- */
+const SIDE = { L: document.getElementById('sideL'), R: document.getElementById('sideR'), last: '' };
+
+/** Anzeige eines Piloten: Punkte, Energie, Leben. Leer, wenn es den Piloten nicht gibt. */
+function sidePilot(p, i) {
+  if (!p) return '<div class="blk"></div>';
+  const e = Math.max(0, Math.round(p.energy)),
+    lives = '▲'.repeat(Math.max(0, Math.min(p.lives, 6)));
+  return (
+    `<div class="blk p${i + 1}"><span class="lab">PILOT ${i + 1}</span>` +
+    `<span class="val">${String(p.score).padStart(7, '0')}</span>` +
+    `<span class="meter" style="color:${e > 30 ? p.c : '#ff4646'}"><i style="width:${e}%"></i></span>` +
+    `<span class="lives">${p.out ? 'AUS' : lives}</span></div>`
+  );
+}
+
+/** Sektor-Fortschritt bzw. Boss-Energie und die gemeinsame Kasse. */
+function sideInfo() {
+  const b = G.boss,
+    pct = b ? clamp(b.hp / b.max, 0, 1) : Math.min(1, G.t / G.len),
+    col = b ? '#ff3b6b' : PAL.rim,
+    name = b ? PAL.boss.toUpperCase() : 'SEKTOR ' + (G.level + 1);
+  return (
+    `<div class="blk"><span class="lab" style="color:${col}">${name}</span>` +
+    `<span class="meter" style="color:${col}"><i style="width:${Math.round(pct * 100)}%"></i></span>` +
+    `<span class="lab cash">◆ ${G.cash}</span></div>`
+  );
+}
+
+/** Füllt die Seitenleisten (nur bei Änderungen, damit das DOM ruhig bleibt). Außerhalb des Spiels unsichtbar. */
+function updSide() {
+  const on = G && (state == 'play' || state == 'shop');
+  SIDE.L.classList.toggle('on', !!on);
+  SIDE.R.classList.toggle('on', !!on);
+  if (!on) return;
+  const l = sidePilot(G.players[0], 0) + sideInfo(),
+    r = G.n > 1 ? sidePilot(G.players[1], 1) + '<div class="blk"></div>' : '';
+  if (l + r == SIDE.last) return;
+  SIDE.last = l + r;
+  SIDE.L.innerHTML = l;
+  SIDE.R.innerHTML = r;
 }
 /** Overlay während des Spiels: HUD, Warnung, Sektor-Titel, schwebende Texte. */
 function drawPlay() {
@@ -230,39 +230,47 @@ function drawShop() {
   );
 }
 /** Zeichnet eine Menüliste; Lautstärke-Einträge als Balken. */
-function menuList(items, cur, y0, col) {
+function menuList(items, cur, y0, col, x = W / 2 - 160, w = 320) {
   items.forEach((it, j) => {
     const sel = j == cur,
-      y = y0 + j * 30;
+      y = y0 + j * 32,
+      c = sel ? col : '#c9d4e2';
     if (sel) {
-      ctx.fillStyle = col + '22';
-      ctx.fillRect(W / 2 - 150, y - 19, 300, 27);
-      txt('▶', W / 2 - 136, y, 12, col);
+      // Auswahl: weich auslaufender Lichtbalken mit Akzentkante links
+      const g = ctx.createLinearGradient(x, 0, x + w, 0);
+      g.addColorStop(0, col + '40');
+      g.addColorStop(1, col + '00');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y - 20, w, 28);
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y - 20, 3, 28);
     }
+    txt(String(j + 1).padStart(2, '0'), x + 16, y, 8, sel ? col : '#4a5a68', 'left');
+    txt(it.n.toUpperCase(), x + 46, y, 12, c, 'left');
     if (it.vol) {
-      const v = VOL[it.vol],
-        c = sel ? col : '#c9d4e2';
-      txt(it.n.toUpperCase(), W / 2 - 30, y, 12, c);
+      // Lautstärke als 10 Segmente, Pfeile zeigen die Bedienung an
+      const v = Math.round(VOL[it.vol] * 10),
+        bx = x + w - 120;
       for (let b = 0; b < 10; b++) {
-        ctx.fillStyle = b < Math.round(v * 10) ? c : '#2a3440';
-        ctx.fillRect(W / 2 + 40 + b * 9, y - 11, 6, 10);
+        ctx.fillStyle = b < v ? c : '#2a3440';
+        ctx.fillRect(bx + b * 9, y - 11, 6, 10);
       }
       if (sel) {
-        txt('◀', W / 2 + 28, y, 12, c);
-        txt('▶', W / 2 + 140, y, 12, c);
+        txt('◀', bx - 14, y, 12, c);
+        txt('▶', bx + 100, y, 12, c);
       }
-    } else txt(it.n.toUpperCase(), W / 2, y, 12, sel ? col : '#c9d4e2');
+    }
   });
 }
 /** Pausenmenü. */
 function drawPause() {
   ctx.fillStyle = 'rgba(0,0,0,.65)';
   ctx.fillRect(0, 0, W, H);
-  const it = PAUSE_ITEMS();
-  panel(W / 2 - 170, H / 2 - 150, 340, 110 + it.length * 30);
-  txt('PAUSE', W / 2, H / 2 - 104, 24, '#fff');
-  if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 80, 12, '#93a8b2', undefined, 600);
-  menuList(it, PM.cur, H / 2 - 46, '#c6ff5e');
+  const it = OPT ? OPTION_ITEMS() : PAUSE_ITEMS();
+  panel(W / 2 - 190, H / 2 - 150, 380, 120 + it.length * 32);
+  txt(OPT ? 'OPTIONEN' : 'PAUSE', W / 2, H / 2 - 104, 24, '#fff');
+  if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 78, 12, '#93a8b2', undefined, 600);
+  menuList(it, OPT ? OPT.cur : PM.cur, H / 2 - 40, '#c6ff5e', W / 2 - 170, 340);
 }
 /** Steuerungsübersicht. */
 function drawHelp() {
@@ -315,51 +323,89 @@ function scene(th, planetY, tint) {
 }
 /** Titelbildschirm mit Menü und Online-Eingabe. */
 function drawTitle() {
-  scene(0, 20 + Math.sin(tt * 0.3) * 3);
-  L.fillStyle = '#00000055';
+  // Welt-Ebene: Brutnest-Kulisse, Planet rechts, davor kreisen die beiden Schiffe
+  scene(0, null);
+  L.fillStyle = '#00000066';
   L.fillRect(0, 0, LW, LH);
+  const px = LW - 205 + Math.round(Math.sin(tt * 0.1) * 4),
+    py = 70 + Math.round(Math.sin(tt * 0.3) * 3);
+  const halo = L.createRadialGradient(px + 75, py + 75, 60, px + 75, py + 75, 140);
+  halo.addColorStop(0, '#c6ff5e22');
+  halo.addColorStop(1, '#c6ff5e00');
+  L.fillStyle = halo;
+  L.fillRect(0, 0, LW, LH);
+  L.drawImage(SP.planet.img, px, py);
   for (let k = 0; k < 2; k++) {
-    const x = W / 2 + (k ? 70 : -70) + Math.sin(tt * 0.9 + k * 2) * 16,
-      y = 270 + Math.sin(tt * 1.3 + k) * 6;
-    drawShipAt(k, x, y, Math.cos(tt * 0.9 + k * 2) * 0.6, 0);
+    const a = tt * 0.6 + k * Math.PI,
+      x = 2 * (px + 75) + Math.cos(a) * 230,
+      y = 2 * (py + 75) + Math.sin(a) * 60 + 40;
+    // nur zeichnen, wenn das Schiff vor dem Planeten ist (untere Hälfte der Umlaufbahn)
+    if (Math.sin(a) > -0.2) drawShipAt(k, x, y, -Math.sin(a) * 0.8, 0);
   }
-  const fl = 0.85 + 0.15 * Math.sin(tt * 3);
-  ctx.globalAlpha = fl;
-  txt('BIOSTORM', W / 2, 150, 48, '#c6ff5e');
-  ctx.globalAlpha = 1;
-  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', W / 2, 186, 15, '#c9d4e2', undefined, 600);
-  const bl = ((tt * 2) | 0) % 2 == 0;
+  // Abdunkelung links, damit Logo und Menü gut lesbar sind
+  const sh = ctx.createLinearGradient(0, 0, W * 0.6, 0);
+  sh.addColorStop(0, '#05070bee');
+  sh.addColorStop(1, '#05070b00');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, W, H);
+
+  // Logo mit leichtem Farbversatz und durchlaufendem Lichtstreifen
+  const lx0 = 80,
+    ly = 150,
+    jit = Math.sin(tt * 7) > 0.97 ? 3 : 1;
+  txt('BIOSTORM', lx0 - jit, ly, 48, '#ff3b6b88', 'left');
+  txt('BIOSTORM', lx0 + jit, ly, 48, '#38e8ff88', 'left');
+  txt('BIOSTORM', lx0, ly, 48, '#c6ff5e', 'left');
+  const sx = lx0 + ((tt * 180) % 700) - 100;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const sg = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
+  sg.addColorStop(0, '#ffffff00');
+  sg.addColorStop(0.5, '#ffffff30');
+  sg.addColorStop(1, '#ffffff00');
+  ctx.fillStyle = sg;
+  ctx.fillRect(sx - 30, ly - 40, 60, 46);
+  ctx.restore();
+  ctx.fillStyle = '#c6ff5e';
+  ctx.fillRect(lx0, ly + 18, 120, 3);
+  ctx.fillStyle = '#c6ff5e44';
+  ctx.fillRect(lx0 + 124, ly + 18, 260, 1);
+  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 48, 15, '#c9d4e2', 'left', 600);
+
+  const bl = ((tt * 2) | 0) % 2 == 0,
+    mx = lx0 - 16,
+    my = 300;
   if (TM.mode == 'menu') {
-    const it = TITLE_ITEMS();
-    panel(W / 2 - 170, 336, 340, 32 + it.length * 30);
-    menuList(it, MENU.cur, 366, '#c6ff5e');
+    const it = OPT ? OPTION_ITEMS() : TITLE_ITEMS();
+    txt(OPT ? 'OPTIONEN' : 'HAUPTMENÜ', lx0, my - 34, 8, '#6f8794', 'left');
+    menuList(it, OPT ? OPT.cur : MENU.cur, my, '#c6ff5e', mx, 380);
   } else {
-    panel(W / 2 - 176, 386, 352, 150);
+    panel(mx, my - 30, 380, 150);
+    const cx = mx + 190;
     if (TM.mode == 'host') {
-      txt('Dein Raumcode', W / 2, 414, 15, '#93a8b2', undefined, 600);
-      txt(NET ? NET.code : '', W / 2, 466, 32, '#c6ff5e');
-      txt('Gib ihn Pilot 2 · Esc bricht ab', W / 2, 504, 13, '#93a8b2', undefined, 500);
+      txt('Dein Raumcode', cx, my, 15, '#93a8b2', undefined, 600);
+      txt(NET ? NET.code : '', cx, my + 52, 32, '#c6ff5e');
+      txt('Gib ihn Pilot 2 · Esc bricht ab', cx, my + 90, 13, '#93a8b2', undefined, 500);
     } else if (TM.mode == 'join') {
-      txt('Raumcode eingeben', W / 2, 414, 15, '#93a8b2', undefined, 600);
-      txt((TM.code + (bl ? '_' : ' ')).padEnd(5, '·'), W / 2, 466, 32, '#ffb02e');
+      txt('Raumcode eingeben', cx, my, 15, '#93a8b2', undefined, 600);
+      txt((TM.code + (bl ? '_' : ' ')).padEnd(5, '·'), cx, my + 52, 32, '#ffb02e');
       txt(
         TM.code.length == 5 ? 'Enter verbindet · Esc zurück' : '5 Zeichen · Esc zurück',
-        W / 2,
-        504,
+        cx,
+        my + 90,
         13,
         '#93a8b2',
         undefined,
         500
       );
     } else {
-      txt('ONLINE', W / 2, 436, 16, '#e8f1f4');
-      txt('Esc bricht ab', W / 2, 504, 13, '#93a8b2', undefined, 500);
+      txt('ONLINE', cx, my + 22, 16, '#e8f1f4');
+      txt('Esc bricht ab', cx, my + 90, 13, '#93a8b2', undefined, 500);
     }
   }
-  if (TM.msg) wrap(TM.msg, W / 2 - 166, TM.mode == 'menu' ? 600 : 560, 332, 17, 13, '#ffd25e');
-  if (best && !TM.msg) txt('BESTER TEAMSCORE ' + best, W / 2, 600, 12, '#ffd25e');
-  if (!AC)
-    txt('Ins Bild klicken · Ton startet mit der ersten Taste', W / 2, 626, 12, '#6f8794', undefined, 500);
+  if (TM.msg) wrap(TM.msg, lx0, 560, 380, 17, 13, '#ffd25e');
+  if (best && !TM.msg) txt('BESTER TEAMSCORE ' + best, lx0, 580, 8, '#ffd25e', 'left');
+  if (!AC) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
 }
 /** Game-Over-Bildschirm. */
 function drawOver() {

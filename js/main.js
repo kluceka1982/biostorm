@@ -12,11 +12,12 @@ const MI = () => {
     right: pr(['KeyD', 'ArrowRight']) || any('pr')
   };
 };
-/** Menüzustand: HELP zeigt die Steuerung, MENU/PM = Auswahl in Titel- und Pausenmenü. */
-let HELP = false;
+/** Menüzustand: HELP zeigt die Steuerung, OPT ist das offene Optionsmenü (sonst null), MENU/PM = Auswahl in Titel- und Pausenmenü. */
+let HELP = false,
+  OPT = null;
 const MENU = { cur: 0 },
   PM = { cur: 0 };
-/** Einträge des Titelmenüs. vol = Lautstärkeregler (links/rechts). */
+/** Einträge des Titelmenüs. */
 const TITLE_ITEMS = () => [
   { n: 'Ein Pilot', a: () => newGame(1) },
   { n: 'Zwei Piloten · lokal', a: () => newGame(2) },
@@ -29,18 +30,20 @@ const TITLE_ITEMS = () => [
       TM.msg = '';
     }
   },
-  { n: 'Steuerung', a: () => (HELP = true) },
-  { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
-  { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
-  { n: 'Vollbild', a: toggleFS }
+  { n: 'Optionen', a: () => (OPT = { cur: 0 }) }
 ];
-/** Einträge des Pausenmenüs. */
-const PAUSE_ITEMS = () => [
-  { n: 'Weiterfliegen', a: () => setPause(false) },
+/** Einträge des Optionsmenüs (aus Titel und Pause erreichbar). vol = Lautstärkeregler (links/rechts). */
+const OPTION_ITEMS = () => [
   { n: 'Steuerung', a: () => (HELP = true) },
   { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { n: 'Vollbild', a: toggleFS },
+  { n: 'Zurück', a: () => (OPT = null) }
+];
+/** Einträge des Pausenmenüs. */
+const PAUSE_ITEMS = () => [
+  { n: 'Weiterfliegen', a: () => setPause(false) },
+  { n: 'Optionen', a: () => (OPT = { cur: 0 }) },
   {
     n: NET ? 'Verbindung trennen' : 'Zum Titel',
     a: () => (NET ? netFail('Verbindung getrennt.') : toTitle())
@@ -55,9 +58,11 @@ function toTitle() {
   PAL = LV[0];
   WK = 1;
   TM.mode = 'menu';
+  OPT = null;
 }
 /** Pause ein/aus. Online schickt der Gast die Pause an den Gastgeber, der sie an beide verteilt. */
 function setPause(v) {
+  OPT = null;
   paused = v;
   sfx('pause');
   PM.cur = 0;
@@ -70,6 +75,16 @@ function navMenu(m, items) {
     if (k.ok || k.back || k.start) HELP = false;
     return null;
   }
+  // Optionsmenü liegt über Titel- und Pausenmenü; Zurück/Esc schließt nur die Optionen
+  if (OPT) {
+    if (k.back || k.start) {
+      OPT = null;
+      sfx('tick');
+      return null;
+    }
+    m = OPT;
+    items = OPTION_ITEMS();
+  }
   if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('tick'));
   if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('tick'));
   m.cur %= items.length;
@@ -81,6 +96,7 @@ function navMenu(m, items) {
   if (k.ok) {
     if (!it.vol) sfx('buy');
     it.a();
+    if (OPT && m == OPT) return null;
   }
   return k;
 }
@@ -355,6 +371,7 @@ function frame(now) {
   ctx.setTransform(ks, 0, 0, ks, 0, 0);
   ctx.clearRect(0, 0, W, H);
   try {
+    updSide();
     if (state == 'title') drawTitle();
     else if (state == 'play') drawPlay();
     else if (state == 'shop') drawShop();

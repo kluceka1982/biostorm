@@ -1,4 +1,4 @@
-/* Biostorm · Zeichnen der Spielwelt in 240x320: Hintergründe, Wände, Gegner, Bosse */
+/* Biostorm · Zeichnen der Spielwelt in 480x320: Hintergründe, Wände, Gegner, Bosse */
 /* Parallax-Ebenen je Thema, einmal gerendert */
 function mkLayer(hgt, fn) {
   return mkLayerSized(LW, hgt, fn);
@@ -133,8 +133,11 @@ function layer(th, n) {
 function drawStrip(img, off) {
   const h = img.height,
     o = ((off % h) + h) % h;
-  L.drawImage(img, 0, Math.round(o) - h);
-  L.drawImage(img, 0, Math.round(o));
+  // Waagerecht kacheln, falls die Ebene schmaler als die Welt ist (z. B. alte 240er-Dateien)
+  for (let x = 0; x < LW; x += img.width) {
+    L.drawImage(img, x, Math.round(o) - h);
+    L.drawImage(img, x, Math.round(o));
+  }
 }
 
 /* Wände: Textur-Kachel (assets/textures/wall_*.png, nahtlos 64x96) + Licht/Kante pro Bildzeile */

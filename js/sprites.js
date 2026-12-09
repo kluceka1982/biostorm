@@ -1,6 +1,6 @@
 /* Biostorm · Pixel-Sprites: eingebaute Erzeugung (Rückfall, falls eine PNG in assets/ fehlt) */
-/* ---------- Pixel-Renderer: Welt in 240x320, Sprites mit Höhenfeld-Licht (2,5D), Text darüber scharf ---------- */
-const LW = 240,
+/* ---------- Pixel-Renderer: Welt in 480x320, Sprites mit Höhenfeld-Licht (2,5D), Text darüber scharf ---------- */
+const LW = 480,
   LH = 320,
   lc = document.getElementById('lo'),
   L = lc.getContext('2d');

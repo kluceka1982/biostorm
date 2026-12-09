@@ -10,7 +10,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 
 ## Struktur
 - `index.html` · `css/style.css` · `js/`: core → audio → game → boss → player → shop → sprites → render → ui → net → `assets/manifest.js` → assets → main.
-- Zwei Canvases: `#lo` Welt in 240×320 (pixelig), `#g` Overlay für Text/HUD. Logik rechnet in 480×640, `lx()` halbiert.
+- Zwei Canvases: `#lo` Welt in 480×320 (pixelig), `#g` Overlay für Text/HUD. Logik rechnet in 960×640, `lx()` halbiert.
 - `assets/`: alle Grafiken (PNG) und Sounds (WAV) als austauschbare Dateien; fehlt eine, erzeugt der Code sie selbst. Neue Grafik/neuer Sound: im Code erzeugen, in `manifest.js` eintragen, mit `node tools/export.mjs <teilpfad>` exportieren, `assets/README.md` aktuell halten.
 - `tools/export.mjs` überschreibt `assets/`. Nicht blind laufen lassen, wenn eigene Dateien eingesetzt wurden.
 

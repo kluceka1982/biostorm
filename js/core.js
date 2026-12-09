@@ -1,8 +1,8 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 const cv = document.getElementById('g'),
   ctx = cv.getContext('2d');
-/** Logische Spielgröße 480x640 (die Welt wird halb so groß, 240x320, gezeichnet und hochskaliert). */
-const W = 480,
+/** Logische Spielgröße 960x640 (die Welt wird halb so groß, 480x320, gezeichnet und hochskaliert). */
+const W = 960,
   H = 640,
   TAU = Math.PI * 2,
   FONT = '"Chakra Petch",system-ui,sans-serif';
@@ -14,14 +14,21 @@ const scr = document.getElementById('scr'),
 /** Passt die Canvas-Größe an das Fenster an (ganzzahlige oder halbe Skalierung, damit Pixel scharf bleiben). */
 const fit = () => {
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  const aw = stage.clientWidth,
+  // Breite der Seitenleisten abziehen
+  const side = document.getElementById('sideL'),
+    aw = stage.clientWidth - 2 * ((side ? side.offsetWidth : 0) + 12),
     ah = stage.clientHeight;
-  let k = Math.min(aw / 240, ah / 320);
+  let k = Math.min(aw / (W / 2), ah / (H / 2));
   if (k >= 2) k = Math.floor(k * 2) / 2;
-  scr.style.width = Math.max(240, Math.floor(240 * k)) + 'px';
-  const cw = scr.clientWidth || 480;
+  scr.style.width = Math.max(W / 2, Math.floor((W / 2) * k)) + 'px';
+  const cw = scr.clientWidth || W;
+  // Seitenleisten so hoch wie das Spielfeld, damit die Anzeigen direkt daneben stehen
+  for (const id of ['sideL', 'sideR']) {
+    const el = document.getElementById(id);
+    if (el) el.style.height = Math.round((cw * H) / W) + 'px';
+  }
   cv.width = Math.round(cw * DPR);
-  cv.height = Math.round(((cw * 4) / 3) * DPR);
+  cv.height = Math.round(((cw * H) / W) * DPR);
 };
 fit();
 addEventListener('resize', fit);

@@ -7,13 +7,24 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 "Chakra Petch",system-ui,sans-serif;overflow:hidden}
 .app{height:100vh;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:6px;padding:6px 8px}
-.bar{display:flex;align-items:center;gap:12px;width:100%;max-width:900px}
+.bar{display:flex;align-items:center;gap:12px;width:100%}
 h1{margin:0;font:16px/1 "Press Start 2P",monospace;color:#c6ff5e;letter-spacing:.04em}
 .bar .sp{flex:1}
 button{font:600 14px "Chakra Petch",sans-serif;color:var(--ink);background:#111821;border:1px solid #2a3646;border-radius:6px;min-height:34px;padding:0 12px;cursor:pointer}
 button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
-.stage{display:grid;place-items:center;width:100%;height:100%;min-height:0}
-.scr{position:relative;aspect-ratio:3/4;background:#000;box-shadow:0 0 0 2px #1b2430,0 0 60px #000}
+.stage{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0}
+/* Seitenleisten: minimalistische Anzeigen je Pilot */
+.side{flex:0 0 112px;display:flex;flex-direction:column;justify-content:space-between;padding:10px 0;font:10px/1.6 "Press Start 2P",monospace;color:var(--mut);visibility:hidden}
+.side.on{visibility:visible}
+.side .blk{display:flex;flex-direction:column;gap:6px}
+.side .lab{font-size:9px;letter-spacing:.1em}
+.side .val{color:var(--ink);font-size:11px}
+.side .meter{height:4px;background:#ffffff14;position:relative;overflow:hidden}
+.side .meter i{position:absolute;inset:0 auto 0 0;background:currentColor}
+.side .lives{letter-spacing:3px;font-size:9px}
+#sideR{text-align:right}#sideR .meter i{inset:0 0 0 auto}
+.p1{color:var(--p1)}.p2{color:var(--p2)}.cash{color:#ffd25e}
+.scr{position:relative;aspect-ratio:3/2;background:#000;box-shadow:0 0 0 2px #1b2430,0 0 60px #000}
 .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 #lo{image-rendering:pixelated;image-rendering:crisp-edges}
 .help{font-size:13px;color:var(--mut);text-align:center;white-space:normal}
