@@ -56,7 +56,7 @@ function scene(th,planetY,tint){PAL=LV[th];WK=1;drawBG();if(planetY!=null){L.glo
 function drawTitle(){scene(0,20+Math.sin(tt*.3)*3);L.fillStyle='#00000055';L.fillRect(0,0,LW,LH);
  for(let k=0;k<2;k++){const x=W/2+(k?70:-70)+Math.sin(tt*.9+k*2)*16,y=270+Math.sin(tt*1.3+k)*6;drawShipAt(k,x,y,Math.cos(tt*.9+k*2)*.6,0)}
  const fl=.85+.15*Math.sin(tt*3);ctx.globalAlpha=fl;txt('BIOSTORM',W/2,150,48,'#c6ff5e');ctx.globalAlpha=1;
- txt('Zwei Piloten. Ein lebendiger Schwarm.',W/2,186,16,'#c9d4e2',undefined,600);
+ txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.',W/2,186,15,'#c9d4e2',undefined,600);
  const bl=(tt*2|0)%2==0;
  if(TM.mode=='menu'){const it=TITLE_ITEMS();panel(W/2-170,336,340,32+it.length*30);menuList(it,MENU.cur,366,'#c6ff5e')}
  else{panel(W/2-176,386,352,150);if(TM.mode=='host'){txt('Dein Raumcode',W/2,414,15,'#93a8b2',undefined,600);txt(NET?NET.code:'',W/2,466,32,'#c6ff5e');txt('Gib ihn Pilot 2 · Esc bricht ab',W/2,504,13,'#93a8b2',undefined,500)}
