@@ -81,7 +81,6 @@ function startLevel() {
     en: [],
     pb: [],
     eb: [],
-    pt: [],
     pk: [],
     ft: [],
     boss: null,
@@ -160,29 +159,47 @@ function aim(e, spread, n = 1) {
     a = Math.atan2(p.y - e.y, p.x - e.x);
   for (let j = 0; j < n; j++) eShot(e.x, e.y, a + (j - (n - 1) / 2) * spread, ebs());
 }
+/* ---------- Feuer der normalen Gegnerwellen (Bosse nutzen aim/ring/eShot direkt und bleiben unverändert) ---------- */
+
+/** Tempo der Wellen-Schüsse: langsamer als bei den Bossen, damit man sie lesen und ausweichen kann. */
+const waveShotSpeed = () => 120 + G.level * 10;
+/** Höchstzahl gegnerischer Kugeln im Bild während der Wellen (Sektor 1: 14, 2: 20, 3: 26). */
+const waveShotCap = () => 14 + G.level * 6;
+/**
+ * Darf Gegner e jetzt schießen? Nicht, wenn schon zu viele Kugeln fliegen (need = geplante Schüsse),
+ * nicht aus dem unteren Bilddrittel und nicht aus nächster Nähe zu einem Piloten (unfaire Treffer ohne Reaktionszeit).
+ */
+function waveMayFire(e, need = 1) {
+  if (G.eb.length + need > waveShotCap()) return false;
+  if (e.y < 0 || e.y > H * 0.6) return false;
+  const p = target(e.x, e.y);
+  return Math.hypot(p.x - e.x, p.y - e.y) > 140;
+}
+/** Wellen-Gegner e schießt auf den nächsten Piloten, optional n Schüsse gefächert. */
+function waveAim(e, spread, n = 1) {
+  if (!waveMayFire(e, n)) return;
+  const p = target(e.x, e.y),
+    a = Math.atan2(p.y - e.y, p.x - e.x);
+  for (let j = 0; j < n; j++) eShot(e.x, e.y, a + (j - (n - 1) / 2) * spread, waveShotSpeed());
+}
+/** Wellen-Gegner e feuert einen Ring aus n Schüssen, aber nur ganz (halbe Ringe sähen nach Fehler aus). */
+function waveRing(e, n) {
+  if (!waveMayFire(e, n)) return;
+  ring(e.x, e.y, n, waveShotSpeed(), R(0, 1));
+}
 /** Ring aus n Schüssen rund um (x, y). */
 function ring(x, y, n, s, off) {
   for (let j = 0; j < n; j++) eShot(x, y, off + (j / n) * TAU, s);
 }
-/** Explosion mit Partikeln, Ton und (online) Ereignis an den Gast. */
-function explode(x, y, n, c, big) {
+/**
+ * Explosion bei (x, y): Stärke n, Farbe c, big = große Explosion, mat = Trümmer-Material
+ * ('M' Metall, 'B' Bio, 'H' Kruste, sonst das des Sektors). Die Partikel kommen aus js/particles.js;
+ * online geht ein kleines Ereignis an den Gast, der die Explosion selbst erzeugt.
+ */
+function explode(x, y, n, c, big, mat) {
   if (NET && NET.on && NET.role == 'host')
-    NET.ev.push(['x', Math.round(x), Math.round(y), n, c, big ? 1 : 0]);
-  for (let i = 0; i < n; i++) {
-    const a = R(0, TAU),
-      s = R(30, big ? 260 : 170);
-    G.pt.push({
-      x,
-      y,
-      vx: Math.cos(a) * s,
-      vy: Math.sin(a) * s,
-      l: R(0.3, big ? 1.1 : 0.6),
-      m: 1,
-      c: Math.random() < 0.3 ? '#ffffff' : c,
-      s: R(1.5, big ? 5 : 3.5)
-    });
-  }
-  G.pt.push({ x, y, vx: 0, vy: 0, l: 0.25, m: 0.25, c, s: big ? 60 : 24, ring: 1 });
+    NET.ev.push(['x', Math.round(x), Math.round(y), n, c, big ? 1 : 0, mat || '']);
+  pfxExplosion(x, y, n, c, big, mat);
 }
 /** Schwebender Text (z. B. +50 Credits). */
 const fText = (x, y, s, c) => G.ft.push({ x, y, s, c, t: 1.2 });
@@ -339,7 +356,7 @@ function updEnemies(dt) {
         e.t += dt;
         e.y += e.vy * dt;
         e.x = e.x0 + 45 * Math.sin(e.t * 2.2);
-        if (e.y > 0 && Math.random() < dt * 0.22 * D) aim(e, 0);
+        if (Math.random() < dt * 0.16 * D) waveAim(e, 0);
         if (e.y > H + 40) e.dead = 1;
         break;
       case 'jelly':
@@ -349,8 +366,8 @@ function updEnemies(dt) {
         e.x = clamp(e.x + Math.sin(e.t * 0.9) * 25 * dt, 30, W - 30);
         e.fireT -= dt;
         if (e.fireT <= 0 && e.t < 7) {
-          e.fireT = 2.4 / D + 0.6;
-          ring(e.x, e.y, 8 + G.level * 2, 130 + G.level * 12, R(0, 1));
+          e.fireT = 3.4 / D + 1;
+          waveRing(e, 6 + G.level);
         }
         if (e.y > H + 50) e.dead = 1;
         break;
@@ -377,8 +394,8 @@ function updEnemies(dt) {
         e.x = e.side ? W - wallR(e.y) + 3 : wallL(e.y) - 3;
         e.fireT -= dt;
         if (e.fireT <= 0 && e.y > 20 && e.y < H - 140) {
-          e.fireT = 2 / D + 0.6;
-          aim(e, 0);
+          e.fireT = 2.8 / D + 1;
+          waveAim(e, 0);
         }
         if (e.y > H + 30) e.dead = 1;
         break;
@@ -386,7 +403,7 @@ function updEnemies(dt) {
         e.t += dt;
         e.y += 45 * dt;
         e.x += Math.sin(e.t * 1.3) * 30 * dt;
-        if (e.y > 0 && Math.random() < dt * 0.35 * D) aim(e, 0.25, 3);
+        if (Math.random() < dt * 0.22 * D) waveAim(e, 0.25, 3);
         if (e.y > H + 50) e.dead = 1;
         break;
       case 'mini':

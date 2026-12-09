@@ -236,8 +236,6 @@ function update(dt) {
         b.vx = Math.cos(na) * sp;
         b.vy = Math.sin(na) * sp;
       } else b.vy -= 400 * dt;
-      if (Math.random() < 0.5)
-        G.pt.push({ x: b.x, y: b.y, vx: R(-20, 20), vy: R(-20, 20), l: 0.3, m: 0.3, c: b.o.c, s: 2 });
     }
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -259,15 +257,13 @@ function update(dt) {
         e.hp -= b.d;
         e.flash = 0.06;
         sfx('hit');
+        pfxNet('hit', b.x, b.y);
         if (e.hp <= 0) killE(e, b.o);
         break;
       }
     }
-    if (!b.dead && bs && !bs.dying && bossHit(bs, b)) {
-      b.dead = 1;
-      if (Math.random() < 0.3)
-        G.pt.push({ x: b.x, y: b.y, vx: R(-80, 80), vy: R(-80, 0), l: 0.25, m: 0.25, c: '#ffd25e', s: 2 });
-    }
+    // Funken am Boss erzeugt bossHit selbst (Treffer, Abpraller), siehe js/boss.js
+    if (!b.dead && bs && !bs.dying && bossHit(bs, b)) b.dead = 1;
   }
   for (const p of G.players) {
     if (!alive(p)) continue;
@@ -310,19 +306,11 @@ function update(dt) {
     }
     if (k.y > H + 20) k.dead = 1;
   }
-  for (const q of G.pt) {
-    q.x += q.vx * dt;
-    q.y += q.vy * dt;
-    q.vx *= 0.96;
-    q.vy *= 0.96;
-    q.l -= dt;
-  }
   for (const f of G.ft) {
     f.t -= dt;
     f.y -= 30 * dt;
   }
   for (const k of ['en', 'pb', 'eb', 'pk']) G[k] = G[k].filter(o => !o.dead);
-  G.pt = G.pt.filter(q => q.l > 0);
   G.ft = G.ft.filter(f => f.t > 0);
   if (G.players.every(p => p.out)) {
     G.overT += dt;
@@ -401,6 +389,8 @@ function frame(now) {
     if (NET && NET.on && NET.role == 'guest') guestTick(dt);
     else update(dt);
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
+    // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
+    if (!paused) pfxUpdate(dt);
   } catch (err) {
     console.error(err);
   }

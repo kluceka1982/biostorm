@@ -30,7 +30,8 @@ const I18N = {
   Grafik: 'Graphics',
   Modern: 'Modern',
   Klassisch: 'Classic',
-  'WebGL nicht verfügbar: Grafikkarte oder Browser blockiert': 'WebGL unavailable: graphics card or browser is blocking it',
+  'WebGL nicht verfügbar: Grafikkarte oder Browser blockiert':
+    'WebGL unavailable: graphics card or browser is blocking it',
   Sprache: 'Language',
   Zurück: 'Back',
   Weiterfliegen: 'Resume',
@@ -94,16 +95,41 @@ const I18N = {
   'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
   'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
   'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
-  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D': 'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
-  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details': 'Double pixel density: ships, enemies and bosses with more detail',
-  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen': 'Light and bloom on shots, engines, explosions and bosses',
+  'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter':
+    'Backgrounds and walls at double pixel density, with much more detail',
+  'Brutnest: gewölbtes Gewebe mit Adern, leuchtenden Kernen, schwebenden Ranken und Sporen':
+    'Brood Nest: bulging tissue with veins, glowing nuclei, floating tendrils and spores',
+  'Station Kerberos: Rumpfplatten mit Luken, Lüftungsgittern, Warnstreifen, Rohrgräben und Gitterträgern':
+    'Kerberos Station: hull plates with hatches, vents, hazard stripes, pipe trenches and lattice girders',
+  'Befallener Kern: rostige Station, überwuchert von Biomasse, mit rotem Notlicht':
+    'Infested Core: a rusted station overgrown with biomass, lit by red emergency lights',
+  'Schwebende Teile werfen Schatten auf den Boden, auch in Titel und Händler':
+    'Floating parts cast shadows on the floor, also on the title and trader screens',
+  'Eigenes Partikelsystem: Funken, Rauch und Trümmer': 'Custom particle system: sparks, smoke and debris',
+  'Funkenregen, Druckring und Trümmerkranz bei Boss-Phasenwechseln': 'Spark rain, shock ring and a ring of debris on boss phase changes',
+  'Beschädigte Bosse qualmen und sprühen Funken, zerstörte Teile dampfen und tropfen': 'Damaged bosses smoke and spark, destroyed parts steam and drip',
+  'Treffer: Metallfunken auf der Station, Schleimtropfen im Bio-Sektor': 'Hits: metal sparks on the station, slime drops in the bio sectors',
+  'Triebwerksglut hinter den Schiffen, Funken beim Schrammen an der Wand': 'Engine embers behind the ships, sparks when scraping a wall',
+  'Online sieht der Gast dieselben Effekte': 'Online, the guest sees the same effects',
+  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D':
+    'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
+  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details':
+    'Double pixel density: ships, enemies and bosses with more detail',
+  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen':
+    'Light and bloom on shots, engines, explosions and bosses',
   'Druckwellen bei großen Explosionen und Hitzeflimmern': 'Shockwaves on big explosions and heat shimmer',
   'Mode-7-Boden als Shader auf der Grafikkarte': 'Mode 7 floor as a shader on the graphics card',
-  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)': 'Options menu: graphics Modern or Classic (without effects)',
+  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)':
+    'Options menu: graphics Modern or Classic (without effects)',
   'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft':
     'Intro on every start: a click screen so sound plays right away',
   'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping':
     'Developer intro with pixel bread, a circling glow and a ping',
+  'Gegnerwellen schießen weniger und langsamer, Ausweichen ist wieder möglich':
+    'Enemy waves fire fewer and slower shots, dodging is possible again',
+  'Kein Beschuss mehr aus nächster Nähe oder vom unteren Bildrand':
+    'No more shots from point-blank range or from the bottom of the screen',
+  'Bosse unverändert': 'Bosses unchanged',
   // Intro
   'DER SCHWARM ERWACHT': 'THE SWARM AWAKENS',
   'Klicken oder beliebige Taste drücken': 'Click or press any key',

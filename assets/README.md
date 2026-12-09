@@ -12,14 +12,14 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 |---|---|---|
 | `sprites/` | ships, enemies, bosses, pickups, trader | same as the existing file, see below |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
-| `backgrounds/` | parallax layers per sector: `far` (back), `mid`, `fg` (front, above everything) | 480 wide, 640 high (`fg` 960), tiling seamlessly top to bottom |
-| `textures/` | wall material per sector | 64 × 96, tiling seamlessly in all directions |
+| `backgrounds/` | layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
+| `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |
 
 - **Resolution:** the game world is 480 × 320 world pixels and is scaled up. Each world pixel has 2 × 2 real pixels,
   so the built-in sprites are exported at **double size** (e.g. `ship_p1.png` = 5 frames of 36 × 40 for an 18 × 20 ship).
   The game compares your file with the built-in sprite: same size = 1 pixel per world pixel, double size = fine detail.
   Backgrounds and wall textures work the same way (960 wide = double density). Draw without anti-aliasing for the SNES look.
-- **Animation frames:** frames sit side by side in one strip, all the same width. Examples: `ship_p1.png` = 5 frames of 18 × 20 world pixels (banking left … level … right), `enemy_dart_bio.png` = 16 directions of 12 × 12, `fx_explosion.png` = 7 frames of 24 × 24, `pickup_credit.png` = 4 frames of 6 × 8. The frame count is `frames` in `manifest.js`.
+- **Animation frames:** frames sit side by side in one strip, all the same width. Examples: `ship_p1.png` = 5 frames of 18 × 20 world pixels (banking left … level … right), `enemy_dart_bio.png` = 16 directions of 12 × 12, `fx_explosion.png` = 7 frames of 24 × 24, `fx_smoke.png` = 6 frames of 16 × 16 (grey, tinted per sector in the game), `fx_debris_bio/mech/hive.png` = 4 debris chunks of 8 × 8, `pickup_credit.png` = 4 frames of 6 × 8. The frame count is `frames` in `manifest.js`.
 - **Different size:** works. A file twice as big as the built-in sprite is shown at the same size with double detail; other sizes are drawn bigger or smaller. Hitboxes live in the code and stay the same, so ask for an adjustment if a sprite gets much bigger.
 - **Lighting:** the built-in sprites are lit from the top left. The white hit flash and the shadow are generated from your image automatically.
 
