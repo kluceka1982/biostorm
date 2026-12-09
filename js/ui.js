@@ -314,7 +314,7 @@ function scene(th, planetY, tint) {
     L.drawImage(SP.planet.img, LW / 2 - 75 + Math.round(Math.sin(tt * 0.1) * 6), planetY);
     L.globalAlpha = 1;
   }
-  drawStrip(layer(PAL.th, 'mid'), (SC / 2) * 0.5);
+  m7Layer('mid', 0.5); // mittlere Ebene vor dem Planeten, ebenfalls als gekippter Boden
   drawWalls();
   if (tint) {
     L.fillStyle = tint;
