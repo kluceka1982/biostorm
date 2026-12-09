@@ -58,3 +58,9 @@ brokers the connection; after that the data flows directly between the browsers.
 The host runs the game, the guest only sends inputs and receives about 30 state updates per second.
 
 WebRTC is blocked in the Claude artifact preview, so online play only works from the local file or a website (e.g. GitHub Pages).
+
+## License
+
+- **Code:** MIT License, see [`LICENSE`](LICENSE). Copyright (c) 2026 GlowishCoding.
+- **Graphics, music and sound effects** in `assets/`: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), see [`assets/LICENSE`](assets/LICENSE). Free to share and adapt with credit ("Biostorm by GlowishCoding"), but not for commercial use.
+- **Third-party libraries** in `lib/` keep their own licenses: [PeerJS](https://github.com/peers/peerjs) (MIT).
