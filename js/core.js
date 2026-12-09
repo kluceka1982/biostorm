@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.1.1',
+    date: '2026-12-09',
+    notes: [
+      'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft',
+      'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping'
+    ]
+  },
   {
     v: '0.1.0',
     date: '2026-12-09',
@@ -152,8 +160,8 @@ const GK = new Set([
   'KeyS',
   'KeyD'
 ]);
-/** Spielzustand: title, play, shop, over, win. paused für die Pause. */
-let state = 'title',
+/** Spielzustand: intro (bei jedem Start), title, play, shop, over, win. paused für die Pause. */
+let state = 'intro',
   paused = false,
   G = null,
   NET = null;

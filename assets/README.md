@@ -11,6 +11,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents | Size |
 |---|---|---|
 | `sprites/` | ships, enemies, bosses, pickups, trader | same as the existing file, see below |
+| `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
 | `backgrounds/` | parallax layers per sector: `far` (back), `mid`, `fg` (front, above everything) | 480 wide, 640 high (`fg` 960), tiling seamlessly top to bottom |
 | `textures/` | wall material per sector | 64 × 96, tiling seamlessly in all directions |
 
@@ -32,6 +33,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
   (peaks just below 0 dB), because the browser cannot play a file louder than 100 %. The built-in effects are
   balanced via `SFX_TRIM` in `js/audio.js`; music sits at about −17 dB RMS.
 - **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
+- **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).
 - **Effects in code:** `SOUND.play('name')` (list the names with `SOUND.names()` in the browser console). Add new effects
   as a recipe in `SFX` in `js/audio.js`, list them in the manifest here and generate them with `node tools/export.mjs sfx/`.
 

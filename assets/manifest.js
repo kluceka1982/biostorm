@@ -40,6 +40,10 @@ window.BIOSTORM_ASSETS = {
     capR: { file: 'sprites/pickup_rapidfire.png', frames: 1 },
     merchant: { file: 'sprites/npc_quoll.png', frames: 1 },
     planet: { file: 'sprites/title_planet.png', frames: 1 },
+    introPod: { file: 'sprites/intro_pod.png', frames: 1 },
+    bread: { file: 'sprites/intro_bread.png', frames: 1 },
+    pad: { file: 'sprites/intro_controller.png', frames: 1 },
+    glowish: { file: 'sprites/intro_glowish_logo.png', frames: 1 },
     expl: { file: 'sprites/fx_explosion.png', frames: 7 }
   },
   // Hintergrund-Ebenen: 240 breit, nahtlos senkrecht kachelbar (far/mid 640 hoch, fg 960 hoch). far = weit hinten, fg = vor den Schiffen.
@@ -104,7 +108,10 @@ window.BIOSTORM_ASSETS = {
     disconnect: 'sfx/disconnect.wav',
     phase: 'sfx/phase.wav',
     bossRoar: 'sfx/bossRoar.wav',
-    bossRage: 'sfx/bossRage.wav'
+    bossRage: 'sfx/bossRage.wav',
+    wake: 'sfx/wake.wav',
+    glow: 'sfx/glow.wav',
+    ping: 'sfx/ping.wav'
   },
   // Musik: nahtlose Schleifen. title=Titel, lv0..lv2=Sektor 1..3, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {

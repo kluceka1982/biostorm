@@ -847,6 +847,23 @@ const SFX = {
     bell(mtof(72), t + 0.45, 0.8, 0.12, rev);
     bell(mtof(79), t + 0.6, 0.9, 0.12, rev);
   },
+  wake: (t, o, rev) => {
+    // Intro bestätigt: tiefer Puls, der Schwarm erwacht, darüber ein aufsteigender Ton
+    tone(55, t, 1.2, 'sawtooth', 0.12, o, 40);
+    noise(t, 0.9, 0.3, 'lowpass', 400, rev);
+    tone(mtof(76), t + 0.05, 0.6, 'triangle', 0.06, rev, mtof(88));
+  },
+  glow: (t, o, rev) => {
+    // Entwickler-Intro: das Leuchten läuft um das Brot, leises aufsteigendes Schimmern
+    sweep(t, 1.6, 0.12, 600, 5000, rev);
+    tone(mtof(64), t, 1.7, 'sine', 0.05, o, mtof(76), 0.6);
+  },
+  ping: (t, o, rev) => {
+    // Ende des Leuchtens: heller, klarer Glockenton mit Hall
+    bell(mtof(88), t, 1.6, 0.16, rev);
+    bell(mtof(95), t + 0.01, 1.2, 0.08, rev);
+    tone(mtof(100), t, 0.08, 'triangle', 0.05, o);
+  },
   start: (t, o) => [220, 330, 440, 660].forEach((f, j) => tone(f, t + j * 0.05, 0.4, 'sawtooth', 0.05, o)),
   clear: (t, o, rev) => {
     // Sektor gesäubert: aufsteigender Dur-Akkord mit Glocke
@@ -981,7 +998,10 @@ const SFX_TRIM = {
   lock: 19.6,
   overheat: 12.7,
   split: 5.3,
-  bossDie: 0.7
+  bossDie: 0.7,
+  wake: 2.2,
+  glow: 1.0, // leiser Untergrund, der Ping soll herausstechen
+  ping: 1.0
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

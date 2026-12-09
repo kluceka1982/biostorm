@@ -27,6 +27,10 @@ Open `index.html` in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.1.1
+- Intro on every start: a click screen so sound plays right away
+- Developer intro with pixel bread, a circling glow and a ping
+
 ### 0.1.0
 - First playable version: three sectors, tactical bosses (Mother Core, Bastion-7, Swarm Heart), shared credits and trader
 - Local and online co-op (PeerJS), gamepads, pause synced online

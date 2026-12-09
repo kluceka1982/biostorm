@@ -90,6 +90,14 @@ const I18N = {
   'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
   'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
   'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
+  'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft':
+    'Intro on every start: a click screen so sound plays right away',
+  'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping':
+    'Developer intro with pixel bread, a circling glow and a ping',
+  // Intro
+  'DER SCHWARM ERWACHT': 'THE SWARM AWAKENS',
+  'Klicken oder beliebige Taste drücken': 'Click or press any key',
+  'Ton an · Kopfhörer empfohlen': 'Sound on · headphones recommended',
   // Spiel
   WARNUNG: 'WARNING',
   'SEKTOR GESÄUBERT': 'SECTOR CLEARED',

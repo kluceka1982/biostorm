@@ -150,6 +150,7 @@ function update(dt) {
     musicOn = !musicOn;
   }
   if (pr(['KeyF'])) toggleFS();
+  if (state == 'intro') return updIntro(dt);
   if (state == 'title') {
     SC += 40 * dt;
     if (TM.mode == 'menu') {
@@ -408,13 +409,15 @@ function frame(now) {
   HOT = []; // klickbare Flächen werden beim Zeichnen neu eingetragen
   try {
     updSide();
-    if (state == 'title') drawTitle();
+    if (state == 'intro') drawIntro();
+    else if (state == 'title') drawTitle();
     else if (state == 'play') drawPlay();
     else if (state == 'shop') drawShop();
     else if (state == 'win') drawWin();
     else drawOver();
     if (paused && (state == 'play' || state == 'shop')) drawPause();
     if (HELP) drawHelp();
+    drawIntroFade(dt);
     scanlines();
   } catch (err) {
     console.error(err);

@@ -28,7 +28,8 @@ const RAMP = {
   rust: ['#100905', '#25140b', '#432514', '#6a3d22', '#9a6038', '#cf9462'],
   hazard: ['#151004', '#3a2b06', '#6e520c', '#b38a18', '#e8bf3a', '#fff08a'],
   fire: ['#2a0d0a', '#6b1d10', '#b3401a', '#f07a24', '#ffc24a', '#fff4c8'],
-  red: ['#1a0303', '#4a0808', '#8a1010', '#d42a1a', '#ff6a3a', '#ffd0a0']
+  red: ['#1a0303', '#4a0808', '#8a1010', '#d42a1a', '#ff6a3a', '#ffd0a0'],
+  crust: ['#140904', '#3a1c0b', '#663416', '#955422', '#c27c36', '#e8ad62']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};
@@ -450,6 +451,78 @@ function buildSprites() {
       return Pt(q, n > 0.95 ? RAMP.chitin : RAMP.flesh, {
         t: -1.5 + (n > 1.1 ? 1 : 0) + (Math.abs(Math.sin(n * 9)) < 0.15 ? -1 : 0)
       });
+    },
+    null
+  );
+  /* --- Intro: Kapsel auf dem Klick-Bildschirm, Brot mit Controller und Logo im Entwickler-Intro --- */
+  // Bio-Kapsel in einer Metallhalterung, mit leuchtendem Spalt (Dark-SciFi-Gegenstück zum Lagerfeuer)
+  SP.introPod = mkSpr(60, 64, (u, v) => {
+    // Leuchtender Spalt in der Mitte, oben und unten schmaler
+    if (Math.abs(u) < 0.07 * (1 - v * v) + 0.01 && Math.abs(v + 0.08) < 0.52) return { h: 20, c: '#c6ff5e' };
+    const egg = ell(u, v, 0, -0.08, 0.6, 0.86, 18),
+      // Adern: schmale Bänder entlang eines Rauschmusters
+      vein = Math.abs(Math.sin(u * 7 + vnoise(u * 4 + 3, v * 4) * 4)) < 0.16,
+      arms = [-1, 1].map(s =>
+        Pt(box(u - s * 0.66, v - 0.3, 0.16, 0.52, 13), RAMP.metal, { t: v > 0.6 ? -1 : 0 })
+      ),
+      base = Pt(box(u, v - 0.86, 0.9, 0.14, 9), RAMP.steel);
+    return Un(Pt(egg, vein ? RAMP.flesh : RAMP.chitin, { t: vein ? 1 : 0 }), ...arms, base);
+  });
+  // Brotlaib mit drei eingeschnittenen, warm glühenden Kerben
+  SP.bread = mkSpr(96, 48, (u, v) => {
+    // Laib: breite Kuppel, oben etwas unruhig wie eine echte Kruste
+    const top = vnoise(u * 6 + 11, 2) * 0.12,
+      loaf = ell(u, v, 0, 0.08 - top, 0.97, 0.86, 16);
+    if (!loaf) return null;
+    // Kerben: schräg gestellte schmale Rechtecke bei drei Positionen
+    for (const cx of [-0.45, 0, 0.45]) {
+      const [a, b] = rot(u - cx, v + 0.2, -0.55);
+      if (Math.abs(a) < 0.2 && Math.abs(b) < 0.06 + 0.03 * (1 - Math.abs(a) / 0.2))
+        return Pt(loaf * 0.75, RAMP.fire, { t: 1 });
+    }
+    // Mehlige Sprenkel und dunkle Poren
+    const n = hash(Math.round((u + 1) * 48), Math.round((v + 1) * 24));
+    return Pt(loaf, RAMP.crust, { t: n > 0.93 ? 1 : n < 0.07 ? -1 : 0 });
+  });
+  // Controller im Stil alter Konsolen, Metallgehäuse mit farbigen Knöpfen
+  SP.pad = mkSpr(64, 22, (u, v) => {
+    // Steuerkreuz links
+    if (
+      (Math.abs(u + 0.62) < 0.05 && Math.abs(v) < 0.42) ||
+      (Math.abs(u + 0.62) < 0.15 && Math.abs(v) < 0.13)
+    )
+      return { h: 4, m: RAMP.steel, t: -3 };
+    // Vier Knöpfe rechts in Spielfarben
+    const btn = [
+      [0.48, 0, '#ff5a4a'],
+      [0.62, -0.38, '#ffd25e'],
+      [0.62, 0.38, '#38e8ff'],
+      [0.76, 0, '#c6ff5e']
+    ];
+    for (const [bx, by, c] of btn) if (Math.hypot((u - bx) * 3.2, v - by) < 0.25) return { h: 6, c };
+    // Kleine Start/Select-Tasten in der Mitte
+    if (Math.abs(v - 0.15) < 0.12 && Math.abs(Math.abs(u) - 0.1) < 0.06) return { h: 4, c: '#ffb02e' };
+    return Un(
+      Pt(ell(u, v, -0.62, 0, 0.38, 1, 6), RAMP.metal),
+      Pt(ell(u, v, 0.62, 0, 0.38, 1, 6), RAMP.metal),
+      Pt(box(u, v, 0.66, 0.72, 5), RAMP.metal)
+    );
+  });
+  // Entwickler-Logo: spitze Klammern mit leuchtendem Kreuz, Cyan nach Violett
+  SP.glowish = mkSpr(
+    30,
+    18,
+    (u, v) => {
+      const x = (u + 1) * 15,
+        y = (v + 1) * 9,
+        dy = Math.abs(y - 9);
+      // linke Klammer <, rechte Klammer >
+      if (Math.abs(x - (3 + dy * 0.7)) < 1.3 && dy < 7) return { h: 3, c: dy < 3 ? '#38e8ff' : '#7f6bff' };
+      if (Math.abs(x - (27 - dy * 0.7)) < 1.3 && dy < 7) return { h: 3, c: dy < 3 ? '#38e8ff' : '#7f6bff' };
+      // Kreuz in der Mitte mit hellem Kern
+      if ((Math.abs(x - 15) < 1 && dy < 5) || (Math.abs(y - 9) < 1 && Math.abs(x - 15) < 5))
+        return { h: 3, c: Math.abs(x - 15) < 2 && dy < 2 ? '#ffffff' : '#9cf0ff' };
+      return null;
     },
     null
   );
