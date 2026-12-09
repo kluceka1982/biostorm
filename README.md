@@ -5,9 +5,12 @@
 A vertically scrolling co-op space shooter for the browser, in the spirit of the classic Amiga shooters.
 Plain HTML/JavaScript, no build step. English by default, German available in the options menu.
 
+### ▶ [Play now in your browser](https://kluceka1982.github.io/biostorm/)
+
 ## Play
 
-Open `index.html` in a browser (a double-click is enough).
+Play online at **https://kluceka1982.github.io/biostorm/**, or download the repository and open `index.html`
+in a browser (a double-click is enough).
 
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
