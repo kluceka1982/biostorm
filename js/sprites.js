@@ -1,12 +1,6 @@
-/* Biostorm · Pixel-Sprites: eingebaute Erzeugung (Rückfall, falls eine PNG in assets/ fehlt) */
-/* ---------- Pixel-Renderer: Welt in 480x320, Sprites mit Höhenfeld-Licht (2,5D), Text darüber scharf ---------- */
-const LW = 480,
-  LH = 320,
-  lc = document.getElementById('lo'),
-  L = lc.getContext('2d');
-lc.width = LW;
-lc.height = LH;
-L.imageSmoothingEnabled = false;
+/* Biostorm · Pixel-Sprites: eingebaute Erzeugung (Rückfall, falls eine PNG in assets/ fehlt)
+   Sprites werden mit PXS-facher Pixeldichte erzeugt (js/gfx.js): ein 18x20-Schiff hat also 36x40 echte
+   Pixel. Größenangaben (w, h) bleiben in Spielpixeln, die Feinheit steckt in canvas._res. */
 /** 4x4-Bayer-Matrix für geordnetes Dithering. */
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
 /** Hex-Farbe in [r, g, b] umrechnen. */
@@ -55,12 +49,17 @@ const vnoise = (x, y) => {
     sv = s(v);
   return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv;
 };
-/** Ergänzt ein Sprite um weiße Blitz-Version (wh) und Schatten (sh). */
+/**
+ * Ergänzt ein Sprite um weiße Blitz-Version (wh) und Schatten (sh).
+ * Ergebnis: { img, w, h, wh, sh } mit w/h in Spielpixeln (Canvas-Größe geteilt durch die Pixeldichte _res).
+ */
 function fx(c) {
+  const res = c._res || 1;
   const mk = col => {
     const n = document.createElement('canvas');
     n.width = c.width;
     n.height = c.height;
+    n._res = res;
     const g = n.getContext('2d');
     g.drawImage(c, 0, 0);
     g.globalCompositeOperation = 'source-in';
@@ -68,27 +67,37 @@ function fx(c) {
     g.fillRect(0, 0, n.width, n.height);
     return n;
   };
-  return { img: c, w: c.width, h: c.height, wh: mk('#ffffff'), sh: mk('rgba(0,0,0,.45)') };
+  return { img: c, w: c.width / res, h: c.height / res, wh: mk('#ffffff'), sh: mk('rgba(0,0,0,.45)') };
 }
-/* fn(u,v,x,y) -> null | {h: Höhe in Pixeln, m: Farbrampe, t: Tonversatz, c: Leuchtfarbe} */
+/**
+ * Erzeugt ein Sprite mit w x h Spielpixeln aus einer Formfunktion, in PXS-facher Pixeldichte.
+ * fn(u, v, x, y) -> null | {h: Höhe in Spielpixeln, m: Farbrampe, t: Tonversatz, c: Leuchtfarbe, a: Deckkraft}
+ * u, v laufen von -1 bis 1 über das Sprite (in feinen Schritten), x, y sind die ganzzahligen Spielpixel.
+ * Aus den Höhen entsteht eine Lichtschattierung (Licht von links oben), dazu eine dunkle Umrisslinie.
+ */
 function mkSpr(w, h, fn, outline = '#06070a') {
-  const cell = new Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      cell[y * w + x] = fn(((x + 0.5) / w) * 2 - 1, ((y + 0.5) / h) * 2 - 1, x, y) || null;
-  const Hh = (x, y) => (x < 0 || y < 0 || x >= w || y >= h || !cell[y * w + x] ? 0 : cell[y * w + x].h),
+  const S = PXS,
+    W = w * S, // Größe in echten Pixeln
+    H = h * S;
+  const cell = new Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      cell[y * W + x] = fn(((x + 0.5) / W) * 2 - 1, ((y + 0.5) / H) * 2 - 1, Math.floor(x / S), Math.floor(y / S)) || null;
+  const Hh = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || !cell[y * W + x] ? 0 : cell[y * W + x].h),
     oc = outline && rgbOf(outline);
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = W;
+  c.height = H;
+  c._res = S;
   const g = c.getContext('2d'),
-    id = g.createImageData(w, h),
+    id = g.createImageData(W, H),
     d = id.data;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const o = (y * w + x) * 4,
-        k = cell[y * w + x];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4,
+        k = cell[y * W + x];
       if (!k) {
+        // Umriss: leeres Pixel direkt neben einem gefüllten
         if (oc && (Hh(x - 1, y) || Hh(x + 1, y) || Hh(x, y - 1) || Hh(x, y + 1))) {
           d[o] = oc[0];
           d[o + 1] = oc[1];
@@ -100,8 +109,9 @@ function mkSpr(w, h, fn, outline = '#06070a') {
       let col;
       if (k.c) col = rgbOf(k.c);
       else {
-        const nx = (Hh(x - 1, y) - Hh(x + 1, y)) * 0.5,
-          ny = (Hh(x, y - 1) - Hh(x, y + 1)) * 0.5,
+        // Normale aus dem Höhenunterschied der Nachbarn (mal S, weil die Nachbarn feiner liegen)
+        const nx = (Hh(x - 1, y) - Hh(x + 1, y)) * 0.5 * S,
+          ny = (Hh(x, y - 1) - Hh(x, y + 1)) * 0.5 * S,
           dl = (nx * -0.5 + ny * -0.62 + 0.6) / Math.hypot(nx, ny, 1);
         const r = k.m,
           v = clamp(0.1 + 0.95 * Math.max(0, dl), 0, 1);
@@ -526,19 +536,22 @@ function buildSprites() {
     },
     null
   );
+  // Explosion: 7 Frames, ein Feuerring wächst und verglüht (24x24 Spielpixel, fein erzeugt)
   SP.expl = Array.from({ length: 7 }, (_, f) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 24;
+    const N = 24 * PXS,
+      c = document.createElement('canvas');
+    c.width = c.height = N;
+    c._res = PXS;
     const g = c.getContext('2d'),
-      id = g.createImageData(24, 24),
+      id = g.createImageData(N, N),
       d = id.data,
       p = (f + 1) / 7;
-    for (let y = 0; y < 24; y++)
-      for (let x = 0; x < 24; x++) {
-        const u = (x + 0.5) / 12 - 1,
-          v = (y + 0.5) / 12 - 1,
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const u = ((x + 0.5) / N) * 2 - 1,
+          v = ((y + 0.5) / N) * 2 - 1,
           r = Math.hypot(u, v),
-          n = hash(x + f * 31, y);
+          n = hash(x + f * 31 * PXS, y);
         let I =
           (1 - Math.abs(r - p * 0.85) / (0.25 + p * 0.25)) * (1.15 - p * 0.7) +
           (p < 0.3 ? (1 - r / 0.5) * 0.8 : 0);
@@ -546,7 +559,7 @@ function buildSprites() {
         if (I < 0.15) continue;
         const k = clamp(Math.round(I * 5 + BAY[(y & 3) * 4 + (x & 3)]), 0, 5),
           col = RGB.fire[k],
-          o = (y * 24 + x) * 4;
+          o = (y * N + x) * 4;
         d[o] = col[0];
         d[o + 1] = col[1];
         d[o + 2] = col[2];

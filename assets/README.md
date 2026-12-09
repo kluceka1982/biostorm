@@ -15,9 +15,12 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | `backgrounds/` | parallax layers per sector: `far` (back), `mid`, `fg` (front, above everything) | 480 wide, 640 high (`fg` 960), tiling seamlessly top to bottom |
 | `textures/` | wall material per sector | 64 × 96, tiling seamlessly in all directions |
 
-- **Resolution:** the game world is 480 × 320 pixels and is scaled up, so one sprite pixel is one world pixel. Draw without anti-aliasing for the SNES look.
-- **Animation frames:** frames sit side by side in one strip, all the same width. Examples: `ship_p1.png` = 5 frames of 18 × 20 (banking left … level … right), `enemy_dart_bio.png` = 16 directions of 12 × 12, `fx_explosion.png` = 7 frames of 24 × 24, `pickup_credit.png` = 4 frames of 6 × 8. The frame count is `frames` in `manifest.js`.
-- **Different size:** works, the image is simply drawn bigger or smaller. Hitboxes live in the code and stay the same, so ask for an adjustment if a sprite gets much bigger.
+- **Resolution:** the game world is 480 × 320 world pixels and is scaled up. Each world pixel has 2 × 2 real pixels,
+  so the built-in sprites are exported at **double size** (e.g. `ship_p1.png` = 5 frames of 36 × 40 for an 18 × 20 ship).
+  The game compares your file with the built-in sprite: same size = 1 pixel per world pixel, double size = fine detail.
+  Backgrounds and wall textures work the same way (960 wide = double density). Draw without anti-aliasing for the SNES look.
+- **Animation frames:** frames sit side by side in one strip, all the same width. Examples: `ship_p1.png` = 5 frames of 18 × 20 world pixels (banking left … level … right), `enemy_dart_bio.png` = 16 directions of 12 × 12, `fx_explosion.png` = 7 frames of 24 × 24, `pickup_credit.png` = 4 frames of 6 × 8. The frame count is `frames` in `manifest.js`.
+- **Different size:** works. A file twice as big as the built-in sprite is shown at the same size with double detail; other sizes are drawn bigger or smaller. Hitboxes live in the code and stay the same, so ask for an adjustment if a sprite gets much bigger.
 - **Lighting:** the built-in sprites are lit from the top left. The white hit flash and the shadow are generated from your image automatically.
 
 ## Sounds and music
@@ -37,7 +40,14 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Effects in code:** `SOUND.play('name')` (list the names with `SOUND.names()` in the browser console). Add new effects
   as a recipe in `SFX` in `js/audio.js`, list them in the manifest here and generate them with `node tools/export.mjs sfx/`.
 
+## Double-click (file://) and `packed.js`
+
+When `index.html` is opened by double-click, the browser does not let WebGL read image files. So for that case
+all graphics are also packed into `packed.js` as data URLs. **After replacing a PNG, run `node tools/pack.mjs`**
+(needs only Node.js) so the double-click version shows it too. On a web server (e.g. GitHub Pages) the PNG files
+are loaded directly and `packed.js` is not needed.
+
 ## Regenerating everything
 
 `node tools/export.mjs` rewrites the built-in graphics and synthesizer sounds into this folder
-(needs Node.js and Playwright). **Warning:** this overwrites your own files. To export only part: `node tools/export.mjs music/`
+(needs Node.js and Playwright) and then repacks `packed.js`. **Warning:** this overwrites your own files. To export only part: `node tools/export.mjs music/`

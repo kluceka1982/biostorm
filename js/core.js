@@ -1,11 +1,23 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.2.0',
+    date: '2026-12-09',
+    notes: [
+      'Grafik läuft über PixiJS (WebGL) statt Canvas 2D',
+      'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details',
+      'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen',
+      'Druckwellen bei großen Explosionen und Hitzeflimmern',
+      'Mode-7-Boden als Shader auf der Grafikkarte',
+      'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)'
+    ]
+  },
   {
     v: '0.1.1',
     date: '2026-12-09',

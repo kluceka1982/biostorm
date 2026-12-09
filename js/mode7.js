@@ -5,10 +5,9 @@
    Boss-Zeit und Phasen-Timern ab, die der Gast ohnehin per Snapshot bekommt. Online bleibt
    das Spiel dadurch synchron, ohne dass zusätzliche Daten übertragen werden.
 
-   Technik ohne Pixel-Auslesen (file:// würde geladene Bilder sperren):
-   1. Die Ebene wird als gekacheltes Muster gedreht und gezoomt in ein Zwischenbild gemalt.
-   2. Danach holt sich jede Bildzeile per drawImage eine passend breite Zeile aus dem
-      Zwischenbild. Weiter oben liegende Zeilen sind weiter weg, also breiter und kleiner. */
+   Technik: ein Shader (js/gfx.js, gxMode7) rechnet für jedes Pixel aus, welcher Punkt der
+   gekachelten Bodenebene dort zu sehen ist. Weiter oben liegende Zeilen sind weiter weg,
+   also breiter und kleiner. */
 
 /** Grundneigung des Bodens (0 = flach von oben, 0.85 = fast bis zum Horizont), von Phil gewählt. */
 const M7_TILT = 0.45;
@@ -29,70 +28,17 @@ const M7 = {
   cam: { tilt: M7_TILT, rot: 0, zoom: 1 } // Kamera des aktuellen Bilds
 };
 
-/** Zwischenbild für die gedrehte Ebene. Wird für jede Ebene nacheinander wiederverwendet. */
-const M7_PLANE = document.createElement('canvas');
-M7_PLANE.width = 1024;
-M7_PLANE.height = 1400;
-const M7G = M7_PLANE.getContext('2d');
-M7G.imageSmoothingEnabled = false;
-/** Muster je Bild, damit sie nicht jedes Bild neu angelegt werden. */
-const M7_PATTERNS = new Map();
-
 /** Weiches Abbremsen (schnell starten, sanft ankommen), t von 0 bis 1. */
 const m7Ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
-/** Liefert ein wiederholendes Muster für das Bild img (gecacht). */
-function m7Pattern(img) {
-  let p = M7_PATTERNS.get(img);
-  if (!p) {
-    p = M7G.createPattern(img, 'repeat');
-    M7_PATTERNS.set(img, p);
-  }
-  return p;
-}
-
 /**
- * Zeichnet eine Ebene als perspektivischen Boden auf die Welt-Leinwand L.
+ * Zeichnet eine Ebene als perspektivischen Boden in die Welt. Die eigentliche Rechnung
+ * (Horizont, Abstand je Bildzeile, Drehung, Zoom) macht ein Shader auf der Grafikkarte, siehe gxMode7 in js/gfx.js.
  * img Ebenenbild (wird in beide Richtungen gekachelt), off Scrollversatz in Bodenpixeln,
  * tilt Neigung, rot Drehung um die Kamera (Bogenmaß), zoom Maßstab, alpha Deckkraft.
  */
 function m7Plane(img, off, tilt, rot, zoom, alpha) {
-  // Horizont oberhalb des Bildes: je stärker die Neigung, desto näher rückt er an den oberen Rand.
-  // Höchstens 60 Pixel darüber, sonst wird die ferne Bodenzeile unendlich breit.
-  const t = Math.max(0.001, tilt);
-  const horizonY = Math.min(-60, LH - (LH / t) * 0.9);
-  // Abstand z einer Bildzeile y ist z0² / (y - Horizont). Unten ist z = z0, dort gilt Maßstab 1.
-  const z0 = LH - horizonY;
-  const zTop = (z0 * z0) / -horizonY;
-  const depth = zTop - z0; // so viele Bodenzeilen liegen über dem unteren Bildrand
-  // q verkleinert das Zwischenbild, falls die breiteste (oberste) Bodenzeile nicht hineinpasst
-  const q = Math.max(1, (LW * zTop) / z0 / (M7_PLANE.width - 20), depth / (M7_PLANE.height - 60));
-  // Kamera-Ankerpunkt im Zwischenbild: unten in der Mitte, dort dreht sich der Boden
-  const cx = M7_PLANE.width / 2,
-    baseY = M7_PLANE.height - 40;
-
-  // 1. Ebene gedreht und gezoomt ins Zwischenbild malen (nur Zeichenbefehle, kein Pixellesen)
-  const k = zoom / q,
-    cos = Math.cos(rot) * k,
-    sin = Math.sin(rot) * k;
-  M7G.setTransform(1, 0, 0, 1, 0, 0);
-  M7G.clearRect(0, 0, M7_PLANE.width, M7_PLANE.height);
-  M7G.setTransform(cos, sin, -sin, cos, cx, baseY);
-  const pat = m7Pattern(img);
-  // Muster so verschieben, dass die Bildmitte über der Kamera liegt und der Boden scrollt
-  pat.setTransform(new DOMMatrix([1, 0, 0, 1, LW / 2, off % img.height]));
-  M7G.fillStyle = pat;
-  M7G.fillRect(-6000, -9000, 12000, 12000);
-
-  // 2. Zeile für Zeile perspektivisch auf die Welt-Leinwand übertragen
-  L.globalAlpha = alpha;
-  for (let y = 0; y < LH; y++) {
-    const z = (z0 * z0) / (y + 0.5 - horizonY); // Abstand dieser Bildzeile vom Betrachter
-    const srcW = (LW * z) / z0 / q; // so breit ist der Boden dort (im Zwischenbild)
-    const srcY = baseY - (z - z0) / q; // und so weit hinter dem unteren Rand liegt er
-    L.drawImage(M7_PLANE, cx - srcW / 2, srcY, srcW, Math.max(1 / q, 0.01), 0, y, LW, 1);
-  }
-  L.globalAlpha = 1;
+  gxMode7(img, off, tilt, rot, zoom, alpha);
 }
 
 /**
@@ -170,21 +116,25 @@ function m7Layer(name, speed) {
 
 /** Dunst in der Ferne: der obere Bildteil verschwimmt in der Raumfarbe des Sektors. */
 function m7Fog() {
-  const g = L.createLinearGradient(0, 0, 0, LH * 0.7);
   const strength = Math.min(1, M7.cam.tilt * 1.6);
-  g.addColorStop(0, PAL.space[0]);
-  g.addColorStop(1, PAL.space[0] + '00');
-  L.globalAlpha = 0.55 * strength;
-  L.fillStyle = g;
-  L.fillRect(0, 0, LW, LH);
-  L.globalAlpha = 1;
+  gxGradRect(
+    'v',
+    0,
+    0,
+    LW,
+    LH * 0.7,
+    [
+      [0, PAL.space[0]],
+      [1, PAL.space[0] + '00']
+    ],
+    0.55 * strength
+  );
 }
 
 /** Weißer Blitz über der ganzen Welt (Sturzflug in den nächsten Sektor). */
 function m7DrawFlash() {
   if (M7.flash <= 0) return;
-  L.fillStyle = 'rgba(255,255,255,' + Math.min(1, M7.flash) + ')';
-  L.fillRect(0, 0, LW, LH);
+  gxRect(0, 0, LW, LH, '#ffffff', Math.min(1, M7.flash));
 }
 
 /**
@@ -201,12 +151,11 @@ function m7DrawBossIntro(b, draw) {
     shownY = 28 + (pivotY - 28) * a;
   const scale = 0.12 + 0.88 * a,
     angle = (1 - a) * Math.PI * 4;
-  L.save();
-  L.globalAlpha = 0.35 + 0.65 * a; // in der Ferne noch im Dunst
-  L.translate(pivotX, shownY);
-  L.rotate(angle);
-  L.scale(scale, scale);
-  L.translate(-pivotX, -pivotY);
+  // Gruppe: Drehpunkt (pivotX, pivotY) wandert nach (pivotX, shownY), dreht sich und wächst.
+  // Lichter bleiben währenddessen aus, weil sie die Drehung nicht mitmachen würden.
+  gxGroup({ x: pivotX, y: shownY, px: pivotX, py: pivotY, rot: angle, scale, a: 0.35 + 0.65 * a });
+  GX.mute = true;
   draw();
-  L.restore();
+  GX.mute = false;
+  gxEndGroup();
 }

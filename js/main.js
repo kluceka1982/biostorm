@@ -38,6 +38,7 @@ const OPTION_ITEMS = () => [
   { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { n: 'Vollbild', a: toggleFS },
+  { n: 'Grafik', val: () => (GX.modern ? 'Modern' : 'Klassisch'), a: toggleGfx },
   { n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
   { n: 'Zurück', a: () => (OPT = null) }
 ];
@@ -407,6 +408,7 @@ function frame(now) {
   ctx.setTransform(ks, 0, 0, ks, 0, 0);
   ctx.clearRect(0, 0, W, H);
   HOT = []; // klickbare Flächen werden beim Zeichnen neu eingetragen
+  gxBegin(); // Welt-Bühne (PixiJS) für dieses Bild leeren
   try {
     updSide();
     if (state == 'intro') drawIntro();
@@ -419,6 +421,12 @@ function frame(now) {
     if (HELP) drawHelp();
     drawIntroFade(dt);
     scanlines();
+  } catch (err) {
+    console.error(err);
+  }
+  // Welt auf der Grafikkarte rendern (Pixelwelt, Licht, Nachbearbeitung)
+  try {
+    gxEnd(dt);
   } catch (err) {
     console.error(err);
   }

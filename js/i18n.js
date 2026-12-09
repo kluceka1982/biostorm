@@ -27,6 +27,10 @@ const I18N = {
   Musik: 'Music',
   Effekte: 'Effects',
   Vollbild: 'Fullscreen',
+  Grafik: 'Graphics',
+  Modern: 'Modern',
+  Klassisch: 'Classic',
+  'WebGL nicht verfügbar: Grafikkarte oder Browser blockiert': 'WebGL unavailable: graphics card or browser is blocking it',
   Sprache: 'Language',
   Zurück: 'Back',
   Weiterfliegen: 'Resume',
@@ -90,6 +94,12 @@ const I18N = {
   'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
   'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
   'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
+  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D': 'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
+  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details': 'Double pixel density: ships, enemies and bosses with more detail',
+  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen': 'Light and bloom on shots, engines, explosions and bosses',
+  'Druckwellen bei großen Explosionen und Hitzeflimmern': 'Shockwaves on big explosions and heat shimmer',
+  'Mode-7-Boden als Shader auf der Grafikkarte': 'Mode 7 floor as a shader on the graphics card',
+  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)': 'Options menu: graphics Modern or Classic (without effects)',
   'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft':
     'Intro on every start: a click screen so sound plays right away',
   'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping':

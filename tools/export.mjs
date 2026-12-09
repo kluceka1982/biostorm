@@ -1,6 +1,7 @@
 // Biostorm · erzeugt alle Dateien in assets/ aus den eingebauten Grafiken und dem Synthesizer.
 // Aufruf: node tools/export.mjs  (braucht Node.js und Playwright mit Chromium: npm i -D playwright && npx playwright install chromium)
 // Achtung: überschreibt vorhandene Dateien in assets/. Eigene, ausgetauschte Dateien vorher sichern.
+// Danach wird assets/packed.js automatisch neu gepackt (tools/pack.mjs).
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
@@ -23,3 +24,5 @@ for (const [f, b64] of Object.entries(files)) {
 }
 console.log(n + ' Dateien nach assets/ geschrieben.');
 await b.close();
+// Grafiken für den Doppelklick (file://) neu packen
+await import('./pack.mjs');

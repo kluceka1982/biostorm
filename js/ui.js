@@ -196,10 +196,12 @@ function drawShop() {
   const S = G.shop;
   PAL = LV[G.level % LV.length];
   drawBG();
-  L.fillStyle = '#000000a0';
-  L.fillRect(0, 0, LW, LH);
-  L.drawImage(SP.merchant.sh, 18, 23);
-  L.drawImage(SP.merchant.img, 14, 18 + Math.round(Math.sin(tt * 2)));
+  gxRect(0, 0, LW, LH, '#000000a0');
+  // Händler Quoll schwebt leicht auf und ab, seine Augen glimmen
+  const my = 18 + snap(Math.sin(tt * 2));
+  gxImg(SP.merchant.sh, 18, 23);
+  gxImg(SP.merchant.img, 14, my);
+  gxGlow(34, my + 14, 22, '#c6ff5e', 0.3 + 0.1 * Math.sin(tt * 3));
   panel(126, 26, 342, 110);
   txt('QUOLL · WAFFENHÄNDLER', 142, 52, 12, '#b99cff', 'left');
   wrap(S.msg, 142, 78, 312, 20, 15, S.mc);
@@ -391,32 +393,26 @@ function scene(th, planetY, tint) {
   PAL = LV[th];
   WK = 1;
   drawBG();
-  if (planetY != null) {
-    L.globalAlpha = 0.85;
-    L.drawImage(SP.planet.img, LW / 2 - 75 + Math.round(Math.sin(tt * 0.1) * 6), planetY);
-    L.globalAlpha = 1;
-  }
+  if (planetY != null) gxImg(SP.planet.img, LW / 2 - 75 + snap(Math.sin(tt * 0.1) * 6), planetY, { a: 0.85 });
   m7Layer('mid', 0.5); // mittlere Ebene vor dem Planeten, ebenfalls als gekippter Boden
   drawWalls();
-  if (tint) {
-    L.fillStyle = tint;
-    L.fillRect(0, 0, LW, LH);
-  }
+  if (tint) gxRect(0, 0, LW, LH, tint);
 }
 /** Titelbildschirm mit Menü und Online-Eingabe. */
 function drawTitle() {
   // Welt-Ebene: Brutnest-Kulisse, Planet rechts, davor kreisen die beiden Schiffe
   scene(0, null);
-  L.fillStyle = '#00000066';
-  L.fillRect(0, 0, LW, LH);
-  const px = LW - 205 + Math.round(Math.sin(tt * 0.1) * 4),
-    py = 70 + Math.round(Math.sin(tt * 0.3) * 3);
-  const halo = L.createRadialGradient(px + 75, py + 75, 60, px + 75, py + 75, 140);
-  halo.addColorStop(0, '#c6ff5e22');
-  halo.addColorStop(1, '#c6ff5e00');
-  L.fillStyle = halo;
-  L.fillRect(0, 0, LW, LH);
-  L.drawImage(SP.planet.img, px, py);
+  gxRect(0, 0, LW, LH, '#00000066');
+  const px = LW - 205 + snap(Math.sin(tt * 0.1) * 4),
+    py = 70 + snap(Math.sin(tt * 0.3) * 3);
+  // Grüner Lichthof um den Planeten (innen ab Radius 60 sichtbar, außen bei 140 weg)
+  gxRadial(px + 75, py + 75, 140, [
+    [0, '#c6ff5e22'],
+    [60 / 140, '#c6ff5e22'],
+    [1, '#c6ff5e00']
+  ]);
+  gxImg(SP.planet.img, px, py);
+  gxGlow(px + 75, py + 75, 120, '#c6ff5e', 0.12);
   for (let k = 0; k < 2; k++) {
     const a = tt * 0.6 + k * Math.PI,
       x = 2 * (px + 75) + Math.cos(a) * 230,
@@ -597,12 +593,11 @@ function drawFog(col, a) {
         ((((hash(k, 9) * (LW + 2 * r) + tt * speed * (k % 2 ? 1 : -1)) % (LW + 2 * r)) + LW + 2 * r) %
           (LW + 2 * r)) -
         r,
-      y = LH * (0.25 + hash(k, 10) * 0.7) + Math.sin(tt * 0.2 + k) * 8,
-      g = L.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${col},${a})`);
-    g.addColorStop(1, `rgba(${col},0)`);
-    L.fillStyle = g;
-    L.fillRect(x - r, y - r, r * 2, r * 2);
+      y = LH * (0.25 + hash(k, 10) * 0.7) + Math.sin(tt * 0.2 + k) * 8;
+    gxRadial(x, y, r, [
+      [0, `rgba(${col},${a})`],
+      [1, `rgba(${col},0)`]
+    ]);
   }
 }
 
@@ -624,8 +619,8 @@ function drawOver() {
   for (let k = 0; k < 14; k++) {
     const x = (hash(k, 1) * LW + Math.sin(tt * 0.3 + k) * 10) | 0,
       y = ((hash(k, 2) * LH + tt * (6 + (k % 4) * 3)) % LH) | 0;
-    L.fillStyle = k % 3 ? '#3a1626' : '#ff6a3a';
-    L.fillRect(x, y, k % 4 ? 1 : 2, 1);
+    gxRect(x, y, k % 4 ? 1 : 2, 1, k % 3 ? '#3a1626' : '#ff6a3a');
+    if (k % 3 == 0) gxGlow(x + 0.5, y + 0.5, 6, '#ff6a3a', 0.4);
   }
   // Roter Rand, der wie ein immer langsamerer Herzschlag pulsiert
   const beat = Math.max(0, Math.sin(tt * (2.2 - Math.min(1.2, age * 0.08)))) ** 8,
@@ -671,6 +666,24 @@ function drawOver() {
   ctx.globalAlpha = 1;
   fadeFromBlack(age, 1.5);
 }
+/** Lichtstrahl für den Sieg-Bildschirm: schmaler Keil, an der Spitze links hell, nach rechts weich auslaufend. */
+const WIN_RAY = gxCanvas(
+  256,
+  32,
+  g => {
+    const gr = g.createLinearGradient(0, 0, 256, 0);
+    gr.addColorStop(0, 'rgba(255,220,140,0.6)');
+    gr.addColorStop(1, 'rgba(255,220,140,0.15)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(0, 16);
+    g.lineTo(256, 0);
+    g.lineTo(256, 32);
+    g.closePath();
+    g.fill();
+  },
+  true
+);
 /** Sieg-Bildschirm. */
 function drawWin() {
   const age = screenAge();
@@ -678,30 +691,27 @@ function drawWin() {
   scene(0, 30, null);
   drawFog('255,220,150', 0.12);
   // Sonnenaufgang hinter dem Planeten: weiches Leuchten und langsam kreisende Lichtstrahlen
-  const glow = L.createRadialGradient(LW / 2, 105, 10, LW / 2, 105, 140);
-  glow.addColorStop(0, '#fff4c8aa');
-  glow.addColorStop(0.4, '#ffc24a33');
-  glow.addColorStop(1, '#0000');
-  L.fillStyle = glow;
-  L.fillRect(0, 0, LW, LH);
-  L.save();
-  L.globalCompositeOperation = 'lighter';
+  gxRadial(LW / 2, 105, 140, [
+    [0, '#fff4c8aa'],
+    [0.4, '#ffc24a33'],
+    [1, '#ffc24a00']
+  ]);
+  gxGlow(LW / 2, 105, 160, '#ffe0a0', 0.15);
+  // Langsam kreisende Lichtstrahlen: schmale Keile, additiv
   for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * TAU + tt * 0.05;
-    L.fillStyle = 'rgba(255,220,140,0.05)';
-    L.beginPath();
-    L.moveTo(LW / 2, 105);
-    L.arc(LW / 2, 105, LW, a, a + 0.12);
-    L.closePath();
-    L.fill();
+    const a = (k / 8) * TAU + tt * 0.05,
+      ray = gxImg(WIN_RAY, LW / 2, 105, { w: LW, h: LW * 0.12, a: 0.1, add: true });
+    ray.anchor.set(0, 0.5);
+    ray.rotation = a + 0.06;
   }
-  L.restore();
   // Funken, die aus dem Licht nach außen fliegen
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * TAU + tt * 0.2,
-      r = (tt * 30 + k * 13) % 140;
-    L.fillStyle = k % 2 ? '#ffc24a' : '#fff4c8';
-    L.fillRect((LW / 2 + Math.cos(a) * r) | 0, (105 + Math.sin(a) * r) | 0, 1, 1);
+      r = (tt * 30 + k * 13) % 140,
+      x = snap(LW / 2 + Math.cos(a) * r),
+      y = snap(105 + Math.sin(a) * r);
+    gxRect(x, y, 1, 1, k % 2 ? '#ffc24a' : '#fff4c8');
+    gxGlow(x + 0.5, y + 0.5, 5, '#ffc24a', 0.35);
   }
   for (let k = 0; k < 2; k++) drawShipAt(k, W / 2 + (k ? 50 : -50), 420 - ((tt * 40 + k * 30) % 520), 0, 0);
 

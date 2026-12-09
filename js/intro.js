@@ -92,41 +92,39 @@ function updIntro(dt) {
 
 /** Weiches Licht auf der Welt-Ebene: radialer Verlauf um (x, y). */
 function introHalo(x, y, r, col, alpha) {
-  const g = L.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(
-    0,
-    col +
-      Math.round(alpha * 255)
-        .toString(16)
-        .padStart(2, '0')
+  // Verlauf einmal mit voller Farbe erzeugen, die Stärke kommt über die Deckkraft
+  gxRadial(
+    x,
+    y,
+    r,
+    [
+      [0, col],
+      [1, col + '00']
+    ],
+    alpha
   );
-  g.addColorStop(1, col + '00');
-  L.fillStyle = g;
-  L.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
 /** Klick-Bildschirm: Bio-Kapsel in der Halterung, Scan-Ringe, Sporen, Aufforderung zum Klicken. */
 function drawIntroClick() {
   const t = INTRO.t,
     pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
-  L.fillStyle = '#000';
-  L.fillRect(0, 0, LW, LH);
+  gxRect(0, 0, LW, LH, '#000');
   introHalo(240, 128, 90, '#c6ff5e', 0.1 + pulse * 0.08);
   // Scan-Ringe laufen langsam von der Kapsel nach außen
   for (let k = 0; k < 3; k++) {
     const p = (t * 0.35 + k / 3) % 1;
-    L.strokeStyle = `rgba(56,232,255,${(1 - p) * 0.25})`;
-    L.lineWidth = 1;
-    L.beginPath();
-    L.ellipse(240, 150, 20 + p * 150, (20 + p * 150) * 0.28, 0, 0, TAU);
-    L.stroke();
+    gxRing(240, 150, 20 + p * 150, (20 + p * 150) * 0.28, '#38e8ff', (1 - p) * 0.25);
   }
-  L.drawImage(SP.introPod.sh, 212, 100);
-  L.drawImage(SP.introPod.img, 210, 96);
+  gxImg(SP.introPod.sh, 212, 100);
+  gxImg(SP.introPod.img, 210, 96);
+  // Der Spalt der Kapsel glimmt im Takt
+  gxGlow(240, 124, 34, '#c6ff5e', 0.35 + pulse * 0.3);
   // Sporen als einzelne Pixel, verblassen nach oben
   for (const s of INTRO.spores) {
-    L.fillStyle = `rgba(198,255,94,${Math.min(1, s.l / 2)})`;
-    L.fillRect(Math.round(s.x), Math.round(s.y), 1, 1);
+    const a = Math.min(1, s.l / 2);
+    gxRect(snap(s.x), snap(s.y), 1, 1, '#c6ff5e', a);
+    gxGlow(s.x + 0.5, s.y + 0.5, 4, '#c6ff5e', a * 0.4);
   }
   // Überschrift mit leichtem Farbversatz wie das Titel-Logo
   const jit = Math.sin(t * 7) > 0.96 ? 3 : 1;
@@ -149,60 +147,45 @@ function drawIntroStudio() {
     vis = Math.min(fadeIn, fadeOut),
     lapT = (t - STUDIO.glowStart) / STUDIO.glowLap, // 0..1 während der Runde
     afterPing = t - (STUDIO.glowStart + STUDIO.glowLap);
-  L.fillStyle = '#000';
-  L.fillRect(0, 0, LW, LH);
-  L.globalAlpha = vis;
+  gxRect(0, 0, LW, LH, '#000');
+  // Alles Sichtbare liegt in einer Gruppe, die ein- und ausblendet
+  gxGroup({ a: vis });
   // Warmer Schein hinter dem Brot, nach dem Ping kurz heller
   const flash = afterPing > 0 ? Math.max(0, 1 - afterPing / 0.9) : 0;
   introHalo(240, 120, 110, '#c2602a', 0.16 + flash * 0.2);
   // Kabel: vom Controller nach links in einer Schlaufe ins Dunkel
-  L.strokeStyle = '#2a3440';
-  L.lineWidth = 1;
-  L.beginPath();
-  L.moveTo(209, 143);
-  L.bezierCurveTo(196, 140, 192, 156, 182, 150);
-  L.bezierCurveTo(172, 144, 170, 156, 160, 152);
-  L.stroke();
-  L.drawImage(SP.bread.sh, 194, 96);
-  L.drawImage(SP.bread.img, 192, 92);
+  gxBezier([209, 143], [196, 140], [192, 156], [182, 150], '#2a3440');
+  gxBezier([182, 150], [172, 144], [170, 156], [160, 152], '#2a3440');
+  gxImg(SP.bread.sh, 194, 96);
+  gxImg(SP.bread.img, 192, 92);
   // Nach dem Ping: das Brot blitzt kurz weiß auf
-  if (flash > 0) {
-    L.globalAlpha = vis * flash * 0.35;
-    L.drawImage(SP.bread.wh, 192, 92);
-  }
-  L.globalAlpha = 1;
+  if (flash > 0) gxImg(SP.bread.wh, 192, 92, { a: flash * 0.35 });
 
-  // Leuchten: ein Lichtpunkt mit Schweif läuft einmal um das Brot (Pixel auf der Welt-Ebene, additiv, mit weichem Schein)
-  L.save();
-  L.globalCompositeOperation = 'lighter';
-  L.shadowColor = '#c6ff5e';
-  L.shadowBlur = 6;
+  // Leuchten: ein Lichtpunkt mit Schweif läuft einmal um das Brot (additive Pixel mit weichem Schein)
   if (lapT > 0 && lapT < 1) {
     const head = -Math.PI / 2 + lapT * TAU;
-    for (let k = 0; k < 40; k++) {
-      const a = head - k * 0.035;
+    for (let k = 0; k < 80; k++) {
+      const a = head - k * 0.0175;
       if (a < -Math.PI / 2) break;
       const [x, y] = ringPoint(a),
-        fall = 1 - k / 40;
-      L.fillStyle = k < 3 ? `rgba(255,255,255,${fall})` : `rgba(198,255,94,${fall * 0.8})`;
-      const s = k < 2 ? 2 : 1;
-      L.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+        fall = 1 - k / 80,
+        s = k < 4 ? 2 : 1;
+      gxRect(snap(x - s / 2), snap(y - s / 2), s, s, k < 6 ? '#ffffff' : '#c6ff5e', k < 6 ? fall : fall * 0.8, true);
+      if (k % 6 == 0) gxGlow(x, y, 8, '#c6ff5e', fall * 0.5 * vis);
     }
   }
   // Ping: die ganze Bahn leuchtet einmal auf und verglimmt
   if (flash > 0) {
-    L.fillStyle = `rgba(198,255,94,${flash * 0.7})`;
-    for (let k = 0; k < 220; k++) {
-      const [x, y] = ringPoint((k / 220) * TAU);
-      L.fillRect(Math.round(x), Math.round(y), 1, 1);
+    for (let k = 0; k < 440; k++) {
+      const [x, y] = ringPoint((k / 440) * TAU);
+      gxRect(snap(x), snap(y), 1, 1, '#c6ff5e', flash * 0.7, true);
+      if (k % 20 == 0) gxGlow(x, y, 12, '#c6ff5e', flash * 0.4 * vis);
     }
   }
-  L.restore();
   // Controller zuletzt: das Leuchten läuft hinter ihm durch
-  L.globalAlpha = vis;
-  L.drawImage(SP.pad.sh, 210, 134);
-  L.drawImage(SP.pad.img, 208, 130);
-  L.globalAlpha = 1;
+  gxImg(SP.pad.sh, 210, 134);
+  gxImg(SP.pad.img, 208, 130);
+  gxEndGroup();
 
   // Schriftzug und Logo (Overlay, scharf)
   const textA = clamp((t - STUDIO.textIn) / 0.6, 0, 1) * fadeOut,

@@ -3,7 +3,7 @@
 *Two pilots. One swarm. The last stand.*
 
 A vertically scrolling co-op space shooter for the browser, in the spirit of the classic Amiga shooters.
-Plain HTML/JavaScript, no build step. English by default, German available in the options menu.
+Plain HTML/JavaScript rendered with PixiJS (WebGL), no build step. English by default, German available in the options menu.
 
 ## Play
 
@@ -14,7 +14,8 @@ Open `index.html` in a browser (a double-click is enough).
 - Pilot 1: WASD + Space · Pilot 2: arrow keys + Enter / Num 0
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, Start pauses
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
-- Options: controls, music and effects volume, fullscreen, language (saved in the browser)
+- Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
+- Needs a browser with WebGL (any current desktop browser)
 
 ## Game
 
@@ -26,6 +27,14 @@ Open `index.html` in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
+
+### 0.2.0
+- Graphics now run on PixiJS (WebGL) instead of Canvas 2D
+- Double pixel density: ships, enemies and bosses with more detail
+- Light and bloom on shots, engines, explosions and bosses
+- Shockwaves on big explosions and heat shimmer
+- Mode 7 floor as a shader on the graphics card
+- Options menu: graphics Modern or Classic (without effects)
 
 ### 0.1.1
 - Intro on every start: a click screen so sound plays right away

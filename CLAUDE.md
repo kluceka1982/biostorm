@@ -7,14 +7,17 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Jeden neuen sichtbaren Text in `I18N` (fest) oder `I18N_PAT` (mit Zahlen/Namen) in `js/i18n.js` eintragen. Texte direkt im DOM selbst mit `tr()` übersetzen.
 
 ## Technik (nicht brechen)
-- Reines HTML/CSS/JS, kein Build, keine Abhängigkeiten außer `lib/peerjs.min.js`.
+- Reines HTML/CSS/JS, kein Build, keine Abhängigkeiten außer `lib/peerjs.min.js` und `lib/pixi.min.js` (PixiJS 8, WebGL).
 - Muss per Doppelklick (file://) laufen: klassische `<script>`-Tags in fester Reihenfolge (siehe `index.html`), keine ES-Module, kein fetch/XHR. Dateien werden über `<img>`, `<audio>` und `assets/manifest.js` geladen.
 - Nie `getImageData` auf geladene Bilder oder Canvases, in die geladene Bilder gezeichnet wurden (file:// macht sie "tainted").
+- WebGL darf über file:// keine Bilddateien lesen: Grafiken kommen beim Doppelklick aus `assets/packed.js` (Data-URLs). Nach jedem Austausch/Export einer PNG `node tools/pack.mjs` laufen lassen (macht `tools/export.mjs` automatisch).
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `js/`: core → i18n → audio → game → boss → player → shop → sprites → render → mode7 → ui → intro → net → `assets/manifest.js` → assets → main.
-- Zwei Canvases: `#lo` Welt in 480×320 (pixelig), `#g` Overlay für Text/HUD. Logik rechnet in 960×640, `lx()` halbiert.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → i18n → audio → game → boss → player → shop → gfx → sprites → render → mode7 → ui → intro → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
+- Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
+- Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
 - `assets/`: alle Grafiken (PNG) und Sounds (WAV) als austauschbare Dateien; fehlt eine, erzeugt der Code sie selbst. Neue Grafik/neuer Sound: im Code erzeugen, in `manifest.js` eintragen, mit `node tools/export.mjs <teilpfad>` exportieren, `assets/README.md` aktuell halten.
 - `tools/export.mjs` überschreibt `assets/`. Nicht blind laufen lassen, wenn eigene Dateien eingesetzt wurden.
 
