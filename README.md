@@ -5,9 +5,12 @@
 A vertically scrolling co-op space shooter for the browser, in the spirit of the classic Amiga shooters.
 Plain HTML/JavaScript rendered with PixiJS (WebGL), no build step. English by default, German available in the options menu.
 
+### ▶ [Play now in your browser](https://kluceka1982.github.io/biostorm/)
+
 ## Play
 
-Open `index.html` in a browser (a double-click is enough).
+Play online at **https://kluceka1982.github.io/biostorm/**, or download the repository and open `index.html`
+in a browser (a double-click is enough).
 
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
@@ -67,3 +70,9 @@ brokers the connection; after that the data flows directly between the browsers.
 The host runs the game, the guest only sends inputs and receives about 30 state updates per second.
 
 WebRTC is blocked in the Claude artifact preview, so online play only works from the local file or a website (e.g. GitHub Pages).
+
+## License
+
+- **Code:** MIT License, see [`LICENSE`](LICENSE). Copyright (c) 2026 GlowishCoding.
+- **Graphics, music and sound effects** in `assets/`: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), see [`assets/LICENSE`](assets/LICENSE). Free to share and adapt with credit ("Biostorm by GlowishCoding"), but not for commercial use.
+- **Third-party libraries** in `lib/` keep their own licenses: [PeerJS](https://github.com/peers/peerjs) (MIT).
