@@ -57,12 +57,11 @@ function drawBG(){const th=PAL.th,sl=SC/2;
  for(const s of STARS){const y=((s.y+SC*s.z*.3)%(H+10))/2;L.fillStyle=s.z>.8?'#c9d4e2':s.z>.5?'#56647a':'#232b38';L.fillRect(lx(s.x),y|0,1,1)}
  drawStrip(layer(th,'far'),sl*.22);L.fillStyle='rgba(0,0,0,.45)';L.fillRect(0,0,LW,LH);drawStrip(layer(th,'mid'),sl*.5);L.fillStyle='rgba(0,0,0,.18)';L.fillRect(0,0,LW,LH)}
 function flame(x,y,c,n){for(let j=0;j<n;j++){const l=2+(Math.random()*3|0);L.fillStyle='#ffffff';L.fillRect(x,y,1,1);L.fillStyle=c;L.fillRect(x,y+1,1,l);L.fillStyle=shade(c,-.5);L.fillRect(x,y+1+l,1,1)}}
-function drawShipAt(i,x,y,dx,fl){const f=clamp(Math.round((dx+1)*2),0,4),s=SP['ship'+i][f],acc=i?'#ffb02e':'#38e8ff',bx=lx(x),by=lx(y);
- for(const ox of i?[-5,4]:[-4,3])flame(bx+ox,by+8,acc,1);spr(s,x,y,{sh:6,fl})}
+function drawShipAt(i,x,y,dx,fl,rf){const f=clamp(Math.round((dx+1)*2),0,4),s=SP['ship'+i][f],acc=i?'#ffb02e':'#38e8ff',bx=lx(x),by=lx(y);
+ for(const ox of i?[-5,4]:[-4,3])flame(bx+ox,by+8,rf?'#ffffff':acc,1),rf&&flame(bx+ox,by+11,acc,1);spr(s,x,y,{sh:6,fl})}
 function drawPlayer(p){if(!alive(p))return;if(p.inv>.5&&(tt*16|0)%2)return;
- for(let j=0;j<p.drone;j++){const a=p.da+j*Math.PI,x=p.x+Math.cos(a)*30,y=p.y+Math.sin(a)*16;L.fillStyle='#06070a';L.fillRect(lx(x)-2,lx(y)-2,5,5);L.fillStyle=p.c;L.fillRect(lx(x)-1,lx(y)-1,3,3);L.fillStyle='#fff';L.fillRect(lx(x)-1,lx(y)-1,1,1)}
- drawShipAt(p.i,p.x,p.y,p.dx||0,p.hf>0);
- if(p.rapid>0&&(tt*10|0)%2){L.strokeStyle=p.c;L.lineWidth=1;L.strokeRect(lx(p.x)-11.5,lx(p.y)-11.5,23,23)}}
+ for(let j=0;j<p.drone;j++){const a=p.da+j*Math.PI,x=p.x+Math.cos(a)*30,y=p.y+Math.sin(a)*16;const ox=lx(x),oy=lx(y);L.fillStyle=shade(p.c,-.45);L.fillRect(ox-1,oy,3,1);L.fillRect(ox,oy-1,1,3);L.fillStyle=p.c;L.fillRect(ox,oy,1,1)}
+ drawShipAt(p.i,p.x,p.y,p.dx||0,p.hf>0,p.rapid>0);}
 const skin=()=>PAL.th=='mech'?'M':'B';
 function drawEnemy(e){if(e.hid)return;const sk=skin(),fl=e.flash>0;
  switch(e.k){
