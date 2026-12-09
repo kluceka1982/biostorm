@@ -81,6 +81,7 @@ function checkRage(b, text) {
   b.rage = 1;
   addShake(4);
   sfx('bossRage');
+  pfxNet('burst', b.x, b.y, 1.5, '#ff3b30');
   setHint(b, text);
 }
 
@@ -290,6 +291,7 @@ function updMother(b, dt) {
       b.beamT = 1.2;
       addShake(4);
       sfx('open');
+      pfxNet('burst', b.x, b.y + BOSS_CFG.mother.eyeDy, 1.5);
       setHint(b, 'Der Panzer ist offen: aufs Auge! Der Blick jagt euch abwechselnd.');
     }
   }
@@ -395,6 +397,7 @@ function hitMother(b, bl) {
       b.hp -= bl.d;
       b.flash = 0.05;
       sfx('hit');
+      pfxNet('bhit', bl.x, bl.y);
       if (b.hp <= 0) bossDie(b, bl.o);
       return 1;
     }
@@ -479,6 +482,7 @@ function updBastion(b, dt) {
       b.down = C.downTime * b.tw;
       addShake(4);
       sfx('shieldDown');
+      pfxNet('burst', b.x, b.y, 2, '#7fd8ff');
       setHint(b, 'Schild unten: alle auf den Kern!');
     }
   }
@@ -533,6 +537,7 @@ function hitBastion(b, bl) {
     b.hp -= bl.d * (b.shield ? C.gapDamage : 1);
     b.flash = 0.05;
     sfx('hit');
+    pfxNet('bhit', bl.x, bl.y);
     if (b.hp <= 0) bossDie(b, bl.o);
     return 1;
   }
@@ -622,6 +627,7 @@ function updHeart(b, dt) {
       b.hp = b.max;
       addShake(6);
       sfx('split');
+      pfxNet('burst', b.x, b.y, 2, '#ff6a3d');
       setHint(b, 'Beide Hälften kurz nacheinander zerstören, sonst heilen sie sich!');
     }
     return;
@@ -737,10 +743,12 @@ function hitHeart(b, bl) {
     h.hp -= bl.d;
     h.flash = 0.05;
     sfx('hit');
+    pfxNet('bhit', bl.x, bl.y);
     if (h.hp <= 0) {
       h.alive = 0;
       h.rev = C.window * b.tw;
       explode(h.x, h.y, 30, '#ff6a3d', 1);
+      pfxNet('burst', h.x, h.y, 1, '#ff6a3d');
       addShake(4);
       sfx('node');
       bl.o.score += 1500;
@@ -756,7 +764,7 @@ function hitHeart(b, bl) {
 
 /** Treffer auf gepanzerte Stelle: Funken und Klirren, kein Schaden. */
 function clink(bl) {
-  G.pt.push({ x: bl.x, y: bl.y, vx: R(-90, 90), vy: R(20, 120), l: 0.2, m: 0.2, c: '#c9d4e2', s: 2 });
+  pfxNet('clink', bl.x, bl.y);
   sfx('clink');
 }
 
@@ -769,6 +777,7 @@ function bossHit(b, bl) {
     p.hp -= bl.d;
     p.flash = 0.06;
     sfx('hit');
+    pfxNet('bhit', bl.x, bl.y);
     if (p.hp <= 0) destroyPart(b, p, bl.o);
     return 1;
   }
@@ -781,6 +790,7 @@ function bossHit(b, bl) {
 function destroyPart(b, p, by) {
   p.alive = 0;
   explode(p.x, p.y, 24, p.k == 'vein' ? '#b85a6f' : '#ffb02e', 1);
+  pfxNet('burst', p.x, p.y, 1);
   addShake(3);
   sfx('node');
   by.score += 500;

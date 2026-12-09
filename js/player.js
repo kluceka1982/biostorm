@@ -76,12 +76,13 @@ function hurt(p, a, wall) {
   else {
     p.inv = 0.5;
     sfx('hurt');
+    pfxNet('hurt', p.x, p.y, p.c); // Funken aus der Hülle (Wandfunken kommen aus pfxAmbient)
   }
   if (p.energy <= 0) killP(p);
 }
 /** Spieler p zerstört: Leben abziehen, Wiedereinstieg nach kurzer Zeit. */
 function killP(p) {
-  explode(p.x, p.y, 50, p.c, 1);
+  explode(p.x, p.y, 50, p.c, 1, 'M'); // Schiffswrack: Metalltrümmer
   sfx('down');
   p.lives--;
   p.energy = 0;

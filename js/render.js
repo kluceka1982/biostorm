@@ -503,21 +503,8 @@ function drawBoss(b) {
   if (b.k == 'mother') drawMother(b);
   else if (b.k == 'bastion') drawBastion(b);
   else drawHeart(b);
-  // Wut-Phase: dunkelroter Rauch steigt vom Boss auf (wird auch beim Gast lokal erzeugt), die Luft flimmert
-  if (b.rage && !b.dying) {
-    gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
-    if (Math.random() < 0.5)
-      G.pt.push({
-        x: b.x + R(-60, 60),
-        y: b.y + R(-30, 40),
-        vx: R(-15, 15),
-        vy: R(-60, -20),
-        l: 0.7,
-        m: 0.7,
-        c: '#ff3b30',
-        s: 3
-      });
-  }
+  // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
+  if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
 }
 
 /** Weißes Aufblitzen in der Wut-Phase: alle 0,8 s kurz. */
@@ -682,18 +669,8 @@ function drawHeart(b) {
     if (h.alive) {
       spr(SP.valve, h.x, h.y, { fl: h.flash > 0, sh: 5 });
       gxGlow(lx(h.x), lx(h.y), 10, '#ff3b30', 0.4);
-    } else if (Math.random() < 0.4)
-      // Gekappter Schlauch: Kühlmittel-Dampf
-      G.pt.push({
-        x: h.x + R(-4, 4),
-        y: h.y,
-        vx: R(-20, 20),
-        vy: R(20, 60),
-        l: 0.5,
-        m: 0.5,
-        c: '#9aaac0',
-        s: 2
-      });
+    }
+    // Gekappter Schlauch: der Kühlmittel-Dampf kommt aus pfxBossAmbient (js/particles.js)
   }
 }
 
@@ -744,20 +721,7 @@ function drawHeartHalves(b) {
     if (h.alive) {
       gxRect(lx(h.x) + (h.i ? 2 : -5), lx(h.y) - 3, 3, 7, '#ff3b30');
       gxGlow(lx(h.x) + (h.i ? 3 : -4), lx(h.y), 14, '#ff3b30', 0.6);
-    } else {
-      gxImg(im.sh, dx, dy, { frame });
-      if (Math.random() < 0.4)
-        G.pt.push({
-          x: h.x + R(-30, 30),
-          y: h.y,
-          vx: R(-10, 10),
-          vy: R(-40, -10),
-          l: 0.6,
-          m: 0.6,
-          c: '#62718a',
-          s: 3
-        });
-    }
+    } else gxImg(im.sh, dx, dy, { frame }); // zerstört: abgedunkelt (Qualm aus js/particles.js)
   }
 }
 /** Zeichnet die komplette Welt in der richtigen Reihenfolge (Hintergrund, Wände, Figuren, Vordergrund). */
@@ -783,6 +747,8 @@ function drawWorld() {
   G.en.forEach(drawEnemy);
   // Boss erscheint zu Beginn drehend aus der Tiefe (js/mode7.js)
   if (G.boss) m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
+  // Rauch und Trümmer liegen unter den Schüssen, damit die Kugeln lesbar bleiben
+  pfxDraw(true);
   // Gegnerische Kugeln mit rotem Schein
   for (const b of G.eb) {
     const s = ebul(PAL.eb)[((tt * 10) | 0) % 2];
@@ -811,24 +777,8 @@ function drawWorld() {
     }
   }
   G.players.forEach(drawPlayer);
-  // Partikel: Explosionen (Ring) mit Lichtblitz und Druckwelle, sonst glühende Funken
-  for (const q of G.pt) {
-    const a = q.l / q.m;
-    if (q.ring) {
-      const f = clamp(Math.floor((1 - a) * 7), 0, 6),
-        sc = q.s > 40 ? 2 : 1,
-        im = SP.expl[f];
-      gxImg(im, lx(q.x) - 12 * sc, lx(q.y) - 12 * sc, { w: 24 * sc, h: 24 * sc });
-      gxGlow(lx(q.x), lx(q.y), 26 * sc, '#ffb04a', a * 0.9);
-      if (sc > 1) gxWave(lx(q.x), lx(q.y), 1 - a, 70, 1);
-    } else {
-      const col =
-        a > 0.75 ? '#fff4c8' : a > 0.5 ? q.c || '#ffc24a' : a > 0.25 ? shade(q.c || '#f07a24', -0.35) : '#3a1a14';
-      const z = q.s > 3 ? 2 : 1;
-      gxRect(snap(lx(q.x)), snap(lx(q.y)), z, z, col);
-      if (a > 0.5 && q.s > 2) gxGlow(lx(q.x), lx(q.y), 5, q.c || '#ffc24a', (a - 0.5) * 0.6);
-    }
-  }
+  // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)
+  pfxDraw(false);
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);
   gxEndGroup();
   m7DrawFlash();

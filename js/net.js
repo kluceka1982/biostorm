@@ -100,7 +100,7 @@ function netFail(m) {
   PAL = LV[0];
   WK = 1;
 }
-/** Verarbeitet Nachrichten: in (Gast-Tasten), shop (Gast-Maus im Händler), s (Zustand), ev (Explosion, Ton), pause. */
+/** Verarbeitet Nachrichten: in (Gast-Tasten), shop (Gast-Maus im Händler), s (Zustand), ev (Explosion, Partikel-Effekt, Ton), pause. */
 function onData(raw) {
   let d;
   try {
@@ -119,38 +119,31 @@ function onData(raw) {
   }
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b);
   if (NET.role == 'guest' && d.t == 's') {
-    const pt = G && G.pt ? G.pt : [];
     state = d.st;
     paused = d.pa;
     SC = d.SC;
     WK = d.WK;
     G = d.G;
     if (G) {
-      G.pt = pt;
       (G.pb || []).forEach(b => (b.o = G.players[b.o]));
       PAL = LV[G.level % LV.length];
     }
     setSong(d.mu);
     for (const e of d.ev) {
-      if (e[0] == 'x' && G) explode(e[1], e[2], e[3], e[4], e[5]);
+      if (e[0] == 'x' && G) explode(e[1], e[2], e[3], e[4], e[5], e[6]);
+      else if (e[0] == 'f' && G) pfxFromNet(e);
       else if (e[0] == 's') sfx(e[1], e[2]);
     }
   }
 }
-/** Gastgeber: schickt ~30-mal pro Sekunde den Spielzustand (gerundet, ohne Partikel). */
+/** Gastgeber: schickt ~30-mal pro Sekunde den Spielzustand (gerundet; Partikel entstehen beim Gast selbst, js/particles.js). */
 function sendSnap() {
   if (!NET.conn || !NET.conn.open) return;
   const ev = NET.ev;
   NET.ev = [];
   NET.conn.send(
     JSON.stringify({ t: 's', st: state, pa: paused, SC, WK, mu: song, G, ev }, (k, v) =>
-      k == 'pt'
-        ? undefined
-        : k == 'o' && v && typeof v == 'object'
-          ? v.i
-          : typeof v == 'number'
-            ? Math.round(v * 10) / 10
-            : v
+      k == 'o' && v && typeof v == 'object' ? v.i : typeof v == 'number' ? Math.round(v * 10) / 10 : v
     )
   );
 }
@@ -161,15 +154,5 @@ function guestTick(dt) {
   if (pr(['KeyF'])) toggleFS();
   if (state == 'play' || state == 'shop') pauseLogic();
   else if (state != 'title' && MI().back) return netFail('Spiel verlassen.');
-  if (G && G.pt) {
-    for (const q of G.pt) {
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.vx *= 0.96;
-      q.vy *= 0.96;
-      q.l -= dt;
-    }
-    G.pt = G.pt.filter(q => q.l > 0);
-  }
   if (state == 'title') SC += 40 * dt;
 }

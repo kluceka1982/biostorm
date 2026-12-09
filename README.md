@@ -31,6 +31,14 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.3.0
+- Custom particle system: sparks, smoke and debris
+- Spark rain, shock ring and a ring of debris on boss phase changes
+- Damaged bosses smoke and spark, destroyed parts steam and drip
+- Hits: metal sparks on the station, slime drops in the bio sectors
+- Engine embers behind the ships, sparks when scraping a wall
+- Online, the guest sees the same effects
+
 ### 0.2.0
 - Graphics now run on PixiJS (WebGL) instead of Canvas 2D
 - Double pixel density: ships, enemies and bosses with more detail
@@ -56,7 +64,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 ```
 index.html        start page (double-click)
 css/              layout
-js/               game code, one file per topic (gfx.js = PixiJS stage, i18n.js = all translations)
+js/               game code, one file per topic (gfx.js = PixiJS stage, particles.js = particle effects, i18n.js = all translations)
 lib/              PixiJS (WebGL graphics) and PeerJS (online co-op)
 assets/           all graphics and sounds as replaceable files (see assets/README.md)
 tools/            export tool that regenerates assets/, pack.mjs packs graphics for double-click

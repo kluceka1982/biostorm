@@ -81,7 +81,6 @@ function startLevel() {
     en: [],
     pb: [],
     eb: [],
-    pt: [],
     pk: [],
     ft: [],
     boss: null,
@@ -164,25 +163,15 @@ function aim(e, spread, n = 1) {
 function ring(x, y, n, s, off) {
   for (let j = 0; j < n; j++) eShot(x, y, off + (j / n) * TAU, s);
 }
-/** Explosion mit Partikeln, Ton und (online) Ereignis an den Gast. */
-function explode(x, y, n, c, big) {
+/**
+ * Explosion bei (x, y): Stärke n, Farbe c, big = große Explosion, mat = Trümmer-Material
+ * ('M' Metall, 'B' Bio, 'H' Kruste, sonst das des Sektors). Die Partikel kommen aus js/particles.js;
+ * online geht ein kleines Ereignis an den Gast, der die Explosion selbst erzeugt.
+ */
+function explode(x, y, n, c, big, mat) {
   if (NET && NET.on && NET.role == 'host')
-    NET.ev.push(['x', Math.round(x), Math.round(y), n, c, big ? 1 : 0]);
-  for (let i = 0; i < n; i++) {
-    const a = R(0, TAU),
-      s = R(30, big ? 260 : 170);
-    G.pt.push({
-      x,
-      y,
-      vx: Math.cos(a) * s,
-      vy: Math.sin(a) * s,
-      l: R(0.3, big ? 1.1 : 0.6),
-      m: 1,
-      c: Math.random() < 0.3 ? '#ffffff' : c,
-      s: R(1.5, big ? 5 : 3.5)
-    });
-  }
-  G.pt.push({ x, y, vx: 0, vy: 0, l: 0.25, m: 0.25, c, s: big ? 60 : 24, ring: 1 });
+    NET.ev.push(['x', Math.round(x), Math.round(y), n, c, big ? 1 : 0, mat || '']);
+  pfxExplosion(x, y, n, c, big, mat);
 }
 /** Schwebender Text (z. B. +50 Credits). */
 const fText = (x, y, s, c) => G.ft.push({ x, y, s, c, t: 1.2 });

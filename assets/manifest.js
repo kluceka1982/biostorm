@@ -44,7 +44,12 @@ window.BIOSTORM_ASSETS = {
     bread: { file: 'sprites/intro_bread.png', frames: 1 },
     pad: { file: 'sprites/intro_controller.png', frames: 1 },
     glowish: { file: 'sprites/intro_glowish_logo.png', frames: 1 },
-    expl: { file: 'sprites/fx_explosion.png', frames: 7 }
+    expl: { file: 'sprites/fx_explosion.png', frames: 7 },
+    // Partikel (js/particles.js): Rauchwolke wächst über 6 Frames (grau, wird im Spiel eingefärbt), Trümmer je Sektor 4 Formen
+    smoke: { file: 'sprites/fx_smoke.png', frames: 6 },
+    debrisB: { file: 'sprites/fx_debris_bio.png', frames: 4 },
+    debrisM: { file: 'sprites/fx_debris_mech.png', frames: 4 },
+    debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 }
   },
   // Hintergrund-Ebenen: 240 breit, nahtlos senkrecht kachelbar (far/mid 640 hoch, fg 960 hoch). far = weit hinten, fg = vor den Schiffen.
   backgrounds: {

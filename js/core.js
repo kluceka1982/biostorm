@@ -1,11 +1,23 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.0',
+    date: '2026-12-09',
+    notes: [
+      'Eigenes Partikelsystem: Funken, Rauch und Trümmer',
+      'Funkenregen, Druckring und Trümmerkranz bei Boss-Phasenwechseln',
+      'Beschädigte Bosse qualmen und sprühen Funken, zerstörte Teile dampfen und tropfen',
+      'Treffer: Metallfunken auf der Station, Schleimtropfen im Bio-Sektor',
+      'Triebwerksglut hinter den Schiffen, Funken beim Schrammen an der Wand',
+      'Online sieht der Gast dieselben Effekte'
+    ]
+  },
   {
     v: '0.2.0',
     date: '2026-12-09',
