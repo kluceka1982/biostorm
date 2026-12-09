@@ -30,7 +30,8 @@ const I18N = {
   Grafik: 'Graphics',
   Modern: 'Modern',
   Klassisch: 'Classic',
-  'WebGL nicht verfügbar: Grafikkarte oder Browser blockiert': 'WebGL unavailable: graphics card or browser is blocking it',
+  'WebGL nicht verfügbar: Grafikkarte oder Browser blockiert':
+    'WebGL unavailable: graphics card or browser is blocking it',
   Sprache: 'Language',
   Zurück: 'Back',
   Weiterfliegen: 'Resume',
@@ -100,16 +101,25 @@ const I18N = {
   'Treffer: Metallfunken auf der Station, Schleimtropfen im Bio-Sektor': 'Hits: metal sparks on the station, slime drops in the bio sectors',
   'Triebwerksglut hinter den Schiffen, Funken beim Schrammen an der Wand': 'Engine embers behind the ships, sparks when scraping a wall',
   'Online sieht der Gast dieselben Effekte': 'Online, the guest sees the same effects',
-  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D': 'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
-  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details': 'Double pixel density: ships, enemies and bosses with more detail',
-  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen': 'Light and bloom on shots, engines, explosions and bosses',
+  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D':
+    'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
+  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details':
+    'Double pixel density: ships, enemies and bosses with more detail',
+  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen':
+    'Light and bloom on shots, engines, explosions and bosses',
   'Druckwellen bei großen Explosionen und Hitzeflimmern': 'Shockwaves on big explosions and heat shimmer',
   'Mode-7-Boden als Shader auf der Grafikkarte': 'Mode 7 floor as a shader on the graphics card',
-  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)': 'Options menu: graphics Modern or Classic (without effects)',
+  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)':
+    'Options menu: graphics Modern or Classic (without effects)',
   'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft':
     'Intro on every start: a click screen so sound plays right away',
   'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping':
     'Developer intro with pixel bread, a circling glow and a ping',
+  'Gegnerwellen schießen weniger und langsamer, Ausweichen ist wieder möglich':
+    'Enemy waves fire fewer and slower shots, dodging is possible again',
+  'Kein Beschuss mehr aus nächster Nähe oder vom unteren Bildrand':
+    'No more shots from point-blank range or from the bottom of the screen',
+  'Bosse unverändert': 'Bosses unchanged',
   // Intro
   'DER SCHWARM ERWACHT': 'THE SWARM AWAKENS',
   'Klicken oder beliebige Taste drücken': 'Click or press any key',

@@ -39,6 +39,11 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Engine embers behind the ships, sparks when scraping a wall
 - Online, the guest sees the same effects
 
+### 0.2.1
+- Enemy waves fire fewer and slower shots, dodging is possible again
+- No more shots from point-blank range or from the bottom of the screen
+- Bosses unchanged
+
 ### 0.2.0
 - Graphics now run on PixiJS (WebGL) instead of Canvas 2D
 - Double pixel density: ships, enemies and bosses with more detail

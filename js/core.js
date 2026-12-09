@@ -19,6 +19,15 @@ const CHANGELOG = [
     ]
   },
   {
+    v: '0.2.1',
+    date: '2026-12-09',
+    notes: [
+      'Gegnerwellen schießen weniger und langsamer, Ausweichen ist wieder möglich',
+      'Kein Beschuss mehr aus nächster Nähe oder vom unteren Bildrand',
+      'Bosse unverändert'
+    ]
+  },
+  {
     v: '0.2.0',
     date: '2026-12-09',
     notes: [

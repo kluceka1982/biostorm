@@ -159,6 +159,34 @@ function aim(e, spread, n = 1) {
     a = Math.atan2(p.y - e.y, p.x - e.x);
   for (let j = 0; j < n; j++) eShot(e.x, e.y, a + (j - (n - 1) / 2) * spread, ebs());
 }
+/* ---------- Feuer der normalen Gegnerwellen (Bosse nutzen aim/ring/eShot direkt und bleiben unverändert) ---------- */
+
+/** Tempo der Wellen-Schüsse: langsamer als bei den Bossen, damit man sie lesen und ausweichen kann. */
+const waveShotSpeed = () => 120 + G.level * 10;
+/** Höchstzahl gegnerischer Kugeln im Bild während der Wellen (Sektor 1: 14, 2: 20, 3: 26). */
+const waveShotCap = () => 14 + G.level * 6;
+/**
+ * Darf Gegner e jetzt schießen? Nicht, wenn schon zu viele Kugeln fliegen (need = geplante Schüsse),
+ * nicht aus dem unteren Bilddrittel und nicht aus nächster Nähe zu einem Piloten (unfaire Treffer ohne Reaktionszeit).
+ */
+function waveMayFire(e, need = 1) {
+  if (G.eb.length + need > waveShotCap()) return false;
+  if (e.y < 0 || e.y > H * 0.6) return false;
+  const p = target(e.x, e.y);
+  return Math.hypot(p.x - e.x, p.y - e.y) > 140;
+}
+/** Wellen-Gegner e schießt auf den nächsten Piloten, optional n Schüsse gefächert. */
+function waveAim(e, spread, n = 1) {
+  if (!waveMayFire(e, n)) return;
+  const p = target(e.x, e.y),
+    a = Math.atan2(p.y - e.y, p.x - e.x);
+  for (let j = 0; j < n; j++) eShot(e.x, e.y, a + (j - (n - 1) / 2) * spread, waveShotSpeed());
+}
+/** Wellen-Gegner e feuert einen Ring aus n Schüssen, aber nur ganz (halbe Ringe sähen nach Fehler aus). */
+function waveRing(e, n) {
+  if (!waveMayFire(e, n)) return;
+  ring(e.x, e.y, n, waveShotSpeed(), R(0, 1));
+}
 /** Ring aus n Schüssen rund um (x, y). */
 function ring(x, y, n, s, off) {
   for (let j = 0; j < n; j++) eShot(x, y, off + (j / n) * TAU, s);
@@ -328,7 +356,7 @@ function updEnemies(dt) {
         e.t += dt;
         e.y += e.vy * dt;
         e.x = e.x0 + 45 * Math.sin(e.t * 2.2);
-        if (e.y > 0 && Math.random() < dt * 0.22 * D) aim(e, 0);
+        if (Math.random() < dt * 0.16 * D) waveAim(e, 0);
         if (e.y > H + 40) e.dead = 1;
         break;
       case 'jelly':
@@ -338,8 +366,8 @@ function updEnemies(dt) {
         e.x = clamp(e.x + Math.sin(e.t * 0.9) * 25 * dt, 30, W - 30);
         e.fireT -= dt;
         if (e.fireT <= 0 && e.t < 7) {
-          e.fireT = 2.4 / D + 0.6;
-          ring(e.x, e.y, 8 + G.level * 2, 130 + G.level * 12, R(0, 1));
+          e.fireT = 3.4 / D + 1;
+          waveRing(e, 6 + G.level);
         }
         if (e.y > H + 50) e.dead = 1;
         break;
@@ -366,8 +394,8 @@ function updEnemies(dt) {
         e.x = e.side ? W - wallR(e.y) + 3 : wallL(e.y) - 3;
         e.fireT -= dt;
         if (e.fireT <= 0 && e.y > 20 && e.y < H - 140) {
-          e.fireT = 2 / D + 0.6;
-          aim(e, 0);
+          e.fireT = 2.8 / D + 1;
+          waveAim(e, 0);
         }
         if (e.y > H + 30) e.dead = 1;
         break;
@@ -375,7 +403,7 @@ function updEnemies(dt) {
         e.t += dt;
         e.y += 45 * dt;
         e.x += Math.sin(e.t * 1.3) * 30 * dt;
-        if (e.y > 0 && Math.random() < dt * 0.35 * D) aim(e, 0.25, 3);
+        if (Math.random() < dt * 0.22 * D) waveAim(e, 0.25, 3);
         if (e.y > H + 50) e.dead = 1;
         break;
       case 'mini':
