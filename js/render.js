@@ -466,231 +466,221 @@ function reticle(p, c) {
     L.fillRect(x + sx * r, y + sy * r - (sy > 0 ? 2 : 0), 1, 3);
   }
 }
-/** Zeichnet den Boss mit allen Teilen, Schild, Laser und Markierungen. */
+/** Zeichnet den Boss: verteilt auf eine Funktion je Bosstyp, dazu Wut-Rauch für alle. */
 function drawBoss(b) {
-  const fl = b.flash > 0;
-  if (b.k == 'mother') {
-    for (const v of b.parts) {
-      const ex = b.x + (v.ax ? 44 : -44),
-        ey = b.y + 24;
-      chain(
-        [
-          [v.ax, v.ay],
-          [v.x, v.y],
-          [ex, ey]
-        ],
-        SP.armB,
-        !v.alive,
-        '#c6ff5e'
-      );
-      if (v.alive) spr(SP.nodeB, v.x, v.y + Math.sin(tt * 6 + v.i) * 1.5, { fl: v.flash > 0, sh: 5 });
+  if (b.k == 'mother') drawMother(b);
+  else if (b.k == 'bastion') drawBastion(b);
+  else drawHeart(b);
+  // Wut-Phase: dunkelroter Rauch steigt vom Boss auf (wird auch beim Gast lokal erzeugt)
+  if (b.rage && !b.dying && Math.random() < 0.5)
+    G.pt.push({ x: b.x + R(-60, 60), y: b.y + R(-30, 40), vx: R(-15, 15), vy: R(-60, -20), l: 0.7, m: 0.7, c: '#ff3b30', s: 3 });
+}
+
+/** Weißes Aufblitzen in der Wut-Phase: alle 0,8 s kurz. */
+const rageBlink = b => b.rage && (tt * 1.25) % 1 < 0.08;
+
+/** Mutterkern: Nährstränge mit Knoten, Körper, Panzer oder offenes Auge, Laserblick. */
+function drawMother(b) {
+  const C = BOSS_CFG.mother,
+    fl = b.flash > 0 || rageBlink(b),
+    ey = b.y + C.eyeDy;
+  for (const v of b.parts) {
+    const e = veinEnd(b, v);
+    chain([[v.ax, v.ay], [v.x, v.y], [e.x, e.y]], SP.armB, !v.alive, '#c6ff5e');
+    if (v.alive) spr(SP.nodeB, v.x, v.y + Math.sin(tt * 6 + v.i) * 1.5, { fl: v.flash > 0, sh: 5 });
+  }
+  spr(SP.bossB, b.x, b.y, { sh: 10 });
+  if (b.open > 0 || b.dying) {
+    // Offenes Auge: Iris blickt zum Laserziel bzw. zum nächsten Spieler, Pupille als Schlitz
+    spr(SP.sclera, b.x, ey, { fl });
+    const t = b.beam ? { x: b.beam.tx, y: b.beam.ty } : target(b.x, b.y),
+      a = Math.atan2(t.y - b.y, t.x - b.x),
+      ix = b.x + Math.cos(a) * 10,
+      iy = ey + Math.sin(a) * 6;
+    spr(SP.iris, ix, iy);
+    L.fillStyle = '#120008';
+    L.fillRect(lx(ix), lx(iy) - 3, 1, b.dying ? 2 : 7);
+  } else spr(SP.shellB, b.x, ey, { fl });
+  if (b.beam) drawMotherBeam(b, ey);
+}
+
+/** Laserblick: beim Aufladen gestrichelte rote Linie und Zielmarkierung, dann grüner Strahl. */
+function drawMotherBeam(b, ey) {
+  const bm = b.beam,
+    ox = lx(b.x),
+    oy = lx(ey),
+    dx = bm.tx - b.x,
+    dy = bm.ty - ey,
+    dl = Math.hypot(dx, dy) || 1,
+    ex = ox + (dx / dl) * 600, // Strahl bis über den Bildrand verlängern
+    ey2 = oy + (dy / dl) * 600;
+  const line = () => {
+    L.beginPath();
+    L.moveTo(ox + 0.5, oy + 0.5);
+    L.lineTo(ex, ey2);
+    L.stroke();
+  };
+  if (bm.ch > 0) {
+    if (((tt * 16) | 0) % 2) {
+      L.strokeStyle = '#ff3b30';
+      L.lineWidth = 1;
+      L.setLineDash([2, 3]);
+      line();
+      L.setLineDash([]);
     }
-    spr(SP.bossB, b.x, b.y, { sh: 10 });
-    if (b.open > 0 || b.dying) {
-      spr(SP.sclera, b.x, b.y + 6, { fl: fl });
-      const t = b.beam ? { x: b.beam.tx, y: b.beam.ty } : target(b.x, b.y),
-        a = Math.atan2(t.y - b.y, t.x - b.x),
-        ix = b.x + Math.cos(a) * 7,
-        iy = b.y + 6 + Math.sin(a) * 4;
-      spr(SP.iris, ix, iy);
-      L.fillStyle = '#120008';
-      L.fillRect(lx(ix), lx(iy) - 2, 1, b.dying ? 2 : 5);
-    } else spr(SP.shellB, b.x, b.y + 6, { fl: fl });
-    if (b.beam) {
-      const bm = b.beam,
-        ox = lx(b.x),
-        oy = lx(b.y + 6),
-        dx = bm.tx - b.x,
-        dy = bm.ty - b.y - 6,
-        dl = Math.hypot(dx, dy) || 1,
-        ex = ox + (dx / dl) * 400,
-        ey = oy + (dy / dl) * 400;
-      if (bm.ch > 0) {
-        if (((tt * 16) | 0) % 2) {
-          L.strokeStyle = '#ff3b30';
-          L.lineWidth = 1;
-          L.setLineDash([2, 3]);
-          L.beginPath();
-          L.moveTo(ox + 0.5, oy + 0.5);
-          L.lineTo(ex, ey);
-          L.stroke();
-          L.setLineDash([]);
-        }
-        reticle(lockTarget(b), '#ff3b30');
-      } else {
-        L.lineCap = 'butt';
-        L.strokeStyle = '#c6ff5e';
-        L.lineWidth = 5;
-        L.globalAlpha = 0.6;
+    reticle(lockTarget(b), '#ff3b30');
+    return;
+  }
+  L.lineCap = 'butt';
+  L.strokeStyle = '#c6ff5e';
+  L.lineWidth = 7;
+  L.globalAlpha = 0.6;
+  line();
+  L.globalAlpha = 1;
+  L.strokeStyle = '#fff8c0';
+  L.lineWidth = 3;
+  line();
+}
+
+/** Bastion-7: Schienen, Pylone mit Energiestrahl, Rumpf, Linse, Schildring, Zielmarkierung. */
+function drawBastion(b) {
+  const C = BOSS_CFG.bastion,
+    fl = b.flash > 0 || rageBlink(b);
+  // Schienen an beiden Rändern (y 180 bis 620)
+  for (const s of [0, 1]) {
+    const x = lx(s ? W - C.railX : C.railX);
+    L.fillStyle = '#1d2430';
+    L.fillRect(x - 3, lx(180), 7, lx(440));
+    L.fillStyle = '#3d4859';
+    for (let y = lx(180); y < lx(620); y += 6) L.fillRect(x - 3, y, 7, 1);
+  }
+  for (const p of b.parts) {
+    if (p.alive) {
+      // Flackernder Energiestrahl vom Pylon zum Schild, solange er speist
+      if (b.shield && ((tt * 20) | 0) % 3) {
+        L.strokeStyle = '#7fd8ff';
+        L.globalAlpha = 0.45;
+        L.lineWidth = 1;
         L.beginPath();
-        L.moveTo(ox, oy);
-        L.lineTo(ex, ey);
+        L.moveTo(lx(p.x) + 0.5, lx(p.y) + 0.5);
+        L.lineTo(lx(b.x) + 0.5, lx(b.y) + 0.5);
         L.stroke();
         L.globalAlpha = 1;
-        L.strokeStyle = '#fff8c0';
-        L.lineWidth = 2;
-        L.beginPath();
-        L.moveTo(ox, oy);
-        L.lineTo(ex, ey);
-        L.stroke();
       }
-    }
-  } else if (b.k == 'bastion') {
-    for (const s of [0, 1]) {
-      const x = lx(s ? W - 34 : 34);
-      L.fillStyle = '#1d2430';
-      L.fillRect(x - 2, lx(170), 5, lx(420));
-      L.fillStyle = '#3d4859';
-      for (let y = lx(170); y < lx(590); y += 6) L.fillRect(x - 2, y, 5, 1);
-    }
-    for (const p of b.parts) {
-      if (p.alive) {
-        if (b.shield && ((tt * 20) | 0) % 3) {
-          L.strokeStyle = '#7fd8ff';
-          L.globalAlpha = 0.45;
-          L.lineWidth = 1;
-          L.beginPath();
-          L.moveTo(lx(p.x) + 0.5, lx(p.y) + 0.5);
-          L.lineTo(lx(b.x) + 0.5, lx(b.y) + 0.5);
-          L.stroke();
-          L.globalAlpha = 1;
-        }
-        spr(SP.pylon, p.x, p.y, { fl: p.flash > 0, sh: 5 });
-      } else {
-        spr(SP.pylon, p.x, p.y);
-        L.drawImage(SP.pylon.sh, lx(p.x) - 7, lx(p.y) - 10);
-        L.drawImage(SP.pylon.sh, lx(p.x) - 7, lx(p.y) - 10);
-        if (Math.random() < 0.3) {
-          L.fillStyle = '#ffc24a';
-          L.fillRect((lx(p.x) + R(-4, 4)) | 0, (lx(p.y) + R(-6, 6)) | 0, 1, 1);
-        }
-      }
-    }
-    spr(SP.bossM, b.x, b.y, { sh: 10, fl });
-    spr(SP.lens, b.x, b.y);
-    if (((tt * 6) | 0) % 3 == 0) {
-      L.fillStyle = '#ffd0a0';
-      L.fillRect(lx(b.x) - 1, lx(b.y) - 1, 2, 2);
-    }
-    const cx = lx(b.x),
-      cy = lx(b.y);
-    if (b.shield) {
-      for (let a = 0; a < TAU; a += 0.045) {
-        let r = a - b.spin;
-        r = Math.atan2(Math.sin(r), Math.cos(r));
-        if (Math.abs(r) < 0.55) continue;
-        const edge = Math.abs(r) < 0.62;
-        L.fillStyle = edge ? '#ffffff' : ((a * 20 + tt * 12) | 0) % 3 ? '#2fb4d6' : '#9cf0ff';
-        L.fillRect(Math.round(cx + Math.cos(a) * 35), Math.round(cy + Math.sin(a) * 35), 1, 1);
-        if (!edge && ((a * 7) | 0) % 2 == 0) {
-          L.fillStyle = '#0f668088';
-          L.fillRect(Math.round(cx + Math.cos(a) * 33), Math.round(cy + Math.sin(a) * 33), 1, 1);
-        }
-      }
-    } else
-      for (let k = 0; k < 8; k++) {
-        const a = R(0, TAU);
-        L.fillStyle = '#0f6680';
-        L.fillRect(Math.round(cx + Math.cos(a) * 35), Math.round(cy + Math.sin(a) * 35), 1, 1);
-      }
-    if (!b.dying) reticle(lockTarget(b), ((tt * 4) | 0) % 2 ? '#ff3b30' : '#ffb02e');
-  } else {
-    for (const h of b.parts) {
-      const ex = (b.halves ? W / 2 : b.x) + (h.i - 1) * 30,
-        ey = b.y - 34;
-      chain(
-        [
-          [h.ax, h.ay - 60],
-          [h.x, h.y],
-          [ex, ey]
-        ],
-        SP.hoseSeg,
-        !h.alive,
-        '#7fd8ff'
-      );
-      if (h.alive) spr(SP.valve, h.x, h.y, { fl: h.flash > 0, sh: 5 });
-      else if (Math.random() < 0.4)
-        G.pt.push({
-          x: h.x + R(-4, 4),
-          y: h.y,
-          vx: R(-20, 20),
-          vy: R(20, 60),
-          l: 0.5,
-          m: 0.5,
-          c: '#9aaac0',
-          s: 2
-        });
-    }
-    if (!b.halves) {
-      const j = b.split > 0 ? R(-3, 3) : 0;
-      spr(SP.reactor, b.x + j, b.y, { sh: 10 });
-      const hc = b.heat,
-        r = 6 + hc * 3 + Math.sin(tt * 10) * 1;
-      L.fillStyle = hc > 0.6 ? '#ff3b30' : hc > 0.3 ? '#ffb02e' : '#7fd8ff';
-      L.beginPath();
-      L.arc(lx(b.x + j), lx(b.y), r, 0, TAU);
-      L.fill();
-      L.fillStyle = '#fff';
-      L.fillRect(lx(b.x + j) - 1, lx(b.y) - 1, 3, 3);
+      spr(SP.pylon, p.x, p.y, { fl: p.flash > 0, sh: 5 });
     } else {
-      const [a, c] = b.halves;
-      if (a.alive && c.alive) {
-        L.fillStyle = ((tt * 20) | 0) % 2 ? '#ff3b6b' : '#fff4c8';
-        const n = 30;
-        for (let k = 0; k <= n; k++) {
-          const t = k / n;
-          L.fillRect(
-            Math.round(lx(a.x) + (lx(c.x) - lx(a.x)) * t),
-            Math.round(lx(a.y) + (lx(c.y) - lx(a.y)) * t + R(-1.5, 1.5)),
-            1,
-            1
-          );
-        }
+      // Zerstörter Pylon: abgedunkelt, sprüht Funken
+      const s = SP.pylon;
+      spr(s, p.x, p.y);
+      L.drawImage(s.sh, lx(p.x) - (s.w >> 1), lx(p.y) - (s.h >> 1));
+      L.drawImage(s.sh, lx(p.x) - (s.w >> 1), lx(p.y) - (s.h >> 1));
+      if (Math.random() < 0.3) {
+        L.fillStyle = '#ffc24a';
+        L.fillRect((lx(p.x) + R(-5, 5)) | 0, (lx(p.y) + R(-8, 8)) | 0, 1, 1);
       }
-      for (const h of b.halves) {
-        const im = SP.reactor,
-          hw = im.w >> 1,
-          sx = h.i ? hw : 0;
-        L.drawImage(
-          im.sh,
-          sx,
-          0,
-          hw,
-          im.h,
-          lx(h.x) - (h.i ? 0 : hw) + 10,
-          lx(h.y) - (im.h >> 1) + 13,
-          hw,
-          im.h
-        );
-        L.drawImage(
-          h.flash > 0 && ((tt * 30) | 0) % 2 ? im.wh : im.img,
-          sx,
-          0,
-          hw,
-          im.h,
-          lx(h.x) - (h.i ? 0 : hw),
-          lx(h.y) - (im.h >> 1),
-          hw,
-          im.h
-        );
-        if (h.alive) {
-          L.fillStyle = '#ff3b30';
-          L.fillRect(lx(h.x) + (h.i ? 2 : -5), lx(h.y) - 2, 3, 5);
-        } else {
-          L.drawImage(im.sh, sx, 0, hw, im.h, lx(h.x) - (h.i ? 0 : hw), lx(h.y) - (im.h >> 1), hw, im.h);
-          if (Math.random() < 0.4)
-            G.pt.push({
-              x: h.x + R(-20, 20),
-              y: h.y,
-              vx: R(-10, 10),
-              vy: R(-40, -10),
-              l: 0.6,
-              m: 0.6,
-              c: '#62718a',
-              s: 3
-            });
-        }
-      }
+    }
+  }
+  spr(SP.bossM, b.x, b.y, { sh: 12, fl });
+  spr(SP.lens, b.x, b.y);
+  if (((tt * 6) | 0) % 3 == 0) {
+    L.fillStyle = '#ffd0a0';
+    L.fillRect(lx(b.x) - 1, lx(b.y) - 1, 3, 3);
+  }
+  drawBastionShield(b, (C.ringIn + C.ringOut) / 4); // Ringradius in Welt-Pixeln
+  if (!b.dying) reticle(lockTarget(b), ((tt * 4) | 0) % 2 ? '#ff3b30' : '#ffb02e');
+}
+
+/** Schildring aus Einzelpixeln mit heller Kante an der Lücke; ohne Schild nur verstreute Reste. */
+function drawBastionShield(b, rr) {
+  const cx = lx(b.x),
+    cy = lx(b.y),
+    gap = BOSS_CFG.bastion.gap;
+  if (!b.shield) {
+    for (let k = 0; k < 12; k++) {
+      const a = R(0, TAU);
+      L.fillStyle = '#0f6680';
+      L.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1);
+    }
+    return;
+  }
+  for (let a = 0; a < TAU; a += 0.03) {
+    let r = a - b.spin;
+    r = Math.atan2(Math.sin(r), Math.cos(r));
+    if (Math.abs(r) < gap) continue;
+    const edge = Math.abs(r) < gap + 0.07;
+    L.fillStyle = edge ? '#ffffff' : ((a * 20 + tt * 12) | 0) % 3 ? '#2fb4d6' : '#9cf0ff';
+    L.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1);
+    if (!edge && ((a * 7) | 0) % 2 == 0) {
+      L.fillStyle = '#0f668088';
+      L.fillRect(Math.round(cx + Math.cos(a) * (rr - 2)), Math.round(cy + Math.sin(a) * (rr - 2)), 1, 1);
+    }
+  }
+}
+
+/** Schwarmherz: Kühlschläuche von der Decke zu den Ventilen, Reaktor oder die zwei Hälften. */
+function drawHeart(b) {
+  // Schläuche zuerst, damit der mittlere hinter dem Reaktor verläuft
+  for (const h of b.parts) {
+    const top = [h.ax, h.ay - 40],
+      mid = [(h.ax + h.x) / 2, (h.ay + h.y) / 2 - 10];
+    chain([top, mid, [h.x, h.y]], SP.hoseSeg, !h.alive, '#7fd8ff');
+  }
+  if (!b.halves) drawHeartCore(b);
+  else drawHeartHalves(b);
+  for (const h of b.parts) {
+    if (h.alive) spr(SP.valve, h.x, h.y, { fl: h.flash > 0, sh: 5 });
+    else if (Math.random() < 0.4)
+      // Gekappter Schlauch: Kühlmittel-Dampf
+      G.pt.push({ x: h.x + R(-4, 4), y: h.y, vx: R(-20, 20), vy: R(20, 60), l: 0.5, m: 0.5, c: '#9aaac0', s: 2 });
+  }
+}
+
+/** Ganzer Reaktor mit Hitze-Kern: blau, bei fehlenden Schläuchen orange und rot. */
+function drawHeartCore(b) {
+  const j = b.split > 0 ? R(-4, 4) : 0, // Zittern beim Überhitzen
+    fl = b.flash > 0 || rageBlink(b);
+  spr(SP.reactor, b.x + j, b.y, { sh: 12, fl });
+  const hc = b.heat,
+    r = 8 + hc * 4 + Math.sin(tt * 10) * 1;
+  L.fillStyle = hc > 0.6 ? '#ff3b30' : hc > 0.3 ? '#ffb02e' : '#7fd8ff';
+  L.beginPath();
+  L.arc(lx(b.x + j), lx(b.y), r, 0, TAU);
+  L.fill();
+  L.fillStyle = '#fff';
+  L.fillRect(lx(b.x + j) - 1, lx(b.y) - 1, 3, 3);
+}
+
+/** Zwei Reaktorhälften (linke und rechte Bildhälfte des Sprites) mit Lichtbogen dazwischen. */
+function drawHeartHalves(b) {
+  const [a, c] = b.halves;
+  if (a.alive && c.alive) {
+    L.fillStyle = ((tt * 20) | 0) % 2 ? '#ff3b6b' : '#fff4c8';
+    const n = 50;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      L.fillRect(
+        Math.round(lx(a.x) + (lx(c.x) - lx(a.x)) * t),
+        Math.round(lx(a.y) + (lx(c.y) - lx(a.y)) * t + R(-1.5, 1.5)),
+        1,
+        1
+      );
+    }
+  }
+  const im = SP.reactor,
+    hw = im.w >> 1;
+  for (const h of b.halves) {
+    const sx = h.i ? hw : 0, // Ausschnitt im Sprite: linke oder rechte Hälfte
+      dx = lx(h.x) - (h.i ? 0 : hw),
+      dy = lx(h.y) - (im.h >> 1);
+    L.drawImage(im.sh, sx, 0, hw, im.h, dx + 10, dy + 13, hw, im.h);
+    L.drawImage(h.flash > 0 && ((tt * 30) | 0) % 2 ? im.wh : im.img, sx, 0, hw, im.h, dx, dy, hw, im.h);
+    if (h.alive) {
+      L.fillStyle = '#ff3b30';
+      L.fillRect(lx(h.x) + (h.i ? 2 : -5), lx(h.y) - 3, 3, 7);
+    } else {
+      L.drawImage(im.sh, sx, 0, hw, im.h, dx, dy, hw, im.h);
+      if (Math.random() < 0.4)
+        G.pt.push({ x: h.x + R(-30, 30), y: h.y, vx: R(-10, 10), vy: R(-40, -10), l: 0.6, m: 0.6, c: '#62718a', s: 3 });
     }
   }
 }
