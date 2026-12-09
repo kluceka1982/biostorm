@@ -6,11 +6,11 @@ Vertikal scrollender Koop-Space-Shooter für den Browser. Reines HTML/JavaScript
 
 `index.html` im Browser öffnen (Doppelklick reicht).
 
-- **1** ein Pilot, **2** zwei Piloten an einer Tastatur
+- Menü mit Pfeilen/WASD/Stick, Feuer bestätigt (Kurzwahl 1–4)
 - **3** Online-Spiel hosten (zeigt einen Raumcode), **4** online mit Raumcode beitreten
 - Pilot 1: WASD + Leertaste · Pilot 2: Pfeiltasten + Enter / Num 0
 - Gamepads (Xbox, PlayStation, Switch Pro): Stick/Steuerkreuz, untere Taste feuert, Start pausiert
-- **P** Pause · **M** Musik an/aus
+- **Esc/P/Start** Pause-Menü (online für beide) · **F** Vollbild · **M** Musik
 
 ## Online-Koop
 
