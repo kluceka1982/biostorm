@@ -24,10 +24,17 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Händler, Sieg und Game Over getrennt. SFX für alles.
 - Eingabe: P1 WASD + Leertaste, P2 Pfeile + Enter, Gamepads (Standard-Mapping). Esc/P/Start Pause, F Vollbild, M Musik.
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.
+- Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
+- Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 
 ## Online
 - PeerJS, Raumcode `biostorm-XXXXX`. Gastgeber rechnet, Gast schickt Eingaben, ~30 Snapshots/s plus Ereignisse. Jeder darf pausieren (synchron).
 - Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
+
+## Versionierung
+- Version steht in `VERSION` in `js/core.js` (Semantic Versioning, Start 0.1.0).
+- Jede Änderung, die gepusht wird, zählt hoch: Fehlerbehebung = Patch (0.1.0 → 0.1.1), neues Feature = Minor (0.1.0 → 0.2.0).
+- Dazu einen Eintrag oben in `CHANGELOG` (`js/core.js`, deutsch, Übersetzung in `I18N`) und im Changelog der `README.md` (englisch).
 
 ## Arbeitsweise
 - Code immer sauber und gut kommentiert halten (Phil): lesbare Zeilen statt gequetschter Einzeiler, sprechende Namen, deutsche Kommentare zu jeder Datei, jeder Funktion und jeder nicht offensichtlichen Rechnung.

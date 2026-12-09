@@ -23,6 +23,18 @@ Open `index.html` in a browser (a double-click is enough).
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
 
+## Changelog
+
+The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
+
+### 0.1.0
+- First playable version: three sectors, tactical bosses (Mother Core, Bastion-7, Swarm Heart), shared credits and trader
+- Local and online co-op (PeerJS), gamepads, pause synced online
+- Wide playfield with slim side panels, options menu (controls, volume, fullscreen, language)
+- Menus work with keyboard, gamepad and mouse; click the version number in the main menu for the changelog
+- English by default, German switchable
+- All graphics and sounds as replaceable files in `assets/`
+
 ## Project layout
 
 ```

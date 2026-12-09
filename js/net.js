@@ -100,7 +100,7 @@ function netFail(m) {
   PAL = LV[0];
   WK = 1;
 }
-/** Verarbeitet Nachrichten: in (Gast-Tasten), s (Zustand), ev (Explosion, Ton), pause. */
+/** Verarbeitet Nachrichten: in (Gast-Tasten), shop (Gast-Maus im Händler), s (Zustand), ev (Explosion, Ton), pause. */
 function onData(raw) {
   let d;
   try {
@@ -117,6 +117,7 @@ function onData(raw) {
     NET.rk = d.k || {};
     for (const k of 'udlrf') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
+  if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b);
   if (NET.role == 'guest' && d.t == 's') {
     const pt = G && G.pt ? G.pt : [];
     state = d.st;

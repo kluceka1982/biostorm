@@ -62,8 +62,8 @@ const I18N = {
   Gamepads: 'Gamepads',
   'Stick oder Kreuz, A / ✕ / B feuert, Start pausiert': 'Stick or D-pad, A / ✕ / B fires, Start pauses',
   Menü: 'Menu',
-  'Hoch/runter wählen, Feuer bestätigt, links/rechts Lautstärke':
-    'Up/down to choose, fire confirms, left/right adjusts',
+  'Hoch/runter oder Maus wählen, Feuer oder Klick bestätigt':
+    'Up/down or mouse to choose, fire or click confirms',
   'Esc / P': 'Esc / P',
   'Pause und Menü': 'Pause and menu',
   'F / M': 'F / M',
@@ -73,7 +73,23 @@ const I18N = {
     'Hosting shows a room code, your partner types it in',
   Händler: 'Trader',
   'Gemeinsame Kasse, Weiter meldet dich bereit': 'Shared credits, Continue marks you ready',
-  'Feuer oder Esc schließt': 'Fire or Esc closes',
+  'Feuer, Esc oder Klick schließt': 'Fire, Esc or click closes',
+  // Versionsnummer und Änderungshistorie
+  Änderungen: 'Changes',
+  VERSIONSHISTORIE: 'CHANGELOG',
+  'Esc oder Klick daneben schließt': 'Esc or click outside closes',
+  'Erste spielbare Version: drei Sektoren mit Händler und gemeinsamer Kasse':
+    'First playable version: three sectors with a trader and shared credits',
+  'Taktik-Bosse: Mutterkern, Bastion-7 und Schwarmherz':
+    'Tactical bosses: Mother Core, Bastion-7 and Swarm Heart',
+  'Koop lokal an einer Tastatur und online über Raumcode': 'Co-op on one keyboard and online via room code',
+  'Gamepads für Xbox, PlayStation und Switch Pro': 'Gamepads for Xbox, PlayStation and Switch Pro',
+  'Breites Spielfeld mit schlanken Seitenleisten': 'Wide playfield with slim side panels',
+  'Optionsmenü mit Steuerung, Lautstärke, Vollbild und Sprache':
+    'Options menu with controls, volume, fullscreen and language',
+  'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
+  'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
+  'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
   // Spiel
   WARNUNG: 'WARNING',
   'SEKTOR GESÄUBERT': 'SECTOR CLEARED',
@@ -149,7 +165,8 @@ const I18N = {
   'Erst ein Schiff kaufen, dann laden.': 'Buy a ship first, then recharge.',
   'Dein Schild ist schon voll.': 'Your shield is already full.',
   'Zu wenig in der gemeinsamen Kasse.': 'Not enough in the shared credits.',
-  'W/S oder Stick wählen · Leertaste / A kaufen': 'W/S or stick to choose · Space / A to buy',
+  'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft':
+    'W/S, stick or mouse to choose · Space, A or click to buy',
   'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A':
     'P1: W/S + Space   ·   P2: ↑/↓ + Enter   ·   Pads: stick + A',
   // Ende

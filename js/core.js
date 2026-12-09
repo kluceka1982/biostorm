@@ -1,4 +1,28 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
+/** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
+const VERSION = '0.1.0';
+/**
+ * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
+ * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
+ */
+const CHANGELOG = [
+  {
+    v: '0.1.0',
+    date: '2026-12-09',
+    notes: [
+      'Erste spielbare Version: drei Sektoren mit Händler und gemeinsamer Kasse',
+      'Taktik-Bosse: Mutterkern, Bastion-7 und Schwarmherz',
+      'Koop lokal an einer Tastatur und online über Raumcode',
+      'Gamepads für Xbox, PlayStation und Switch Pro',
+      'Breites Spielfeld mit schlanken Seitenleisten',
+      'Optionsmenü mit Steuerung, Lautstärke, Vollbild und Sprache',
+      'Englisch als Standard, Deutsch umschaltbar',
+      'Menüs auch mit der Maus bedienbar',
+      'Alle Grafiken und Klänge als austauschbare Dateien'
+    ]
+  }
+];
+
 const cv = document.getElementById('g'),
   ctx = cv.getContext('2d');
 /** Logische Spielgröße 960x640 (die Welt wird halb so groß, 480x320, gezeichnet und hochskaliert). */
@@ -150,10 +174,42 @@ addEventListener('blur', () => {
   keys.clear();
   if (state === 'play' && !NET) paused = true;
 });
-cv.addEventListener('pointerdown', () => {
+/**
+ * Maus-Zustand in logischen Koordinaten (960x640).
+ * moved: seit dem letzten Frame bewegt, click: in diesem Frame geklickt, down: Taste gehalten, wheel: Mausrad-Schritte.
+ */
+const MOUSE = { x: -1, y: -1, moved: false, click: false, down: false, wheel: 0 };
+/** Rechnet die Bildschirmposition des Zeigers in Spielkoordinaten um (das Canvas wird skaliert dargestellt). */
+function mousePos(e) {
+  const r = cv.getBoundingClientRect();
+  MOUSE.x = ((e.clientX - r.left) * W) / r.width;
+  MOUSE.y = ((e.clientY - r.top) * H) / r.height;
+}
+cv.addEventListener('pointermove', e => {
+  mousePos(e);
+  MOUSE.moved = true;
+});
+cv.addEventListener('pointerdown', e => {
   cv.focus();
   audioInit();
+  if (e.button != 0) return;
+  mousePos(e);
+  MOUSE.click = true;
+  MOUSE.down = true;
 });
+addEventListener('pointerup', () => (MOUSE.down = false));
+cv.addEventListener('pointerleave', () => {
+  MOUSE.x = MOUSE.y = -1;
+  MOUSE.down = false;
+});
+cv.addEventListener(
+  'wheel',
+  e => {
+    MOUSE.wheel += Math.sign(e.deltaY);
+    e.preventDefault();
+  },
+  { passive: false }
+);
 /** dn: Taste gerade gedrückt. pr: Taste in diesem Frame neu gedrückt. */
 const dn = l => l.some(k => keys.has(k)),
   pr = l => l.some(k => pressed.has(k));

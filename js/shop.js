@@ -50,50 +50,77 @@ function updShop() {
   G.players.forEach((p, i) => {
     const c = IN[i];
     if (S.ready[i]) {
-      if (c.pf || c.pu || c.pd) {
-        S.ready[i] = false;
-        sfx('tick');
-      }
+      // Bereit gemeldet: jede Taste nimmt das zurück
+      if (c.pf || c.pu || c.pd) shopUnready(i);
       return;
     }
-    if (c.pu) {
-      S.cur[i] = (S.cur[i] + ITEMS.length - 1) % ITEMS.length;
-      sfx('tick');
-    }
-    if (c.pd) {
-      S.cur[i] = (S.cur[i] + 1) % ITEMS.length;
-      sfx('tick');
-    }
-    if (c.pf) {
-      const it = ITEMS[S.cur[i]];
-      if (it.id == 'go') {
-        S.ready[i] = true;
-        sfx('ready');
-        return;
-      }
-      const cost = price(p, it),
-        no = m => {
-          S.msg = m;
-          S.mc = p.c;
-          sfx('no');
-        };
-      if (cost == null) return no('Mehr geht nicht. Das Ding ist schon am Anschlag.');
-      if (it.id == 'energy' && (p.out || p.energy >= 100))
-        return no(p.out ? 'Erst ein Schiff kaufen, dann laden.' : 'Dein Schild ist schon voll.');
-      if (G.cash < cost) return no('Zu wenig in der gemeinsamen Kasse.');
-      G.cash -= cost;
-      if (it.id == 'energy') p.energy = 100;
-      else if (it.id == 'life') {
-        p.lives++;
-        if (p.out) {
-          p.out = false;
-          p.energy = 100;
-        }
-      } else p[it.id]++;
-      S.msg = pick(THX);
-      S.mc = p.c;
-      sfx('buy');
-    }
+    if (c.pu) shopMove(i, (S.cur[i] + ITEMS.length - 1) % ITEMS.length);
+    if (c.pd) shopMove(i, (S.cur[i] + 1) % ITEMS.length);
+    if (c.pf) shopConfirm(i);
   });
   if (S.ready.every(Boolean)) startLevel();
+}
+/** Pilot i nimmt seine Bereitschaft zurück und kann weiter einkaufen. */
+function shopUnready(i) {
+  G.shop.ready[i] = false;
+  sfx('tick');
+}
+/** Setzt die Auswahl von Pilot i auf Angebot j (nicht, solange er bereit ist). */
+function shopMove(i, j) {
+  const S = G.shop;
+  if (S.ready[i] || S.cur[i] == j) return;
+  S.cur[i] = j;
+  sfx('tick');
+}
+/** Pilot i bestätigt sein gewähltes Angebot: kaufen oder bei "Weiter" bereit melden. */
+function shopConfirm(i) {
+  const S = G.shop,
+    p = G.players[i],
+    it = ITEMS[S.cur[i]];
+  if (S.ready[i]) return shopUnready(i);
+  if (it.id == 'go') {
+    S.ready[i] = true;
+    sfx('ready');
+    return;
+  }
+  const cost = price(p, it),
+    no = m => {
+      S.msg = m;
+      S.mc = p.c;
+      sfx('no');
+    };
+  if (cost == null) return no('Mehr geht nicht. Das Ding ist schon am Anschlag.');
+  if (it.id == 'energy' && (p.out || p.energy >= 100))
+    return no(p.out ? 'Erst ein Schiff kaufen, dann laden.' : 'Dein Schild ist schon voll.');
+  if (G.cash < cost) return no('Zu wenig in der gemeinsamen Kasse.');
+  G.cash -= cost;
+  if (it.id == 'energy') p.energy = 100;
+  else if (it.id == 'life') {
+    p.lives++;
+    if (p.out) {
+      p.out = false;
+      p.energy = 100;
+    }
+  } else p[it.id]++;
+  S.msg = pick(THX);
+  S.mc = p.c;
+  sfx('buy');
+}
+/**
+ * Maus im Händler: Pilot i zeigt auf Angebot j (buy = geklickt).
+ * Der Online-Gast rechnet nicht selbst und schickt die Aktion an den Gastgeber.
+ */
+function shopMouse(i, j, buy) {
+  if (NET && NET.on && NET.role == 'guest') {
+    if (G.shop.cur[i] != j || buy) NET.conn.send(JSON.stringify({ t: 'shop', j, b: buy ? 1 : 0 }));
+    return;
+  }
+  if (state != 'shop' || paused) return;
+  shopMove(i, j);
+  if (buy) shopConfirm(i); // sind danach alle bereit, startet updShop() den nächsten Sektor
+}
+/** Welche Händler-Spalte darf die Maus bedienen? Lokal alle, online nur die eigene. */
+function shopMouseOk(i) {
+  if (!NET || !NET.on) return true;
+  return i == (NET.role == 'host' ? 0 : 1);
 }

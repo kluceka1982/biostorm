@@ -60,6 +60,7 @@ function toTitle() {
   WK = 1;
   TM.mode = 'menu';
   OPT = null;
+  CHLOG = null;
 }
 /** Pause ein/aus. Online schickt der Gast die Pause an den Gastgeber, der sie an beide verteilt. */
 function setPause(v) {
@@ -68,6 +69,25 @@ function setPause(v) {
   sfx('pause');
   PM.cur = 0;
   if (NET && NET.on && NET.role == 'guest') NET.conn.send(JSON.stringify({ t: 'pause', v }));
+}
+/** Änderungshistorie bedienen: hoch/runter oder Mausrad scrollt, Feuer oder Esc schließt. */
+function changelogLogic() {
+  const k = MI();
+  if (k.back || k.ok || k.start) {
+    CHLOG = null;
+    sfx('back');
+    return;
+  }
+  const steps = (k.down ? 1 : 0) - (k.up ? 1 : 0) + MOUSE.wheel;
+  CHLOG.scroll = clamp(CHLOG.scroll + steps * 40, 0, CHLOG.max);
+}
+/** Sieg/Game Over bestätigen: nach dem Sieg weiter in die nächste Runde, sonst neu (online) oder zum Titel. */
+function endScreenOk() {
+  if (state == 'win') {
+    G.loop = 1;
+    openShop();
+  } else if (NET) newGame(2);
+  else toTitle();
 }
 /** Menüsteuerung: hoch/runter wählen, Feuer bestätigt, links/rechts ändert Regler. */
 function navMenu(m, items) {
@@ -133,7 +153,8 @@ function update(dt) {
   if (state == 'title') {
     SC += 40 * dt;
     if (TM.mode == 'menu') {
-      if (pr(['Digit1', 'Numpad1'])) newGame(1);
+      if (CHLOG) changelogLogic();
+      else if (pr(['Digit1', 'Numpad1'])) newGame(1);
       else if (pr(['Digit2', 'Numpad2'])) newGame(2);
       else if (pr(['Digit3', 'Numpad3'])) hostGame();
       else if (pr(['Digit4', 'Numpad4'])) {
@@ -151,13 +172,7 @@ function update(dt) {
     SC += 30 * dt;
     const k = MI();
     if (k.back) return NET ? netFail('') : toTitle();
-    if (k.ok || padStart) {
-      if (state == 'win') {
-        G.loop = 1;
-        openShop();
-      } else if (NET) newGame(2);
-      else toTitle();
-    }
+    if (k.ok || padStart) endScreenOk();
     return;
   }
   if (state == 'shop') {
@@ -380,6 +395,7 @@ function frame(now) {
   seqTick();
   padToast.t -= dt;
   try {
+    mouseTick();
     if (NET && NET.on && NET.role == 'guest') guestTick(dt);
     else update(dt);
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
@@ -389,6 +405,7 @@ function frame(now) {
   const ks = cv.width / W;
   ctx.setTransform(ks, 0, 0, ks, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  HOT = []; // klickbare Flächen werden beim Zeichnen neu eingetragen
   try {
     updSide();
     if (state == 'title') drawTitle();
@@ -409,6 +426,7 @@ function frame(now) {
     ctx.globalAlpha = 1;
   }
   pressed.clear();
+  MOUSE.wheel = 0; // Mausrad-Schritte gelten nur für diesen Frame
   requestAnimationFrame(frame);
 }
 cv.focus();

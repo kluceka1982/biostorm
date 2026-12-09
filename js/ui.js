@@ -42,6 +42,7 @@ function wrap(s, x, y, mw, lh, size, c) {
     } else line = tst;
   }
   ctx.fillText(line, x, y);
+  return y; // Grundlinie der letzten Zeile, damit Aufrufer darunter weiterschreiben können
 }
 /** Dunkles Feld mit Rahmen für Menüs und Hinweise. */
 function panel(x, y, w, h, stroke) {
@@ -53,6 +54,49 @@ function panel(x, y, w, h, stroke) {
   ctx.fillStyle = '#ffffff10';
   ctx.fillRect(x + 3, y + 3, w - 6, 2);
 }
+/* ---------- Maus: klickbare Flächen ---------- */
+
+/**
+ * Klickbare Flächen des zuletzt gezeichneten Bildes. Die Zeichenfunktionen tragen sie mit hot() ein,
+ * mouseTick() wertet sie im nächsten Frame aus. Später eingetragene Flächen liegen oben (Overlays).
+ */
+let HOT = [];
+/**
+ * Trägt eine klickbare Fläche ein. h: Aktionen, alle optional:
+ * hover() beim Überfahren, click() beim Klick, drag(fx) solange gedrückt (fx = 0..1 waagerecht in der Fläche).
+ * Eine Fläche ohne Aktionen blockt nur, was darunter liegt (z. B. der Hintergrund eines Fensters).
+ */
+function hot(x, y, w, h, act = {}) {
+  HOT.push({ x, y, w, h, ...act });
+}
+/** Liegt der Mauszeiger im Rechteck? */
+function mouseIn(x, y, w, h) {
+  return MOUSE.x >= x && MOUSE.x < x + w && MOUSE.y >= y && MOUSE.y < y + h;
+}
+/** Wertet Maus-Bewegung, Klick und Ziehen gegen die Flächen des letzten Bildes aus (vor update() aufrufen). */
+function mouseTick() {
+  let top = null;
+  for (let i = HOT.length - 1; i >= 0; i--) {
+    const r = HOT[i];
+    if (mouseIn(r.x, r.y, r.w, r.h)) {
+      top = r;
+      break;
+    }
+  }
+  const fx = top ? clamp((MOUSE.x - top.x) / top.w, 0, 1) : 0;
+  if (top && MOUSE.moved && top.hover) top.hover();
+  if (top && MOUSE.click && top.click) top.click(fx);
+  if (top && MOUSE.down && top.drag) top.drag(fx);
+  // Handzeiger über allem, was man anklicken kann
+  cv.style.cursor = top && (top.click || top.drag) ? 'pointer' : '';
+  MOUSE.moved = MOUSE.click = false;
+}
+/** Setzt eine Lautstärke (mus oder sfx) aus der Mausposition auf dem Regler (fx = 0..1). */
+function volFromMouse(k, fx) {
+  const want = Math.round(fx * 10) / 10;
+  if (want != VOL[k]) setVol(k, want - VOL[k]);
+}
+
 /** HUD: Punkte, Energie, Leben, Sektor, Kasse, Boss-Status und Taktik-Hinweis. */
 function drawHUD() {
   // Boss-Status und Taktik-Hinweis bleiben im Spielfeld, alles andere steht in den Seitenleisten
@@ -179,6 +223,12 @@ function drawShop() {
     ITEMS.forEach((it, j) => {
       const y = y0 + 38 + j * 41,
         sel = S.cur[i] == j;
+      // Maus: Überfahren wählt, Klick kauft (nur in der eigenen Spalte)
+      if (shopMouseOk(i))
+        hot(x0 + 6, y, cw - 12, 38, {
+          hover: () => shopMouse(i, j, false),
+          click: () => shopMouse(i, j, true)
+        });
       if (sel) {
         ctx.fillStyle = p.c + '26';
         ctx.fillRect(x0 + 6, y, cw - 12, 38);
@@ -220,7 +270,7 @@ function drawShop() {
   });
   txt(
     n == 1
-      ? 'W/S oder Stick wählen · Leertaste / A kaufen'
+      ? 'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft'
       : 'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A',
     W / 2,
     622,
@@ -231,11 +281,24 @@ function drawShop() {
   );
 }
 /** Zeichnet eine Menüliste; Lautstärke-Einträge als Balken. */
-function menuList(items, cur, y0, col, x = W / 2 - 160, w = 320) {
+function menuList(items, menu, y0, col, x = W / 2 - 160, w = 320) {
+  const cur = menu.cur;
   items.forEach((it, j) => {
     const sel = j == cur,
       y = y0 + j * 32,
       c = sel ? col : '#c9d4e2';
+    // Maus: Überfahren wählt den Eintrag, Klick bestätigt (Regler und Umschalter haben eigene Flächen)
+    hot(x, y - 22, w, 32, {
+      hover: () => {
+        if (menu.cur != j) sfx('tick');
+        menu.cur = j;
+      },
+      click: () => {
+        if (it.vol) return;
+        sfx(it.val ? 'tick' : 'select');
+        it.a();
+      }
+    });
     if (sel) {
       // Auswahl: weich auslaufender Lichtbalken mit Akzentkante links
       const g = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -253,6 +316,11 @@ function menuList(items, cur, y0, col, x = W / 2 - 160, w = 320) {
       // Lautstärke als 10 Segmente, Pfeile zeigen die Bedienung an
       const v = Math.round(VOL[it.vol] * 10),
         bx = x + w - 120;
+      // Regler per Klick oder Ziehen: Fläche etwas breiter, damit 0 und 100 % leicht erreichbar sind
+      hot(bx - 14, y - 20, 118, 28, {
+        hover: () => (menu.cur = j),
+        drag: fx => volFromMouse(it.vol, fx)
+      });
       for (let b = 0; b < 10; b++) {
         ctx.fillStyle = b < v ? c : '#2a3440';
         ctx.fillRect(bx + b * 9, y - 11, 6, 10);
@@ -272,19 +340,31 @@ function drawPause() {
   panel(W / 2 - 190, H / 2 - 150, 380, 120 + it.length * 32);
   txt(OPT ? 'OPTIONEN' : 'PAUSE', W / 2, H / 2 - 104, 24, '#fff');
   if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 78, 12, '#93a8b2', undefined, 600);
-  menuList(it, OPT ? OPT.cur : PM.cur, H / 2 - 40, '#c6ff5e', W / 2 - 170, 340);
+  hot(0, 0, W, H); // Spiel darunter nicht anklickbar
+  menuList(it, OPT || PM, H / 2 - 40, '#c6ff5e', W / 2 - 170, 340);
+}
+/** Sieg und Game Over: Klick wirkt wie Bestätigen (erst nach 1 s, beim Online-Gast entscheidet der Gastgeber). */
+function endScreenClick(age) {
+  if (age > 1 && !(NET && NET.role == 'guest')) hot(0, 0, W, H, { click: endScreenOk });
 }
 /** Steuerungsübersicht. */
 function drawHelp() {
   ctx.fillStyle = 'rgba(0,0,0,.8)';
   ctx.fillRect(0, 0, W, H);
+  // Klick irgendwo schließt die Übersicht
+  hot(0, 0, W, H, {
+    click: () => {
+      HELP = false;
+      sfx('back');
+    }
+  });
   panel(30, 90, W - 60, 440);
   txt('STEUERUNG', W / 2, 130, 16, '#c6ff5e');
   const rows = [
     ['Pilot 1', 'WASD fliegen, Leertaste feuert', '#38e8ff'],
     ['Pilot 2', 'Pfeile fliegen, Enter oder Num 0 feuert', '#ffb02e'],
     ['Gamepads', 'Stick oder Kreuz, A / ✕ / B feuert, Start pausiert', '#e8f1f4'],
-    ['Menü', 'Hoch/runter wählen, Feuer bestätigt, links/rechts Lautstärke', '#e8f1f4'],
+    ['Menü', 'Hoch/runter oder Maus wählen, Feuer oder Klick bestätigt', '#e8f1f4'],
     ['Esc / P', 'Pause und Menü', '#e8f1f4'],
     ['F / M', 'Vollbild / Musik', '#e8f1f4'],
     ['Online', 'Hosten zeigt einen Raumcode, der Mitspieler tippt ihn ein', '#e8f1f4'],
@@ -294,7 +374,7 @@ function drawHelp() {
     txt(a, 60, 180 + j * 40, 15, c, 'left', 700);
     wrap(b, 170, 180 + j * 40, 270, 16, 14, '#c9d4e2');
   });
-  txt('Feuer oder Esc schließt', W / 2, 510, 12, '#93a8b2', undefined, 600);
+  txt('Feuer, Esc oder Klick schließt', W / 2, 510, 12, '#93a8b2', undefined, 600);
 }
 /** Leichte Bildschirmzeilen für den Retro-Look. */
 function scanlines() {
@@ -380,10 +460,18 @@ function drawTitle() {
   if (TM.mode == 'menu') {
     const it = OPT ? OPTION_ITEMS() : TITLE_ITEMS();
     txt(OPT ? 'OPTIONEN' : 'HAUPTMENÜ', lx0, my - 34, 8, '#6f8794', 'left');
-    menuList(it, OPT ? OPT.cur : MENU.cur, my, '#c6ff5e', mx, 380);
+    menuList(it, OPT || MENU, my, '#c6ff5e', mx, 380);
   } else {
     panel(mx, my - 30, 380, 150);
     const cx = mx + 190;
+    // Klick auf die Hinweiszeile bricht ab (wie Esc)
+    hot(mx, my + 68, 380, 32, {
+      click: () => {
+        sfx('back');
+        if (TM.mode == 'join') TM.mode = 'menu';
+        else netFail('');
+      }
+    });
     if (TM.mode == 'host') {
       txt('Dein Raumcode', cx, my, 15, '#93a8b2', undefined, 600);
       txt(NET ? NET.code : '', cx, my + 52, 32, '#c6ff5e');
@@ -408,6 +496,73 @@ function drawTitle() {
   if (TM.msg) wrap(TM.msg, lx0, 560, 380, 17, 13, '#ffd25e');
   if (best && !TM.msg) txt('BESTER TEAMSCORE ' + best, lx0, 580, 8, '#ffd25e', 'left');
   if (!AC) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
+  // Unten rechts: Versionsnummer (öffnet die Änderungshistorie) und Creator-Zeile
+  if (TM.mode == 'menu' && !OPT && !CHLOG) {
+    const vx = W - 150,
+      vy = H - 58,
+      over = mouseIn(vx, vy, 140, 26);
+    hot(vx, vy, 140, 26, {
+      click: () => {
+        CHLOG = { scroll: 0, max: 0 };
+        sfx('select');
+      }
+    });
+    txt('v' + VERSION, W - 20, H - 38, 8, over ? '#c6ff5e' : '#8496a3', 'right');
+    if (over) txt('Änderungen', W - 86, H - 38, 12, '#c6ff5e', 'right', 600);
+  }
+  txt('a bready game experiment - Glowishcoding 2026', W - 20, H - 16, 12, '#8496a3', 'right', 500);
+  if (CHLOG) drawChangelog();
+}
+/* ---------- Änderungshistorie ---------- */
+
+/** Offenes Änderungshistorie-Fenster: scroll = Verschiebung in Pixeln, max = größte sinnvolle Verschiebung (sonst null). */
+let CHLOG = null;
+/** Fenster mit allen Versionen aus CHANGELOG (core.js), scrollbar mit Mausrad oder hoch/runter. */
+function drawChangelog() {
+  const px = W / 2 - 300,
+    py = 70,
+    pw = 600,
+    ph = 500,
+    close = () => {
+      CHLOG = null;
+      sfx('back');
+    };
+  ctx.fillStyle = 'rgba(0,0,0,.75)';
+  ctx.fillRect(0, 0, W, H);
+  // Klick neben das Fenster schließt, das Fenster selbst blockt die Flächen darunter
+  hot(0, 0, W, H, { click: close });
+  hot(px, py, pw, ph);
+  panel(px, py, pw, ph, '#c6ff5e55');
+  txt('VERSIONSHISTORIE', px + 24, py + 40, 12, '#c6ff5e', 'left');
+  // Schließen-Knopf oben rechts
+  const cx = px + pw - 44,
+    cy = py + 14,
+    over = mouseIn(cx, cy, 32, 32);
+  hot(cx, cy, 32, 32, { click: close });
+  txt('✕', cx + 16, cy + 23, 18, over ? '#c6ff5e' : '#93a8b2', undefined, 600);
+
+  // Inhalt in einem beschnittenen Bereich, damit lange Listen scrollen können
+  const top = py + 60,
+    viewH = ph - 100;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px + 8, top, pw - 16, viewH);
+  ctx.clip();
+  let y = top + 24 - CHLOG.scroll;
+  for (const e of CHANGELOG) {
+    txt('v' + e.v, px + 24, y, 12, '#e8f1f4', 'left');
+    txt(e.date, px + pw - 24, y, 13, '#6f8794', 'right', 500);
+    y += 30;
+    for (const n of e.notes) {
+      txt('•', px + 30, y, 14, '#c6ff5e', 'left', 600);
+      y = wrap(n, px + 48, y, pw - 80, 20, 14, '#c9d4e2') + 26;
+    }
+    y += 14;
+  }
+  ctx.restore();
+  // Wie weit man scrollen kann: Gesamthöhe des Inhalts minus sichtbare Höhe
+  CHLOG.max = Math.max(0, y + CHLOG.scroll - top - viewH);
+  txt('Esc oder Klick daneben schließt', W / 2, py + ph - 18, 12, '#6f8794', undefined, 500);
 }
 /* ---------- Stimmung für Sieg und Game Over: Nebel, Einblenden ---------- */
 
@@ -462,6 +617,7 @@ function fadeFromBlack(age, dur) {
 /** Game-Over-Bildschirm. */
 function drawOver() {
   const age = screenAge();
+  endScreenClick(age);
   scene(2, 150, '#3a000a66');
   drawFog('120,20,30', 0.22);
   // Langsam fallende Glut
@@ -518,6 +674,7 @@ function drawOver() {
 /** Sieg-Bildschirm. */
 function drawWin() {
   const age = screenAge();
+  endScreenClick(age);
   scene(0, 30, null);
   drawFog('255,220,150', 0.12);
   // Sonnenaufgang hinter dem Planeten: weiches Leuchten und langsam kreisende Lichtstrahlen
