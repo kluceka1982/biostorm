@@ -22,6 +22,8 @@ button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(-
 .side .meter{height:4px;background:#ffffff14;position:relative;overflow:hidden}
 .side .meter i{position:absolute;inset:0 auto 0 0;background:currentColor}
 .side .lives{letter-spacing:3px;font-size:9px}
+.side .bombs{letter-spacing:3px;font-size:9px;color:#cdb8ff}
+.side .combo{font-size:9px;color:#ffd25e}
 #sideR{text-align:right}#sideR .meter i{inset:0 0 0 auto}
 .p1{color:var(--p1)}.p2{color:var(--p2)}.cash{color:#ffd25e}
 .scr{position:relative;aspect-ratio:3/2;background:#000;box-shadow:0 0 0 2px #1b2430,0 0 60px #000}

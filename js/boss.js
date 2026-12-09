@@ -52,8 +52,13 @@ function setHint(b, s) {
 
 /** Lässt die Welt kurz beben. Stärke a in Welt-Pixeln, klingt von selbst ab (siehe updBoss). */
 function addShake(a) {
+  // Zentrale Regel für alle Sektoren (Phil, 2026-12-09): nur große Ereignisse (Stärke ab SHAKE_MIN) lassen
+  // das Bild wackeln, kleines Dauergrollen nicht. Die Obergrenze der Auslenkung setzt drawWorld() (js/render.js).
+  if (a < SHAKE_MIN) return;
   G.shake = Math.max(G.shake || 0, a);
 }
+/** Kleinste Bebenstärke, die überhaupt wackelt (darunter: Boss-Einschweben, Überhitzung = kein Beben). */
+const SHAKE_MIN = 3;
 
 /** Wählt einen Spieler als Ziel (für Laserblick und Zielmarkierung); fällt auf den nächsten zurück. */
 const lockTarget = b => {

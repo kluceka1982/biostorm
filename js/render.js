@@ -183,8 +183,38 @@ function drawShipAt(i, x, y, dx, fl, rf) {
   gxHeat(bx, by + 18, 12, 0.5);
   spr(s, x, y, { sh: 6, fl });
 }
+/**
+ * Rettungskapsel eines ausgeschiedenen Piloten (nur zu zweit): pulsierender Kern in seiner Farbe
+ * und ein Ring, der sich füllt, solange der Partner daneben fliegt (js/player.js, updCapsule).
+ */
+function drawCapsule(p) {
+  const x = lx(p.cx),
+    y = lx(p.cy),
+    pulse = 0.6 + 0.4 * Math.sin(tt * 5);
+  gxCircle(x, y, 5, shade(p.c, -0.5));
+  gxCircle(x, y, 3, p.c, pulse);
+  gxCircle(x - 1, y - 1, 1, '#ffffff', pulse);
+  gxGlow(x, y, 20, p.c, 0.45 * pulse);
+  // Fortschritt als Punkte auf einem Kreis (Radius = halbe Rettungsreichweite in Spielpixeln)
+  const n = 24,
+    r = REVIVE_DIST / 2,
+    done = Math.floor((p.rev / REVIVE_TIME) * n);
+  for (let j = 0; j < n; j++) {
+    const a = (j / n) * TAU - Math.PI / 2;
+    gxRect(snap(x + Math.cos(a) * r), snap(y + Math.sin(a) * r), 1, 1, j < done ? p.c : '#2a3440', j < done ? 1 : 0.6);
+  }
+}
+/** Pulsbomben-Druckwelle: heller Ring, der sich in 0,6 s bis zur Reichweite ausdehnt. */
+function drawBombWave(f) {
+  const k = f.t / 0.6,
+    r = (BOMB_RANGE / 2) * (0.15 + 0.85 * k);
+  gxRing(lx(f.x), lx(f.y), r, r, '#cdb8ff', 1 - k);
+  gxRing(lx(f.x), lx(f.y), r * 0.8, r * 0.8, f.c, (1 - k) * 0.6);
+  if (GX.modern) gxWave(lx(f.x), lx(f.y), f.t, 1.4);
+}
 /** Zeichnet Spieler p mit Drohnen; blinkt kurz nach dem Wiedereinstieg. */
 function drawPlayer(p) {
+  if (p.out && G.n > 1) return drawCapsule(p);
   if (!alive(p)) return;
   if (p.inv > 0.5 && ((tt * 16) | 0) % 2) return;
   for (let j = 0; j < p.drone; j++) {
@@ -197,6 +227,14 @@ function drawPlayer(p) {
     gxGlow(ox + 0.5, oy + 0.5, 6, p.c, 0.45);
   }
   drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0, p.rapid > 0);
+  // Trefferzone sichtbar machen, sobald eine Gegnerkugel nahe kommt (nur der Kern zählt, siehe HIT_CORE)
+  let near = 1e9;
+  for (const b of G.eb) near = Math.min(near, (b.x - p.x) ** 2 + (b.y - p.y) ** 2);
+  if (near < 120 * 120) {
+    const a = 1 - Math.sqrt(near) / 120;
+    gxCircle(lx(p.x), lx(p.y), HIT_CORE / 2, '#ffffff', 0.5 + a * 0.5);
+    gxGlow(lx(p.x), lx(p.y), 6, p.c, a * 0.6);
+  }
 }
 /** Sprite-Variante je Thema: B Bio, M Mech. */
 const skin = () => (PAL.th == 'mech' ? 'M' : 'B');
@@ -548,7 +586,8 @@ function drawHeartHalves(b) {
 function drawWorld() {
   drawBG();
   // Bildschirmbeben (Boss-Auftritt, Explosionen): alles außer dem Hintergrund wackelt
-  const shake = G.shake > 0 && !m7ReducedMotion() ? Math.min(4, G.shake) : 0;
+  // Stärke gedämpft (Phil, 2026-12-09: war zu heftig): höchstens 2 Spielpixel, schwache Reste fallen ganz weg
+  const shake = G.shake > 0.5 && !m7ReducedMotion() ? Math.min(2, G.shake * 0.4) : 0;
   gxGroup(shake ? { x: Math.round(R(-shake, shake)), y: Math.round(R(-shake, shake)) } : {});
   drawWalls();
   const sl = SC / 2;
@@ -560,8 +599,19 @@ function drawWorld() {
       gxGlow(lx(k.x), lx(k.y), 7, '#ffd25e', 0.25);
       if (k.v >= 10 && ((tt * 6) | 0) % 2) gxRect(lx(k.x), lx(k.y) - 3, 1, 1, '#fff');
     } else {
-      spr(SP['cap' + k.k], k.x, k.y + Math.sin(k.t * 6) * 2, { sh: 5 });
-      gxGlow(lx(k.x), lx(k.y), 12, { P: '#ff3b6b', E: '#38e8ff', R: '#ffd25e' }[k.k] || '#fff', 0.45);
+      // Upgrade-Kapsel deutlich sichtbar: pulsierender Lichthof, kreisende Lichtpunkte in der Typfarbe
+      const col = PICK_COL[k.k] || '#fff',
+        bob = Math.sin(k.t * 6) * 2,
+        x = lx(k.x),
+        y = lx(k.y + bob),
+        pulse = 0.5 + 0.5 * Math.sin(k.t * 8);
+      gxGlow(x, y, 14 + pulse * 6, col, 0.45 + pulse * 0.3);
+      gxCircle(x, y, 8, col, 0.12 + pulse * 0.1);
+      for (let j = 0; j < 6; j++) {
+        const a = k.t * 3 + (j / 6) * TAU;
+        gxRect(snap(x + Math.cos(a) * 9), snap(y + Math.sin(a) * 9), 1, 1, j % 2 ? '#ffffff' : col);
+      }
+      spr(SP['cap' + k.k], k.x, k.y + bob, { sh: 5 });
     }
   }
   G.en.forEach(drawEnemy);
@@ -597,6 +647,7 @@ function drawWorld() {
     }
   }
   G.players.forEach(drawPlayer);
+  if (G.bfx) drawBombWave(G.bfx);
   // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)
   pfxDraw(false);
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);

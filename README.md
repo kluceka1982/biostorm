@@ -14,8 +14,10 @@ in a browser (a double-click is enough).
 
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
-- Pilot 1: WASD + Space · Pilot 2: arrow keys + Enter / Num 0
-- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, Start pauses
+- Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
+- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
+- Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
+- Testing: open `index.html#debug`, then 7/8/9 on the title start sector 1/2/3; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
@@ -30,6 +32,20 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
+
+### 0.5.0
+- Fixed wave sequences per sector with slight random variations, longer sectors
+- Mirrored waves: at the same time in co-op, one after the other solo
+- Pulse bomb on its own button: clears all enemy shots
+- Combo multiplier up to x8 for score and credits
+- Getting shot down costs a cannon level that you can collect again
+- Co-op: rescue pod, your partner brings a knocked-out pilot back
+- After game over at a boss, continue from the boss (no high score)
+- All keys can be rebound: keyboard and gamepad, per pilot
+- Smaller hitbox that lights up when bullets come close
+- Trader much more expensive, extra weapons weaker, slightly fewer pickups
+- Pickups much easier to see
+- Screen shake weaker and only for big events
 
 ### 0.4.0
 - Backgrounds and walls at double pixel density, with much more detail

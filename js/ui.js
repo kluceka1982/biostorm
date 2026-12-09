@@ -128,7 +128,8 @@ function sidePilot(p, i) {
     `<div class="blk p${i + 1}"><span class="lab">${tr('PILOT ' + (i + 1))}</span>` +
     `<span class="val">${String(p.score).padStart(7, '0')}</span>` +
     `<span class="meter" style="color:${e > 30 ? p.c : '#ff4646'}"><i style="width:${e}%"></i></span>` +
-    `<span class="lives">${p.out ? tr('AUS') : lives}</span></div>`
+    `<span class="lives">${p.out ? tr('AUS') : lives}</span>` +
+    `<span class="bombs" title="${tr('Pulsbomben')}">${'●'.repeat(p.bombs)}</span></div>`
   );
 }
 
@@ -141,7 +142,13 @@ function sideInfo() {
   return (
     `<div class="blk"><span class="lab" style="color:${col}">${name}</span>` +
     `<span class="meter" style="color:${col}"><i style="width:${Math.round(pct * 100)}%"></i></span>` +
-    `<span class="lab cash">◆ ${G.cash}</span></div>`
+    `<span class="lab cash">◆ ${G.cash}</span>` +
+    // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
+    (comboMult() > 1
+      ? `<span class="combo">${tr('KOMBO')} x${comboMult()}</span>` +
+        `<span class="meter" style="color:#ffd25e"><i style="width:${Math.round((G.comboT / COMBO_TIME) * 100)}%"></i></span>`
+      : '') +
+    `</div>`
   );
 }
 
@@ -223,39 +230,39 @@ function drawShop() {
     txt('PILOT ' + (i + 1), x0 + 12, y0 + 24, 12, p.c, 'left');
     if (p.out) txt('ohne Schiff', x0 + cw - 12, y0 + 24, 13, '#ff7676', 'right', 600);
     ITEMS.forEach((it, j) => {
-      const y = y0 + 38 + j * 41,
+      const y = y0 + 38 + j * 37, // 10 Angebote passen so in die Spalte
         sel = S.cur[i] == j;
       // Maus: Überfahren wählt, Klick kauft (nur in der eigenen Spalte)
       if (shopMouseOk(i))
-        hot(x0 + 6, y, cw - 12, 38, {
+        hot(x0 + 6, y, cw - 12, 35, {
           hover: () => shopMouse(i, j, false),
           click: () => shopMouse(i, j, true)
         });
       if (sel) {
         ctx.fillStyle = p.c + '26';
-        ctx.fillRect(x0 + 6, y, cw - 12, 38);
+        ctx.fillRect(x0 + 6, y, cw - 12, 35);
         ctx.strokeStyle = p.c;
         ctx.lineWidth = 2;
-        ctx.strokeRect(x0 + 7, y + 1, cw - 14, 36);
+        ctx.strokeRect(x0 + 7, y + 1, cw - 14, 33);
       }
       const cost = price(p, it);
       txt(
         it.n,
         x0 + 14,
-        y + (sel ? 17 : 24),
+        y + (sel ? 16 : 23),
         15,
         it.id == 'go' ? (S.ready[i] ? p.c : '#fff') : '#e8f1f4',
         'left',
         600
       );
-      if (sel) txt(it.d, x0 + 14, y + 32, 11, '#a9bcc6', 'left', 500);
+      if (sel) txt(it.d, x0 + 14, y + 30, 11, '#a9bcc6', 'left', 500);
       if (it.id == 'go') {
-        if (S.ready[i]) txt('BEREIT', x0 + cw - 14, y + 26, 12, p.c, 'right');
+        if (S.ready[i]) txt('BEREIT', x0 + cw - 14, y + 23, 12, p.c, 'right');
       } else {
         txt(
           cost == null ? 'MAX' : cost,
           x0 + cw - 14,
-          y + (it.cost.length > 1 ? 19 : 25),
+          y + (it.cost.length > 1 ? 17 : 23),
           12,
           cost == null ? '#7f8f99' : G.cash >= cost ? '#ffd25e' : '#ff6a5a',
           'right'
@@ -264,7 +271,7 @@ function drawShop() {
           const lv = p[it.id] - (it.id == 'power' ? 1 : 0);
           for (let k = 0; k < it.cost.length; k++) {
             ctx.fillStyle = k < lv ? p.c : '#ffffff26';
-            ctx.fillRect(x0 + cw - 14 - (it.cost.length - k) * 9, y + 26, 7, 5);
+            ctx.fillRect(x0 + cw - 14 - (it.cost.length - k) * 9, y + 24, 7, 5);
           }
         }
       }
@@ -362,21 +369,96 @@ function drawHelp() {
   });
   panel(30, 90, W - 60, 440);
   txt('STEUERUNG', W / 2, 130, 16, '#c6ff5e');
+  // Steuerung aus der aktuellen Tastenbelegung (js/controls.js), schon übersetzt
+  const k = BIND.key,
+    move = i => [k[i].u, k[i].l, k[i].d, k[i].r].map(bindText).join(' '),
+    pilot = i => move(i) + ' · ' + tr('Feuer') + ' ' + bindText(k[i].f) + ' · ' + tr('Bombe') + ' ' + bindText(k[i].b),
+    pad = BIND.pad[0];
   const rows = [
-    ['Pilot 1', 'WASD fliegen, Leertaste feuert', '#38e8ff'],
-    ['Pilot 2', 'Pfeile fliegen, Enter oder Num 0 feuert', '#ffb02e'],
-    ['Gamepads', 'Stick oder Kreuz, A / ✕ / B feuert, Start pausiert', '#e8f1f4'],
+    ['Pilot 1', pilot(0), '#38e8ff'],
+    ['Pilot 2', pilot(1), '#ffb02e'],
+    [
+      'Gamepads',
+      tr('Stick oder Kreuz') + ' · ' + tr('Feuer') + ' ' + padText(pad.f) + ' · ' + tr('Bombe') + ' ' + padText(pad.b),
+      '#e8f1f4'
+    ],
     ['Menü', 'Hoch/runter oder Maus wählen, Feuer oder Klick bestätigt', '#e8f1f4'],
-    ['Esc / P', 'Pause und Menü', '#e8f1f4'],
-    ['F / M', 'Vollbild / Musik', '#e8f1f4'],
+    [bindText(BIND.glob.pause), 'Pause und Menü', '#e8f1f4'],
+    [bindText(BIND.glob.fs) + ' / ' + bindText(BIND.glob.music), 'Vollbild / Musik', '#e8f1f4'],
     ['Online', 'Hosten zeigt einen Raumcode, der Mitspieler tippt ihn ein', '#e8f1f4'],
     ['Händler', 'Gemeinsame Kasse, Weiter meldet dich bereit', '#e8f1f4']
   ];
   rows.forEach(([a, b, c], j) => {
-    txt(a, 60, 180 + j * 40, 15, c, 'left', 700);
-    wrap(b, 170, 180 + j * 40, 270, 16, 14, '#c9d4e2');
+    txt(a, 60, 180 + j * 40, 15, c, 'left', 700, 150);
+    wrap(b, 220, 180 + j * 40, W - 300, 16, 14, '#c9d4e2');
   });
   txt('Feuer, Esc oder Klick schließt', W / 2, 510, 12, '#93a8b2', undefined, 600);
+}
+/** Menü "Tastenbelegung": Aktionen als Zeilen, Pilot 1 und 2 als Spalten; Klick auf ein Feld startet die Abfrage. */
+function drawKeymap() {
+  ctx.fillStyle = 'rgba(0,0,0,.85)';
+  ctx.fillRect(0, 0, W, H);
+  hot(0, 0, W, H); // nichts darunter anklickbar
+  const x0 = W / 2 - 330,
+    y0 = 56,
+    rows = KM_ROWS(),
+    colX = [x0 + 270, x0 + 470],
+    colW = 190;
+  panel(x0, y0, 660, 528);
+  txt('TASTENBELEGUNG', W / 2, y0 + 34, 16, '#c6ff5e');
+  txt('Pilot 1', colX[0] + colW / 2, y0 + 62, 12, '#38e8ff', 'center', 600);
+  txt('Pilot 2', colX[1] + colW / 2, y0 + 62, 12, '#ffb02e', 'center', 600);
+  rows.forEach((row, j) => {
+    const y = y0 + 92 + j * 28,
+      sel = j == KM.cur;
+    txt(row.n, x0 + 30, y, 13, sel ? '#c6ff5e' : '#c9d4e2', 'left', 600);
+    if (!row.grp) {
+      // Aktionszeile (Zurücksetzen, Zurück): ganze Breite anklickbar
+      hot(x0 + 20, y - 19, 620, 26, {
+        hover: () => (KM.cur = j),
+        click: () => !KEYCAP && kmActivate(j, 0)
+      });
+      if (sel) {
+        ctx.fillStyle = '#c6ff5e';
+        ctx.fillRect(x0 + 20, y - 18, 3, 24);
+      }
+      return;
+    }
+    const cols = row.two ? [0, 1] : [0];
+    for (const c of cols) {
+      const x = row.two ? colX[c] : colX[0],
+        w = row.two ? colW : colW * 2 + 10,
+        active = sel && (c == KM.col || !row.two),
+        waiting = KEYCAP && KEYCAP.grp == row.grp && KEYCAP.act == row.act && (!row.two || KEYCAP.pi == c);
+      const list = row.grp == 'key' ? BIND.key[c][row.act] : row.grp == 'pad' ? BIND.pad[c][row.act] : BIND.glob[row.act];
+      const label = waiting
+        ? row.grp == 'pad'
+          ? tr('Knopf drücken …')
+          : tr('Taste drücken …')
+        : (row.grp == 'pad' ? padText(list) : bindText(list)) || tr('nicht belegt');
+      ctx.fillStyle = active ? '#1c2a36' : '#0c1219';
+      ctx.fillRect(x, y - 19, w, 26);
+      if (active) {
+        ctx.strokeStyle = waiting ? '#ffd25e' : '#c6ff5e';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y - 18, w - 2, 24);
+      }
+      txt(label, x + w / 2, y, 12, waiting ? '#ffd25e' : list.length ? '#e8f1f4' : '#ff6b6b', 'center', 600, w - 12);
+      hot(x, y - 19, w, 26, {
+        hover: () => {
+          KM.cur = j;
+          if (row.two) KM.col = c;
+        },
+        click: () => !KEYCAP && kmActivate(j, c)
+      });
+    }
+  });
+  const hint = KEYCAP
+    ? KEYCAP.grp == 'pad'
+      ? 'Gamepad-Knopf drücken · Esc bricht ab'
+      : 'Neue Taste drücken · Esc bricht ab'
+    : KM.msg || 'Feuer oder Klick: Taste ändern · Esc: zurück';
+  txt(hint, W / 2, y0 + 512, 12, KEYCAP ? '#ffd25e' : '#93a8b2', 'center', 600);
 }
 /** Leichte Bildschirmzeilen für den Retro-Look. */
 function scanlines() {
@@ -653,9 +735,13 @@ function drawOver() {
   txt(
     NET
       ? NET.role == 'host'
-        ? 'Feuer: neue Runde · Esc: Verbindung trennen'
+        ? G.canCont
+          ? 'Feuer: ab dem Boss weiter · Esc: Verbindung trennen'
+          : 'Feuer: neue Runde · Esc: Verbindung trennen'
         : 'Warte auf den Gastgeber · Esc: verlassen'
-      : 'Leertaste, Enter oder Start: zum Titel',
+      : G.canCont
+        ? 'Feuer: ab dem Boss weiter (ohne Bestwert) · Esc: zum Titel'
+        : 'Leertaste, Enter oder Start: zum Titel',
     W / 2,
     500,
     15,

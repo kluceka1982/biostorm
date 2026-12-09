@@ -33,6 +33,8 @@ function wallF(d, s) {
 /** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). */
 const wallL = y => WK * Math.max(0, wallF(SC - y, 0)),
   wallR = y => WK * Math.max(0, wallF(SC - y, 1));
+/** Checkpoint vor dem Boss (nur beim Gastgeber, nicht im Spielzustand G, damit er nicht übers Netz geht). */
+let CKPT = null;
 /** Sterne im Hintergrund mit drei Tiefen. */
 const STARS = Array.from({ length: 90 }, () => ({ x: R(0, W), y: R(0, H), z: R(0.15, 1) }));
 
@@ -61,6 +63,11 @@ function mkP(i, n) {
     dx: 0,
     da: 0,
     alt: false,
+    bombs: 2, // Pulsbomben (zweiter Knopf), höchstens BOMB_MAX
+    bombT: 0, // Sperrzeit nach einer Bombe
+    cx: 0, // Rettungskapsel nach dem letzten Leben (nur zu zweit): Position und Rettungsfortschritt 0..REVIVE_TIME
+    cy: 0,
+    rev: 0,
     c: i ? '#ffb02e' : '#38e8ff'
   };
 }
@@ -76,8 +83,13 @@ function startLevel() {
   PAL = LV[L % LV.length];
   Object.assign(G, {
     t: 0,
-    len: 55 + Math.min(L, 6) * 5,
-    D: 1 + L * 0.3,
+    D: 1 + L * 0.3, // nur noch für die Bosse
+    script: waveScript(),
+    wi: 0, // nächster Eintrag im Wellenskript
+    wt: 0, // Zeit im Wellenskript
+    later: [], // verspätete Spiegelwellen (solo)
+    combo: 0,
+    comboT: 0,
     en: [],
     pb: [],
     eb: [],
@@ -85,13 +97,17 @@ function startLevel() {
     ft: [],
     boss: null,
     phase: 'waves',
-    spawnT: 2,
     banner: 3.5,
     clearT: 0,
+    clearSnd: 0,
+    shake: 0, // Beben zurücksetzen: ein Rest vom letzten Boss ließ sonst den ganzen nächsten Sektor wackeln
     overT: 0,
     warnT: 0,
     sv: 60
   });
+  // Wellenphase endet 6 s nach der letzten Welle (Fortschrittsbalken in der Seitenleiste)
+  G.len = G.script[G.script.length - 1].t + 6;
+  CKPT = null;
   SC = 0;
   WK = 1;
   G.players.forEach((p, k) => {
@@ -102,6 +118,10 @@ function startLevel() {
     p.cool = 0;
     p.rapid = 0;
     if (!p.out) p.energy = Math.max(p.energy, 50);
+    // Rettungskapsel eines ausgeschiedenen Piloten treibt im neuen Sektor unten in der Mitte
+    p.cx = W / 2;
+    p.cy = H - 140;
+    p.rev = 0;
   });
   state = 'play';
   paused = false;
@@ -161,10 +181,10 @@ function aim(e, spread, n = 1) {
 }
 /* ---------- Feuer der normalen Gegnerwellen (Bosse nutzen aim/ring/eShot direkt und bleiben unverändert) ---------- */
 
-/** Tempo der Wellen-Schüsse: langsamer als bei den Bossen, damit man sie lesen und ausweichen kann. */
-const waveShotSpeed = () => 120 + G.level * 10;
-/** Höchstzahl gegnerischer Kugeln im Bild während der Wellen (Sektor 1: 14, 2: 20, 3: 26). */
-const waveShotCap = () => 14 + G.level * 6;
+/** Tempo der Wellen-Schüsse aus der Balance-Tabelle: langsamer als bei den Bossen, damit man ausweichen kann. */
+const waveShotSpeed = () => bal().shot;
+/** Höchstzahl gegnerischer Kugeln im Bild während der Wellen (Balance-Tabelle, Sektor 1: 14, 2: 20, 3: 26). */
+const waveShotCap = () => bal().cap;
 /**
  * Darf Gegner e jetzt schießen? Nicht, wenn schon zu viele Kugeln fliegen (need = geplante Schüsse),
  * nicht aus dem unteren Bilddrittel und nicht aus nächster Nähe zu einem Piloten (unfaire Treffer ohne Reaktionszeit).
@@ -204,133 +224,218 @@ function explode(x, y, n, c, big, mat) {
 /** Schwebender Text (z. B. +50 Credits). */
 const fText = (x, y, s, c) => G.ft.push({ x, y, s, c, t: 1.2 });
 
-/* ---------- Gegnerwellen ---------- */
-function spawnWave() {
+/* ---------- Gegner als Datensätze ---------- */
+
+/**
+ * Grundwerte aller Gegnerarten: r Trefferradius, hp Lebensenergie (wird mit der Balance-Tabelle multipliziert),
+ * val Credits beim Abschuss, pts Punkte, drop Chance auf ein Pickup
+ * (0.5.0 vorsichtig gesenkt: kleine Gegner 3,5 % → 2,5 %, große 30 % → 22 %).
+ * Neue Gegnerarten: hier eintragen, Verhalten in updEnemies(), Aussehen in drawEnemy() (js/render.js).
+ */
+const ENEMY = {
+  seg: { r: 10, hp: 1.5, val: 2, pts: 50, drop: 0.025 },
+  spore: { r: 12, hp: 2, val: 5, pts: 100, drop: 0.025 },
+  jelly: { r: 20, hp: 9, val: 20, pts: 400, drop: 0.22 },
+  dart: { r: 10, hp: 1, val: 4, pts: 150, drop: 0.025 },
+  barn: { r: 13, hp: 4, val: 10, pts: 200, drop: 0.025 },
+  split: { r: 24, hp: 12, val: 15, pts: 500, drop: 0.22 },
+  mini: { r: 8, hp: 1, val: 2, pts: 50, drop: 0, fixedHp: true }
+};
+
+/** Legt einen Gegner der Art k an; extra überschreibt oder ergänzt Werte (Position, Bewegung …). */
+function mkE(k, extra = {}) {
+  const d = ENEMY[k];
+  return {
+    k,
+    r: d.r,
+    hp: d.fixedHp ? d.hp : d.hp * bal().hp,
+    val: d.val,
+    pts: d.pts,
+    flash: 0,
+    ...extra
+  };
+}
+
+/* ---------- Balance: ein Schwierigkeitsgrad, an einer Stelle einstellbar ---------- */
+
+/**
+ * Balance-Tabelle je Sektor (Phil: ein gut abgestimmter Grad, keine Auswahl).
+ * hp Faktor Gegnerleben · fire Faktor Feuerrate der Wellen · shot Kugeltempo in px/s ·
+ * cap höchstens so viele Gegnerkugeln gleichzeitig · drop Faktor Pickup-Chance.
+ * Bosse nutzen weiter G.D und ebs() (js/boss.js), damit ihre Taktik-Abstimmung unverändert bleibt.
+ */
+const BAL = [
+  { hp: 1.0, fire: 1.0, shot: 120, cap: 14, drop: 1.0 },
+  { hp: 1.3, fire: 1.25, shot: 130, cap: 20, drop: 1.0 },
+  { hp: 1.6, fire: 1.5, shot: 140, cap: 26, drop: 1.15 }
+];
+/** Balance-Werte des aktuellen Sektors; nach dem Sieg (zweite Runde) wird jede Runde etwas härter. */
+function bal() {
+  const b = BAL[G.level % BAL.length],
+    round = Math.floor(G.level / BAL.length);
+  if (!round) return b;
+  return {
+    hp: b.hp * (1 + 0.3 * round),
+    fire: b.fire * (1 + 0.2 * round),
+    shot: b.shot + 15 * round,
+    cap: b.cap + 6 * round,
+    drop: b.drop
+  };
+}
+
+/* ---------- Wellenskripte: feste Abfolge je Sektor mit leichten Zufallsvarianten ---------- */
+
+/**
+ * Ein Eintrag je Welle: "Sekunde Art Optionen". Arten: worm spores jelly darts barn split.
+ * Optionen: l / m / r = linke Seite, Mitte, rechte Seite (mit etwas Zufall), cross = Wurm quert das Feld,
+ * twin = dieselbe Welle gespiegelt auf beiden Seiten (zu zweit gleichzeitig, solo 3 s versetzt),
+ * big = eine Formation mehr als üblich.
+ * Ablauf je Sektor: ruhiger Einstieg, Steigerung, kurze Atempause, Großwelle, Auslaufen, dann Boss.
+ */
+const WAVES = [
+  // Sektor 1 · Brutnest: Würmer und Sporen lehren das Ausweichen, Pfeile und Teiler kommen später dazu
+  [
+    '2 spores m', '7 worm l', '12 worm r', '17 spores twin', '22 barn', '26 darts m',
+    '31 worm cross', '35 spores l', '39 jelly m', '44 darts twin', '49 barn', '53 worm m',
+    '57 spores twin', '62 jelly l', '64 jelly r', '69 darts m big', '74 worm cross', '78 split m',
+    // Atempause bis 90, dann Großwelle
+    '90 worm twin', '92 spores m', '95 darts twin', '99 jelly m', '102 barn', '105 split l',
+    '110 worm cross', '113 spores twin', '118 darts m big', '122 jelly twin', '127 worm m', '131 split r'
+  ],
+  // Sektor 2 · Station Kerberos: Raketen (Pfeile) und Geschütze (Wandkletterer) bestimmen das Bild
+  [
+    '2 darts m', '6 barn', '10 spores twin', '15 darts l', '18 darts r', '23 jelly m',
+    '28 worm cross', '32 barn', '35 darts twin', '40 split m', '45 spores twin', '49 jelly l',
+    '51 jelly r', '56 darts m big', '60 barn', '64 worm twin', '69 split l', '73 darts twin',
+    // Atempause bis 86, dann Großwelle
+    '86 jelly twin', '89 darts m big', '93 barn', '95 spores twin', '99 split r', '102 darts twin',
+    '107 worm cross', '110 jelly m', '114 darts twin big', '119 split twin', '124 barn', '127 spores m', '131 darts m'
+  ],
+  // Sektor 3 · Befallener Kern: alles gemischt und dichter, Teiler und Quallen in Paaren
+  [
+    '2 worm twin', '6 spores m', '10 darts twin', '14 jelly m', '18 split l', '21 barn',
+    '25 worm cross', '28 darts m big', '32 spores twin', '36 jelly twin', '41 split r', '44 darts twin',
+    '48 worm m', '52 barn', '55 split twin', '60 spores twin', '63 darts m big', '68 jelly m',
+    '72 worm cross', '76 darts twin',
+    // Atempause bis 90, dann Großwelle
+    '90 split twin', '93 darts twin big', '97 jelly twin', '100 worm cross', '103 spores twin', '106 barn',
+    '109 darts m big', '113 split m', '116 jelly twin', '120 worm twin', '124 darts twin', '128 split twin', '132 spores m'
+  ]
+];
+
+/** Zerlegt einen Skript-Eintrag in Zeit, Art und Optionen. */
+function parseWave(line) {
+  const [t, k, ...o] = line.split(' ');
+  return { t: +t, k, o: new Set(o) };
+}
+
+/** Skript des aktuellen Sektors, nach Zeit sortiert. */
+function waveScript() {
+  return WAVES[G.level % WAVES.length].map(parseWave).sort((a, b) => a.t - b.t);
+}
+
+/** Waagerechte Position für Option l / m / r (mit etwas Zufall), sonst frei zufällig zwischen lo und hi. */
+function wavePos(o, lo = 140, hi = W - 140) {
+  if (o.has('l')) return R(W * 0.2, W * 0.32);
+  if (o.has('r')) return R(W * 0.68, W * 0.8);
+  if (o.has('m')) return R(W * 0.42, W * 0.58);
+  return R(lo, hi);
+}
+
+/** Sind gerade zwei Piloten im Feld? Dann kommen gespiegelte Wellen gleichzeitig, sonst nacheinander. */
+const twoActive = () => G.players.filter(p => !p.out).length > 1;
+
+/** Arbeitet das Wellenskript ab (pro Frame in der Wellenphase) und spawnt verspätete Spiegelwellen. */
+function updWaves(dt) {
+  G.wt += dt;
+  while (G.wi < G.script.length && G.script[G.wi].t <= G.wt) {
+    const w = G.script[G.wi++];
+    if (w.o.has('twin')) {
+      spawnWave(w.k, new Set([...w.o, 'l']));
+      const mirror = new Set([...w.o, 'r']);
+      // Solo kommt die Spiegelwelle 3 s später, damit ein einzelner Pilot beide Seiten schaffen kann
+      if (twoActive()) spawnWave(w.k, mirror);
+      else G.later.push({ t: G.wt + 3, k: w.k, o: mirror });
+    } else spawnWave(w.k, w.o);
+  }
+  for (const l of G.later) if (l.t <= G.wt) ((l.done = 1), spawnWave(l.k, l.o));
+  G.later = G.later.filter(l => !l.done);
+}
+
+/** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
+function spawnWave(k, o = new Set()) {
   const L = G.level,
-    hk = 1 + L * 0.3,
-    pool = ['worm', 'spores', 'darts', 'worm', 'jelly', 'barn', 'spores'];
-  if (L >= 1 || G.t > 20) pool.push('split', 'jelly');
-  if (L >= 2) pool.push('darts', 'split');
-  const k = pick(pool);
+    big = o.has('big') ? 1 : 0;
   if (k == 'worm') {
-    // Wurm: schlängelt von oben herab; jeder dritte kreuzt das breite Feld schräg von einer Seite zur anderen
-    const n = 6 + ((Math.random() * 4) | 0),
-      cross = Math.random() < 0.35,
-      dir = Math.random() < 0.5 ? 1 : -1,
-      x0 = cross ? (dir > 0 ? 60 : W - 60) : R(180, W - 180),
-      A = cross ? R(40, 70) : R(60, 200),
+    // Wurm: schlängelt von oben herab oder quert das breite Feld schräg von einer Seite zur anderen
+    const n = 6 + ((Math.random() * 3) | 0) + big * 2,
+      cross = o.has('cross'),
+      dir = o.has('r') ? -1 : o.has('l') ? 1 : Math.random() < 0.5 ? 1 : -1,
+      x0 = cross ? (dir > 0 ? 60 : W - 60) : wavePos(o, 180, W - 180),
+      A = cross ? R(40, 70) : R(60, 160),
       f = R(1.3, 2.2),
       sp = R(110, 150),
       ph = R(0, TAU);
     for (let i = 0; i < n; i++)
-      G.en.push({
-        k: 'seg',
-        x: -99,
-        y: -99,
-        x0,
-        A,
-        f,
-        sp,
-        ph,
-        dir: cross ? dir : 0,
-        t: -i * 0.13,
-        r: i ? 10 : 13,
-        hp: 1.5 * hk,
-        head: !i,
-        val: i == n - 1 ? 25 : 2,
-        pts: i == n - 1 ? 300 : 50,
-        flash: 0,
-        hid: 1
-      });
-  } else if (k == 'spores') {
-    // Sporen-Säule; auf dem breiten Feld oft spiegelbildlich als zwei Säulen
-    const xa = R(140, W / 2 - 60),
-      cols = Math.random() < 0.6 ? [xa, W - xa] : [R(140, W - 140)],
-      vy = R(70, 95);
-    for (const x0 of cols)
-      for (let i = 0; i < 5; i++)
-        G.en.push({
-          k: 'spore',
-          x: x0,
-          y: -30 - i * 38,
+      G.en.push(
+        mkE('seg', {
+          x: -99,
+          y: -99,
           x0,
-          t: i * 0.4,
-          r: 12,
-          hp: 2 * hk,
-          val: 5,
-          pts: 100,
-          flash: 0,
-          vy
-        });
+          A,
+          f,
+          sp,
+          ph,
+          dir: cross ? dir : 0,
+          t: -i * 0.13,
+          r: i ? 10 : 13,
+          head: !i,
+          // Das letzte Glied trägt die Belohnung für den ganzen Wurm
+          val: i == n - 1 ? 25 : 2,
+          pts: i == n - 1 ? 300 : 50,
+          hid: 1
+        })
+      );
+  } else if (k == 'spores') {
+    // Sporen-Säule aus fünf (groß: sieben) Sporen
+    const x0 = wavePos(o),
+      vy = R(70, 95);
+    for (let i = 0; i < 5 + big * 2; i++)
+      G.en.push(mkE('spore', { x: x0, y: -30 - i * 38, x0, t: i * 0.4, vy }));
   } else if (k == 'jelly') {
-    for (let i = 0; i < (L >= 1 ? 3 : 2); i++)
-      G.en.push({
-        k: 'jelly',
-        x: R(140, W - 140),
-        y: -40 - i * 40,
-        ty: R(110, 230),
-        t: 0,
-        r: 20,
-        hp: 9 * hk,
-        val: 20,
-        pts: 400,
-        fireT: 1.5,
-        flash: 0
-      });
+    // Quallen: schweben ein, bleiben eine Weile stehen und feuern Ringe
+    for (let i = 0; i < 1 + (L >= 1 ? 1 : 0) + big; i++)
+      G.en.push(mkE('jelly', { x: wavePos(o), y: -40 - i * 40, ty: R(110, 230), t: 0, fireT: 1.5 }));
   } else if (k == 'darts') {
-    // Pfeile: fliegen als V-Formation ein (Spitze vorn), dann stürzen sie sich einzeln auf die Piloten
-    const n = 5 + (L > 0 ? 2 : 0),
-      cx = R(260, W - 260);
+    // Pfeile: V-Formation (Spitze vorn), dann stürzen sie sich einzeln auf die Piloten
+    const n = 5 + (L > 0 ? 1 : 0) + big * 2,
+      cx = o.has('l') ? R(220, 300) : o.has('r') ? R(W - 300, W - 220) : R(W / 2 - 60, W / 2 + 60);
     for (let i = 0; i < n; i++) {
-      const o = i - (n - 1) / 2;
-      G.en.push({
-        k: 'dart',
-        x: cx + o * 56,
-        y: -20 - Math.abs(o) * 34,
-        ty: R(80, 180),
-        t: -i * 0.15,
-        st: 0,
-        vx: 0,
-        vy: 0,
-        r: 10,
-        hp: hk,
-        val: 4,
-        pts: 150,
-        flash: 0,
-        ang: Math.PI / 2
-      });
+      const off = i - (n - 1) / 2;
+      G.en.push(
+        mkE('dart', {
+          x: cx + off * 48,
+          y: -20 - Math.abs(off) * 34,
+          ty: R(80, 180),
+          t: -i * 0.15,
+          st: 0,
+          vx: 0,
+          vy: 0,
+          ang: Math.PI / 2
+        })
+      );
     }
   } else if (k == 'barn') {
+    // Wandkletterer links und rechts (nur, wenn gerade Wände da sind)
     for (const s of [0, 1])
-      if (WK > 0.5)
-        G.en.push({
-          k: 'barn',
-          side: s,
-          y: -20 - s * 140,
-          x: 0,
-          r: 13,
-          hp: 4 * hk,
-          val: 10,
-          pts: 200,
-          fireT: R(0.8, 1.6),
-          flash: 0
-        });
-  } else
-    G.en.push({
-      k: 'split',
-      x: R(130, W - 130),
-      y: -40,
-      t: 0,
-      r: 24,
-      hp: 12 * hk,
-      val: 15,
-      pts: 500,
-      flash: 0
-    });
+      if (WK > 0.5) G.en.push(mkE('barn', { side: s, y: -20 - s * 140, x: 0, fireT: R(0.8, 1.6) }));
+  } else if (k == 'split') {
+    G.en.push(mkE('split', { x: wavePos(o, 130, W - 130), y: -40, t: 0 }));
+  }
 }
 /** Bewegt alle Gegner nach ihrem Muster und lässt sie schießen. */
 function updEnemies(dt) {
-  const D = G.D;
+  const D = bal().fire; // Feuerrate der Wellen aus der Balance-Tabelle
   for (const e of G.en) {
     e.flash = Math.max(0, e.flash - dt);
     switch (e.k) {
@@ -415,32 +520,51 @@ function updEnemies(dt) {
     }
   }
 }
-/** Gegner zerstört: Punkte, Explosion, eventuell Credits oder Pickup. */
+/* ---------- Kombo: schnelle Abschüsse erhöhen den gemeinsamen Multiplikator ---------- */
+
+/** Sekunden, die zwischen zwei Abschüssen höchstens vergehen dürfen, sonst verfällt die Kombo. */
+const COMBO_TIME = 3;
+/** Abschüsse je Stufe und höchste Stufe des Multiplikators. */
+const COMBO_STEP = 10,
+  COMBO_MAX = 8;
+/** Aktueller Multiplikator (x1 bis x8), im Koop gemeinsam. */
+const comboMult = () => Math.min(COMBO_MAX, 1 + Math.floor(G.combo / COMBO_STEP));
+/** Kombo zählt einen Abschuss; beim Aufstieg einer Stufe gibt es Text und Ton. */
+function comboHit(x, y) {
+  const before = comboMult();
+  G.combo++;
+  G.comboT = COMBO_TIME;
+  if (comboMult() > before) {
+    fText(x, y - 20, 'Kombo x' + comboMult(), '#ffd25e');
+    sfx('power');
+  }
+}
+/** Kombo verfällt (Treffer kassiert oder zu lange nichts abgeschossen). */
+function comboBreak() {
+  if (G.combo >= COMBO_STEP) sfx('no');
+  G.combo = 0;
+  G.comboT = 0;
+}
+
+/**
+ * Gegner zerstört: Punkte und Credits (mit Kombo), Explosion, eventuell ein Pickup.
+ * Punkte zählen voll mit dem Multiplikator, Credits mit einem Viertel davon (x8 = 2,75-fach), damit die Kasse nicht explodiert.
+ */
 function killE(e, by) {
   e.dead = 1;
   const big = e.r > 18;
   explode(e.x, e.y, big ? 30 : 14, PAL.th == 'mech' ? '#ffb02e' : '#b85a6f', big);
   sfx('boom', big);
-  if (by) {
-    by.score += e.pts;
-  }
-  G.pk.push({ k: 'c', v: e.val, x: e.x, y: e.y, vy: 40, vx: R(-20, 20), t: 0 });
-  if (Math.random() < (e.k == 'split' || e.k == 'jelly' ? 0.3 : 0.035))
-    G.pk.push({ k: pick(['P', 'P', 'E', 'E', 'R']), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
+  comboHit(e.x, e.y);
+  const m = comboMult();
+  if (by) by.score += e.pts * m;
+  G.pk.push({ k: 'c', v: Math.round(e.val * (1 + (m - 1) * 0.25)), x: e.x, y: e.y, vy: 40, vx: R(-20, 20), t: 0 });
+  // Pickups: Power, Schild, Schnellfeuer, selten eine Pulsbombe
+  if (Math.random() < ENEMY[e.k].drop * bal().drop)
+    G.pk.push({ k: pick(['P', 'P', 'E', 'E', 'R', 'B']), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
   if (e.k == 'split')
     for (let j = 0; j < 5; j++) {
       const a = (j / 5) * TAU + 0.3;
-      G.en.push({
-        k: 'mini',
-        x: e.x,
-        y: e.y,
-        vx: Math.cos(a) * 110,
-        vy: Math.sin(a) * 110,
-        r: 8,
-        hp: 1,
-        val: 2,
-        pts: 50,
-        flash: 0
-      });
+      G.en.push(mkE('mini', { x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 }));
     }
 }

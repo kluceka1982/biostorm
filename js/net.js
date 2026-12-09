@@ -115,7 +115,7 @@ function onData(raw) {
   }
   if (NET.role == 'host' && d.t == 'in') {
     NET.rk = d.k || {};
-    for (const k of 'udlrf') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
+    for (const k of 'udlrfb') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b);
   if (NET.role == 'guest' && d.t == 's') {
@@ -150,8 +150,10 @@ function sendSnap() {
 /** Gast: rechnet nichts selbst, schickt nur Tasten und zeichnet den empfangenen Zustand. */
 function guestTick(dt) {
   tt += dt;
-  if (pr(['KeyM'])) musicOn = !musicOn;
-  if (pr(['KeyF'])) toggleFS();
+  if (!KEYCAP) {
+    if (pr(BIND.glob.music)) musicOn = !musicOn;
+    if (pr(BIND.glob.fs)) toggleFS();
+  }
   if (state == 'play' || state == 'shop') pauseLogic();
   else if (state != 'title' && MI().back) return netFail('Spiel verlassen.');
   if (state == 'title') SC += 40 * dt;

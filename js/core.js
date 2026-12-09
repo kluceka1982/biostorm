@@ -1,11 +1,29 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.5.0',
+    date: '2026-12-09',
+    notes: [
+      'Feste Wellenfolgen je Sektor mit leichten Zufallsvarianten, längere Sektoren',
+      'Gespiegelte Wellen: zu zweit gleichzeitig, solo nacheinander',
+      'Pulsbombe auf eigenem Knopf: löscht alle Gegnerschüsse',
+      'Kombo-Multiplikator bis x8 für Punkte und Credits',
+      'Abschuss kostet eine Kanonenstufe, die man wieder einsammeln kann',
+      'Zu zweit: Rettungskapsel, der Partner holt ausgeschiedene Piloten zurück',
+      'Nach Game Over am Boss ab dem Boss weiterspielen (ohne Bestwert)',
+      'Alle Tasten frei belegbar: Tastatur und Gamepad, je Pilot',
+      'Kleinere Trefferzone, sie leuchtet bei nahen Kugeln auf',
+      'Händler deutlich teurer, Zusatzwaffen schwächer, etwas weniger Pickups',
+      'Pickups deutlich besser sichtbar',
+      'Bildschirmwackeln schwächer und nur bei großen Ereignissen'
+    ]
+  },
   {
     v: '0.4.0',
     date: '2026-12-09',
@@ -174,36 +192,7 @@ const LV = [
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),
   pressed = new Set();
-/** Tastenbelegung: Pilot 1 WASD + Leertaste, Pilot 2 Pfeile + Enter (und Alternativen). */
-const CTRL = [
-  { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], f: ['Space', 'KeyF', 'KeyG'] },
-  {
-    u: ['ArrowUp'],
-    d: ['ArrowDown'],
-    l: ['ArrowLeft'],
-    r: ['ArrowRight'],
-    f: ['Enter', 'NumpadEnter', 'Numpad0', 'ShiftRight', 'ControlRight', 'Slash', 'Period']
-  }
-];
-/** Tasten, deren Browser-Standardverhalten (Scrollen usw.) im Spiel unterdrückt wird. */
-const GK = new Set([
-  'Escape',
-  'Backspace',
-  'Space',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'Enter',
-  'NumpadEnter',
-  'Numpad0',
-  'Slash',
-  'Period',
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD'
-]);
+/* Die Tastenbelegung (BIND) steht in js/controls.js und ist im Optionsmenü frei einstellbar. */
 /** Spielzustand: intro (bei jedem Start), title, play, shop, over, win. paused für die Pause. */
 let state = 'intro',
   paused = false,
@@ -212,7 +201,9 @@ let state = 'intro',
 /** Titelmenü: Modus (menu, host, join) und eingetippter Raumcode. */
 const TM = { mode: 'menu', msg: '', code: '' };
 addEventListener('keydown', e => {
-  if (GK.has(e.code)) e.preventDefault();
+  // Läuft gerade die Abfrage "Taste drücken" im Menü Tastenbelegung? Dann gehört die Taste nur ihr.
+  if (KEYCAP && keyCapture(e)) return;
+  if (boundCodes().has(e.code)) e.preventDefault();
   if (state == 'title' && TM.mode == 'join') {
     if (/^[a-z0-9]$/i.test(e.key) && TM.code.length < 5) TM.code += e.key.toUpperCase();
     if (e.key == 'Backspace') TM.code = TM.code.slice(0, -1);
@@ -265,7 +256,7 @@ cv.addEventListener(
 /** dn: Taste gerade gedrückt. pr: Taste in diesem Frame neu gedrückt. */
 const dn = l => l.some(k => keys.has(k)),
   pr = l => l.some(k => pressed.has(k));
-/** Eingabe je Spieler (u d l r f) und Gamepad-Zustand des letzten Frames. */
+/** Eingabe je Spieler (u d l r f b) und Gamepad-Zustand des letzten Frames. */
 const IN = [{}, {}],
   PADP = [{}, {}];
 let PADS = [],
@@ -287,7 +278,10 @@ addEventListener('gamepadconnected', e => {
 addEventListener('gamepaddisconnected', e => {
   padToast = { t: 3, s: PADNAME(e.gamepad.id) + '-Controller getrennt' };
 });
-/** Liest alle Gamepads (Standard-Mapping): Stick/Kreuz, Feuer, Start, Zurück. p-Felder = neu gedrückt. */
+/**
+ * Liest alle Gamepads (Standard-Mapping): Stick/Kreuz fest, Feuer, Bombe und Pause nach BIND.pad des Piloten.
+ * p-Felder = in diesem Frame neu gedrückt. np = Liste aller neu gedrückten Knöpfe (für die Tastenabfrage).
+ */
 function readPads() {
   PADS = [];
   padStart = false;
@@ -298,16 +292,22 @@ function readPads() {
   list.slice(0, 2).forEach((gp, i) => {
     const b = j => !!(gp.buttons[j] && gp.buttons[j].pressed),
       ax = j => gp.axes[j] || 0,
+      any = js => js.some(b),
+      bind = BIND.pad[i],
       o = {};
     o.u = b(12) || ax(1) < -0.4;
     o.d = b(13) || ax(1) > 0.4;
     o.l = b(14) || ax(0) < -0.4;
     o.r = b(15) || ax(0) > 0.4;
-    o.f = b(0) || b(2) || b(7) || b(5);
-    o.st = b(9);
-    o.bk = b(1);
+    o.f = any(bind.f);
+    o.b = any(bind.b);
+    o.st = any(bind.st);
+    o.bk = b(1); // Zurück in Menüs bleibt fest auf B/○
+    o.ok = b(0); // Bestätigen in Menüs bleibt fest auf A/✕
+    o.btn = gp.buttons.map(x => !!(x && x.pressed));
     const pv = PADP[i];
-    for (const k of ['u', 'd', 'l', 'r', 'f', 'st', 'bk']) o['p' + k] = o[k] && !pv[k];
+    for (const k of ['u', 'd', 'l', 'r', 'f', 'b', 'st', 'bk', 'ok']) o['p' + k] = o[k] && !pv[k];
+    o.np = o.btn.map((x, j) => (x && !(pv.btn && pv.btn[j]) ? j : -1)).filter(j => j >= 0);
     PADP[i] = o;
     if (o.pst) padStart = true;
     PADS.push(o);
@@ -316,7 +316,7 @@ function readPads() {
 /** Verknüpft Tastatur- und Gamepad-Eingabe eines Spielers. */
 const orIn = (o, p) => {
   if (!p) return;
-  for (const k of 'udlrf') {
+  for (const k of 'udlrfb') {
     o[k] = o[k] || p[k];
     o['p' + k] = o['p' + k] || p['p' + k];
   }
@@ -325,16 +325,18 @@ const orIn = (o, p) => {
 function readInput() {
   readPads();
   if (NET && NET.on) {
-    const loc = {};
-    for (const k of 'udlrf') {
-      loc[k] = dn(CTRL[0][k]) || dn(CTRL[1][k]);
-      loc['p' + k] = pr(CTRL[0][k]) || pr(CTRL[1][k]);
+    // Online steuert jeder Rechner einen Piloten: beide Tastaturbelegungen und das erste Gamepad zählen
+    const loc = {},
+      [k0, k1] = BIND.key;
+    for (const k of 'udlrfb') {
+      loc[k] = dn(k0[k]) || dn(k1[k]);
+      loc['p' + k] = pr(k0[k]) || pr(k1[k]);
     }
     orIn(loc, PADS[0]);
     if (NET.role == 'host') {
       Object.assign(IN[0], loc);
       const r = NET.rk;
-      for (const k of 'udlrf') {
+      for (const k of 'udlrfb') {
         IN[1][k] = !!r[k];
         IN[1]['p' + k] = !!NET.rp[k];
       }
@@ -348,9 +350,9 @@ function readInput() {
     }
     return;
   }
-  CTRL.forEach((c, i) => {
+  BIND.key.forEach((c, i) => {
     const o = IN[i];
-    for (const k of 'udlrf') {
+    for (const k of 'udlrfb') {
       o[k] = dn(c[k]);
       o['p' + k] = pr(c[k]);
     }

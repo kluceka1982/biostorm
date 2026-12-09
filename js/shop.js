@@ -1,14 +1,20 @@
 /* Biostorm · Händler Quoll zwischen den Sektoren */
 /* ---------- Händler ---------- */
+/**
+ * Angebote des Händlers. cost = Preise je Stufe.
+ * Preise etwa verdoppelt und Zusatzwaffen schwächer (Phil, 2026-12-09: Upgrades waren zu mächtig und zu billig).
+ * Schadenswerte der Zusatzwaffen stehen in fireP() und updPlayers() (js/player.js).
+ */
 const ITEMS = [
-  { id: 'power', n: 'Plasmakanone', d: 'Mehr und breitere Hauptschüsse', cost: [150, 300, 500, 800] },
-  { id: 'side', n: 'Flankenwerfer', d: 'Feuert zu beiden Seiten', cost: [200, 450] },
-  { id: 'rear', n: 'Heckstachel', d: 'Feuert nach hinten', cost: [180] },
-  { id: 'homing', n: 'Suchsporen', d: 'Zielsuchende Raketen', cost: [300, 600] },
-  { id: 'drone', n: 'Begleitdrohne', d: 'Kreist um dich, feuert mit', cost: [350, 700] },
-  { id: 'speed', n: 'Triebwerk', d: 'Schneller manövrieren', cost: [150, 300] },
-  { id: 'energy', n: 'Schild laden', d: 'Energie auf 100', cost: [80] },
-  { id: 'life', n: 'Ersatzschiff', d: '+1 Leben, holt dich zurück', cost: [600] },
+  { id: 'power', n: 'Plasmakanone', d: 'Mehr und breitere Hauptschüsse', cost: [300, 650, 1100, 1700] },
+  { id: 'side', n: 'Flankenwerfer', d: 'Feuert zu beiden Seiten', cost: [450, 950] },
+  { id: 'rear', n: 'Heckstachel', d: 'Feuert nach hinten', cost: [400] },
+  { id: 'homing', n: 'Suchsporen', d: 'Zielsuchende Raketen', cost: [700, 1400] },
+  { id: 'drone', n: 'Begleitdrohne', d: 'Kreist um dich, feuert mit', cost: [800, 1600] },
+  { id: 'speed', n: 'Triebwerk', d: 'Schneller manövrieren', cost: [300, 650] },
+  { id: 'bombs', n: 'Pulsbombe', d: '+1 Bombe, löscht alle Gegnerschüsse', cost: [250] },
+  { id: 'energy', n: 'Schild laden', d: 'Energie auf 100', cost: [150] },
+  { id: 'life', n: 'Ersatzschiff', d: '+1 Leben, holt dich zurück', cost: [1200] },
   { id: 'go', n: 'Weiter', d: 'Bereit für den nächsten Sektor' }
 ];
 /** Sprüche des Händlers Quoll beim Betreten und nach einem Kauf. */
@@ -28,6 +34,8 @@ const THX = [
 function price(p, it) {
   if (!it.cost) return null;
   if (it.id == 'energy' || it.id == 'life') return it.cost[0];
+  // Bomben lassen sich bis BOMB_MAX nachkaufen
+  if (it.id == 'bombs') return p.bombs < BOMB_MAX ? it.cost[0] : null;
   const l = p[it.id] - (it.id == 'power' ? 1 : 0);
   return l < it.cost.length ? it.cost[l] : null;
 }

@@ -38,6 +38,7 @@ window.BIOSTORM_ASSETS = {
     capP: { file: 'sprites/pickup_power.png', frames: 1 },
     capE: { file: 'sprites/pickup_shield.png', frames: 1 },
     capR: { file: 'sprites/pickup_rapidfire.png', frames: 1 },
+    capB: { file: 'sprites/pickup_bomb.png', frames: 1 },
     merchant: { file: 'sprites/npc_quoll.png', frames: 1 },
     planet: { file: 'sprites/title_planet.png', frames: 1 },
     introPod: { file: 'sprites/intro_pod.png', frames: 1 },

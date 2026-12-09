@@ -149,10 +149,13 @@ const Un = (...ps) => {
 /** Dreht (u, v) um Winkel a. */
 const rot = (u, v, a) => [u * Math.cos(a) + v * Math.sin(a), -u * Math.sin(a) + v * Math.cos(a)];
 /** Kleine Pixel-Symbole (z. B. auf Pickups). */
+/** Leuchtfarbe der Pickup-Kapseln: Power, Schild (Energie), Schnellfeuer, Pulsbombe. */
+const PICK_COL = { P: '#ff3b6b', E: '#38e8ff', R: '#ffd25e', B: '#cdb8ff' };
 const GLYPH = {
   P: ['111', '101', '111', '100', '100'],
   E: ['111', '100', '110', '100', '111'],
-  R: ['110', '101', '110', '101', '101']
+  R: ['110', '101', '110', '101', '101'],
+  B: ['110', '101', '110', '101', '110'] // Pulsbombe
 };
 
 /** Alle Sprites, nach Name. Werden von buildSprites() erzeugt und von assets.js durch Dateien ersetzt. */
@@ -429,7 +432,7 @@ function buildSprites() {
     )
   );
   for (const g in GLYPH) {
-    const col = { P: '#ff3b6b', E: '#38e8ff', R: '#ffd25e' }[g];
+    const col = PICK_COL[g];
     SP['cap' + g] = mkSpr(11, 11, (u, v, x, y) => {
       const gx = x - 4,
         gy = y - 3;

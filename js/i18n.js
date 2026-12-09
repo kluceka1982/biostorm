@@ -95,6 +95,31 @@ const I18N = {
   'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
   'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
   'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
+  // Änderungshistorie 0.5.0
+  'Feste Wellenfolgen je Sektor mit leichten Zufallsvarianten, längere Sektoren':
+    'Fixed wave sequences per sector with slight random variations, longer sectors',
+  'Gespiegelte Wellen: zu zweit gleichzeitig, solo nacheinander':
+    'Mirrored waves: at the same time in co-op, one after the other solo',
+  'Pulsbombe auf eigenem Knopf: löscht alle Gegnerschüsse':
+    'Pulse bomb on its own button: clears all enemy shots',
+  'Kombo-Multiplikator bis x8 für Punkte und Credits':
+    'Combo multiplier up to x8 for score and credits',
+  'Abschuss kostet eine Kanonenstufe, die man wieder einsammeln kann':
+    'Getting shot down costs a cannon level that you can collect again',
+  'Zu zweit: Rettungskapsel, der Partner holt ausgeschiedene Piloten zurück':
+    'Co-op: rescue pod, your partner brings a knocked-out pilot back',
+  'Nach Game Over am Boss ab dem Boss weiterspielen (ohne Bestwert)':
+    'After game over at a boss, continue from the boss (no high score)',
+  'Alle Tasten frei belegbar: Tastatur und Gamepad, je Pilot':
+    'All keys can be rebound: keyboard and gamepad, per pilot',
+  'Kleinere Trefferzone, sie leuchtet bei nahen Kugeln auf':
+    'Smaller hitbox that lights up when bullets come close',
+  'Händler deutlich teurer, Zusatzwaffen schwächer, etwas weniger Pickups':
+    'Trader much more expensive, extra weapons weaker, slightly fewer pickups',
+  'Pickups deutlich besser sichtbar':
+    'Pickups much easier to see',
+  'Bildschirmwackeln schwächer und nur bei großen Ereignissen':
+    'Screen shake weaker and only for big events',
   'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter':
     'Backgrounds and walls at double pixel density, with much more detail',
   'Brutnest: gewölbtes Gewebe mit Adern, leuchtenden Kernen, schwebenden Ranken und Sporen':
@@ -223,13 +248,59 @@ const I18N = {
   SIEG: 'VICTORY',
   'Der Schwarm ist gebrochen. Die Station ist frei.': 'The swarm is broken. The station is free.',
   'Warte auf den Gastgeber': 'Waiting for the host',
-  'Feuer: weiterfliegen (schwerer) · Esc: Titel': 'Fire: fly on (harder) · Esc: title'
+  'Feuer: weiterfliegen (schwerer) · Esc: Titel': 'Fire: fly on (harder) · Esc: title',
+  // 0.5.0: Tastenbelegung, Pulsbombe, Kombo, Rettungskapsel, Checkpoint
+  'Hoch': 'Up',
+  'Runter': 'Down',
+  'Links': 'Left',
+  'Rechts': 'Right',
+  'Feuer': 'Fire',
+  'Bombe': 'Bomb',
+  'Pad Feuer': 'Pad fire',
+  'Pad Bombe': 'Pad bomb',
+  'Pad Pause': 'Pad pause',
+  'Musik an/aus': 'Music on/off',
+  'Tastenbelegung': 'Key bindings',
+  'Standard wiederherstellen': 'Restore defaults',
+  'Standard wiederhergestellt': 'Defaults restored',
+  'Abgebrochen': 'Cancelled',
+  'Gespeichert': 'Saved',
+  'Knopf drücken …': 'Press a button …',
+  'Taste drücken …': 'Press a key …',
+  'nicht belegt': 'not set',
+  'Gamepad-Knopf drücken · Esc bricht ab': 'Press a gamepad button · Esc cancels',
+  'Neue Taste drücken · Esc bricht ab': 'Press the new key · Esc cancels',
+  'Feuer oder Klick: Taste ändern · Esc: zurück': 'Fire or click: change key · Esc: back',
+  'Leertaste': 'Space',
+  'Num Enter': 'Num Enter',
+  'Rücktaste': 'Backspace',
+  'Shift links': 'Left Shift',
+  'Shift rechts': 'Right Shift',
+  'Strg links': 'Left Ctrl',
+  'Strg rechts': 'Right Ctrl',
+  'Feststell': 'Caps Lock',
+  'Stick oder Kreuz': 'Stick or D-pad',
+  'Pfeile': 'Arrows',
+  'Pulsbomben': 'Pulse bombs',
+  'KOMBO': 'COMBO',
+  'Kanone -1': 'Cannon -1',
+  'Bombe +1': 'Bomb +1',
+  'Gerettet!': 'Rescued!',
+  'Pulsbombe': 'Pulse bomb',
+  '+1 Bombe, löscht alle Gegnerschüsse': '+1 bomb, clears all enemy shots',
+  'Feuer: ab dem Boss weiter (ohne Bestwert) · Esc: zum Titel': 'Fire: continue from the boss (no high score) · Esc: title',
+  'Feuer: ab dem Boss weiter · Esc: Verbindung trennen': 'Fire: continue from the boss · Esc: disconnect',
+  'Unverwundbar an': 'Invincible on',
+  'Unverwundbar aus': 'Invincible off'
 };
 
 /** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
 const I18N_PAT = [
   [/^SEKTOR (\d+)$/i, m => 'SECTOR ' + m[1]],
   [/^PILOT (\d+)$/i, m => 'PILOT ' + m[1]],
+  [/^Kombo x(\d+)$/, m => 'Combo x' + m[1]],
+  [/^Knopf (\d+)$/, m => 'Button ' + m[1]],
+  [/^Vorher belegt bei (P\d )?(.+)$/, m => 'Taken from ' + (m[1] || '') + tr(m[2])],
   [/^(.+) nähert sich$/, m => tr(m[1]) + ' approaches'],
   [/^Sektor (\d+): (.+?)   ·   Kasse ◆ (\d+)$/, m => `Sector ${m[1]}: ${tr(m[2])}   ·   Credits ◆ ${m[3]}`],
   [/^Erreicht: Sektor (\d+) · (.+)$/, m => `Reached: sector ${m[1]} · ${tr(m[2])}`],
@@ -276,11 +347,18 @@ function applyLangDom() {
   const fs = document.getElementById('fs'),
     help = document.querySelector('.help');
   if (fs) fs.textContent = tr('Vollbild');
-  if (help)
+  if (help) {
+    // Hilfezeile aus der aktuellen Tastenbelegung (js/controls.js); Tastennamen sind Text, kein HTML
+    const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]),
+      k = BIND.key,
+      move = i => (i ? tr('Pfeile') : [k[0].u, k[0].l, k[0].d, k[0].r].map(bindText).join('')),
+      pilot = i =>
+        esc(move(i) + ' + ' + bindText(k[i].f).split(' / ')[0] + ', ' + tr('Bombe') + ' ' + bindText(k[i].b).split(' / ')[0]);
     help.innerHTML =
-      LANG == 'de'
-        ? '<b class="a">P1</b> WASD + Leertaste · <b class="b">P2</b> Pfeile + Enter · <b>Pads</b> Stick + A/✕/B · <b>Esc</b> Menü und Pause · <b>F</b> Vollbild'
-        : '<b class="a">P1</b> WASD + Space · <b class="b">P2</b> Arrows + Enter · <b>Pads</b> stick + A/✕/B · <b>Esc</b> menu and pause · <b>F</b> fullscreen';
+      `<b class="a">P1</b> ${pilot(0)} · <b class="b">P2</b> ${pilot(1)} · ` +
+      `<b>${esc(bindText(BIND.glob.pause).split(' / ')[0])}</b> ${esc(tr('Pause und Menü'))} · ` +
+      `${esc(tr('Optionen'))}: ${esc(tr('Tastenbelegung'))}`;
+  }
 }
 
 /** Wechselt zwischen Englisch und Deutsch und speichert die Wahl. */

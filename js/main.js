@@ -1,15 +1,20 @@
 /* Biostorm · Spielablauf: Menüs, Pause, Update-Schleife, Treffer, Pickups, Hauptschleife (frame) */
 /* ---------- Hauptschleife Spiel ---------- */
+/**
+ * Menü-Eingaben (neu gedrückt): feste Menütasten plus die frei belegten Tasten beider Piloten.
+ * So lassen sich die Menüs auch nach dem Umbelegen mit den eigenen Tasten bedienen.
+ */
 const MI = () => {
-  const any = k => PADS.some(p => p[k]);
+  const any = k => PADS.some(p => p[k]),
+    both = a => BIND.key[0][a].concat(BIND.key[1][a]);
   return {
-    up: pr(['KeyW', 'ArrowUp']) || any('pu'),
-    down: pr(['KeyS', 'ArrowDown']) || any('pd'),
-    ok: pr(['Space', 'Enter', 'NumpadEnter']) || any('pf'),
+    up: pr(['KeyW', 'ArrowUp', ...both('u')]) || any('pu'),
+    down: pr(['KeyS', 'ArrowDown', ...both('d')]) || any('pd'),
+    ok: pr(['Space', 'Enter', 'NumpadEnter', ...both('f')]) || any('pf') || any('pok'),
     back: pr(['Escape']) || any('pbk'),
-    start: pr(['Escape', 'KeyP']) || padStart,
-    left: pr(['KeyA', 'ArrowLeft']) || any('pl'),
-    right: pr(['KeyD', 'ArrowRight']) || any('pr')
+    start: pr(BIND.glob.pause) || padStart,
+    left: pr(['KeyA', 'ArrowLeft', ...both('l')]) || any('pl'),
+    right: pr(['KeyD', 'ArrowRight', ...both('r')]) || any('pr')
   };
 };
 /** Menüzustand: HELP zeigt die Steuerung, OPT ist das offene Optionsmenü (sonst null), MENU/PM = Auswahl in Titel- und Pausenmenü. */
@@ -35,6 +40,7 @@ const TITLE_ITEMS = () => [
 /** Einträge des Optionsmenüs (aus Titel und Pause erreichbar). vol = Lautstärkeregler (links/rechts). */
 const OPTION_ITEMS = () => [
   { n: 'Steuerung', a: () => (HELP = true) },
+  { n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
   { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { n: 'Vollbild', a: toggleFS },
@@ -87,11 +93,65 @@ function endScreenOk() {
   if (state == 'win') {
     G.loop = 1;
     openShop();
-  } else if (NET) newGame(2);
+  } else if (CKPT) continueFromCheckpoint();
+  else if (NET) newGame(2);
   else toTitle();
+}
+/**
+ * Zeilen des Menüs "Tastenbelegung": je Aktion eine Zeile mit Spalten für Pilot 1 und 2 (two),
+ * allgemeine Tasten mit einer Spalte, dazu Zurücksetzen und Zurück.
+ */
+const KM_ROWS = () => [
+  ...ACTS.map(a => ({ n: ACT_NAME[a], grp: 'key', act: a, two: true })),
+  ...PAD_ACTS.map(a => ({ n: PAD_ACT_NAME[a], grp: 'pad', act: a, two: true })),
+  ...GLOB_ACTS.map(a => ({ n: GLOB_NAME[a], grp: 'glob', act: a })),
+  {
+    n: 'Standard wiederherstellen',
+    a: () => {
+      resetBind();
+      KM.msg = 'Standard wiederhergestellt';
+      sfx('select');
+    }
+  },
+  {
+    n: 'Zurück',
+    a: () => {
+      KM = null;
+      sfx('back');
+    }
+  }
+];
+/** Zeile j (Spalte col) im Menü Tastenbelegung auslösen: Abfrage starten oder Aktion ausführen. */
+function kmActivate(j, col) {
+  const row = KM_ROWS()[j];
+  if (row.a) return row.a();
+  startCapture(row.grp, row.two ? col : 0, row.act);
+}
+/** Menü Tastenbelegung bedienen. Während der Abfrage "Taste drücken" zählt nur die Abfrage. */
+function keymapLogic() {
+  if (KEYCAP) return;
+  const k = MI(),
+    rows = KM_ROWS();
+  if (k.back) {
+    KM = null;
+    sfx('back');
+    return;
+  }
+  if (k.up) ((KM.cur = (KM.cur + rows.length - 1) % rows.length), sfx('tick'));
+  if (k.down) ((KM.cur = (KM.cur + 1) % rows.length), sfx('tick'));
+  if ((k.left || k.right) && rows[KM.cur].two) {
+    KM.col = k.left ? 0 : 1;
+    sfx('tick');
+  }
+  if (k.ok) kmActivate(KM.cur, KM.col);
 }
 /** Menüsteuerung: hoch/runter wählen, Feuer bestätigt, links/rechts ändert Regler. */
 function navMenu(m, items) {
+  // Tastenbelegung liegt über allen anderen Menüs
+  if (KM) {
+    keymapLogic();
+    return null;
+  }
   const k = MI();
   if (HELP) {
     if (k.ok || k.back || k.start) {
@@ -147,15 +207,17 @@ function pauseLogic() {
 /** Ein Spielschritt (dt Sekunden): Menüs, Wellen, Warnung, Boss, Kollisionen, Pickups. */
 function update(dt) {
   tt += dt;
-  if (pr(['KeyM'])) {
-    musicOn = !musicOn;
+  if (!KEYCAP) {
+    if (pr(BIND.glob.music)) musicOn = !musicOn;
+    if (pr(BIND.glob.fs)) toggleFS();
   }
-  if (pr(['KeyF'])) toggleFS();
   if (state == 'intro') return updIntro(dt);
   if (state == 'title') {
     SC += 40 * dt;
     if (TM.mode == 'menu') {
       if (CHLOG) changelogLogic();
+      else if (OPT || HELP || KM) navMenu(MENU, TITLE_ITEMS());
+      else if (DEBUG && debugTitleKeys()) return;
       else if (pr(['Digit1', 'Numpad1'])) newGame(1);
       else if (pr(['Digit2', 'Numpad2'])) newGame(2);
       else if (pr(['Digit3', 'Numpad3'])) hostGame();
@@ -183,22 +245,20 @@ function update(dt) {
     return;
   }
   if (pauseLogic()) return;
+  if (DEBUG) debugPlayKeys();
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
   G.sv = G.phase == 'waves' ? 60 : 40;
   SC += G.sv * dt;
+  // Bildschirmbeben klingt ab (auch ohne Boss, z. B. nach einer Pulsbombe)
+  if (!G.boss) G.shake = Math.max(0, (G.shake || 0) - dt * 8);
+  // Druckwelle der Pulsbombe läuft 0,6 s
+  if (G.bfx && (G.bfx.t += dt) > 0.6) G.bfx = null;
+  // Kombo verfällt, wenn zu lange nichts abgeschossen wird
+  if (G.combo && (G.comboT -= dt) <= 0) comboBreak();
   if (G.phase == 'waves') {
-    G.spawnT -= dt;
-    if (G.spawnT <= 0) {
-      spawnWave();
-      G.spawnT = Math.max(1.1, 2.5 - G.level * 0.2) * R(0.8, 1.2);
-    }
-    if (G.t > G.len) {
-      G.phase = 'warn';
-      G.warnT = 3;
-      setSong('boss');
-      sfx('warn');
-    }
+    updWaves(dt);
+    if (G.t > G.len) startWarn();
   } else if (G.phase == 'warn') {
     WK = Math.max(0, WK - dt * 0.5);
     G.warnT -= dt;
@@ -268,12 +328,13 @@ function update(dt) {
   for (const p of G.players) {
     if (!alive(p)) continue;
     for (const b of G.eb)
-      if (!b.dead && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 121) {
+      // Kleine Trefferzone: nur der Kern des Schiffs (Radius HIT_CORE) zählt, nicht die Flügel
+      if (!b.dead && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < HIT_CORE ** 2) {
         b.dead = 1;
         hurt(p, 16);
       }
     for (const e of G.en)
-      if (!e.dead && !e.hid && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + 9) ** 2) {
+      if (!e.dead && !e.hid && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + HIT_CORE) ** 2) {
         const was = p.inv;
         hurt(p, 25);
         if (!was) {
@@ -326,7 +387,16 @@ function collect(p, k) {
     return;
   }
   // Jedes Pickup hat einen eigenen Klang
-  sfx({ P: 'pickPower', E: 'pickShield', R: 'pickRapid' }[k.k] || 'power');
+  sfx({ P: 'pickPower', E: 'pickShield', R: 'pickRapid', B: 'pickPower' }[k.k] || 'power');
+  if (k.k == 'B') {
+    if (p.bombs < BOMB_MAX) {
+      p.bombs++;
+      fText(k.x, k.y, 'Bombe +1', p.c);
+    } else {
+      G.cash += 50;
+      fText(k.x, k.y, '+50', p.c);
+    }
+  }
   if (k.k == 'P') {
     if (p.power < 5) {
       p.power++;
@@ -345,6 +415,92 @@ function collect(p, k) {
     fText(k.x, k.y, 'Schnellfeuer!', p.c);
   }
 }
+/** Radius der Trefferzone eines Schiffs in logischen Pixeln (die Grafik ist etwa 36 breit). */
+const HIT_CORE = 6;
+
+/** Wellen vorbei: Bosswarnung, Boss-Musik und Checkpoint für "Weiter ab dem Boss" anlegen. */
+function startWarn() {
+  G.phase = 'warn';
+  G.warnT = 3;
+  setSong('boss');
+  sfx('warn');
+  CKPT = { players: JSON.stringify(G.players), cash: G.cash, level: G.level, loop: G.loop };
+}
+
+/**
+ * Nach Game Over am Boss: alles wie beim Erreichen der Bosswarnung, jeder Pilot mit mindestens einem Leben.
+ * Dieser Lauf zählt danach nicht mehr für den Bestwert.
+ */
+function continueFromCheckpoint() {
+  const c = CKPT;
+  G.players = JSON.parse(c.players).map(p => ({
+    ...p,
+    out: false,
+    dead: 0,
+    lives: Math.max(1, p.lives),
+    energy: 100,
+    inv: 2.5,
+    x: G.n == 1 ? W / 2 : W / 2 + (p.i ? 50 : -50),
+    y: H - 90
+  }));
+  Object.assign(G, {
+    cash: c.cash,
+    level: c.level,
+    loop: c.loop,
+    en: [],
+    eb: [],
+    pb: [],
+    pk: [],
+    ft: [],
+    boss: null,
+    overT: 0,
+    combo: 0,
+    comboT: 0,
+    noRank: 1,
+    canCont: false
+  });
+  state = 'play';
+  paused = false;
+  startWarn();
+  sfx('respawn');
+}
+
+/* ---------- Testhilfe: mit #debug in der Adresse (index.html#debug) ---------- */
+
+/** Testmodus an? Nur zum Ausprobieren, z. B. direkt zu Sektor 3 oder zum Boss springen. */
+const DEBUG = /debug/i.test(location.hash);
+/** Titel im Testmodus: 7, 8, 9 starten solo direkt in Sektor 1, 2, 3. Gibt true zurück, wenn gestartet. */
+function debugTitleKeys() {
+  const k = ['Digit7', 'Digit8', 'Digit9'].findIndex(c => pressed.has(c));
+  if (k < 0) return false;
+  newGame(1);
+  G.level = k;
+  startLevel();
+  return true;
+}
+/**
+ * Im Spiel (Testmodus, nur Gastgeber oder lokal): 7 springt zum Boss, 8 beendet den Sektor,
+ * 9 schaltet Unverwundbarkeit, 0 gibt 1000 Credits und eine Bombe.
+ */
+function debugPlayKeys() {
+  if (pr(['Digit7']) && G.phase == 'waves') startWarn();
+  if (pr(['Digit8'])) {
+    G.boss = null;
+    G.en = [];
+    G.eb = [];
+    G.phase = 'clear';
+    G.clearT = 1;
+  }
+  if (pr(['Digit9'])) {
+    G.god = !G.god;
+    padToast = { t: 2, s: G.god ? 'Unverwundbar an' : 'Unverwundbar aus' };
+  }
+  if (pr(['Digit0'])) {
+    G.cash += 1000;
+    G.players.forEach(p => (p.bombs = Math.min(BOMB_MAX, p.bombs + 1)));
+  }
+}
+
 /** Letzter Boss besiegt: Sieg-Bildschirm und Siegmusik. */
 function winGame() {
   state = 'win';
@@ -352,7 +508,7 @@ function winGame() {
   sfx('victory');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
-  if (s > best) {
+  if (s > best && !G.noRank) {
     best = s;
     G.newBest = 1;
     try {
@@ -363,11 +519,12 @@ function winGame() {
 /** Alle Leben verloren: Game-Over-Bildschirm und eigene Musik. */
 function gameOver() {
   state = 'over';
+  G.canCont = !!CKPT; // Weiterspielen ab dem Boss möglich? (Text auf dem Game-Over-Bildschirm, auch beim Gast)
   setSong('over');
   sfx('gameOver');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
-  if (s > best) {
+  if (s > best && !G.noRank) {
     best = s;
     G.newBest = 1;
     try {
@@ -382,6 +539,7 @@ function frame(now) {
   const dt = Math.min(0.033, (now - lastT) / 1000);
   lastT = now;
   readInput();
+  if (KM) padCaptureTick(dt);
   seqTick();
   padToast.t -= dt;
   try {
@@ -409,6 +567,7 @@ function frame(now) {
     else drawOver();
     if (paused && (state == 'play' || state == 'shop')) drawPause();
     if (HELP) drawHelp();
+    if (KM) drawKeymap();
     drawIntroFade(dt);
     scanlines();
   } catch (err) {
