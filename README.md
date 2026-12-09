@@ -12,9 +12,21 @@ Vertikal scrollender Koop-Space-Shooter für den Browser. Reines HTML/JavaScript
 - Gamepads (Xbox, PlayStation, Switch Pro): Stick/Steuerkreuz, untere Taste feuert, Start pausiert
 - **Esc/P/Start** Pause-Menü (online für beide) · **F** Vollbild · **M** Musik
 
+## Ordner
+
+```
+index.html        Startseite (Doppelklick)
+css/              Layout
+js/               Spiellogik, je Thema eine Datei
+lib/              PeerJS für Online-Koop
+assets/           alle Grafiken und Sounds als Dateien (austauschbar, siehe assets/README.md)
+tools/            Export-Werkzeug, das assets/ neu erzeugt
+CLAUDE.md         Projektregeln
+```
+
 ## Online-Koop
 
-Peer-to-Peer über [PeerJS](https://peerjs.com) (MIT, `peerjs.min.js` liegt im Repo). Der öffentliche PeerJS-Server
+Peer-to-Peer über [PeerJS](https://peerjs.com) (MIT, liegt in `lib/`). Der öffentliche PeerJS-Server
 vermittelt nur den Verbindungsaufbau, danach laufen die Daten direkt zwischen den Browsern.
 Der Gastgeber rechnet das Spiel, der Gast schickt nur seine Eingaben und bekommt ~30 Zustände pro Sekunde.
 

@@ -1,0 +1,46 @@
+/* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
+const cv=document.getElementById('g'),ctx=cv.getContext('2d');
+const W=480,H=640,TAU=Math.PI*2,FONT='"Chakra Petch",system-ui,sans-serif';
+let DPR=1;
+const scr=document.getElementById('scr'),stage=document.getElementById('stage');
+const fit=()=>{DPR=Math.min(2,window.devicePixelRatio||1);const aw=stage.clientWidth,ah=stage.clientHeight;let k=Math.min(aw/240,ah/320);if(k>=2)k=Math.floor(k*2)/2;
+ scr.style.width=Math.max(240,Math.floor(240*k))+'px';const cw=scr.clientWidth||480;cv.width=Math.round(cw*DPR);cv.height=Math.round(cw*4/3*DPR)};
+fit();addEventListener('resize',fit);new ResizeObserver(fit).observe(stage);
+function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else stage.requestFullscreen().catch(()=>{padToast={t:3,s:'Vollbild ist hier gesperrt'}})}catch(e){padToast={t:3,s:'Vollbild ist hier gesperrt'}}}
+document.getElementById('fs').addEventListener('click',()=>{toggleFS();cv.focus()});
+const R=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.random()*a.length|0];
+const shc={};
+function shade(c,k){const key=c+k;if(shc[key])return shc[key];const n=parseInt(c.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k)));return shc[key]=`rgb(${rgb})`}
+
+const LV=[
+ {name:'Brutnest',boss:'Mutterkern',th:'bio',rim:'#9cff6a',acc:'#c6ff5e',eb:'#ff3b6b',space:['#020504','#07140f']},
+ {name:'Station Kerberos',boss:'Bastion-7',th:'mech',rim:'#7fd8ff',acc:'#ffb02e',eb:'#ff5a2a',space:['#020307','#0a1220']},
+ {name:'Befallener Kern',boss:'Schwarmherz',th:'hive',rim:'#ff9a7a',acc:'#ff3b6b',eb:'#c6ff5e',space:['#050203','#180a0d']}];
+
+
+/* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
+const keys=new Set(),pressed=new Set();
+const CTRL=[{u:['KeyW'],d:['KeyS'],l:['KeyA'],r:['KeyD'],f:['Space','KeyF','KeyG']},
+ {u:['ArrowUp'],d:['ArrowDown'],l:['ArrowLeft'],r:['ArrowRight'],f:['Enter','NumpadEnter','Numpad0','ShiftRight','ControlRight','Slash','Period']}];
+const GK=new Set(['Escape','Backspace','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Numpad0','Slash','Period','KeyW','KeyA','KeyS','KeyD']);
+let state='title',paused=false,G=null,NET=null;const TM={mode:'menu',msg:'',code:''};
+addEventListener('keydown',e=>{if(GK.has(e.code))e.preventDefault();
+ if(state=='title'&&TM.mode=='join'){if(/^[a-z0-9]$/i.test(e.key)&&TM.code.length<5)TM.code+=e.key.toUpperCase();if(e.key=='Backspace')TM.code=TM.code.slice(0,-1)}if(!e.repeat)pressed.add(e.code);keys.add(e.code);audioInit()});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>{keys.clear();if(state==='play'&&!NET)paused=true});
+cv.addEventListener('pointerdown',()=>{cv.focus();audioInit()});
+const dn=l=>l.some(k=>keys.has(k)),pr=l=>l.some(k=>pressed.has(k));
+const IN=[{},{}],PADP=[{},{}];let PADS=[],padStart=false,padToast={t:0,s:''};
+const PADNAME=id=>/054c|playstation|dualsense|dualshock/i.test(id)?'PlayStation':/057e|nintendo|pro controller/i.test(id)?'Switch Pro':/xbox|xinput|045e/i.test(id)?'Xbox':'Gamepad';
+addEventListener('gamepadconnected',e=>{padToast={t:3,s:PADNAME(e.gamepad.id)+'-Controller verbunden'};audioInit()});
+addEventListener('gamepaddisconnected',e=>{padToast={t:3,s:PADNAME(e.gamepad.id)+'-Controller getrennt'}});
+function readPads(){PADS=[];padStart=false;let list=[];try{list=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)}catch(e){}
+ list.slice(0,2).forEach((gp,i)=>{const b=j=>!!(gp.buttons[j]&&gp.buttons[j].pressed),ax=j=>gp.axes[j]||0,o={};
+  o.u=b(12)||ax(1)<-.4;o.d=b(13)||ax(1)>.4;o.l=b(14)||ax(0)<-.4;o.r=b(15)||ax(0)>.4;o.f=b(0)||b(2)||b(7)||b(5);o.st=b(9);o.bk=b(1);
+  const pv=PADP[i];for(const k of['u','d','l','r','f','st','bk'])o['p'+k]=o[k]&&!pv[k];PADP[i]=o;if(o.pst)padStart=true;PADS.push(o)})}
+const orIn=(o,p)=>{if(!p)return;for(const k of'udlrf'){o[k]=o[k]||p[k];o['p'+k]=o['p'+k]||p['p'+k]}};
+function readInput(){readPads();
+ if(NET&&NET.on){const loc={};for(const k of'udlrf'){loc[k]=dn(CTRL[0][k])||dn(CTRL[1][k]);loc['p'+k]=pr(CTRL[0][k])||pr(CTRL[1][k])}orIn(loc,PADS[0]);
+  if(NET.role=='host'){Object.assign(IN[0],loc);const r=NET.rk;for(const k of'udlrf'){IN[1][k]=!!r[k];IN[1]['p'+k]=!!NET.rp[k]}NET.rp={}}
+  else{const m=JSON.stringify(loc);if(m!==NET.lastIn){NET.lastIn=m;NET.conn.send(JSON.stringify({t:'in',k:loc}))}}return}
+ CTRL.forEach((c,i)=>{const o=IN[i];for(const k of'udlrf'){o[k]=dn(c[k]);o['p'+k]=pr(c[k])}orIn(o,PADS[i])})}
