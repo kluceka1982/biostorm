@@ -41,12 +41,13 @@ function drawShop(){const S=G.shop;PAL=LV[G.level%LV.length];drawBG();L.fillStyl
    else{txt(cost==null?'MAX':cost,x0+cw-14,y+(it.cost.length>1?19:25),12,cost==null?'#7f8f99':G.cash>=cost?'#ffd25e':'#ff6a5a','right');
     if(it.cost.length>1){const lv=p[it.id]-(it.id=='power'?1:0);for(let k=0;k<it.cost.length;k++){ctx.fillStyle=k<lv?p.c:'#ffffff26';ctx.fillRect(x0+cw-14-(it.cost.length-k)*9,y+26,7,5)}}}})});
  txt(n==1?'W/S oder Stick wählen · Leertaste / A kaufen':'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A',W/2,622,13,'#93a8b2',undefined,500)}
-function menuList(items,cur,y0,col){items.forEach((it,j)=>{const sel=j==cur,y=y0+j*30;if(sel){ctx.fillStyle=col+'22';ctx.fillRect(W/2-150,y-19,300,27);txt('▶',W/2-136,y,12,col)}txt(it.n.toUpperCase(),W/2,y,12,sel?col:'#c9d4e2')})}
+function menuList(items,cur,y0,col){items.forEach((it,j)=>{const sel=j==cur,y=y0+j*30;if(sel){ctx.fillStyle=col+'22';ctx.fillRect(W/2-150,y-19,300,27);txt('▶',W/2-136,y,12,col)}if(it.vol){const v=VOL[it.vol],c=sel?col:'#c9d4e2';txt(it.n.toUpperCase(),W/2-30,y,12,c);for(let b=0;b<10;b++){ctx.fillStyle=b<Math.round(v*10)?c:'#2a3440';ctx.fillRect(W/2+40+b*9,y-11,6,10)}if(sel){txt('◀',W/2+28,y,12,c);txt('▶',W/2+140,y,12,c)}}
+  else txt(it.n.toUpperCase(),W/2,y,12,sel?col:'#c9d4e2')})}
 function drawPause(){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,W,H);const it=PAUSE_ITEMS();panel(W/2-170,H/2-150,340,110+it.length*30);txt('PAUSE',W/2,H/2-104,24,'#fff');
  if(NET)txt('Pausiert für beide Piloten',W/2,H/2-80,12,'#93a8b2',undefined,600);menuList(it,PM.cur,H/2-46,'#c6ff5e')}
 function drawHelp(){ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,W,H);panel(30,90,W-60,440);txt('STEUERUNG',W/2,130,16,'#c6ff5e');
  const rows=[['Pilot 1','WASD fliegen, Leertaste feuert','#38e8ff'],['Pilot 2','Pfeile fliegen, Enter oder Num 0 feuert','#ffb02e'],['Gamepads','Stick oder Kreuz, A / ✕ / B feuert, Start pausiert','#e8f1f4'],
-  ['Menü','Hoch/runter wählen, Feuer bestätigt','#e8f1f4'],['Esc / P','Pause und Menü','#e8f1f4'],['F / M','Vollbild / Musik','#e8f1f4'],['Online','Hosten zeigt einen Raumcode, der Mitspieler tippt ihn ein','#e8f1f4'],['Händler','Gemeinsame Kasse, Weiter meldet dich bereit','#e8f1f4']];
+  ['Menü','Hoch/runter wählen, Feuer bestätigt, links/rechts Lautstärke','#e8f1f4'],['Esc / P','Pause und Menü','#e8f1f4'],['F / M','Vollbild / Musik','#e8f1f4'],['Online','Hosten zeigt einen Raumcode, der Mitspieler tippt ihn ein','#e8f1f4'],['Händler','Gemeinsame Kasse, Weiter meldet dich bereit','#e8f1f4']];
  rows.forEach(([a,b,c],j)=>{txt(a,60,180+j*40,15,c,'left',700);wrap(b,170,180+j*40,270,16,14,'#c9d4e2')});txt('Feuer oder Esc schließt',W/2,510,12,'#93a8b2',undefined,600)}
 function scanlines(){ctx.fillStyle='#00000022';for(let y=0;y<H;y+=4)ctx.fillRect(0,y+2,W,1);
  const g=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.75);g.addColorStop(0,'#0000');g.addColorStop(1,'#000a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}

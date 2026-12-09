@@ -1,15 +1,15 @@
 /* Biostorm · Spielablauf: Menüs, Pause, Update-Schleife, Treffer, Pickups, Hauptschleife (frame) */
 /* ---------- Hauptschleife Spiel ---------- */
-const MI=()=>{const any=k=>PADS.some(p=>p[k]);return{up:pr(['KeyW','ArrowUp'])||any('pu'),down:pr(['KeyS','ArrowDown'])||any('pd'),ok:pr(['Space','Enter','NumpadEnter'])||any('pf'),back:pr(['Escape'])||any('pbk'),start:pr(['Escape','KeyP'])||padStart}};
+const MI=()=>{const any=k=>PADS.some(p=>p[k]);return{up:pr(['KeyW','ArrowUp'])||any('pu'),down:pr(['KeyS','ArrowDown'])||any('pd'),ok:pr(['Space','Enter','NumpadEnter'])||any('pf'),back:pr(['Escape'])||any('pbk'),start:pr(['Escape','KeyP'])||padStart,left:pr(['KeyA','ArrowLeft'])||any('pl'),right:pr(['KeyD','ArrowRight'])||any('pr')}};
 let HELP=false;const MENU={cur:0},PM={cur:0};
 const TITLE_ITEMS=()=>[{n:'Ein Pilot',a:()=>newGame(1)},{n:'Zwei Piloten · lokal',a:()=>newGame(2)},{n:'Online hosten',a:hostGame},{n:'Online beitreten',a:()=>{TM.mode='join';TM.code='';TM.msg=''}},
- {n:'Steuerung',a:()=>HELP=true},{n:'Musik: '+(musicOn?'an':'aus'),a:()=>musicOn=!musicOn},{n:'Vollbild',a:toggleFS}];
-const PAUSE_ITEMS=()=>[{n:'Weiterfliegen',a:()=>setPause(false)},{n:'Steuerung',a:()=>HELP=true},{n:'Musik: '+(musicOn?'an':'aus'),a:()=>musicOn=!musicOn},{n:'Vollbild',a:toggleFS},
+ {n:'Steuerung',a:()=>HELP=true},{n:'Musik',vol:'mus',a:()=>setVol('mus',VOL.mus>=1?-1:.1)},{n:'Effekte',vol:'sfx',a:()=>setVol('sfx',VOL.sfx>=1?-1:.1)},{n:'Vollbild',a:toggleFS}];
+const PAUSE_ITEMS=()=>[{n:'Weiterfliegen',a:()=>setPause(false)},{n:'Steuerung',a:()=>HELP=true},{n:'Musik',vol:'mus',a:()=>setVol('mus',VOL.mus>=1?-1:.1)},{n:'Effekte',vol:'sfx',a:()=>setVol('sfx',VOL.sfx>=1?-1:.1)},{n:'Vollbild',a:toggleFS},
  {n:NET?'Verbindung trennen':'Zum Titel',a:()=>NET?netFail('Verbindung getrennt.'):toTitle()}];
 function toTitle(){state='title';paused=false;G=null;setSong('title');PAL=LV[0];WK=1;TM.mode='menu'}
 function setPause(v){paused=v;sfx('pause');PM.cur=0;if(NET&&NET.on&&NET.role=='guest')NET.conn.send(JSON.stringify({t:'pause',v}))}
 function navMenu(m,items){const k=MI();if(HELP){if(k.ok||k.back||k.start)HELP=false;return null}
- if(k.up)m.cur=(m.cur+items.length-1)%items.length,sfx('tick');if(k.down)m.cur=(m.cur+1)%items.length,sfx('tick');m.cur%=items.length;if(k.ok){sfx('buy');items[m.cur].a()}return k}
+ if(k.up)m.cur=(m.cur+items.length-1)%items.length,sfx('tick');if(k.down)m.cur=(m.cur+1)%items.length,sfx('tick');m.cur%=items.length;const it=items[m.cur];if(it.vol&&(k.left||k.right)){setVol(it.vol,k.left?-.1:.1);return k}if(k.ok){if(!it.vol)sfx('buy');it.a()}return k}
 function pauseLogic(){if(!paused){if(MI().start){setPause(true);sfx('tick')}return false}const k=navMenu(PM,PAUSE_ITEMS());if(k&&(k.start||k.back)&&!HELP)setPause(false);return true}
 function update(dt){tt+=dt;
  if(pr(['KeyM'])){musicOn=!musicOn}if(pr(['KeyF']))toggleFS();

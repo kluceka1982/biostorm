@@ -33,11 +33,11 @@ const GLYPH={P:['111','101','111','100','100'],E:['111','100','110','100','111']
 
 const SP={};
 function shipSpr(i,tilt){const hull=i?RAMP.steel2:RAMP.steel,acc=i?'#ffb02e':'#38e8ff',sx=1-Math.abs(tilt)*.2;
- return mkSpr(18,20,(u0,v)=>{const u=u0/sx,tl=tilt*u*2.4,ps=[];
-  ps.push(Pt(ell(u,v,0,.02,.3,.98,7)+tl*.3,hull));
-  if(!i){if(v>-.25&&v<.74&&Math.abs(u)<(v+.25)*1.05)ps.push(Pt(2.6-Math.abs(u)*1.3+tl,hull,{t:v>.55?-1:0}))}
-  else{if(v>-.1&&v<.78&&Math.abs(u)<.55+.45*(v+.1)/.88)ps.push(Pt(2.3-Math.abs(u)*.9+tl,hull,{t:Math.abs(u)>.72?-1:0}));for(const s of[-1,1])ps.push(Pt(ell(u,v,s*.55,-.25,.14,.62,4)+tl,hull))}
-  for(const s of[-1,1])ps.push(Pt(ell(u,v,s*(i?.55:.42),.72,.14,.26,4.2)+tl,RAMP.metal));
+ return mkSpr(18,20,(u0,v)=>{const u=u0/sx,tl0=tilt*u*2.4,ps=[],T=(h,k=1)=>h>0?Math.max(.5,h+tl0*k):0;
+  ps.push(Pt(T(ell(u,v,0,.02,.3,.98,7),.3),hull));
+  if(!i){if(v>-.25&&v<.74&&Math.abs(u)<(v+.25)*1.05)ps.push(Pt(T(2.6-Math.abs(u)*1.3),hull,{t:v>.55?-1:0}))}
+  else{if(v>-.1&&v<.78&&Math.abs(u)<.55+.45*(v+.1)/.88)ps.push(Pt(T(2.3-Math.abs(u)*.9),hull,{t:Math.abs(u)>.72?-1:0}));for(const s of[-1,1])ps.push(Pt(T(ell(u,v,s*.55,-.25,.14,.62,4)),hull))}
+  for(const s of[-1,1])ps.push(Pt(T(ell(u,v,s*(i?.55:.42),.72,.14,.26,4.2)),RAMP.metal));
   ps.push(Pt(ell(u,v,0,-.3,.13,.28,8.6),i?RAMP.glass2:RAMP.glass1));
   if(Math.abs(Math.abs(u)-.88)<.09&&Math.abs(v-.62)<.07)return{h:3,c:acc};
   return Un(...ps)})}

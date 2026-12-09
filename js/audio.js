@@ -2,8 +2,9 @@
 /* ---------- Ton: eigener Synth-Sequencer ---------- */
 let AC=null,musG,sfxG,bassF,leadF,padF,NB,musicOn=true,nextT=0,stepI=0,song='title';
 /* Klangnetz aufbauen (auch für das Export-Werkzeug mit OfflineAudioContext) */
-function buildGraph(ac){AC=ac;const m=AC.createGain();m.gain.value=.55;m.connect(AC.destination);
- musG=AC.createGain();musG.gain.value=.32;musG.connect(m);sfxG=AC.createGain();sfxG.gain.value=.5;sfxG.connect(m);
+function buildGraph(ac,fixed){AC=ac;const lim=AC.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;lim.connect(AC.destination);
+ const m=AC.createGain();m.gain.value=1;m.connect(lim);
+ musG=AC.createGain();musG.connect(m);sfxG=AC.createGain();sfxG.connect(m);applyVol(fixed);
  bassF=AC.createBiquadFilter();bassF.type='lowpass';bassF.frequency.value=700;bassF.Q.value=6;bassF.connect(musG);
  leadF=AC.createBiquadFilter();leadF.type='lowpass';leadF.frequency.value=2400;leadF.connect(musG);
  padF=AC.createBiquadFilter();padF.type='lowpass';padF.frequency.value=900;padF.Q.value=2;padF.connect(musG);
@@ -30,9 +31,13 @@ const MELB=[{0:69,2:69,3:72,6:71,8:69,10:76,12:74,14:72},{0:69,2:69,3:72,6:71,8:
 const MEL=[{0:76,3:74,6:72,8:69,12:72,14:74},{0:72,3:69,6:65,8:69,10:72,12:77},{0:74,3:77,6:81,8:79,10:77,12:74},{0:76,4:71,6:68,8:71,12:76,14:80}];
 const setSong=s=>{if(song!==s){song=s;stepI=0}};
 /* Dateien aus assets/ (siehe assets/manifest.js). Sind sie da, spielen sie statt des Synthesizers. */
-const AF={sfx:{},mus:{}};let curMus=null;const MUSVOL=.5,SFXVOL=.7;
-function musicTick(){const el=AF.mus[song];const want=AC&&musicOn&&el?el:null;
- if(curMus!==want){if(curMus)curMus.pause();curMus=want;if(want){want.currentTime=0;want.volume=MUSVOL;want.play().catch(()=>{})}}}
+const AF={sfx:{},mus:{}};let curMus=null;
+/* Lautstärke 0..1, im Browser gespeichert. Synth-Grundpegel: Musik 1.6, Effekte 2.4 (der Limiter fängt Spitzen ab). */
+const VOL=(()=>{const d={mus:.8,sfx:.8};try{return Object.assign(d,JSON.parse(localStorage.getItem('biostorm_vol')||'{}'))}catch(e){return d}})();
+function applyVol(fixed){const m=fixed?1:VOL.mus,x=fixed?1:VOL.sfx;if(musG)musG.gain.value=1.6*m;if(sfxG)sfxG.gain.value=2.4*x;if(curMus)curMus.volume=VOL.mus}
+function setVol(k,d){VOL[k]=Math.round(clamp(VOL[k]+d,0,1)*10)/10;applyVol();try{localStorage.setItem('biostorm_vol',JSON.stringify(VOL))}catch(e){}if(k=='sfx')sfx('tick')}
+function musicTick(){const el=AF.mus[song];const want=AC&&musicOn&&VOL.mus>0&&el?el:null;
+ if(curMus!==want){if(curMus)curMus.pause();curMus=want;if(want){want.currentTime=0;want.volume=VOL.mus;want.play().catch(()=>{})}}}
 function seqTick(){musicTick();if(!AC||AF.mus[song])return;if(nextT<AC.currentTime)nextT=AC.currentTime+.02;
  while(nextT<AC.currentTime+.12){const S=SONGS[song],dur=60/S.bpm/4;if(musicOn)playStep(S,stepI,nextT,dur);nextT+=dur;stepI++}}
 function playStep(S,i,t,dur){const st=i%16,bar=(i>>4)%4,root=S.roots[bar],ch=S.ch[bar];
@@ -47,16 +52,16 @@ function playStep(S,i,t,dur){const st=i%16,bar=(i>>4)%4,root=S.roots[bar],ch=S.c
 const last={};
 function sfx(k,big){const t=performance.now()/1000;if(last[k]&&t-last[k]<({shot:.07,hit:.04,scrape:.15,eshot:.09,clink:.05,homing:.12,coin:.03}[k]||0))return;last[k]=t;
  if(NET&&NET.on&&NET.role=='host')NET.ev.push(['s',k,big?1:0]);const key=k=='boom'&&big?'boomBig':k,f=AF.sfx[key];
- if(f){const e=f.pool[f.i++%f.pool.length];try{e.currentTime=0;e.volume=SFXVOL;e.play().catch(()=>{})}catch(x){}return}
+ if(f){const e=f.pool[f.i++%f.pool.length];try{e.currentTime=0;e.volume=VOL.sfx;e.play().catch(()=>{})}catch(x){}return}
  if(AC)synthSfx(k,big,AC.currentTime)}
 function synthSfx(k,big,t){
- switch(k){case'shot':tone(1100,t,.05,'square',.035,sfxG,500);break;case'hit':tone(320,t,.04,'square',.04,sfxG,180);break;
+ switch(k){case'shot':tone(1100,t,.05,'square',.035,sfxG,500);break;case'hit':tone(320,t,.04,'square',.1,sfxG,180);break;
  case'boom':noise(t,big?.7:.3,big?.6:.35,'lowpass',big?600:1200,sfxG);tone(big?90:140,t,big?.6:.25,'sawtooth',.15,sfxG,30);break;
  case'coin':tone(880,t,.07,'sine',.12,sfxG,1760);break;case'power':[523,659,784,1046].forEach((f,j)=>tone(f,t+j*.06,.12,'triangle',.15,sfxG));break;
- case'hurt':tone(220,t,.18,'sawtooth',.18,sfxG,70);break;case'scrape':noise(t,.12,.15,'bandpass',500,sfxG);break;
+ case'hurt':tone(220,t,.18,'sawtooth',.18,sfxG,70);break;case'scrape':noise(t,.12,.4,'bandpass',500,sfxG);break;
  case'buy':tone(660,t,.1,'triangle',.18,sfxG);tone(990,t+.08,.16,'triangle',.18,sfxG);break;case'no':tone(120,t,.15,'square',.1,sfxG);break;
- case'tick':tone(1500,t,.03,'sine',.08,sfxG);break;
- case'clink':tone(2200,t,.04,'square',.035,sfxG,3000);noise(t,.04,.08,'highpass',6000,sfxG);break;
+ case'tick':tone(1500,t,.03,'sine',.14,sfxG);break;
+ case'clink':tone(2200,t,.04,'square',.09,sfxG,3000);noise(t,.04,.2,'highpass',6000,sfxG);break;
  case'node':noise(t,.5,.5,'lowpass',700,sfxG);tone(80,t,.5,'sawtooth',.2,sfxG,30);break;
  case'open':tone(110,t,.9,'sawtooth',.15,sfxG,50);noise(t,.9,.2,'bandpass',300,sfxG);break;
  case'regrow':tone(55,t,.7,'sawtooth',.16,sfxG,130);break;
@@ -69,6 +74,6 @@ function synthSfx(k,big,t){
  case'revive':tone(220,t,.6,'triangle',.15,sfxG,660);break;
  case'bossDie':noise(t,2.4,.7,'lowpass',380,sfxG);tone(60,t,2.4,'sawtooth',.25,sfxG,20);break;
  case'respawn':[440,660,880].forEach((f,j)=>tone(f,t+j*.07,.1,'triangle',.14,sfxG));break;
- case'homing':noise(t,.15,.08,'bandpass',1500,sfxG);break;case'eshot':tone(520,t,.06,'triangle',.03,sfxG,300);break;
+ case'homing':noise(t,.15,.2,'bandpass',1500,sfxG);break;case'eshot':tone(520,t,.06,'triangle',.07,sfxG,300);break;
  case'ready':tone(880,t,.08,'triangle',.15,sfxG);tone(1320,t+.08,.14,'triangle',.15,sfxG);break;
  case'pause':tone(660,t,.08,'sine',.12,sfxG,440);break;case'start':[220,330,440,660].forEach((f,j)=>tone(f,t+j*.05,.4,'sawtooth',.05,sfxG));break;case'warn':for(let j=0;j<4;j++)tone(440,t+j*.4,.25,'square',.08,sfxG,330);break}}
