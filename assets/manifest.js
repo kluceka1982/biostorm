@@ -129,6 +129,7 @@ window.BIOSTORM_ASSETS = {
     boss: 'music/boss.wav',
     shop: 'music/shop.wav',
     over: 'music/over.wav',
-    win: 'music/win.wav'
+    win: 'music/win.wav',
+    credits: 'music/credits.wav'
   }
 };

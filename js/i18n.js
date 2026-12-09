@@ -118,6 +118,10 @@ const I18N = {
     'Trader much more expensive, extra weapons weaker, slightly fewer pickups',
   'Pickups deutlich besser sichtbar':
     'Pickups much easier to see',
+  'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren':
+    'End credits after victory: both ships dive through all sectors',
+  'Eigene Abspann-Musik': 'Own end credits music',
+  'Abspann lässt sich mit Feuer, Esc oder Klick überspringen': 'End credits can be skipped with fire, Esc or a click',
   'Bildschirmwackeln schwächer und nur bei großen Ereignissen':
     'Screen shake weaker and only for big events',
   'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter':
@@ -249,6 +253,7 @@ const I18N = {
   'Der Schwarm ist gebrochen. Die Station ist frei.': 'The swarm is broken. The station is free.',
   'Warte auf den Gastgeber': 'Waiting for the host',
   'Feuer: weiterfliegen (schwerer) · Esc: Titel': 'Fire: fly on (harder) · Esc: title',
+  'Feuer: überspringen': 'Fire: skip',
   // 0.5.0: Tastenbelegung, Pulsbombe, Kombo, Rettungskapsel, Checkpoint
   'Hoch': 'Up',
   'Runter': 'Down',

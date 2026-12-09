@@ -232,6 +232,7 @@ function update(dt) {
     } else if (pr(['Escape'])) netFail('');
     return;
   }
+  if (state == 'credits') return updCredits(dt);
   if (state == 'over' || state == 'win') {
     SC += 30 * dt;
     const k = MI();
@@ -471,6 +472,13 @@ function continueFromCheckpoint() {
 const DEBUG = /debug/i.test(location.hash);
 /** Titel im Testmodus: 7, 8, 9 starten solo direkt in Sektor 1, 2, 3. Gibt true zurück, wenn gestartet. */
 function debugTitleKeys() {
+  // C: Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
+  if (pr(['KeyC'])) {
+    newGame(2);
+    G.noRank = 1;
+    winGame();
+    return true;
+  }
   const k = ['Digit7', 'Digit8', 'Digit9'].findIndex(c => pressed.has(c));
   if (k < 0) return false;
   newGame(1);
@@ -501,10 +509,9 @@ function debugPlayKeys() {
   }
 }
 
-/** Letzter Boss besiegt: Sieg-Bildschirm und Siegmusik. */
+/** Letzter Boss besiegt: erst der Abspann mit eigener Musik (js/credits.js), danach der Sieg-Bildschirm. */
 function winGame() {
-  state = 'win';
-  setSong('win');
+  startCredits();
   sfx('victory');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
@@ -563,6 +570,7 @@ function frame(now) {
     else if (state == 'title') drawTitle();
     else if (state == 'play') drawPlay();
     else if (state == 'shop') drawShop();
+    else if (state == 'credits') drawCredits();
     else if (state == 'win') drawWin();
     else drawOver();
     if (paused && (state == 'play' || state == 'shop')) drawPause();

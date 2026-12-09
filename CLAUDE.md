@@ -14,7 +14,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → shop → gfx → sprites → particles → backgrounds → render → mode7 → ui → intro → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → shop → gfx → sprites → particles → backgrounds → render → mode7 → ui → intro → credits → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
 - Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
 - Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
 - Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
