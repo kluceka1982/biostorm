@@ -1,4 +1,5 @@
 /* Biostorm · Asset-Export: schreibt die eingebauten Grafiken und Klänge als Dateien (wird von tools/export.mjs gesteuert). */
+/** Wandelt einen Audio-Puffer in eine WAV-Datei (16 Bit, mono) und gibt sie als Base64 zurück. */
 function wav(buf) {
   const d = buf.getChannelData(0),
     n = d.length,
@@ -26,7 +27,9 @@ function wav(buf) {
   for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
   return btoa(s);
 }
+/** Canvas als PNG (Base64). */
 const png = c => c.toDataURL('image/png').split(',')[1];
+/** Legt mehrere Frames nebeneinander in einen Streifen (so erwartet js/assets.js die Sprites). */
 function strip(list) {
   const w = list.reduce((a, c) => a + c.width, 0),
     h = Math.max(...list.map(c => c.height)),
@@ -41,37 +44,79 @@ function strip(list) {
   }
   return c;
 }
+/**
+ * Rendert Soundeffekt k mit dem Synthesizer in einen Puffer (max. 4 s) und
+ * schneidet die Stille am Ende ab (alles unter -60 dB vom Spitzenwert).
+ */
 async function renderSfx(k) {
+  // Die Spielschleife läuft im Hintergrund weiter und würde sonst Titelmusik mit in die Datei spielen
+  musicOn = false;
   const sr = 22050,
-    ac = new OfflineAudioContext(1, sr * 3, sr);
+    ac = new OfflineAudioContext(1, sr * 4, sr);
   buildGraph(ac, true);
-  for (const key in last) delete last[key];
-  synthSfx(k == 'boomBig' ? 'boom' : k, k == 'boomBig', 0.01);
+  synthSfx(k, 0.01);
   const buf = await ac.startRendering(),
     d = buf.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
   let e = d.length - 1;
-  while (e > 0 && Math.abs(d[e]) < 2e-4) e--;
-  const n = Math.min(d.length, e + Math.round(sr * 0.05)),
+  while (e > 0 && Math.abs(d[e]) < peak * 0.001) e--;
+  const n = Math.min(d.length, e + Math.round(sr * 0.03)),
     out = new AudioBuffer({ length: Math.max(1, n), sampleRate: sr, numberOfChannels: 1 });
   out.copyToChannel(d.subarray(0, n), 0);
+  // Ganz kurz ausblenden, damit am Schnitt kein Knacken entsteht
+  const o = out.getChannelData(0),
+    fade = Math.min(n, Math.round(sr * 0.01));
+  for (let i = 0; i < fade; i++) o[n - 1 - i] *= i / fade;
   return out;
 }
+
+/**
+ * Lautheit eines Effekts in dB: der lauteste 50-ms-Abschnitt (RMS).
+ * Damit wird SFX_TRIM in js/audio.js bestimmt (siehe measureSfx).
+ */
+function loudness(buf) {
+  const d = buf.getChannelData(0),
+    win = Math.round(buf.sampleRate * 0.05);
+  let best = 0;
+  for (let s = 0; s + win <= d.length || s == 0; s += Math.floor(win / 2)) {
+    let q = 0;
+    const e = Math.min(d.length, s + win);
+    for (let i = s; i < e; i++) q += d[i] * d[i];
+    best = Math.max(best, q / Math.max(1, e - s));
+    if (e >= d.length) break;
+  }
+  return 10 * Math.log10(best + 1e-12);
+}
+
+/** Misst alle Effekte und gibt ihre Lautheit in dB zurück (Hilfe zum Abmischen von SFX_TRIM). */
+async function measureSfx() {
+  const out = {};
+  for (const k of SOUND.names()) out[k] = Math.round(loudness(await renderSfx(k)) * 10) / 10;
+  return out;
+}
+
+/**
+ * Rendert einen Song als nahtlose Schleife: Er wird zweimal gespielt und nur
+ * der zweite Durchlauf behalten, damit Hall und Echo vom Ende schon am Anfang
+ * mitklingen (sonst hört man beim Sprung zurück ein Loch).
+ */
 async function renderSong(name) {
-  const S = SONGS[name],
-    dur = 60 / S.bpm / 4,
+  musicOn = false; // siehe renderSfx
+  const S = compileSong(name),
     sr = 22050,
-    loop = 64 * dur,
+    loop = S.steps * S.stepDur,
     ac = new OfflineAudioContext(1, Math.ceil(sr * loop * 2), sr);
   buildGraph(ac, true);
-  for (let i = 0; i < 128; i++) playStep(S, i, i * dur + 0.001, dur);
+  for (let i = 0; i < S.steps * 2; i++) playStep(name, i, i * S.stepDur + 0.001);
   const buf = await ac.startRendering(),
-    st = Math.round(sr * loop),
     n = Math.round(sr * loop),
     out = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 });
-  out.copyToChannel(buf.getChannelData(0).subarray(st, st + n), 0);
-  return lvl(out, 0.14);
+  out.copyToChannel(buf.getChannelData(0).subarray(n, n * 2), 0);
+  return lvl(out, 0.16);
 }
-/* Pegel angleichen: Musik auf gleiche Lautheit (RMS), sanft begrenzt */
+
+/** Pegel angleichen: alle Musikstücke auf gleiche Lautheit (RMS), Spitzen sanft begrenzt. */
 function lvl(b, rms) {
   const d = b.getChannelData(0);
   let q = 0;
@@ -80,21 +125,25 @@ function lvl(b, rms) {
   for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g * 1.1) / 1.1;
   return b;
 }
-async function exportAll() {
+
+/** Erzeugt alle Dateien für assets/ als Base64 (Pfad → Inhalt). */
+async function exportAll(only) {
+  // only: nur Dateien, deren Pfad diesen Text enthält (spart Zeit, Musik braucht am längsten)
+  const want = f => !only || f.includes(only);
   const M = window.BIOSTORM_ASSETS,
     out = {};
   for (const k in M.sprites) {
     const e = M.sprites[k],
       v = SP[k];
     const list = Array.isArray(v) ? v.map(x => x.img || x) : [v.img || v];
-    out[e.file] = png(strip(list));
+    if (want(e.file)) out[e.file] = png(strip(list));
   }
   for (const k in M.backgrounds) {
     const [th, n] = k.split('_');
-    out[M.backgrounds[k]] = png(layer(th, n));
+    if (want(M.backgrounds[k])) out[M.backgrounds[k]] = png(layer(th, n));
   }
-  for (const k in M.textures) out[M.textures[k]] = png(wallTex(k));
-  for (const k in M.sfx) out[M.sfx[k]] = wav(await renderSfx(k));
-  for (const k in M.music) out[M.music[k]] = wav(await renderSong(k));
+  for (const k in M.textures) if (want(M.textures[k])) out[M.textures[k]] = png(wallTex(k));
+  for (const k in M.sfx) if (want(M.sfx[k])) out[M.sfx[k]] = wav(await renderSfx(k));
+  for (const k in M.music) if (want(M.music[k])) out[M.music[k]] = wav(await renderSong(k));
   return out;
 }

@@ -407,17 +407,82 @@ function drawTitle() {
   if (best && !TM.msg) txt('BESTER TEAMSCORE ' + best, lx0, 580, 8, '#ffd25e', 'left');
   if (!AC) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
 }
+/* ---------- Stimmung für Sieg und Game Over: Nebel, Einblenden ---------- */
+
+/** Merkt sich, seit wann der aktuelle Bildschirm (state) zu sehen ist. */
+const SCREEN = { st: '', t0: 0 };
+
+/** Sekunden, seit der aktuelle Bildschirm erschienen ist (für das gestaffelte Einblenden). */
+function screenAge() {
+  if (SCREEN.st !== state) {
+    SCREEN.st = state;
+    SCREEN.t0 = tt;
+  }
+  return tt - SCREEN.t0;
+}
+
+/** Deckkraft 0..1 für ein Element, das ab Sekunde start in dur Sekunden weich einblendet. */
+function fadeIn(age, start, dur = 0.8) {
+  const k = clamp((age - start) / dur, 0, 1);
+  return k * k * (3 - 2 * k); // weicher Anfang und weiches Ende
+}
+
+/**
+ * Treibender Nebel auf der Welt-Ebene: große, weiche Schwaden, die langsam
+ * seitwärts ziehen. col = Farbe als 'r,g,b', a = Dichte.
+ */
+function drawFog(col, a) {
+  for (let k = 0; k < 7; k++) {
+    // Jede Schwade hat ihre eigene Höhe, Größe und Geschwindigkeit
+    const r = 70 + hash(k, 7) * 90,
+      speed = 4 + hash(k, 8) * 8,
+      x =
+        ((((hash(k, 9) * (LW + 2 * r) + tt * speed * (k % 2 ? 1 : -1)) % (LW + 2 * r)) + LW + 2 * r) %
+          (LW + 2 * r)) -
+        r,
+      y = LH * (0.25 + hash(k, 10) * 0.7) + Math.sin(tt * 0.2 + k) * 8,
+      g = L.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${col},${a})`);
+    g.addColorStop(1, `rgba(${col},0)`);
+    L.fillStyle = g;
+    L.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+/** Schwarzer Schleier, der beim Erscheinen des Bildschirms in dur Sekunden verschwindet. */
+function fadeFromBlack(age, dur) {
+  const a = 1 - fadeIn(age, 0, dur);
+  if (a <= 0) return;
+  ctx.fillStyle = `rgba(0,0,0,${a})`;
+  ctx.fillRect(0, 0, W, H);
+}
+
 /** Game-Over-Bildschirm. */
 function drawOver() {
+  const age = screenAge();
   scene(2, 150, '#3a000a66');
+  drawFog('120,20,30', 0.22);
+  // Langsam fallende Glut
   for (let k = 0; k < 14; k++) {
     const x = (hash(k, 1) * LW + Math.sin(tt * 0.3 + k) * 10) | 0,
       y = ((hash(k, 2) * LH + tt * (6 + (k % 4) * 3)) % LH) | 0;
     L.fillStyle = k % 3 ? '#3a1626' : '#ff6a3a';
     L.fillRect(x, y, k % 4 ? 1 : 2, 1);
   }
+  // Roter Rand, der wie ein immer langsamerer Herzschlag pulsiert
+  const beat = Math.max(0, Math.sin(tt * (2.2 - Math.min(1.2, age * 0.08)))) ** 8,
+    vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9);
+  vig.addColorStop(0, 'rgba(120,0,10,0)');
+  vig.addColorStop(1, `rgba(120,0,10,${0.25 + beat * 0.25})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Gestaffelt einblenden: Titel, Satz, Punkte, Hinweis
+  ctx.globalAlpha = fadeIn(age, 0.4, 1.2);
   txt('GAME OVER', W / 2, 200, 36, '#ff3b30');
+  ctx.globalAlpha = fadeIn(age, 1.4);
   txt('Der Schwarm hat euch verschlungen.', W / 2, 236, 16, '#ffc2cf', undefined, 600);
+  ctx.globalAlpha = fadeIn(age, 2.2);
   panel(W / 2 - 150, 268, 300, 170);
   txt('TEAMSCORE ' + G.final, W / 2, 302, 16, '#fff');
   G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 338 + i * 28, 12, p.c));
@@ -431,6 +496,7 @@ function drawOver() {
     600
   );
   if (G.newBest) txt('NEUER BESTWERT', W / 2, 428, 12, '#ffd25e');
+  ctx.globalAlpha = fadeIn(age, 3);
   txt(
     NET
       ? NET.role == 'host'
@@ -444,16 +510,34 @@ function drawOver() {
     undefined,
     600
   );
+  ctx.globalAlpha = 1;
+  fadeFromBlack(age, 1.5);
 }
 /** Sieg-Bildschirm. */
 function drawWin() {
+  const age = screenAge();
   scene(0, 30, null);
+  drawFog('255,220,150', 0.12);
+  // Sonnenaufgang hinter dem Planeten: weiches Leuchten und langsam kreisende Lichtstrahlen
   const glow = L.createRadialGradient(LW / 2, 105, 10, LW / 2, 105, 140);
   glow.addColorStop(0, '#fff4c8aa');
   glow.addColorStop(0.4, '#ffc24a33');
   glow.addColorStop(1, '#0000');
   L.fillStyle = glow;
   L.fillRect(0, 0, LW, LH);
+  L.save();
+  L.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * TAU + tt * 0.05;
+    L.fillStyle = 'rgba(255,220,140,0.05)';
+    L.beginPath();
+    L.moveTo(LW / 2, 105);
+    L.arc(LW / 2, 105, LW, a, a + 0.12);
+    L.closePath();
+    L.fill();
+  }
+  L.restore();
+  // Funken, die aus dem Licht nach außen fliegen
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * TAU + tt * 0.2,
       r = (tt * 30 + k * 13) % 140;
@@ -461,11 +545,17 @@ function drawWin() {
     L.fillRect((LW / 2 + Math.cos(a) * r) | 0, (105 + Math.sin(a) * r) | 0, 1, 1);
   }
   for (let k = 0; k < 2; k++) drawShipAt(k, W / 2 + (k ? 50 : -50), 420 - ((tt * 40 + k * 30) % 520), 0, 0);
+
+  // Gestaffelt einblenden: Titel, Satz, Punkte, Hinweis
+  ctx.globalAlpha = fadeIn(age, 0.3, 1);
   txt('SIEG', W / 2, 330, 32, '#ffd25e');
+  ctx.globalAlpha = fadeIn(age, 1.2);
   txt('Der Schwarm ist gebrochen. Die Station ist frei.', W / 2, 364, 16, '#fff4c8', undefined, 600);
+  ctx.globalAlpha = fadeIn(age, 2);
   panel(W / 2 - 150, 392, 300, 120);
   txt('TEAMSCORE ' + G.final, W / 2, 426, 16, '#fff');
   G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 456 + i * 24, 12, p.c));
+  ctx.globalAlpha = fadeIn(age, 2.8);
   txt(
     NET && NET.role == 'guest' ? 'Warte auf den Gastgeber' : 'Feuer: weiterfliegen (schwerer) · Esc: Titel',
     W / 2,
@@ -475,4 +565,11 @@ function drawWin() {
     undefined,
     600
   );
+  ctx.globalAlpha = 1;
+  // Weißer Blitz zum Auftakt statt Schwarz: der Sieg bricht wie Licht herein
+  const flash = 1 - fadeIn(age, 0, 1.2);
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(255,244,200,${flash * 0.8})`;
+    ctx.fillRect(0, 0, W, H);
+  }
 }

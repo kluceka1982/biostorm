@@ -72,14 +72,17 @@ function setPause(v) {
 function navMenu(m, items) {
   const k = MI();
   if (HELP) {
-    if (k.ok || k.back || k.start) HELP = false;
+    if (k.ok || k.back || k.start) {
+      HELP = false;
+      sfx('back');
+    }
     return null;
   }
   // Optionsmenü liegt über Titel- und Pausenmenü; Zurück/Esc schließt nur die Optionen
   if (OPT) {
     if (k.back || k.start) {
       OPT = null;
-      sfx('tick');
+      sfx('back');
       return null;
     }
     m = OPT;
@@ -94,7 +97,7 @@ function navMenu(m, items) {
     return k;
   }
   if (k.ok) {
-    if (!it.vol) sfx('buy');
+    if (!it.vol) sfx('select');
     it.a();
     if (OPT && m == OPT) return null;
   }
@@ -184,6 +187,12 @@ function update(dt) {
     WK = Math.max(0, WK - dt * 0.5);
     if (G.boss) updBoss(dt);
   } else if (G.phase == 'clear') {
+    // Erster Moment nach dem Boss: Musik ausblenden, Erfolgs-Klang
+    if (!G.clearSnd) {
+      G.clearSnd = 1;
+      setSong('none');
+      sfx('clear');
+    }
     G.clearT -= dt;
     if (G.clearT <= 0) return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
   }
@@ -304,7 +313,8 @@ function collect(p, k) {
     if (k.v >= 10) fText(k.x, k.y, '+' + k.v, '#ffe9a8');
     return;
   }
-  sfx('power');
+  // Jedes Pickup hat einen eigenen Klang
+  sfx({ P: 'pickPower', E: 'pickShield', R: 'pickRapid' }[k.k] || 'power');
   if (k.k == 'P') {
     if (p.power < 5) {
       p.power++;
@@ -327,6 +337,7 @@ function collect(p, k) {
 function winGame() {
   state = 'win';
   setSong('win');
+  sfx('victory');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
   if (s > best) {
@@ -341,6 +352,7 @@ function winGame() {
 function gameOver() {
   state = 'over';
   setSong('over');
+  sfx('gameOver');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
   if (s > best) {

@@ -1,19 +1,55 @@
-/* Biostorm · Ton: Musik und Soundeffekte (Dateien aus assets/, sonst eingebauter Synthesizer) */
-/* ---------- Ton: eigener Synth-Sequencer ---------- */
-let AC = null,
-  musG,
-  sfxG,
-  bassF,
-  leadF,
-  padF,
-  NB,
-  musicOn = true,
-  nextT = 0,
-  stepI = 0,
-  song = 'title';
-/* Klangnetz aufbauen (auch für das Export-Werkzeug mit OfflineAudioContext) */
+/* ============================================================================
+   Biostorm · Ton: Musik und Soundeffekte
+
+   Zwei Klangquellen:
+   1. Dateien aus assets/ (Liste in assets/manifest.js, geladen von js/assets.js).
+      Sind sie da, haben sie Vorrang.
+   2. Eingebauter Synthesizer (Web Audio). Springt ein, wenn eine Datei fehlt,
+      und erzeugt über tools/export.mjs die Dateien in assets/.
+
+   Für andere Skripte (z. B. die Bosse) gibt es die Schnittstelle SOUND weiter
+   unten: SOUND.play('name'), SOUND.music('name'), SOUND.names().
+   Die alten Kurzformen sfx(), setSong() und setVol() funktionieren weiter.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   Zustand
+   --------------------------------------------------------------------------- */
+
+/** Der AudioContext (erst nach der ersten Taste, weil Browser vorher keinen Ton erlauben). */
+let AC = null;
+/** Summen-Regler für Musik und Effekte (dort greifen die Lautstärke-Regler). */
+let musG, sfxG;
+/** Instrument-Busse der Musik: Bass, Melodie/Arpeggio, Flächen, Glocken, Schlagzeug. */
+let bassF, leadF, padF, bellG, drumG;
+/** Hall-Eingänge: Musik und Effekte haben je einen eigenen Raum. */
+let musRev, sfxRev;
+/** Eine Sekunde weißes Rauschen, Grundstoff für Schlagzeug, Explosionen und Wind. */
+let NB;
+/** Musik an/aus (Taste M). */
+let musicOn = true;
+/** Sequencer: Zeitpunkt des nächsten Sechzehntels und dessen Nummer im laufenden Song. */
+let nextT = 0,
+  stepI = 0;
+/** Name des laufenden Songs (Schlüssel in SONGS bzw. assets/manifest.js → music). */
+let song = 'title';
+
+/* ---------------------------------------------------------------------------
+   Klangnetz
+   --------------------------------------------------------------------------- */
+
+/**
+ * Baut das komplette Klangnetz auf. Wird auch vom Export-Werkzeug mit einem
+ * OfflineAudioContext benutzt; fixed = true setzt dann feste Pegel (100 %).
+ *
+ *   Instrumente → Musik-Bus (musG) ─┐
+ *   Effekte     → Effekt-Bus (sfxG) ┴→ Summe → Limiter → Lautsprecher
+ *   Flächen, Glocken, Melodie schicken zusätzlich einen Anteil in den Hall.
+ */
 function buildGraph(ac, fixed) {
   AC = ac;
+
+  // Limiter am Ende: fängt Spitzen ab, damit es bei vielen Explosionen nicht verzerrt
   const lim = AC.createDynamicsCompressor();
   lim.threshold.value = -8;
   lim.knee.value = 6;
@@ -21,45 +57,95 @@ function buildGraph(ac, fixed) {
   lim.attack.value = 0.003;
   lim.release.value = 0.2;
   lim.connect(AC.destination);
-  const m = AC.createGain();
-  m.gain.value = 1;
-  m.connect(lim);
+
+  const sum = AC.createGain();
+  sum.connect(lim);
+
   musG = AC.createGain();
-  musG.connect(m);
+  musG.connect(sum);
   sfxG = AC.createGain();
-  sfxG.connect(m);
+  sfxG.connect(sum);
   applyVol(fixed);
-  bassF = AC.createBiquadFilter();
-  bassF.type = 'lowpass';
-  bassF.frequency.value = 700;
-  bassF.Q.value = 6;
-  bassF.connect(musG);
-  leadF = AC.createBiquadFilter();
-  leadF.type = 'lowpass';
-  leadF.frequency.value = 2400;
-  leadF.connect(musG);
-  padF = AC.createBiquadFilter();
-  padF.type = 'lowpass';
-  padF.frequency.value = 900;
-  padF.Q.value = 2;
-  padF.connect(musG);
-  const dl = AC.createDelay(1),
-    fb = AC.createGain(),
-    wet = AC.createGain();
-  dl.delayTime.value = 0.42;
-  fb.gain.value = 0.38;
-  wet.gain.value = 0.45;
-  dl.connect(fb);
-  fb.connect(dl);
-  dl.connect(wet);
-  wet.connect(musG);
-  leadF.connect(dl);
-  padF.connect(dl);
+
+  // Hallräume: Musik groß und weich (Raumstation), Effekte kürzer
+  musRev = makeReverb(3.2, 2.2, 0.55, musG);
+  sfxRev = makeReverb(1.6, 3, 0.35, sfxG);
+
+  // Bass: Tiefpass mit etwas Resonanz, trocken
+  bassF = makeFilter('lowpass', 700, 6, musG);
+
+  // Melodie und Arpeggio: Tiefpass gegen schrille Obertöne, dazu ein Echo und Hall
+  leadF = makeFilter('lowpass', 2400, 1, musG);
+  const echo = AC.createDelay(1),
+    echoBack = AC.createGain(),
+    echoOut = AC.createGain();
+  echo.delayTime.value = 0.42;
+  echoBack.gain.value = 0.32;
+  echoOut.gain.value = 0.35;
+  echo.connect(echoBack);
+  echoBack.connect(echo);
+  echo.connect(echoOut);
+  echoOut.connect(musG);
+  leadF.connect(echo);
+  leadF.connect(musRev);
+
+  // Flächen (Pads, Chor): dunkler Tiefpass, viel Hall
+  padF = makeFilter('lowpass', 900, 2, musG);
+  padF.connect(musRev);
+
+  // Glocken: fast nur Hall, klingen dadurch weit entfernt
+  bellG = AC.createGain();
+  bellG.gain.value = 0.5;
+  bellG.connect(musG);
+  bellG.connect(musRev);
+
+  // Schlagzeug: trocken, nur ein Hauch Hall
+  drumG = AC.createGain();
+  drumG.connect(musG);
+  const drumSend = AC.createGain();
+  drumSend.gain.value = 0.15;
+  drumG.connect(drumSend);
+  drumSend.connect(musRev);
+
+  // Rauschvorrat
   NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
   const d = NB.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
   nextT = AC.currentTime + 0.1;
 }
+
+/** Legt einen Filter an und verbindet ihn mit dem Ziel. */
+function makeFilter(type, freq, q, dest) {
+  const f = AC.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  f.connect(dest);
+  return f;
+}
+
+/**
+ * Künstlicher Hall: Faltung mit abklingendem Rauschen.
+ * sec = Nachhallzeit, decay = wie schnell es leiser wird (größer = kürzer),
+ * wet = Anteil, der im Ziel ankommt. Gibt den Eingang zurück.
+ */
+function makeReverb(sec, decay, wet, dest) {
+  const len = Math.round(AC.sampleRate * sec),
+    ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  const conv = AC.createConvolver(),
+    out = AC.createGain();
+  conv.buffer = ir;
+  out.gain.value = wet;
+  conv.connect(out);
+  out.connect(dest);
+  return conv;
+}
+
 /** Startet den Ton beim ersten Tastendruck (Browser erlauben Audio erst nach einer Nutzeraktion). */
 function audioInit() {
   if (AC) {
@@ -72,9 +158,18 @@ function audioInit() {
     AC = null;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Klangbausteine
+   --------------------------------------------------------------------------- */
+
 /** MIDI-Notennummer in Frequenz (Hz) umrechnen, 69 = A4 = 440 Hz. */
 const mtof = n => 440 * 2 ** ((n - 69) / 12);
-/** Spielt einen Synth-Ton: Frequenz f, Start t, Dauer d, Wellenform, Lautstärke, Ziel-Knoten, optionales Gleiten zur Frequenz glide, Anschlagzeit att. */
+
+/**
+ * Ein Synth-Ton mit Hüllkurve: steigt in att Sekunden auf vol und klingt bis
+ * t + d aus. glide = Zielfrequenz, zu der der Ton gleitet (0 = keine).
+ */
 function tone(f, t, d, type, vol, dest, glide, att = 0.006) {
   const o = AC.createOscillator(),
     g = AC.createGain();
@@ -89,12 +184,14 @@ function tone(f, t, d, type, vol, dest, glide, att = 0.006) {
   o.start(t);
   o.stop(t + d + 0.03);
 }
-/** Spielt gefiltertes Rauschen (für Explosionen, Snare, Hi-Hat usw.). */
+
+/** Gefiltertes Rauschen (Snare, Hi-Hat, Explosionen). type/fq = Filterart und -frequenz. */
 function noise(t, d, vol, type, fq, dest) {
   const s = AC.createBufferSource(),
     f = AC.createBiquadFilter(),
     g = AC.createGain();
   s.buffer = NB;
+  s.loop = true;
   f.type = type;
   f.frequency.value = fq;
   g.gain.setValueAtTime(vol, t);
@@ -105,55 +202,410 @@ function noise(t, d, vol, type, fq, dest) {
   s.start(t, Math.random() * 0.5);
   s.stop(t + d + 0.02);
 }
-/** Akkordbausteine in Halbtönen (Moll-Dreiklang usw.) für die Songs. */
-const m3 = [0, 3, 7],
-  M3 = [0, 4, 7],
-  dim = [0, 3, 6];
-/** Alle Songs des Synth-Sequencers. Felder: bpm Tempo, root Grundton, prog Akkordfolge, dr Schlagzeug-Stufe, hb Herzschlag, ind Industrie-Klicks, pad/arp/lead Instrumente. */
+
+/** Rauschen, dessen Filter von f0 nach f1 wandert: Wind, Anlauf vor einem neuen Teil, Zischen. */
+function sweep(t, d, vol, f0, f1, dest) {
+  const s = AC.createBufferSource(),
+    f = AC.createBiquadFilter(),
+    g = AC.createGain();
+  s.buffer = NB;
+  s.loop = true;
+  f.type = 'bandpass';
+  f.Q.value = 4;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f1, t + d);
+  // Langsam anschwellen, am Ende kurz abfallen
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + d * 0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  s.start(t);
+  s.stop(t + d + 0.02);
+}
+
+/**
+ * Glocke: Grundton plus ein unharmonischer Oberton (×2,76), lang ausklingend.
+ * Klingt metallisch und kalt, passt zur verlassenen Station.
+ */
+function bell(f, t, d, vol, dest) {
+  tone(f, t, d, 'sine', vol, dest, 0, 0.004);
+  tone(f * 2.76, t, d * 0.4, 'sine', vol * 0.35, dest, 0, 0.002);
+}
+
+/** Zwei leicht verstimmte Oszillatoren: breiter, schwebender Klang für Flächen und Chor. */
+function chorus(f, t, d, type, vol, dest, att) {
+  tone(f * 1.004, t, d, type, vol, dest, 0, att);
+  tone(f * 0.996, t, d, type, vol, dest, 0, att);
+}
+
+/* ---------------------------------------------------------------------------
+   Noten und Akkorde lesbar schreiben
+   --------------------------------------------------------------------------- */
+
+/** Halbtonabstand der Notennamen von C. */
+const PITCH = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** Notenname wie 'A4', 'C#5' oder 'Bb3' in MIDI-Nummer (A4 = 69). */
+function noteNum(name) {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(name);
+  if (!m) throw new Error('Unbekannte Note: ' + name);
+  const acc = m[2] == '#' ? 1 : m[2] == 'b' ? -1 : 0;
+  return 12 * (+m[3] + 1) + PITCH[m[1]] + acc;
+}
+
+/** Akkordarten: Halbtonabstände vom Grundton. */
+const CHORD_TYPES = { '': [0, 4, 7], m: [0, 3, 7], dim: [0, 3, 6], sus: [0, 5, 7], 5: [0, 7, 12] };
+
+/**
+ * Akkordname wie 'Am', 'F', 'Bbm', 'G#dim' lesen.
+ * root = Grundton in Oktave 3 (MIDI 48–59), bass = tiefer Basston (F1 bis E2,
+ * so bleibt der Bass auch auf kleinen Lautsprechern hörbar), iv = Akkordtöne.
+ */
+function parseChord(name) {
+  const m = /^([A-G])([#b]?)(.*)$/.exec(name);
+  if (!m || !(m[3] in CHORD_TYPES)) throw new Error('Unbekannter Akkord: ' + name);
+  const pc = (PITCH[m[1]] + (m[2] == '#' ? 1 : m[2] == 'b' ? -1 : 0) + 12) % 12;
+  return { root: 48 + pc, bass: 24 + pc + (pc < 5 ? 12 : 0), iv: CHORD_TYPES[m[3]] };
+}
+
+/**
+ * Melodie lesen. Takte durch '|' getrennt, je Takt 8 Zeichen = 8 Achtel.
+ * 'A4' = Note, '-' = vorige Note halten, '.' = Pause.
+ * Ergebnis: je Takt ein Feld mit 16 Sechzehnteln, belegt mit { n: Note, len: Länge in Sechzehnteln }.
+ */
+function parseMelody(text) {
+  return text.split('|').map(bar => {
+    const tokens = bar.trim().split(/\s+/),
+      steps = new Array(16).fill(null);
+    let lastEv = null;
+    tokens.forEach((tok, k) => {
+      if (tok == '-') {
+        if (lastEv) lastEv.len += 2;
+      } else if (tok == '.') {
+        lastEv = null;
+      } else {
+        lastEv = { n: noteNum(tok), len: 2 };
+        steps[k * 2] = lastEv;
+      }
+    });
+    return steps;
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Die Musikstücke
+
+   Jeder Song besteht aus Teilen (parts). Ein Teil hat:
+     ch   Akkorde, einer je Takt (ein Takt = 16 Sechzehntel)
+     play welche Instrumente spielen (siehe INSTR unten)
+     mel  optionale Melodie (Schreibweise siehe parseMelody)
+   order legt die Reihenfolge der Teile fest; danach beginnt die Schleife von vorn.
+   lead = Wellenform der Melodie, cut = Helligkeit der Melodie (Filter in Hz).
+   --------------------------------------------------------------------------- */
+
 const SONGS = {
-  title: { bpm: 66, roots: [45, 41, 38, 40], ch: [m3, M3, m3, M3], dr: 0, pad: 1, arp: 4, lead: 0 },
-  over: { bpm: 56, roots: [45, 44, 43, 40], ch: [m3, dim, M3, M3], dr: 0, pad: 1, arp: 8, lead: 0 },
-  win: { bpm: 118, roots: [48, 43, 45, 41], ch: [M3, M3, m3, M3], dr: 2, pad: 1, arp: 1, lead: 2 },
-  play: { bpm: 132, roots: [45, 41, 38, 40], ch: [m3, M3, m3, M3], dr: 2, lead: 1 },
-  boss: { bpm: 152, roots: [45, 45, 46, 44], ch: [m3, m3, M3, dim], dr: 3, lead: 3 },
-  lv0: { bpm: 100, roots: [45, 41, 38, 40], ch: [m3, M3, m3, M3], dr: 1, pad: 1, arp: 2, lead: 1, hb: 1 },
-  lv1: { bpm: 124, roots: [40, 36, 38, 35], ch: [m3, M3, M3, M3], dr: 2, arp: 1, lead: 0, ind: 1 },
-  lv2: { bpm: 112, roots: [41, 40, 38, 37], ch: [M3, m3, m3, dim], dr: 2, pad: 1, arp: 2, lead: 1 },
-  shop: { bpm: 96, roots: [48, 45, 41, 43], ch: [M3, m3, M3, M3], dr: 0, lead: 0 }
-};
-/** Melodie des Sieg-Bildschirms (Notenversatz je Sechzehntel, null = Pause). */
-const MELW = [
-  { 0: 79, 4: 76, 6: 79, 8: 84, 12: 83 },
-  { 0: 83, 4: 79, 8: 74, 12: 79 },
-  { 0: 81, 4: 76, 6: 81, 8: 84, 12: 88 },
-  { 0: 84, 4: 81, 8: 77, 12: 84, 14: 86 }
-];
-/** Melodie des gemeinsamen Boss-Themas. */
-const MELB = [
-  { 0: 69, 2: 69, 3: 72, 6: 71, 8: 69, 10: 76, 12: 74, 14: 72 },
-  { 0: 69, 2: 69, 3: 72, 6: 71, 8: 76, 10: 79, 12: 77, 14: 76 },
-  { 0: 70, 2: 70, 3: 74, 6: 72, 8: 70, 10: 77, 12: 76, 14: 74 },
-  { 0: 68, 3: 71, 6: 74, 8: 77, 10: 76, 12: 74, 14: 71 }
-];
-/** Melodien der drei Sektoren. */
-const MEL = [
-  { 0: 76, 3: 74, 6: 72, 8: 69, 12: 72, 14: 74 },
-  { 0: 72, 3: 69, 6: 65, 8: 69, 10: 72, 12: 77 },
-  { 0: 74, 3: 77, 6: 81, 8: 79, 10: 77, 12: 74 },
-  { 0: 76, 4: 71, 6: 68, 8: 71, 12: 76, 14: 80 }
-];
-/** Wechselt den laufenden Song (Synth und Musikdatei) und startet ihn von vorn. */
-const setSong = s => {
-  if (song !== s) {
-    song = s;
-    stepI = 0;
+  /* Titel: weit, kalt, geheimnisvoll. Langsam, viel Hall, Glocken über dunklen Flächen. */
+  title: {
+    bpm: 68,
+    lead: 'triangle',
+    cut: 1800,
+    parts: [
+      { ch: 'Am Am F F', play: 'drone pad bell wind' },
+      {
+        ch: 'Am F C G Am F Dm E',
+        play: 'drone pad choir bell arpSlow lead',
+        mel:
+          'A4 - - - C5 - B4 - | A4 - - - - - . . | E5 - - - D5 - C5 - | D5 - - - - - . . |' +
+          'C5 - - - B4 - A4 - | F4 - - - A4 - - - | F4 - A4 - D5 - - - | E5 - - - G#4 - - -'
+      },
+      { ch: 'Am F Dm E', play: 'drone pad bell heart' }
+    ]
+  },
+
+  /* Sektor 1 · Brutnest: organisch und feucht. Herzschlag, Trommeln, blubberndes Arpeggio. */
+  lv0: {
+    bpm: 92,
+    lead: 'sawtooth',
+    cut: 1600,
+    parts: [
+      { ch: 'Dm Dm Bb A', play: 'drone heart pad wind' },
+      {
+        ch: 'Dm Bb Gm A Dm Bb C A',
+        play: 'heart pad bass arp tom hatSoft lead',
+        mel:
+          'D5 - - - F5 - E5 - | D5 - - - - - . . | G5 - - - F5 - D5 - | E5 - - - - - C#5 - |' +
+          'D5 - - - A5 - - - | F5 - - - D5 - - - | E5 - G5 - E5 - C5 - | C#5 - - - - - - -'
+      },
+      { ch: 'Gm Gm A A', play: 'heart pad choir bell tom riser' }
+    ]
+  },
+
+  /* Sektor 2 · Station Kerberos: kalt und maschinell. Treibender Bass, Metallschläge, Alarm-Melodie. */
+  lv1: {
+    bpm: 120,
+    lead: 'square',
+    cut: 2200,
+    parts: [
+      { ch: 'Em Em C D', play: 'bass16 clank hat drone' },
+      {
+        ch: 'Em C Am B Em C D B',
+        play: 'kick snare hat bass16 clank arp16 lead',
+        mel:
+          'E5 - - - G5 - F#5 - | E5 - - - B4 - - - | A4 - C5 - E5 - D5 - | D#5 - - - - - . . |' +
+          'E5 - - - B5 - - - | G5 - - - E5 - - - | F#5 - D5 - A4 - F#5 - | D#5 - - - B4 - - -'
+      },
+      { ch: 'Am B Em Em', play: 'kick hat bass16 pad clank riser' }
+    ]
+  },
+
+  /* Sektor 3 · Befallener Kern: Station und Schwarm verschmolzen. Herzschlag trifft Metall, schwere Halbzeit-Trommeln. */
+  lv2: {
+    bpm: 104,
+    lead: 'sawtooth',
+    cut: 1500,
+    parts: [
+      { ch: 'Fm Gb Fm Gb', play: 'drone heart clank choir wind' },
+      {
+        ch: 'Fm Db Gb C Fm Db Ebm C',
+        play: 'kickHalf snareHalf hat heart bass clank pad lead',
+        mel:
+          'F5 - - - Ab5 - G5 - | F5 - - - C5 - - - | Gb5 - - - F5 - Eb5 - | E5 - - - - - . . |' +
+          'F5 - C6 - - - Ab5 - | F5 - - - Db5 - - - | Eb5 - Gb5 - Bb5 - Gb5 - | E5 - - - G5 - - -'
+      },
+      { ch: 'Db Db C C', play: 'kickHalf heart pad choir bell riser' }
+    ]
+  },
+
+  /* Gemeinsames Boss-Thema: schnell und treibend. Galopp-Bass, durchgehende Hi-Hats, zweiter Teil einen Halbton höher. */
+  boss: {
+    bpm: 150,
+    lead: 'sawtooth',
+    cut: 2600,
+    order: [0, 1, 2, 1],
+    parts: [
+      { ch: 'Am Am Am Am', play: 'kick bass16 hat16 clank riser' },
+      {
+        ch: 'Am F G E Am F Dm E',
+        play: 'kick snare hat16 bass16 arp16 pad lead',
+        mel:
+          'A5 - A5 C6 - B5 A5 - | F5 - A5 - C6 - A5 - | G5 - B5 - D6 - B5 - | G#5 - - - E5 - - - |' +
+          'A5 - A5 C6 - B5 A5 - | F5 - A5 - C6 - D6 - | D6 - F6 - E6 - D6 - | B5 - - - G#5 - - -'
+      },
+      {
+        ch: 'Bbm Gb Ab F',
+        play: 'kick snare hat16 bass16 choir clank lead',
+        mel: 'Bb5 - - - Db6 - C6 - | Bb5 - - - Gb5 - - - | Ab5 - C6 - Eb6 - C6 - | A5 - - - - - - -'
+      }
+    ]
+  },
+
+  /* Händler Quoll: entspannt, ein wenig zwielichtig. Wandernder Bass, Glocken, leise Hi-Hats. */
+  shop: {
+    bpm: 90,
+    lead: 'square',
+    cut: 1400,
+    parts: [
+      {
+        ch: 'C Am F G C Am Dm G',
+        play: 'bassWalk hatSoft bell arpSlow lead',
+        mel:
+          'E5 - G5 - C6 - - - | C6 - B5 - A5 - - - | A5 - C6 - F5 - - - | G5 - - - - - . . |' +
+          'E5 - G5 - C6 - E6 - | D6 - C6 - A5 - - - | F5 - A5 - D6 - C6 - | B5 - - - - - - -'
+      },
+      { ch: 'F G Em Am', play: 'bassWalk hatSoft pad bell' }
+    ]
+  },
+
+  /* Sieg: hell und triumphal. Volles Schlagzeug, Fanfaren-Melodie, zum Schluss ein großer Anlauf. */
+  win: {
+    bpm: 116,
+    lead: 'square',
+    cut: 2600,
+    parts: [
+      {
+        ch: 'C G Am F C G F G',
+        play: 'kick snare hat pad bass arp lead',
+        mel:
+          'G5 - - - E5 - G5 - | D6 - - - B5 - - - | C6 - - - A5 - E5 - | F5 - A5 - C6 - - - |' +
+          'G5 - - - E5 - G5 - | D6 - - - B5 - G5 - | A5 - C6 - F6 - - - | D6 - - - - - - -'
+      },
+      { ch: 'Am F C G', play: 'pad choir bell arp kick' },
+      {
+        ch: 'F G C C',
+        play: 'kick snare hat pad bass arp lead riser',
+        mel: 'A5 - C6 - F6 - - - | D6 - - - B5 - - - | C6 - - - - - - - | . . . . . . . .'
+      }
+    ]
+  },
+
+  /* Game Over: langsam und traurig, fallende Melodie, kein Schlagzeug, nur Flächen, Glocken und Wind. */
+  over: {
+    bpm: 54,
+    lead: 'triangle',
+    cut: 1200,
+    parts: [
+      {
+        ch: 'Am Em F C Dm Am F E',
+        play: 'drone pad bell choir wind lead',
+        mel:
+          'E5 - - - - - D5 - | B4 - - - - - - - | C5 - - - A4 - - - | G4 - - - - - - - |' +
+          'F4 - - - A4 - D5 - | C5 - - - - - - - | C5 - - - B4 - A4 - | G#4 - - - - - - -'
+      }
+    ]
   }
 };
-/* Dateien aus assets/ (siehe assets/manifest.js). Sind sie da, spielen sie statt des Synthesizers. */
-/** Geladene Audiodateien (sfx: Pool je Effekt, mus: Musikstücke) und das gerade laufende Musikstück. */
-const AF = { sfx: {}, mus: {} };
-let curMus = null;
-/* Lautstärke 0..1, im Browser gespeichert. Synth-Grundpegel: Musik 1.6, Effekte 2.4 (der Limiter fängt Spitzen ab). */
+
+/** Bereits gelesene Songs (Akkorde und Melodien werden nur einmal ausgewertet). */
+const SONG_CACHE = {};
+
+/**
+ * Wandelt einen Song aus SONGS in eine Liste von Takten um:
+ * je Takt Akkord, Instrumente, Melodie und ob es der letzte Takt eines Teils ist.
+ */
+function compileSong(name) {
+  if (SONG_CACHE[name]) return SONG_CACHE[name];
+  const def = SONGS[name] || SONGS.title,
+    bars = [];
+  const order = def.order || def.parts.map((p, k) => k);
+  for (const pi of order) {
+    const part = def.parts[pi],
+      chords = part.ch.trim().split(/\s+/),
+      mel = part.mel ? parseMelody(part.mel) : [],
+      play = new Set(part.play.trim().split(/\s+/));
+    chords.forEach((c, b) => {
+      bars.push({ chord: parseChord(c), play, mel: mel[b] || null, last: b == chords.length - 1 });
+    });
+  }
+  return (SONG_CACHE[name] = {
+    def,
+    bars,
+    stepDur: 60 / def.bpm / 4, // Länge eines Sechzehntels in Sekunden
+    steps: bars.length * 16 // Schleifenlänge in Sechzehnteln
+  });
+}
+
+/** Lautstärke der einzelnen Instrumente (zum Abmischen hier drehen). */
+const MIX = {
+  drone: 0.14,
+  pad: 0.024,
+  choir: 0.03,
+  bell: 0.06,
+  arp: 0.035,
+  arp16: 0.024,
+  arpSlow: 0.05,
+  bass: 0.12,
+  bass16: 0.1,
+  bassWalk: 0.17,
+  heart: 0.5,
+  kick: 0.7,
+  snare: 0.3,
+  hat: 0.08,
+  tom: 0.35,
+  clank: 0.1,
+  wind: 0.05,
+  riser: 0.1,
+  lead: 0.045
+};
+
+/**
+ * Spielt ein Sechzehntel des Songs name zum Zeitpunkt t.
+ * i = laufende Nummer des Sechzehntels seit Songbeginn.
+ */
+function playStep(name, i, t) {
+  const S = compileSong(name),
+    dur = S.stepDur,
+    barLen = dur * 16,
+    barNo = Math.floor(i / 16) % S.bars.length,
+    bar = S.bars[barNo],
+    st = i % 16, // Position im Takt (0–15)
+    on = k => bar.play.has(k),
+    { root, bass, iv } = bar.chord;
+
+  // Zu jedem Taktbeginn die Melodie-Helligkeit des Songs setzen (im Export teilen sich alle Songs die Filter)
+  if (st == 0) leadF.frequency.setValueAtTime(S.def.cut || 2400, t);
+
+  /* --- Flächen, einmal je Takt --- */
+  if (st == 0) {
+    if (on('drone')) tone(mtof(bass), t, barLen * 1.05, 'triangle', MIX.drone, bassF, 0, barLen * 0.3);
+    if (on('pad'))
+      for (const n of iv) chorus(mtof(root + n), t, barLen * 1.05, 'sawtooth', MIX.pad, padF, barLen * 0.35);
+    if (on('choir'))
+      for (const n of iv)
+        chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MIX.choir, padF, barLen * 0.5);
+    if (on('wind')) sweep(t, barLen, MIX.wind, 300 + (barNo % 3) * 150, 900 - (barNo % 2) * 300, padF);
+    if (on('riser') && bar.last) sweep(t, barLen, MIX.riser, 400, 5000, musG);
+  }
+
+  /* --- Glocken: zwei Schläge je Takt, wechselnde Akkordtöne --- */
+  if (on('bell') && (st == 0 || st == 10))
+    bell(mtof(root + 24 + iv[(barNo + st) % 3]), t, barLen * 0.9, MIX.bell, bellG);
+
+  /* --- Arpeggios --- */
+  if (on('arp') && st % 2 == 0) {
+    // Achtel aufwärts: Grundton, Terz, Quinte, Oktave
+    const n = [iv[0], iv[1], iv[2], 12][(st / 2) % 4];
+    tone(mtof(root + 12 + n), t, dur * 1.8, 'triangle', MIX.arp, leadF);
+  }
+  if (on('arp16')) {
+    // Sechzehntel auf und ab
+    const n = [iv[0], iv[1], iv[2], 12, iv[2], iv[1]][st % 6];
+    tone(mtof(root + 12 + n), t, dur * 0.9, 'square', MIX.arp16, leadF);
+  }
+  if (on('arpSlow') && st % 4 == 0) {
+    // Viertel, lang klingend, weich
+    const n = [iv[0], iv[2], 12, iv[1]][st / 4];
+    tone(mtof(root + 12 + n), t, dur * 6, 'triangle', MIX.arpSlow, leadF, 0, 0.02);
+  }
+
+  /* --- Bass --- */
+  if (on('bass') && st % 2 == 0)
+    tone(mtof(bass + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', MIX.bass, bassF);
+  if (on('bass16')) {
+    // Galopp: jede Sechzehntel, betonte Zählzeiten lauter, Oktavsprung am Ende jeder halben Note
+    const acc = st % 4 == 0 ? 1.4 : 1;
+    tone(mtof(bass + (st % 8 == 7 ? 12 : 0)), t, dur * 0.9, 'sawtooth', MIX.bass16 * acc, bassF);
+  }
+  if (on('bassWalk') && st % 4 == 0)
+    tone(mtof(bass + [0, 7, 12, 7][st / 4]), t, dur * 3.5, 'triangle', MIX.bassWalk, bassF);
+
+  /* --- Herzschlag: "bumm-bumm" zweimal je Takt --- */
+  if (on('heart') && (st == 0 || st == 8)) tone(80, t, 0.14, 'sine', MIX.heart, drumG, 35);
+  if (on('heart') && (st == 2 || st == 10)) tone(62, t, 0.12, 'sine', MIX.heart * 0.7, drumG, 30);
+
+  /* --- Schlagzeug --- */
+  const kick = () => tone(150, t, 0.16, 'sine', MIX.kick, drumG, 40);
+  const snare = () => {
+    noise(t, 0.16, MIX.snare, 'highpass', 1400, drumG);
+    tone(190, t, 0.08, 'triangle', MIX.snare * 0.5, drumG, 120);
+  };
+  if (on('kick') && st % 4 == 0) kick();
+  if (on('kickHalf') && (st == 0 || st == 10)) kick();
+  if (on('snare') && (st == 4 || st == 12)) snare();
+  if (on('snareHalf') && st == 8) snare();
+  if (on('hat') && st % 4 == 2) noise(t, 0.04, MIX.hat, 'highpass', 7000, drumG);
+  if (on('hatSoft') && st % 4 == 2) noise(t, 0.03, MIX.hat * 0.5, 'highpass', 8000, drumG);
+  if (on('hat16')) noise(t, 0.03, MIX.hat * (st % 4 == 2 ? 1 : 0.5), 'highpass', 7000, drumG);
+  if (on('tom') && barNo % 2 == 1 && (st == 12 || st == 14))
+    tone(st == 12 ? 140 : 105, t, 0.25, 'sine', MIX.tom, drumG, st == 12 ? 70 : 50);
+  if (on('clank') && (st == 3 || st == 6 || st == 11)) {
+    // Metallschlag: kurzes Rauschen plus zwei harte, unharmonische Töne
+    noise(t, 0.05, MIX.clank, 'bandpass', 2600, drumG);
+    tone(1870, t, 0.06, 'square', MIX.clank * 0.25, drumG, 1200);
+    tone(311, t, 0.05, 'square', MIX.clank * 0.3, drumG);
+  }
+
+  /* --- Melodie --- */
+  const ev = on('lead') && bar.mel && bar.mel[st];
+  if (ev) tone(mtof(ev.n), t, dur * ev.len * 0.95, S.def.lead || 'sawtooth', MIX.lead, leadF, 0, 0.012);
+}
+
+/* ---------------------------------------------------------------------------
+   Lautstärke
+   --------------------------------------------------------------------------- */
+
+/** Lautstärke 0..1 für Musik und Effekte, im Browser gespeichert. */
 const VOL = (() => {
   const d = { mus: 0.8, sfx: 0.8 };
   try {
@@ -162,15 +614,20 @@ const VOL = (() => {
     return d;
   }
 })();
-/** Überträgt die Lautstärke-Einstellung auf Synth und Musikdatei. fixed = feste Pegel für den Export. */
+
+/** Grundpegel des Synthesizers (der Limiter fängt Spitzen ab). */
+const SYNTH_MUS = 1.6,
+  SYNTH_SFX = 2.4;
+
+/** Überträgt die Lautstärke auf den Synthesizer. fixed = feste Pegel für den Export. */
 function applyVol(fixed) {
   const m = fixed ? 1 : VOL.mus,
     x = fixed ? 1 : VOL.sfx;
-  if (musG) musG.gain.value = 1.6 * m;
-  if (sfxG) sfxG.gain.value = 2.4 * x;
-  if (curMus) curMus.volume = VOL.mus;
+  if (musG) musG.gain.value = SYNTH_MUS * m;
+  if (sfxG) sfxG.gain.value = SYNTH_SFX * x;
 }
-/** Ändert die Lautstärke für mus oder sfx um d (Schritte von 10 %) und speichert sie im Browser. */
+
+/** Ändert die Lautstärke für 'mus' oder 'sfx' um d (Schritte von 10 %) und speichert sie. */
 function setVol(k, d) {
   VOL[k] = Math.round(clamp(VOL[k] + d, 0, 1) * 10) / 10;
   applyVol();
@@ -179,91 +636,124 @@ function setVol(k, d) {
   } catch (e) {}
   if (k == 'sfx') sfx('tick');
 }
-/** Spielt die passende Musikdatei ab, falls vorhanden; sonst bleibt der Synth zuständig. */
+
+/* ---------------------------------------------------------------------------
+   Musik abspielen: Dateien mit Überblendung, sonst Synthesizer
+   --------------------------------------------------------------------------- */
+
+/** Geladene Audiodateien: sfx = Pool je Effekt, mus = Musikstücke (von js/assets.js befüllt). */
+const AF = { sfx: {}, mus: {} };
+
+/** Die Musikdatei, die gerade läuft oder eingeblendet wird. */
+let curMus = null;
+/** Lautstärke-Anteil (0..1) jeder Musikdatei während der Überblendung. */
+const musFade = new Map();
+/** Dauer einer Überblendung zwischen zwei Stücken in Sekunden. */
+const MUS_FADE = 1.4;
+/** Zeitpunkt des letzten musicTick (für die Überblendung). */
+let musLastT = 0;
+/** In der Pause wird die Musik auf diesen Anteil abgesenkt. */
+const PAUSE_DUCK = 0.45;
+
+/**
+ * Wechselt den Song. Die Datei-Musik blendet weich über, der Synthesizer
+ * beginnt den Song von vorn. 'none' blendet die Musik aus (Stille).
+ */
+function setSong(s) {
+  if (song !== s) {
+    song = s;
+    stepI = 0;
+  }
+}
+
+/**
+ * Jedes Bild: Musikdatei passend zu song wählen und die Lautstärken überblenden.
+ * Das neue Stück blendet ein, alle anderen blenden aus und halten danach an.
+ */
 function musicTick() {
-  const el = AF.mus[song];
-  const want = AC && musicOn && VOL.mus > 0 && el ? el : null;
-  if (curMus !== want) {
-    if (curMus) curMus.pause();
+  const now = performance.now() / 1000,
+    dt = Math.min(0.1, now - musLastT);
+  musLastT = now;
+
+  const el = AF.mus[song],
+    want = AC && musicOn && VOL.mus > 0 && el ? el : null;
+  if (want !== curMus) {
     curMus = want;
-    if (want) {
+    if (want && !musFade.has(want)) {
       want.currentTime = 0;
-      want.volume = VOL.mus;
+      musFade.set(want, 0);
       want.play().catch(() => {});
     }
   }
+
+  const duck = typeof paused != 'undefined' && paused ? PAUSE_DUCK : 1,
+    step = dt / MUS_FADE;
+  for (const [a, f] of musFade) {
+    const nf = a === curMus ? Math.min(1, f + step) : f - step;
+    if (nf <= 0) {
+      a.pause();
+      musFade.delete(a);
+      continue;
+    }
+    musFade.set(a, nf);
+    // Quadratische Kurve: klingt beim Überblenden gleichmäßiger als linear
+    a.volume = clamp(nf * nf * VOL.mus * duck, 0, 1);
+  }
+  // Synthesizer-Musik in der Pause ebenfalls absenken
+  if (musG && AC) musG.gain.setTargetAtTime(SYNTH_MUS * VOL.mus * duck, AC.currentTime, 0.05);
 }
-/** Sequencer: plant die nächsten Sechzehntel des Synth-Songs knapp im Voraus. */
+
+/** Sequencer: plant die nächsten Sechzehntel des Synth-Songs knapp im Voraus (nur wenn keine Datei da ist). */
 function seqTick() {
   musicTick();
-  if (!AC || AF.mus[song]) return;
+  // 'none' oder unbekannter Name = Stille; mit Datei spielt der Synthesizer nicht
+  if (!AC || AF.mus[song] || !SONGS[song]) return;
   if (nextT < AC.currentTime) nextT = AC.currentTime + 0.02;
+  const S = compileSong(song);
   while (nextT < AC.currentTime + 0.12) {
-    const S = SONGS[song],
-      dur = 60 / S.bpm / 4;
-    if (musicOn) playStep(S, stepI, nextT, dur);
-    nextT += dur;
-    stepI++;
+    if (musicOn) playStep(song, stepI, nextT);
+    nextT += S.stepDur;
+    stepI = (stepI + 1) % S.steps;
   }
 }
-/** Spielt einen Sechzehntel-Schritt eines Songs: Bass, Schlagzeug, Pad, Arpeggio, Melodie. */
-function playStep(S, i, t, dur) {
-  const st = i % 16,
-    bar = (i >> 4) % 4,
-    root = S.roots[bar],
-    ch = S.ch[bar];
-  if (S.dr) {
-    if (st % 4 == 0) tone(150, t, 0.16, 'sine', 0.7, musG, 40);
-    if (S.dr > 1 && (st == 4 || st == 12)) noise(t, 0.14, 0.35, 'highpass', 1400, musG);
-    if (st % 2 == 1 || S.dr > 2) noise(t, 0.035, st % 4 == 2 ? 0.12 : 0.06, 'highpass', 7000, musG);
-  }
-  if (S.pad) {
-    if (st == 0) {
-      for (const n of ch) tone(mtof(root + 12 + n), t, dur * 16, 'sawtooth', 0.028, padF, 0, dur * 6);
-      tone(mtof(root - 12), t, dur * 16, 'triangle', 0.16, bassF, 0, dur * 3);
-    }
-  }
-  if (S.dr && (st % 2 == 0 || S.dr > 2))
-    tone(mtof(root - 12 + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', 0.13, bassF);
-  const ae = S.arp || 1;
-  if (st % ae == 0)
-    tone(
-      mtof(root + 12 + ch[((st / ae) | 0) % 3] + (((st / ae) | 0) % 6 >= 3 ? 12 : 0)),
-      t,
-      S.pad && !S.dr ? dur * 3 : dur * 0.9,
-      S.dr ? 'square' : 'triangle',
-      S.dr ? 0.03 : 0.07,
-      leadF
-    );
-  if (S.hb && (st == 0 || st == 2 || st == 8 || st == 10))
-    tone(st % 8 ? 60 : 80, t, 0.12, 'sine', 0.5, musG, 30);
-  if (S.ind && st % 4 == 2) noise(t, 0.06, 0.12, 'bandpass', 3200, musG);
-  if (S.lead) {
-    const m = (S.lead == 2 ? MELW : S.lead == 3 ? MELB : MEL)[bar][st];
-    if (m)
-      tone(
-        mtof(m),
-        t,
-        dur * (S.lead == 3 ? 1.8 : 2.6),
-        S.lead == 1 ? 'sawtooth' : 'square',
-        S.lead == 3 ? 0.05 : 0.045,
-        leadF
-      );
-  }
-}
-/** Zeitpunkt des letzten Abspielens je Effekt, damit gleiche Effekte sich nicht überlagern. */
+
+/* ---------------------------------------------------------------------------
+   Soundeffekte
+   --------------------------------------------------------------------------- */
+
+/** Zeitpunkt des letzten Abspielens je Effekt. */
 const last = {};
-/** Spielt Soundeffekt k (Datei aus assets/sfx, sonst Synth). big = große Variante. */
+/** Mindestabstand in Sekunden: so oft hintereinander darf ein Effekt höchstens starten. */
+const SFX_GAP = {
+  shot: 0.07,
+  hit: 0.04,
+  scrape: 0.15,
+  eshot: 0.09,
+  clink: 0.05,
+  homing: 0.12,
+  coin: 0.03,
+  alarm: 1.5
+};
+/** Unbekannte Effektnamen, die schon gemeldet wurden (Warnung nur einmal). */
+const sfxWarned = new Set();
+
+/**
+ * Spielt Soundeffekt k (Datei aus assets/sfx, sonst Synthesizer). big = große
+ * Variante (nur 'boom'). Online schickt der Gastgeber den Effekt an den Gast.
+ */
 function sfx(k, big) {
-  const t = performance.now() / 1000;
-  if (
-    last[k] &&
-    t - last[k] <
-      ({ shot: 0.07, hit: 0.04, scrape: 0.15, eshot: 0.09, clink: 0.05, homing: 0.12, coin: 0.03 }[k] || 0)
-  )
+  if (!SFX[k]) {
+    if (!sfxWarned.has(k))
+      console.warn('Unbekannter Soundeffekt:', k, '· verfügbar:', SOUND.names().join(', '));
+    sfxWarned.add(k);
     return;
-  last[k] = t;
+  }
+  const now = performance.now() / 1000;
+  if (last[k] && now - last[k] < (SFX_GAP[k] || 0)) return;
+  last[k] = now;
+
   if (NET && NET.on && NET.role == 'host') NET.ev.push(['s', k, big ? 1 : 0]);
+
   const key = k == 'boom' && big ? 'boomBig' : k,
     f = AF.sfx[key];
   if (f) {
@@ -275,110 +765,257 @@ function sfx(k, big) {
     } catch (x) {}
     return;
   }
-  if (AC) synthSfx(k, big, AC.currentTime);
+  if (AC) synthSfx(key, AC.currentTime);
 }
-/** Eingebaute Synth-Version jedes Soundeffekts. Wird auch zum Erzeugen der WAV-Dateien benutzt. */
-function synthSfx(k, big, t) {
-  switch (k) {
-    case 'shot':
-      tone(1100, t, 0.05, 'square', 0.035, sfxG, 500);
-      break;
-    case 'hit':
-      tone(320, t, 0.04, 'square', 0.1, sfxG, 180);
-      break;
-    case 'boom':
-      noise(t, big ? 0.7 : 0.3, big ? 0.6 : 0.35, 'lowpass', big ? 600 : 1200, sfxG);
-      tone(big ? 90 : 140, t, big ? 0.6 : 0.25, 'sawtooth', 0.15, sfxG, 30);
-      break;
-    case 'coin':
-      tone(880, t, 0.07, 'sine', 0.12, sfxG, 1760);
-      break;
-    case 'power':
-      [523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.06, 0.12, 'triangle', 0.15, sfxG));
-      break;
-    case 'hurt':
-      tone(220, t, 0.18, 'sawtooth', 0.18, sfxG, 70);
-      break;
-    case 'scrape':
-      noise(t, 0.12, 0.4, 'bandpass', 500, sfxG);
-      break;
-    case 'buy':
-      tone(660, t, 0.1, 'triangle', 0.18, sfxG);
-      tone(990, t + 0.08, 0.16, 'triangle', 0.18, sfxG);
-      break;
-    case 'no':
-      tone(120, t, 0.15, 'square', 0.1, sfxG);
-      break;
-    case 'tick':
-      tone(1500, t, 0.03, 'sine', 0.14, sfxG);
-      break;
-    case 'clink':
-      tone(2200, t, 0.04, 'square', 0.09, sfxG, 3000);
-      noise(t, 0.04, 0.2, 'highpass', 6000, sfxG);
-      break;
-    case 'node':
-      noise(t, 0.5, 0.5, 'lowpass', 700, sfxG);
-      tone(80, t, 0.5, 'sawtooth', 0.2, sfxG, 30);
-      break;
-    case 'open':
-      tone(110, t, 0.9, 'sawtooth', 0.15, sfxG, 50);
-      noise(t, 0.9, 0.2, 'bandpass', 300, sfxG);
-      break;
-    case 'regrow':
-      tone(55, t, 0.7, 'sawtooth', 0.16, sfxG, 130);
-      break;
-    case 'charge':
-      tone(200, t, 0.9, 'sawtooth', 0.07, sfxG, 1400);
-      break;
-    case 'laser':
-      noise(t, 1.3, 0.22, 'bandpass', 1800, sfxG);
-      tone(95, t, 1.3, 'square', 0.08, sfxG);
-      break;
-    case 'shieldDown':
-      tone(900, t, 0.7, 'square', 0.1, sfxG, 90);
-      break;
-    case 'shieldUp':
-      tone(110, t, 0.5, 'square', 0.1, sfxG, 900);
-      break;
-    case 'lock':
-      tone(1320, t, 0.06, 'square', 0.06, sfxG);
-      tone(1320, t + 0.1, 0.06, 'square', 0.06, sfxG);
-      break;
-    case 'overheat':
-      for (let j = 0; j < 4; j++) tone(600, t + j * 0.3, 0.25, 'sawtooth', 0.08, sfxG, 950);
-      break;
-    case 'split':
-      noise(t, 1, 0.6, 'lowpass', 500, sfxG);
-      tone(50, t, 1, 'sawtooth', 0.25, sfxG, 25);
-      break;
-    case 'revive':
-      tone(220, t, 0.6, 'triangle', 0.15, sfxG, 660);
-      break;
-    case 'bossDie':
-      noise(t, 2.4, 0.7, 'lowpass', 380, sfxG);
-      tone(60, t, 2.4, 'sawtooth', 0.25, sfxG, 20);
-      break;
-    case 'respawn':
-      [440, 660, 880].forEach((f, j) => tone(f, t + j * 0.07, 0.1, 'triangle', 0.14, sfxG));
-      break;
-    case 'homing':
-      noise(t, 0.15, 0.2, 'bandpass', 1500, sfxG);
-      break;
-    case 'eshot':
-      tone(520, t, 0.06, 'triangle', 0.07, sfxG, 300);
-      break;
-    case 'ready':
-      tone(880, t, 0.08, 'triangle', 0.15, sfxG);
-      tone(1320, t + 0.08, 0.14, 'triangle', 0.15, sfxG);
-      break;
-    case 'pause':
-      tone(660, t, 0.08, 'sine', 0.12, sfxG, 440);
-      break;
-    case 'start':
-      [220, 330, 440, 660].forEach((f, j) => tone(f, t + j * 0.05, 0.4, 'sawtooth', 0.05, sfxG));
-      break;
-    case 'warn':
-      for (let j = 0; j < 4; j++) tone(440, t + j * 0.4, 0.25, 'square', 0.08, sfxG, 330);
-      break;
+
+/**
+ * Alle Soundeffekte als Synth-Rezept: Name → Funktion(t, out).
+ * out ist ein eigener Regler je Effekt, rev der Effekt-Hall.
+ * Neue Effekte hier eintragen, dann in assets/manifest.js aufnehmen und mit
+ * node tools/export.mjs sfx/ als Datei erzeugen.
+ */
+const SFX = {
+  /* --- Spieler --- */
+  shot: (t, o) => tone(1100, t, 0.05, 'square', 0.035, o, 500),
+  homing: (t, o) => sweep(t, 0.18, 0.25, 900, 2600, o),
+  hurt: (t, o) => tone(220, t, 0.18, 'sawtooth', 0.18, o, 70),
+  scrape: (t, o) => noise(t, 0.12, 0.4, 'bandpass', 500, o),
+  alarm: (t, o) => {
+    // Schild kritisch: zwei schnelle, hohe Warntöne
+    tone(1046, t, 0.09, 'square', 0.07, o);
+    tone(1046, t + 0.14, 0.09, 'square', 0.07, o);
+  },
+  down: (t, o, rev) => {
+    // Schiff verloren: fallender Ton und dumpfer Knall mit Hall
+    tone(660, t, 0.6, 'sawtooth', 0.12, o, 80);
+    noise(t + 0.05, 0.8, 0.5, 'lowpass', 700, o);
+    noise(t + 0.05, 0.8, 0.3, 'lowpass', 900, rev);
+  },
+  respawn: (t, o) => [440, 660, 880].forEach((f, j) => tone(f, t + j * 0.07, 0.1, 'triangle', 0.14, o)),
+  revive: (t, o) => tone(220, t, 0.6, 'triangle', 0.15, o, 660),
+
+  /* --- Gegner und Treffer --- */
+  hit: (t, o) => tone(320, t, 0.04, 'square', 0.1, o, 180),
+  eshot: (t, o) => tone(520, t, 0.07, 'triangle', 0.12, o, 300),
+  boom: (t, o) => {
+    noise(t, 0.3, 0.35, 'lowpass', 1200, o);
+    tone(140, t, 0.25, 'sawtooth', 0.15, o, 30);
+  },
+  boomBig: (t, o, rev) => {
+    noise(t, 0.7, 0.6, 'lowpass', 600, o);
+    tone(90, t, 0.6, 'sawtooth', 0.15, o, 30);
+    noise(t, 0.7, 0.3, 'lowpass', 800, rev);
+  },
+
+  /* --- Pickups und Kasse --- */
+  coin: (t, o) => tone(880, t, 0.07, 'sine', 0.12, o, 1760),
+  power: (t, o) => [523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.06, 0.12, 'triangle', 0.15, o)),
+  pickPower: (t, o) =>
+    [392, 523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.05, 0.14, 'square', 0.07, o)),
+  pickShield: (t, o) => {
+    // Schild: weiches Aufladen nach oben
+    tone(330, t, 0.35, 'sine', 0.2, o, 990);
+    tone(495, t + 0.05, 0.3, 'triangle', 0.1, o, 1320);
+  },
+  pickRapid: (t, o) => {
+    for (let j = 0; j < 6; j++) tone(1200 + j * 120, t + j * 0.035, 0.04, 'square', 0.06, o);
+  },
+
+  /* --- Menü, Händler, Ablauf --- */
+  tick: (t, o) => tone(1500, t, 0.03, 'sine', 0.14, o),
+  select: (t, o) => {
+    tone(784, t, 0.07, 'triangle', 0.16, o);
+    tone(1175, t + 0.06, 0.12, 'triangle', 0.16, o);
+  },
+  back: (t, o) => {
+    tone(880, t, 0.06, 'triangle', 0.14, o);
+    tone(587, t + 0.06, 0.1, 'triangle', 0.14, o);
+  },
+  pause: (t, o) => tone(660, t, 0.08, 'sine', 0.12, o, 440),
+  buy: (t, o) => {
+    tone(660, t, 0.1, 'triangle', 0.18, o);
+    tone(990, t + 0.08, 0.16, 'triangle', 0.18, o);
+  },
+  no: (t, o) => tone(120, t, 0.15, 'square', 0.1, o),
+  ready: (t, o) => {
+    tone(880, t, 0.08, 'triangle', 0.15, o);
+    tone(1320, t + 0.08, 0.14, 'triangle', 0.15, o);
+  },
+  shopOpen: (t, o, rev) => {
+    // Schleuse des Händlers: Zischen, dann ein freundlicher Zweiklang
+    sweep(t, 0.5, 0.3, 3000, 400, o);
+    bell(mtof(72), t + 0.45, 0.8, 0.12, rev);
+    bell(mtof(79), t + 0.6, 0.9, 0.12, rev);
+  },
+  start: (t, o) => [220, 330, 440, 660].forEach((f, j) => tone(f, t + j * 0.05, 0.4, 'sawtooth', 0.05, o)),
+  clear: (t, o, rev) => {
+    // Sektor gesäubert: aufsteigender Dur-Akkord mit Glocke
+    [60, 64, 67, 72].forEach((n, j) => tone(mtof(n + 12), t + j * 0.09, 0.5, 'square', 0.06, o));
+    bell(mtof(84), t + 0.36, 1.4, 0.14, rev);
+  },
+  victory: (t, o, rev) => {
+    // Sieg-Fanfare
+    [67, 72, 76, 79].forEach((n, j) => tone(mtof(n), t + j * 0.12, 0.3, 'square', 0.08, o));
+    for (const n of [72, 76, 79, 84]) chorus(mtof(n), t + 0.5, 1.6, 'sawtooth', 0.04, rev, 0.05);
+  },
+  gameOver: (t, o, rev) => {
+    // Game Over: tiefer, fallender Moll-Akkord mit langem Hall
+    for (const n of [45, 48, 52]) chorus(mtof(n), t, 2.2, 'sawtooth', 0.06, rev, 0.02);
+    tone(110, t, 2.2, 'sawtooth', 0.12, o, 55);
+    noise(t, 1.5, 0.25, 'lowpass', 400, rev);
+  },
+  connect: (t, o) => [523, 784, 1046].forEach((f, j) => tone(f, t + j * 0.08, 0.12, 'sine', 0.16, o)),
+  disconnect: (t, o) => [1046, 784, 523].forEach((f, j) => tone(f, t + j * 0.08, 0.12, 'sine', 0.16, o)),
+  warn: (t, o) => {
+    for (let j = 0; j < 4; j++) tone(440, t + j * 0.4, 0.25, 'square', 0.08, o, 330);
+  },
+
+  /* --- Bosse (gemeinsam für alle drei) --- */
+  phase: (t, o, rev) => {
+    // Boss wechselt die Phase: dumpfes Dröhnen, darüber ein schriller Gleitton
+    tone(55, t, 1.2, 'sawtooth', 0.22, o, 40);
+    tone(300, t, 0.9, 'square', 0.05, rev, 1200);
+    noise(t, 1, 0.25, 'lowpass', 500, o);
+  },
+  bossRoar: (t, o, rev) => {
+    // Auftritt aus der Tiefe (ca. 2,6 s): tiefes, anschwellendes Grollen mit Beben
+    chorus(42, t, 2.6, 'sawtooth', 0.16, o, 1.6);
+    tone(30, t, 2.6, 'sine', 0.4, o, 55, 1.2);
+    sweep(t, 2.5, 0.3, 120, 900, rev);
+    noise(t + 1.6, 1, 0.35, 'lowpass', 300, o);
+  },
+  bossRage: (t, o, rev) => {
+    // Wut-Phase: schriller, aufsteigender Schrei über einem dumpfen Schlag
+    chorus(180, t, 0.9, 'sawtooth', 0.09, rev, 0.05);
+    tone(220, t, 0.9, 'square', 0.06, o, 880);
+    tone(60, t, 0.6, 'sawtooth', 0.25, o, 30);
+    noise(t, 0.5, 0.35, 'bandpass', 1500, o);
+  },
+  clink: (t, o) => {
+    tone(2200, t, 0.04, 'square', 0.09, o, 3000);
+    noise(t, 0.04, 0.2, 'highpass', 6000, o);
+  },
+  node: (t, o) => {
+    noise(t, 0.5, 0.5, 'lowpass', 700, o);
+    tone(80, t, 0.5, 'sawtooth', 0.2, o, 30);
+  },
+  open: (t, o) => {
+    tone(110, t, 0.9, 'sawtooth', 0.15, o, 50);
+    noise(t, 0.9, 0.2, 'bandpass', 300, o);
+  },
+  regrow: (t, o) => tone(55, t, 0.7, 'sawtooth', 0.16, o, 130),
+  charge: (t, o) => tone(200, t, 0.9, 'sawtooth', 0.07, o, 1400),
+  laser: (t, o) => {
+    noise(t, 1.3, 0.22, 'bandpass', 1800, o);
+    tone(95, t, 1.3, 'square', 0.08, o);
+  },
+  shieldDown: (t, o) => tone(900, t, 0.7, 'square', 0.1, o, 90),
+  shieldUp: (t, o) => tone(110, t, 0.5, 'square', 0.1, o, 900),
+  lock: (t, o) => {
+    tone(1320, t, 0.06, 'square', 0.06, o);
+    tone(1320, t + 0.1, 0.06, 'square', 0.06, o);
+  },
+  overheat: (t, o) => {
+    for (let j = 0; j < 4; j++) tone(600, t + j * 0.3, 0.25, 'sawtooth', 0.08, o, 950);
+  },
+  split: (t, o) => {
+    noise(t, 1, 0.6, 'lowpass', 500, o);
+    tone(50, t, 1, 'sawtooth', 0.25, o, 25);
+  },
+  bossDie: (t, o, rev) => {
+    noise(t, 2.4, 0.7, 'lowpass', 380, o);
+    tone(60, t, 2.4, 'sawtooth', 0.25, o, 20);
+    noise(t, 2.4, 0.35, 'lowpass', 600, rev);
   }
+};
+
+/**
+ * Pegelausgleich je Effekt in dB, damit alle Effekte gleich laut wirken.
+ * Gemessen mit tools/export.mjs (lautestes 50-ms-Stück jedes Effekts),
+ * häufige Effekte (shot, hit, coin) bewusst etwas leiser.
+ */
+const SFX_TRIM = {
+  shot: 21.6,
+  homing: 9.0,
+  hurt: 15.5,
+  scrape: 18.0,
+  alarm: 8.7,
+  down: 7.5,
+  respawn: 8.1,
+  revive: 9.2,
+  hit: 15.7,
+  eshot: 17.1,
+  boom: 9.7,
+  boomBig: 9.6,
+  coin: 15.1,
+  power: 11.7,
+  pickPower: 8.8,
+  pickShield: 6.1,
+  pickRapid: 15.3,
+  tick: 18.2,
+  select: 6.1,
+  back: 9.2,
+  pause: 16.7,
+  buy: 2.8,
+  no: 12.9,
+  ready: 4.9,
+  shopOpen: -0.1,
+  start: 12.5,
+  clear: 0.2,
+  victory: 6.8,
+  gameOver: 3.9,
+  connect: 6.9,
+  disconnect: 6.6,
+  warn: 5.9,
+  phase: 6.4,
+  bossRoar: -9.3,
+  bossRage: 6.4,
+  clink: 18.1,
+  node: 6.8,
+  open: 8.8,
+  regrow: 8.4,
+  charge: 15.3,
+  laser: 6.8,
+  shieldDown: 6.2,
+  shieldUp: 7.3,
+  lock: 19.6,
+  overheat: 12.7,
+  split: 5.3,
+  bossDie: 0.7
+};
+
+/** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */
+function synthSfx(k, t) {
+  const recipe = SFX[k];
+  if (!recipe) return;
+  const trim = 10 ** ((SFX_TRIM[k] || 0) / 20),
+    out = AC.createGain(), // trockener Weg, mit Pegelausgleich
+    wet = AC.createGain(), // Weg in den Hall, mit demselben Pegelausgleich
+    rev = AC.createGain(); // Eingang für "mit Hall": geht trocken und in den Hall
+  out.gain.value = trim;
+  wet.gain.value = trim;
+  out.connect(sfxG);
+  wet.connect(sfxRev);
+  rev.connect(out);
+  rev.connect(wet);
+  recipe(t, out, rev);
 }
+
+/* ---------------------------------------------------------------------------
+   Öffentliche Schnittstelle für andere Skripte
+   --------------------------------------------------------------------------- */
+
+/**
+ * SOUND: so lösen andere Skripte Klänge aus.
+ *   SOUND.play('phase')     Effekt abspielen (online automatisch auch beim Gast)
+ *   SOUND.play('boom', 1)   große Variante (nur boom)
+ *   SOUND.music('boss')     Musik wechseln, mit Überblendung ('none' = Stille)
+ *   SOUND.names()           Liste aller Effektnamen
+ * Für Bosse gedacht: bossRoar (Auftritt), bossRage (Wut-Phase), phase, charge, laser, lock, shieldUp, shieldDown, open,
+ * regrow, node, clink, overheat, split, warn, bossDie.
+ */
+const SOUND = {
+  play: (name, big) => sfx(name, big),
+  music: name => setSong(name),
+  names: () => Object.keys(SFX)
+};

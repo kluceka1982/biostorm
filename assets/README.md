@@ -28,7 +28,12 @@ Welche Datei wofür steht, steht in `manifest.js` (dort kann man auch Dateinamen
 
 - **Formate:** WAV, MP3 oder OGG. Bei einem anderen Format als WAV die Endung in `manifest.js` anpassen.
 - **Musik** läuft in Schleife. Für einen sauberen Übergang sollte das Ende nahtlos an den Anfang passen. MP3 oder OGG spart viel Platz.
-- **Lautstärke:** in `js/audio.js` (`MUSVOL`, `SFXVOL`).
+- **Lautstärke:** Spieler stellen Musik und Effekte im Optionsmenü ein (gespeichert). Eigene Dateien bitte kräftig aussteuern
+  (Spitzen knapp unter 0 dB), denn der Browser kann eine Datei nicht lauter als 100 % abspielen. Die eingebauten Effekte
+  sind über `SFX_TRIM` in `js/audio.js` aufeinander abgestimmt, Musik liegt bei etwa −17 dB RMS.
+- **Musikwechsel:** Stücke blenden in 1,4 s weich ineinander über, in der Pause wird die Musik leiser.
+- **Effekte im Code:** `SOUND.play('name')` (Namen: `SOUND.names()` in der Browser-Konsole). Neue Effekte als Rezept in
+  `SFX` in `js/audio.js` eintragen, hier im Manifest aufnehmen und mit `node tools/export.mjs sfx/` erzeugen.
 
 ## Alles neu erzeugen
 

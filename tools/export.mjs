@@ -12,7 +12,7 @@ const p = await b.newPage();
 p.on('pageerror', e => console.error(e.message));
 await p.goto(url.pathToFileURL(path.join(root, 'tools/export.html')).href);
 await p.waitForTimeout(500);
-const files = await p.evaluate(() => exportAll());
+const files = await p.evaluate(o => exportAll(o), only);
 let n = 0;
 for (const [f, b64] of Object.entries(files)) {
   if (only && !f.includes(only)) continue;

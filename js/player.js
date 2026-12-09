@@ -67,7 +67,10 @@ function fireP(p) {
 /** Spieler p nimmt Schaden d (Schild zuerst). */
 function hurt(p, a, wall) {
   if (p.inv > 0 || !alive(p)) return;
+  const before = p.energy;
   p.energy -= a;
+  // Warnton, sobald der Schild unter 30 % fällt
+  if (before > 30 && p.energy > 0 && p.energy <= 30) sfx('alarm');
   p.hf = 0.15;
   if (wall) sfx('scrape');
   else {
@@ -79,7 +82,7 @@ function hurt(p, a, wall) {
 /** Spieler p zerstört: Leben abziehen, Wiedereinstieg nach kurzer Zeit. */
 function killP(p) {
   explode(p.x, p.y, 50, p.c, 1);
-  sfx('boom', 1);
+  sfx('down');
   p.lives--;
   p.energy = 0;
   if (p.lives <= 0) {

@@ -88,7 +88,23 @@ window.BIOSTORM_ASSETS = {
     eshot: 'sfx/eshot.wav',
     ready: 'sfx/ready.wav',
     pause: 'sfx/pause.wav',
-    start: 'sfx/start.wav'
+    start: 'sfx/start.wav',
+    alarm: 'sfx/alarm.wav',
+    down: 'sfx/down.wav',
+    pickPower: 'sfx/pickPower.wav',
+    pickShield: 'sfx/pickShield.wav',
+    pickRapid: 'sfx/pickRapid.wav',
+    select: 'sfx/select.wav',
+    back: 'sfx/back.wav',
+    shopOpen: 'sfx/shopOpen.wav',
+    clear: 'sfx/clear.wav',
+    victory: 'sfx/victory.wav',
+    gameOver: 'sfx/gameOver.wav',
+    connect: 'sfx/connect.wav',
+    disconnect: 'sfx/disconnect.wav',
+    phase: 'sfx/phase.wav',
+    bossRoar: 'sfx/bossRoar.wav',
+    bossRage: 'sfx/bossRage.wav'
   },
   // Musik: nahtlose Schleifen. title=Titel, lv0..lv2=Sektor 1..3, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {

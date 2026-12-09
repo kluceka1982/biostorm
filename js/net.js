@@ -37,6 +37,7 @@ function hostGame() {
       }
       NET.conn = conn;
       conn.on('open', () => {
+        sfx('connect'); // vor NET.on, sonst bekäme der Gast den Ton doppelt
         NET.on = true;
         newGame(2);
       });
@@ -61,6 +62,7 @@ function joinGame(code) {
       NET.conn = conn;
       conn.on('open', () => {
         NET.on = true;
+        sfx('connect');
         TM.msg = 'Verbunden! Gleich geht es los …';
       });
       conn.on('data', onData);
@@ -84,6 +86,7 @@ function joinGame(code) {
 function netFail(m) {
   const n = NET;
   NET = null;
+  if (n && n.on) sfx('disconnect');
   if (n)
     try {
       n.peer.destroy();

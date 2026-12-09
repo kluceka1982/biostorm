@@ -42,6 +42,7 @@ function openShop() {
     mc: '#e8f1f4'
   };
   setSong('shop');
+  sfx('shopOpen');
 }
 /** Händler bedienen: jeder Pilot wählt selbst, alle zahlen aus der gemeinsamen Kasse. Weiter, wenn alle bereit sind. */
 function updShop() {
