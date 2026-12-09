@@ -276,27 +276,17 @@ function update(dt) {
       G.clearSnd = 1;
       setSong('none');
       sfx('clear');
+      rateSector(); // Bilanz mit Medaille und Händler-Rabatt (js/weapons.js)
     }
     G.clearT -= dt;
     if (G.clearT <= 0) return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
   }
   updPlayers(dt);
+  weaponTick(dt); // Ladeschuss, Verbundschuss, Module, Waffenkapsel, Wertung (js/weapons.js)
   updEnemies(dt);
   for (const b of G.pb) {
-    if (b.k == 'h') {
-      b.t += dt;
-      const tg = nearestEnemy(b.x, b.y);
-      if (tg) {
-        const want = Math.atan2(tg.y - b.y, tg.x - b.x),
-          cur = Math.atan2(b.vy, b.vx);
-        let d = want - cur;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        const na = cur + clamp(d, -6 * dt, 6 * dt),
-          sp = Math.min(520, Math.hypot(b.vx, b.vy) + 500 * dt);
-        b.vx = Math.cos(na) * sp;
-        b.vy = Math.sin(na) * sp;
-      } else b.vy -= 400 * dt;
-    }
+    // Suchsporen und Schwarmnadeln lenken zum nächsten Ziel (js/weapons.js)
+    if (b.k == 'h' || b.k == 'n') steerShot(b, dt);
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if (b.y < -20 || b.y > H + 20 || b.x < -20 || b.x > W + 20 || (b.t || 0) > 4) b.dead = 1;
@@ -312,18 +302,22 @@ function update(dt) {
     if (b.dead) continue;
     for (const e of G.en) {
       if (e.dead || e.hid) continue;
-      if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + 4) ** 2) {
-        b.dead = 1;
+      if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + (b.r || 4)) ** 2) {
+        // Lanze und Ladeschuss schlagen durch, treffen aber jeden Gegner nur einmal (js/weapons.js)
+        if (!shotStrikes(b, e)) continue;
         e.hp -= b.d;
         e.flash = 0.06;
         sfx('hit');
         pfxNet('hit', b.x, b.y);
         if (e.hp <= 0) killE(e, b.o);
-        break;
+        if (b.dead) break;
       }
     }
     // Funken am Boss erzeugt bossHit selbst (Treffer, Abpraller), siehe js/boss.js
-    if (!b.dead && bs && !bs.dying && bossHit(bs, b)) b.dead = 1;
+    if (!b.dead && bs && !bs.dying && bossHit(bs, b)) {
+      b.dead = 1;
+      countHit(b);
+    }
   }
   for (const p of G.players) {
     if (!alive(p)) continue;
@@ -350,7 +344,8 @@ function update(dt) {
     const p = target(k.x, k.y),
       pd = (p.x - k.x) ** 2 + (p.y - k.y) ** 2,
       real = p.i !== undefined;
-    const mag = G.phase == 'clear' ? 1e6 : (k.k == 'c' ? 110 : 60) ** 2;
+    // Fangradius: Credits weiter als Kapseln, mit Magnet-Modul doppelt (js/weapons.js)
+    const mag = G.phase == 'clear' ? 1e6 : real ? magnetRange(p, k) ** 2 : 0;
     if (real && pd < mag) {
       const a = Math.atan2(p.y - k.y, p.x - k.x),
         s = G.phase == 'clear' ? 520 : 280;
@@ -386,6 +381,7 @@ function collect(p, k) {
     if (k.v >= 10) fText(k.x, k.y, '+' + k.v, '#ffe9a8');
     return;
   }
+  if (k.k == 'W') return pickWeapon(p, k); // Waffenkapsel (js/weapons.js)
   // Jedes Pickup hat einen eigenen Klang
   sfx({ P: 'pickPower', E: 'pickShield', R: 'pickRapid', B: 'pickPower' }[k.k] || 'power');
   if (k.k == 'B') {

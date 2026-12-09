@@ -117,7 +117,7 @@ function onData(raw) {
     NET.rk = d.k || {};
     for (const k of 'udlrfb') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
-  if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b);
+  if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b, d.s);
   if (NET.role == 'guest' && d.t == 's') {
     state = d.st;
     paused = d.pa;

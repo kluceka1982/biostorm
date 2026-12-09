@@ -1,75 +1,15 @@
-/* Biostorm · Spielerschiffe: Waffen, Schaden, Steuerung */
+/* Biostorm · Spielerschiffe: Schaden, Abschuss, Pulsbombe, Rettungskapsel, Steuerung */
 /* ---------- Spieler ---------- */
-/** Spieler p schießt: Hauptwaffe je Power-Stufe, Seiten- und Heckkanonen, zielsuchende Raketen. */
-function fireP(p) {
-  p.cool = p.rapid > 0 ? 0.075 : 0.13;
-  p.alt = !p.alt;
-  const x = p.x,
-    y = p.y - 16;
-  const S = (dx, a, d = 1, k = 'b', yy = y) =>
-    G.pb.push({ x: x + dx, y: yy, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640, d, o: p, k });
-  switch (p.power) {
-    case 1:
-      S(0, 0);
-      break;
-    case 2:
-      S(-5, 0);
-      S(5, 0);
-      break;
-    case 3:
-      S(0, 0);
-      S(-7, -0.08);
-      S(7, 0.08);
-      break;
-    case 4:
-      S(-4, 0);
-      S(4, 0);
-      S(-9, -0.12);
-      S(9, 0.12);
-      break;
-    default:
-      S(-4, 0, 1.2);
-      S(4, 0, 1.2);
-      S(-9, -0.1);
-      S(9, 0.1);
-      S(-12, -0.22);
-      S(12, 0.22);
-  }
-  if (p.alt) {
-    if (p.side) {
-      // Zusatzwaffen schwächer als die Hauptkanone (Schaden 0,5), damit Händler-Upgrades nicht alles erledigen
-      S(-10, -1.3, 0.5, 'b', p.y);
-      S(10, 1.3, 0.5, 'b', p.y);
-      if (p.side > 1) {
-        S(-10, -0.7, 0.5);
-        S(10, 0.7, 0.5);
-      }
-    }
-    if (p.rear) {
-      S(0, Math.PI, 0.6, 'b', p.y + 14);
-      S(-4, Math.PI + 0.35, 0.5, 'b', p.y + 14);
-      S(4, Math.PI - 0.35, 0.5, 'b', p.y + 14);
-    }
-    for (let j = 0; j < p.drone; j++) {
-      const a = p.da + j * Math.PI;
-      G.pb.push({
-        x: p.x + Math.cos(a) * 30,
-        y: p.y + Math.sin(a) * 16 - 4,
-        vx: 0,
-        vy: -600,
-        d: 0.5,
-        o: p,
-        k: 's'
-      });
-    }
-  }
-  sfx('shot');
-}
+/* Schießen (Hauptwaffen, Module, Ladeschuss) steht in js/weapons.js: fireP(), fireMain(), fireModules(). */
 /** Spieler p nimmt Schaden d (Schild zuerst). */
 function hurt(p, a, wall) {
   if (p.inv > 0 || !alive(p) || G.god) return;
+  p.calm = 0; // Schildgenerator wartet nach jedem Treffer neu (js/weapons.js)
   // Ein echter Treffer (nicht das Schrammen an der Wand) lässt die gemeinsame Kombo verfallen
-  if (!wall) comboBreak();
+  if (!wall) {
+    comboBreak();
+    statsFor().hurt++; // für die Sektor-Wertung (js/weapons.js)
+  }
   const before = p.energy;
   p.energy -= a;
   // Warnton, sobald der Schild unter 30 % fällt

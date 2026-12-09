@@ -291,7 +291,48 @@ const I18N = {
   'Feuer: ab dem Boss weiter (ohne Bestwert) · Esc: zum Titel': 'Fire: continue from the boss (no high score) · Esc: title',
   'Feuer: ab dem Boss weiter · Esc: Verbindung trennen': 'Fire: continue from the boss · Esc: disconnect',
   'Unverwundbar an': 'Invincible on',
-  'Unverwundbar aus': 'Invincible off'
+  'Unverwundbar aus': 'Invincible off',
+  // Etappe 3 · Waffen, Module, Händler, Sektor-Wertung (js/weapons.js, js/shop.js)
+  Lanze: 'Lance',
+  Schwarmnadeln: 'Swarm needles',
+  LANZE: 'LANCE',
+  NADELN: 'NEEDLES',
+  'Breiter Fächer, trifft viele Gegner auf einmal': 'Wide spread, hits many enemies at once',
+  'Schmaler Strahl, durchschlägt Gegner, stark gegen Bosse': 'Narrow beam, pierces enemies, strong against bosses',
+  'Viele schwache Nadeln, die leicht ihr Ziel suchen': 'Many weak needles that gently seek their target',
+  FLANKE: 'FLANK',
+  HECK: 'REAR',
+  SPOREN: 'SPORES',
+  DROHNE: 'DRONE',
+  SCHILD: 'SHIELD',
+  MAGNET: 'MAGNET',
+  REFLEKT: 'REFLECT',
+  Hauptwaffe: 'Main weapon',
+  'Wechselt zur nächsten Waffe. Erster Wechsel kostet, danach frei':
+    'Switches to the next weapon. First switch costs, then free',
+  Kanone: 'Cannon',
+  'Hauptwaffe eine Stufe stärker': 'Main weapon one level stronger',
+  Schildgenerator: 'Shield generator',
+  'Lädt den Schild, wenn du 3 s nicht getroffen wirst': 'Recharges your shield after 3 s without a hit',
+  Magnet: 'Magnet',
+  'Zieht Credits und Kapseln aus doppelter Entfernung an': 'Pulls credits and capsules from twice the distance',
+  Reflektor: 'Reflector',
+  'Wirft alle 5 s eine Gegnerkugel zurück': 'Throws an enemy bullet back every 5 s',
+  'Alle Steckplätze belegt. Verkauf mir erst ein Modul (Bombe).': 'All slots taken. Sell me a module first (bomb).',
+  'Das hast du gar nicht eingebaut.': "You don't even have that fitted.",
+  'Kaufe ich nicht zurück. Nur Module.': "I don't buy that back. Modules only.",
+  'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft · Bombe verkauft Modul':
+    'W/S, stick or mouse to choose · Space, A or click buys · Bomb sells a module',
+  'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A   ·   Bombe verkauft Modul':
+    'P1: W/S + Space   ·   P2: ↑/↓ + Enter   ·   Pads: stick + A   ·   Bomb sells a module',
+  Trefferquote: 'Accuracy',
+  'Treffer kassiert': 'Hits taken',
+  'Höchste Kombo': 'Best combo',
+  'Zeit am Boss': 'Boss time',
+  BRONZE: 'BRONZE',
+  SILBER: 'SILVER',
+  GOLD: 'GOLD',
+  'Keine Medaille': 'No medal',
 };
 
 /** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
@@ -322,6 +363,12 @@ const I18N_PAT = [
   [/^Online-Modus nicht verfügbar\. (.+)$/, m => 'Online mode not available. ' + tr(m[1])],
   [/^Fehler beim Hosten \((.+)$/, m => 'Error while hosting (' + m[1]],
   [/^Fehler beim Beitreten \((.+)$/, m => 'Error while joining (' + m[1]],
+  [/^Abgekauft für (\d+) Credits\.$/, m => `Bought back for ${m[1]} credits.`],
+  [/^Verkaufen \+(\d+)$/, m => 'Sell +' + m[1]],
+  [/^Module (\d+)\/(\d+)$/, m => `Modules ${m[1]}/${m[2]}`],
+  [/^Rabatt beim Händler −(\d+) %$/, m => `Dealer discount −${m[1]} %`],
+  [/^Rabatt −(\d+) %$/, m => `Discount −${m[1]} %`],
+  [/^(Plasma|Lanze|Schwarmnadeln): (.+)\.$/, m => tr(m[1]) + ': ' + tr(m[2]) + '.'],
   [/^Fehler: (.+)$/, m => 'Error: ' + m[1]]
 ];
 
