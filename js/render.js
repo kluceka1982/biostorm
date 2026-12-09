@@ -288,8 +288,6 @@ function spr(s, x, y, o = {}) {
 }
 /** Hintergrund: Farbverlauf, Sterne, Parallax-Ebenen mit Nebel dazwischen. */
 function drawBG() {
-  const th = PAL.th,
-    sl = SC / 2;
   const g = L.createLinearGradient(0, 0, 0, LH);
   g.addColorStop(0, PAL.space[1]);
   g.addColorStop(1, PAL.space[0]);
@@ -300,10 +298,13 @@ function drawBG() {
     L.fillStyle = s.z > 0.8 ? '#c9d4e2' : s.z > 0.5 ? '#56647a' : '#232b38';
     L.fillRect(lx(s.x), y | 0, 1, 1);
   }
-  drawStrip(layer(th, 'far'), sl * 0.22);
+  // Ferne und mittlere Ebene liegen als gekippter Mode-7-Boden unter dem Level (js/mode7.js)
+  m7UpdateCamera();
+  m7Layer('far', 0.22);
   L.fillStyle = 'rgba(0,0,0,.45)';
   L.fillRect(0, 0, LW, LH);
-  drawStrip(layer(th, 'mid'), sl * 0.5);
+  m7Layer('mid', 0.5);
+  m7Fog();
   L.fillStyle = 'rgba(0,0,0,.18)';
   L.fillRect(0, 0, LW, LH);
 }
@@ -710,7 +711,8 @@ function drawWorld() {
     } else spr(SP['cap' + k.k], k.x, k.y + Math.sin(k.t * 6) * 2, { sh: 5 });
   }
   G.en.forEach(drawEnemy);
-  if (G.boss) drawBoss(G.boss);
+  // Boss erscheint zu Beginn drehend aus der Tiefe (js/mode7.js)
+  if (G.boss) m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
   for (const b of G.eb) {
     const s = ebul(PAL.eb)[((tt * 10) | 0) % 2];
     L.drawImage(s.img, lx(b.x) - 2, lx(b.y) - 2);
@@ -756,4 +758,5 @@ function drawWorld() {
     }
   }
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);
+  m7DrawFlash();
 }
