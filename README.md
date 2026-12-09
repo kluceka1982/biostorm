@@ -31,6 +31,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.2.1
+- Enemy waves fire fewer and slower shots, dodging is possible again
+- No more shots from point-blank range or from the bottom of the screen
+- Bosses unchanged
+
 ### 0.2.0
 - Graphics now run on PixiJS (WebGL) instead of Canvas 2D
 - Double pixel density: ships, enemies and bosses with more detail
