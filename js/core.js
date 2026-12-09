@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.6.0',
+    date: '2026-12-10',
+    notes: [
+      'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren',
+      'Eigene Abspann-Musik',
+      'Abspann lässt sich mit Feuer, Esc oder Klick überspringen'
+    ]
+  },
   {
     v: '0.5.0',
     date: '2026-12-09',
@@ -193,7 +202,7 @@ const LV = [
 const keys = new Set(),
   pressed = new Set();
 /* Die Tastenbelegung (BIND) steht in js/controls.js und ist im Optionsmenü frei einstellbar. */
-/** Spielzustand: intro (bei jedem Start), title, play, shop, over, win. paused für die Pause. */
+/** Spielzustand: intro (bei jedem Start), title, play, shop, over, credits (Abspann), win. paused für die Pause. */
 let state = 'intro',
   paused = false,
   G = null,

@@ -33,6 +33,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.6.0
+- End credits after victory: both ships dive through all sectors
+- Own end credits music
+- End credits can be skipped with fire, Esc or a click
+
 ### 0.5.0
 - Fixed wave sequences per sector with slight random variations, longer sectors
 - Mirrored waves: at the same time in co-op, one after the other solo

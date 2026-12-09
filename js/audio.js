@@ -440,6 +440,35 @@ const SONGS = {
     ]
   },
 
+  /* Abspann: warm und ein wenig wehmütig, F-Dur. Ruhiger Beginn, dann Halbzeit-Schlagzeug, zum Schluss voller Refrain. */
+  credits: {
+    bpm: 96,
+    lead: 'triangle',
+    cut: 2000,
+    parts: [
+      { ch: 'F C Dm Bb', play: 'drone pad bell arpSlow wind' },
+      {
+        ch: 'F C Dm Bb F C Bb C',
+        play: 'kickHalf hatSoft bass pad arp lead',
+        mel:
+          'A4 - C5 - F5 - - - | E5 - - - C5 - G4 - | A4 - - - D5 - F5 - | D5 - - - - - . . |' +
+          'C5 - A4 - F5 - - - | G5 - - - E5 - C5 - | D5 - - - F5 - Bb5 - | A5 - - - G5 - - -'
+      },
+      {
+        ch: 'Dm Bb F C Dm Bb Gm C',
+        play: 'kick snare hat bass pad choir arp lead',
+        mel:
+          'F5 - - - E5 - D5 - | D5 - - - F5 - - - | C5 - - - A4 - C5 - | E5 - - - G5 - - - |' +
+          'A5 - - - G5 - F5 - | F5 - - - D5 - Bb4 - | Bb4 - D5 - G5 - - - | E5 - - - - - . . '
+      },
+      {
+        ch: 'Bb C F F',
+        play: 'pad choir bell arpSlow lead riser',
+        mel: 'D5 - F5 - Bb5 - - - | G5 - - - E5 - - - | F5 - - - - - - - | . . . . . . . .'
+      }
+    ]
+  },
+
   /* Game Over: langsam und traurig, fallende Melodie, kein Schlagzeug, nur Flächen, Glocken und Wind. */
   over: {
     bpm: 54,
