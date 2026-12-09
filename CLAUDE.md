@@ -1,0 +1,30 @@
+# Biostorm · Projektregeln
+
+Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen, Grafiken und Musik eigen). Sprache von UI und Kommentaren: Deutsch.
+
+## Technik (nicht brechen)
+- Reines HTML/CSS/JS, kein Build, keine Abhängigkeiten außer `lib/peerjs.min.js`.
+- Muss per Doppelklick (file://) laufen: klassische `<script>`-Tags in fester Reihenfolge (siehe `index.html`), keine ES-Module, kein fetch/XHR. Dateien werden über `<img>`, `<audio>` und `assets/manifest.js` geladen.
+- Nie `getImageData` auf geladene Bilder oder Canvases, in die geladene Bilder gezeichnet wurden (file:// macht sie "tainted").
+- Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
+
+## Struktur
+- `index.html` · `css/style.css` · `js/`: core → audio → game → boss → player → shop → sprites → render → ui → net → `assets/manifest.js` → assets → main.
+- Zwei Canvases: `#lo` Welt in 240×320 (pixelig), `#g` Overlay für Text/HUD. Logik rechnet in 480×640, `lx()` halbiert.
+- `assets/`: alle Grafiken (PNG) und Sounds (WAV) als austauschbare Dateien; fehlt eine, erzeugt der Code sie selbst. Neue Grafik/neuer Sound: im Code erzeugen, in `manifest.js` eintragen, mit `node tools/export.mjs <teilpfad>` exportieren, `assets/README.md` aktuell halten.
+- `tools/export.mjs` überschreibt `assets/`. Nicht blind laufen lassen, wenn eigene Dateien eingesetzt wurden.
+
+## Spieldesign (bestätigt)
+- 3 Sektoren: Brutnest (Bio), Station Kerberos (Mech), Befallener Kern (Hive), danach Sieg. Gemeinsame Kasse, Händler zwischen Sektoren.
+- Bosse nur mit Taktik, Koop hilft, solo schaffbar: Mutterkern, Bastion-7, Schwarmherz.
+- Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Händler, Sieg und Game Over getrennt. SFX für alles.
+- Eingabe: P1 WASD + Leertaste, P2 Pfeile + Enter, Gamepads (Standard-Mapping). Esc/P/Start Pause, F Vollbild, M Musik.
+- Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.
+
+## Online
+- PeerJS, Raumcode `biostorm-XXXXX`. Gastgeber rechnet, Gast schickt Eingaben, ~30 Snapshots/s plus Ereignisse. Jeder darf pausieren (synchron).
+- Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
+
+## Arbeitsweise
+- Vor Push oder PR fragen (Push auf `main` ist freigegeben).
+- Nach Änderungen per file:// testen (Konsole fehlerfrei) und den Ordner beim Nutzer aktualisieren.
