@@ -11,6 +11,8 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents | Size |
 |---|---|---|
 | `sprites/` | ships, enemies, bosses, pickups, trader | same as the existing file, see below |
+| `sprites/obstacle_gate_*` | barrier segments per sector (tiled side by side across the passage), `obstacle_gate_core_hive` = glowing nerve core | 16 × 16 (core 12 × 12) |
+| `sprites/obstacle_*_big_*` | big rocks (radius 36 and up) | 48 × 48 |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
 | `backgrounds/` | layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
 | `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |

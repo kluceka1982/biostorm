@@ -144,6 +144,7 @@ function updPlayers(dt) {
       p.x = wr - 11;
       hurt(p, 45 * dt, 1);
     }
+    terPlayer(p, dt); // Spaltwand in der Mitte (js/terrain.js)
     // In Bonus-Etappen ohne Waffen bleiben Kanone, Module und Bombe still
     const armed = !bonusNoFire();
     if (c.f && p.cool <= 0 && armed) fireP(p);

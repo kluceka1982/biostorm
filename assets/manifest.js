@@ -80,6 +80,15 @@ window.BIOSTORM_ASSETS = {
     cratemech: { file: 'sprites/obstacle_crate_mech.png', frames: 1 },
     cratehive: { file: 'sprites/obstacle_growth_hive.png', frames: 1 },
     wreck: { file: 'sprites/wreck_hive.png', frames: 1 },
+    // Levelbau (js/terrain.js): Glieder der Schranken je Sektor (werden nebeneinander gekachelt), Nervenkern, große Felsen
+    gatebio: { file: 'sprites/obstacle_gate_bio.png', frames: 1 },
+    gatedeep: { file: 'sprites/obstacle_gate_deep.png', frames: 1 },
+    gatemech: { file: 'sprites/obstacle_gate_mech.png', frames: 1 },
+    gatehive: { file: 'sprites/obstacle_gate_hive.png', frames: 1 },
+    gateCore: { file: 'sprites/obstacle_gate_core_hive.png', frames: 1 },
+    rockXLB: { file: 'sprites/obstacle_tissue_big_bio.png', frames: 1 },
+    rockXLH: { file: 'sprites/obstacle_debris_big_hive.png', frames: 1 },
+    rockXLD: { file: 'sprites/obstacle_rock_big_deep.png', frames: 1 },
     // Waffenkapsel (js/weapons.js): je Hauptwaffe eine Farbe, wechselt im Spiel alle 1,2 s
     capW0: { file: 'sprites/pickup_weapon_plasma.png', frames: 1 },
     capW1: { file: 'sprites/pickup_weapon_lance.png', frames: 1 },

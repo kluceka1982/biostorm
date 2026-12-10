@@ -14,6 +14,17 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.14: Levelbau mit Korridoren und Schranken
+  'Neuer Levelbau: je Sektor vier große Bauabschnitte, die mit dem Bild scrollen und aus derselben Textur wie die Wände bestehen':
+    'New level design: four big sections per sector that scroll with the screen and use the same texture as the walls',
+  'Spaltwände teilen das Feld in zwei Gänge, Engpässe zwingen beide Piloten eng zusammen, Slalom-Wände führen im Zickzack':
+    'Divider walls split the field into two lanes, narrow passages force both pilots close together, slalom walls lead in a zigzag',
+  'Schranken quer über Gang oder Spur müssen aufgeschossen werden: wer unten eingeklemmt wird, verliert sofort ein Leben':
+    'Barriers across a passage or lane must be shot open: whoever gets pinned at the bottom loses a life at once',
+  'Jeder Sektor mit eigener Note: Membranen wachsen nach (Brutnest), Kristallriffe und treibende Felsinseln (Tiefenschlund), Panzertore (Kerberos), Schranken mit Nervenkernen als einziger Schwachstelle (Kern)':
+    'Each sector has its own touch: membranes grow back (Brood Nest), crystal reefs and drifting rock islands (The Abyss), armoured gates (Kerberos), barriers whose glowing nerve cores are the only weak spot (Core)',
+  'Felsen und Stahlträger deutlich größer; Spaltwände und vorgeschobene Wände schlucken Schüsse beider Seiten':
+    'Rocks and steel girders are much bigger; divider walls and protruding walls block shots from both sides',
   // v0.3.13: Balance härter
   'Härter nach Phils Spieltest: mehr Gegner (größere Formationen, Wellen kommen oft gespiegelt ein zweites Mal), schnelleres und dichteres Feuer':
     "Harder after Phil's playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire",

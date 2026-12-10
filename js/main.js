@@ -295,6 +295,7 @@ function update(dt) {
   weaponTick(dt); // Ladeschuss, Verbundschuss, Module, Waffenkapsel, Wertung (js/weapons.js)
   updEnemies(dt);
   sectorUpdate(dt); // Schilde, Hindernisse, Ereignis, Panzerzug
+  updTerrain(); // Bauplan: Engpässe, Spaltwände, Slalom, Schranken (js/terrain.js)
   for (const b of G.pb) {
     // Suchsporen und Schwarmnadeln lenken zum nächsten Ziel (js/weapons.js)
     if (b.k == 'h' || b.k == 'n') steerShot(b, dt);
@@ -517,6 +518,11 @@ function debugPlayKeys() {
   }
   if (pr(['KeyN']) && inBonus() && !G.bo.end) G.bo.t = G.bo.dur;
   if (pr(['Digit7']) && G.phase == 'waves') startWarn();
+  // L: nächster Bauabschnitt aus dem Bauplan sofort (js/terrain.js)
+  if (pr(['KeyL']) && G.phase == 'waves') {
+    const plan = BAU[G.level % BAU.length];
+    if (G.bi < plan.length) buildPart(plan[G.bi++]);
+  }
   if (pr(['Digit8'])) {
     G.boss = null;
     G.en = [];

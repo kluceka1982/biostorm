@@ -17,7 +17,7 @@ in a browser (a double-click is enough).
 - Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
-- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it
+- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
@@ -34,6 +34,13 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.3.14
+- New level design: four big sections per sector that scroll with the screen and use the same texture as the walls
+- Divider walls split the field into two lanes, narrow passages force both pilots close together, slalom walls lead in a zigzag
+- Barriers across a passage or lane must be shot open: whoever gets pinned at the bottom loses a life at once
+- Each sector has its own touch: membranes grow back (Brood Nest), crystal reefs and drifting rock islands (The Abyss), armoured gates (Kerberos), barriers whose glowing nerve cores are the only weak spot (Core)
+- Rocks and steel girders are much bigger; divider walls and protruding walls block shots from both sides
 
 ### 0.3.13
 - Harder after Phil's playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire
@@ -99,6 +106,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Every release
 - Kerberos: turrets, mine layers, armoured drones and shield bearers
 - Core: hosts, hybrid turrets, parasites and nerve nodes
 - Obstacles: rocks and girders block your way, crates can be destroyed
+- Level sections: divider walls with two lanes, narrow passages, slalom walls and barriers you have to shoot open
 - Laser gates that switch on and off; their emitters can be shot down
 - One event per sector: tissue field, alarm with bulkheads, debris field
 - Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw

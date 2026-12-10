@@ -32,9 +32,9 @@ function wallF(d, s) {
     v1 = q((b + 1) * sg);
   return f < sg - 30 ? v0 : v0 + ((v1 - v0) * (f - (sg - 30))) / 30;
 }
-/** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). */
-const wallL = y => WK * Math.max(0, wallF(SC - y, 0)),
-  wallR = y => WK * Math.max(0, wallF(SC - y, 1));
+/** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). Engpässe und Slalom-Zähne aus js/terrain.js formen mit. */
+const wallL = y => WK * Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)),
+  wallR = y => WK * Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1));
 /** Checkpoint vor dem Boss (nur beim Gastgeber, nicht im Spielzustand G, damit er nicht übers Netz geht). */
 let CKPT = null;
 /** Sterne im Hintergrund mit drei Tiefen. */

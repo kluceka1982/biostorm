@@ -174,6 +174,8 @@ function sectorSpawn(k, o) {
  * crate zerstörbar, gibt Credits und manchmal ein Pickup frei
  * laser Laserschranke zwischen zwei Sendern an den Wänden: aus, Vorwarnung, an (schadet); Sender zerstörbar
  * door  Schott (Ereignis Alarm): fährt von der Seite ins Feld und wieder zurück
+ * gate  Schranke quer über den Gang (Levelbau, js/terrain.js): muss aufgeschossen werden
+ * Große Bauteile (Engpass, Spaltwand, Slalom) und der Bauplan je Sektor stehen in js/terrain.js.
  */
 function spawnObstacles(k, o) {
   const th = PAL.th;
@@ -185,17 +187,19 @@ function spawnObstacles(k, o) {
   for (let i = 0; i < n; i++) {
     const x = wavePos(o.has('l') || o.has('r') || o.has('m') ? o : new Set([pick(['l', 'm', 'r'])])) + R(-80, 80),
       y = -40 - i * R(70, 110);
+    // Phil: Hindernisse waren zu klein und unbedeutend, darum Felsen und Träger deutlich größer (große mit eigenem Sprite)
     if (k == 'crates') G.ob.push({ k: 'crate', x, y, r: 16, hp: 6 * bal().hp, flash: 0, th });
-    else if (th == 'mech') G.ob.push({ k: 'block', x, y, w: R(50, 90), h: R(26, 40), th });
-    else G.ob.push({ k: 'rock', x, y, r: R(20, 34), th, sd: (Math.random() * 1000) | 0 });
+    else if (th == 'mech') G.ob.push({ k: 'block', x, y, w: R(80, 150), h: R(34, 56), th });
+    else G.ob.push({ k: 'rock', x, y, r: R(28, 50), th, sd: (Math.random() * 1000) | 0 });
   }
 }
 
 /** Wie weit reicht ein Hindernis nach oben und unten (für das Aufräumen am Bildrand)? */
-const obHalf = b => (b.k == 'block' || b.k == 'door' ? b.h / 2 : b.r || 10);
+const obHalf = b => (b.k == 'block' || b.k == 'door' || b.k == 'gate' ? b.h / 2 : b.r || 10);
 
 /** Liegt Punkt (x, y) mit Radius r in Hindernis b? Gibt den Schiebevektor zurück (oder null). */
 function obPush(b, x, y, r) {
+  if (b.k == 'gate') return gatePush(b, x, y, r); // js/terrain.js
   if (b.k == 'rock' || b.k == 'crate') {
     const dx = x - b.x,
       dy = y - b.y,
@@ -236,6 +240,12 @@ function updObstacles(dt) {
       continue;
     }
     b.y += G.sv * dt;
+    if (b.k == 'gate') updGate(b, dt); // Nachwachsen der Membranen (js/terrain.js)
+    if (b.vx) {
+      // Treibende Felsinseln (Tiefenschlund): wenden vor den Wänden
+      b.x += b.vx * dt;
+      if ((b.x < 150 && b.vx < 0) || (b.x > W - 150 && b.vx > 0)) b.vx = -b.vx;
+    }
     if (b.k == 'laser') {
       // Takt: 1,6 s aus, 0,6 s Vorwarnung, 1,2 s an
       b.t += dt;
@@ -257,6 +267,9 @@ function updObstacles(dt) {
       if (!v) continue;
       p.x = clamp(p.x + v[0], 14, W - 14);
       p.y = clamp(p.y + v[1], 64, H - 24);
+      // Hält der untere Bildrand das Schiff fest, ist es eingeklemmt: unter einer Schranke kostet das sofort
+      // ein Leben (Phil), bei Felsen und Trägern schrammt es wie an der Wand
+      if (obPush(b, p.x, p.y, 8)) hurt(p, b.k == 'gate' ? 999 : 45 * dt, b.k != 'gate');
     }
   }
   G.ob = G.ob.filter(b => !b.dead);
@@ -264,6 +277,11 @@ function updObstacles(dt) {
 
 /** Spielerschuss gegen Hindernisse. Gibt true zurück, wenn der Schuss verbraucht ist. */
 function obHitShot(bl) {
+  // Spaltwand und vorgeschobene Wände aus dem Levelbau schlucken Schüsse (js/terrain.js)
+  if (terBlocks(bl.x, bl.y)) {
+    clink(bl);
+    return true;
+  }
   for (const b of G.ob) {
     if (b.k == 'laser') {
       // Sender an den Wänden treffen
@@ -282,7 +300,8 @@ function obHitShot(bl) {
       continue;
     }
     if (!obPush(b, bl.x, bl.y, 2)) continue;
-    if (b.k == 'crate') {
+    if (b.k == 'gate') gateShot(b, bl);
+    else if (b.k == 'crate') {
       b.hp -= bl.d;
       b.flash = 0.06;
       sfx('hit');
@@ -1081,12 +1100,17 @@ function sectorUpdate(dt) {
   updTrain(dt);
   updObstacles(dt);
   // Feste Hindernisse sind auch Deckung: Gegnerkugeln bleiben daran hängen
-  for (const b of G.eb)
+  for (const b of G.eb) {
+    if (terBlocks(b.x, b.y)) {
+      b.dead = 1;
+      continue;
+    }
     for (const o of G.ob)
       if (o.k != 'laser' && o.k != 'crate' && obPush(o, b.x, b.y, 2)) {
         b.dead = 1;
         break;
       }
+  }
   updEvent(dt);
   // Schleimbatzen fliegen im Bogen und werden am Ziel zur Pfütze (3 s)
   for (const g of G.gl) {
@@ -1131,6 +1155,7 @@ const INK_LIFE = 4.5,
 /** Leere Listen für einen neuen Sektor. */
 function sectorReset() {
   Object.assign(G, { ob: [], gl: [], pd: [], wk: [], ink: [], ev: null, train: null });
+  terReset(); // Bauteile des Levelbaus (js/terrain.js)
 }
 
 /** Wellenphase vorbei? Skript abgearbeitet, kein Mini-Boss mehr und 6 s Auslauf. */
@@ -1185,19 +1210,25 @@ function drawObstacle(b) {
       gxGlow(ex, y, 8, col, b.ph == 'off' ? 0.15 : 0.6);
     }
     if (b.hp[0] <= 0 || b.hp[1] <= 0) return;
-    if (b.ph == 'warn') {
-      // Vorwarnung: dünne, flackernde Linie
-      if (((tt * 20) | 0) % 2) gxLine(l + 4, y, r - 4, y, 0.5, deep ? '#bfefff' : '#ff6a5a', 0.8);
-    } else if (b.ph == 'on' && deep) {
-      // Blitz: gezackte Linie, die zehnmal pro Sekunde neu springt
-      drawZigzag(l + 4, y, r - 4, y, 7, '#8fe8ff');
-    } else if (b.ph == 'on') {
-      gxLine(l + 4, y, r - 4, y, 3, '#ff3b30', 0.9);
-      gxLine(l + 4, y, r - 4, y, 1, '#ffffff', 1);
-      gxGlowLine(l + 4, y, r - 4, y, 6, '#ff3b30', 0.6);
+    // Steht eine Spaltwand im Weg (js/terrain.js), endet der Strahl an ihren Kanten: zwei Stücke statt einem
+    const sp = terSpineAt(b.y),
+      parts = sp ? [[l + 4, sp[0] / 2], [sp[1] / 2, r - 4]] : [[l + 4, r - 4]];
+    for (const [a, e] of parts) {
+      if (b.ph == 'warn') {
+        // Vorwarnung: dünne, flackernde Linie
+        if (((tt * 20) | 0) % 2) gxLine(a, y, e, y, 0.5, deep ? '#bfefff' : '#ff6a5a', 0.8);
+      } else if (b.ph == 'on' && deep) {
+        // Blitz: gezackte Linie, die zehnmal pro Sekunde neu springt
+        drawZigzag(a, y, e, y, 7, '#8fe8ff');
+      } else if (b.ph == 'on') {
+        gxLine(a, y, e, y, 3, '#ff3b30', 0.9);
+        gxLine(a, y, e, y, 1, '#ffffff', 1);
+        gxGlowLine(a, y, e, y, 6, '#ff3b30', 0.6);
+      }
     }
     return;
   }
+  if (b.k == 'gate') return drawGate(b); // js/terrain.js
   if (b.k == 'block' || b.k == 'door') {
     const w = b.w / 2,
       h = b.h / 2;
@@ -1211,7 +1242,9 @@ function drawObstacle(b) {
     gxRect(x + w / 2 - 3, y - h / 2 + 2, 1, 1, '#9aaac0');
     return;
   }
-  const s = b.k == 'crate' ? SP['crate' + b.th] : SP['rock' + ({ hive: 'H', deep: 'D' }[b.th] || 'B')],
+  // Große Felsen (ab Radius 36) haben eigene, feinere Sprites (js/terrain.js)
+  const rk = { hive: 'H', deep: 'D' }[b.th] || 'B',
+    s = b.k == 'crate' ? SP['crate' + b.th] : SP[(b.r >= 36 ? 'rockXL' : 'rock') + rk],
     d = (b.r / 2) * 2.1;
   gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });
   gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });

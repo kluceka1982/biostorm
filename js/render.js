@@ -32,13 +32,18 @@ function drawWalls() {
     th = PAL.th,
     rim = rgbOf(PAL.rim).map(c => (c * 0.75) | 0),
     sl = Math.floor(SC / 2),
-    ws = [[], []];
+    ws = [[], []],
+    sp = []; // Spaltwand aus dem Levelbau (js/terrain.js): je Zeile [links, rechts] in feinen Pixeln oder null
   d.fill(0);
+  let anySpine = false;
   // Wandbreite je feiner Bildzeile (wallL/wallR rechnen in Logik-Koordinaten 960x640)
   for (let y = 0; y < WALL_H; y++) {
-    const ly = (y * 2) / PXS;
+    const ly = (y * 2) / PXS,
+      s = terSpineAt(ly);
     ws[0][y] = (wallL(ly) / 2) * PXS;
     ws[1][y] = (wallR(ly) / 2) * PXS;
+    sp[y] = s && [(s[0] / 2) * PXS, (s[1] / 2) * PXS];
+    if (s) anySpine = true;
   }
   // 1. Textur in Wandform: Umriss als Pfad, Muster hineinfüllen
   WALLG.setTransform(1, 0, 0, 1, 0, 0);
@@ -51,6 +56,8 @@ function drawWalls() {
     WALLG.lineTo(s ? WALL_W : 0, WALL_H + 1);
     WALLG.closePath();
   }
+  // Spaltwand: eine Zeile je feinem Pixel als schmales Rechteck in denselben Umriss
+  if (anySpine) for (let y = 0; y < WALL_H; y++) if (sp[y]) WALLG.rect(sp[y][0], y, sp[y][1] - sp[y][0], 1);
   WALLG.clip();
   const pat = wallPat(th),
     k = PXS / pat.res; // Kachel so vergrößern, dass ein Texturpixel ein Spielpixel deckt
@@ -63,38 +70,51 @@ function drawWalls() {
   // 2. Licht und Kante pro feinem Pixel: helle Fase oben links, Schatten in der Tiefe, leuchtende Kante
   const rimW = 1.5, // Dicke der Leuchtkante in feinen Pixeln
     bevW = 6 * PXS; // Breite der Fase
-  for (let y = 0; y < WALL_H; y++)
+  /**
+   * Schattiert ein feines Wandpixel (x, y). t = Abstand zur Kante in feinen Pixeln, s = Blickrichtung der Kante
+   * (0: Kante zeigt nach rechts wie bei der linken Wand, 1: nach links), slope = Steigung der Kante (für das Licht).
+   */
+  const shade = (x, y, t, s, slope) => {
+    const o = (y * WALL_W + x) * 4;
+    if (t < rimW) {
+      d[o] = rim[0];
+      d[o + 1] = rim[1];
+      d[o + 2] = rim[2];
+      d[o + 3] = 255;
+      return;
+    }
+    const bev = t < bevW ? 1 - t / bevW : 0,
+      nx = (s ? -1 : 1) * bev,
+      ny = -slope * 0.6,
+      sh = (nx * -0.5 + ny * -0.62 + 0.6) / Math.hypot(nx, ny, 1) - 0.6 + BAY[(y & 3) * 4 + (x & 3)] * 0.08;
+    if (sh > 0.04) {
+      d[o] = d[o + 1] = d[o + 2] = 255;
+      d[o + 3] = Math.min(150, sh * 260);
+    } else {
+      d[o] = d[o + 1] = d[o + 2] = 0;
+      d[o + 3] = clamp(-sh * 200 + Math.min(t / PXS, 20) * 1.6, 0, 120);
+    }
+  };
+  for (let y = 0; y < WALL_H; y++) {
     for (const s of [0, 1]) {
       const w = ws[s][y];
       if (w < 1) continue;
       // Steigung der Wand (für das Licht): Breitenänderung über zwei Spielpixel
       const back = y > 2 * PXS - 1 ? ws[s][y - 2 * PXS] : w,
         slope = ((w - back) / PXS) * 0.5;
-      for (let i = 0; i < Math.ceil(w); i++) {
-        const x = s ? WALL_W - 1 - i : i,
-          t = w - i, // Abstand zur Kante in feinen Pixeln
-          o = (y * WALL_W + x) * 4;
-        if (t < rimW) {
-          d[o] = rim[0];
-          d[o + 1] = rim[1];
-          d[o + 2] = rim[2];
-          d[o + 3] = 255;
-          continue;
-        }
-        const bev = t < bevW ? 1 - t / bevW : 0,
-          nx = (s ? -1 : 1) * bev,
-          ny = -slope * 0.6,
-          sh =
-            (nx * -0.5 + ny * -0.62 + 0.6) / Math.hypot(nx, ny, 1) - 0.6 + BAY[(y & 3) * 4 + (x & 3)] * 0.08;
-        if (sh > 0.04) {
-          d[o] = d[o + 1] = d[o + 2] = 255;
-          d[o + 3] = Math.min(150, sh * 260);
-        } else {
-          d[o] = d[o + 1] = d[o + 2] = 0;
-          d[o + 3] = clamp(-sh * 200 + Math.min(t / PXS, 20) * 1.6, 0, 120);
-        }
-      }
+      for (let i = 0; i < Math.ceil(w); i++) shade(s ? WALL_W - 1 - i : i, y, w - i, s, slope);
     }
+    // Spaltwand: linke Hälfte schaut nach links (wie die rechte Wand), rechte Hälfte nach rechts
+    const q = sp[y];
+    if (!q) continue;
+    const qb = (y > 2 * PXS - 1 && sp[y - 2 * PXS]) || q,
+      slopeL = ((qb[0] - q[0]) / PXS) * 0.5,
+      slopeR = ((q[1] - qb[1]) / PXS) * 0.5,
+      mid = (q[0] + q[1]) / 2;
+    for (let x = Math.max(0, Math.floor(q[0])); x < Math.min(WALL_W, Math.ceil(q[1])); x++)
+      if (x + 0.5 < mid) shade(x, y, x + 1 - q[0], 1, slopeL);
+      else shade(x, y, q[1] - x, 0, slopeR);
+  }
   WG.putImageData(WD, 0, 0);
   WALLG.drawImage(WC, 0, 0);
   // 3. Als Textur auf die Bühne (wird jedes Bild neu hochgeladen)
@@ -106,6 +126,12 @@ function drawWalls() {
         const w = ws[s][y * PXS] / PXS;
         if (w > 2) gxGlow(s ? LW - w : w, y, 26, PAL.rim, 0.07);
       }
+  // Auch die Kanten der Spaltwand strahlen
+  if (GX.modern && anySpine)
+    for (let y = 8; y < LH; y += 40) {
+      const q = sp[y * PXS];
+      if (q) for (const e of q) gxGlow(e / PXS, y, 22, PAL.rim, 0.07);
+    }
 }
 
 /* ---------- Zeichenhelfer ---------- */

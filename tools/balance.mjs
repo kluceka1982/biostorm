@@ -113,6 +113,15 @@ function playInBrowser(cfg) {
       } else tx = b.x + (p.i ? 120 : -120);
       return [tx, H - 90];
     }
+    // Schranken mit Nervenkernen (Levelbau, js/terrain.js): unter den nächsten Kern fliegen, sonst prallt alles ab
+    const gate = (G.ob || []).find(o => o.k == 'gate' && o.cores && o.y > 0 && o.y < p.y);
+    if (gate) {
+      const cores = gate.cores.filter(c => c.hp > 0).map(c => gateCoreX(gate, c));
+      if (cores.length) {
+        cores.sort((a, c) => Math.abs(a - p.x) - Math.abs(c - p.x));
+        return [cores[0], H - 110];
+      }
+    }
     let best = null,
       bestScore = 1e9;
     for (const e of G.en) {
@@ -153,8 +162,11 @@ function playInBrowser(cfg) {
         if (q < r * r) d += ((r * r - q) * 3) / (t + 0.1);
       }
     }
+    // Spaltwand aus dem Levelbau meiden wie eine Wand
+    const sp = terSpineAt(y);
+    if (sp && x + 24 > sp[0] && x - 24 < sp[1]) d += (Math.min(x + 24 - sp[0], sp[1] - x + 24)) * 400;
     for (const o of G.ob || []) {
-      if (o.dead) continue;
+      if (o.dead || o.k == 'gate') continue;
       const r = (o.r || 20) + 14,
         q = ((o.x || 0) - x) ** 2 + ((o.y || 0) - y) ** 2;
       if (q < r * r) d += (r * r - q) * 2;
