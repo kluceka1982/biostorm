@@ -249,7 +249,7 @@ function update(dt) {
   if (DEBUG) debugPlayKeys();
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
-  G.sv = G.phase == 'waves' ? 60 : 40;
+  G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
   SC += G.sv * dt;
   // Bildschirmbeben klingt ab (auch ohne Boss, z. B. nach einer Pulsbombe)
   if (!G.boss) G.shake = Math.max(0, (G.shake || 0) - dt * 8);
@@ -280,7 +280,14 @@ function update(dt) {
       rateSector(); // Bilanz mit Medaille und Händler-Rabatt (js/weapons.js)
     }
     G.clearT -= dt;
-    if (G.clearT <= 0) return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
+    if (G.clearT <= 0) {
+      // Nach dem Sturzflug: Bonus-Etappe, falls der Sektor eine hat (js/bonus.js), sonst Händler oder Abspann
+      const id = pickBonus();
+      if (id) startBonus(id);
+      else return afterSector();
+    }
+  } else if (G.phase == 'bonus') {
+    if (updBonus(dt)) return afterSector();
   }
   sectorPre();
   updPlayers(dt);
@@ -498,9 +505,16 @@ function debugTitleKeys() {
 }
 /**
  * Im Spiel (Testmodus, nur Gastgeber oder lokal): 7 springt zum Boss, 8 beendet den Sektor,
- * 9 schaltet Unverwundbarkeit, 0 gibt 1000 Credits und eine Bombe.
+ * 9 schaltet Unverwundbarkeit, 0 gibt 1000 Credits und eine Bombe,
+ * B startet eine Bonus-Etappe (jedes Drücken das nächste Minispiel), N beendet sie sofort.
  */
 function debugPlayKeys() {
+  if (pr(['KeyB'])) {
+    const ids = Object.keys(BONUS_GAMES),
+      cur = G.bo && G.phase == 'bonus' ? ids.indexOf(G.bo.id) : -1;
+    startBonus(ids[(cur + 1) % ids.length]);
+  }
+  if (pr(['KeyN']) && inBonus() && !G.bo.end) G.bo.t = G.bo.dur;
   if (pr(['Digit7']) && G.phase == 'waves') startWarn();
   if (pr(['Digit8'])) {
     G.boss = null;

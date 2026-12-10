@@ -79,10 +79,18 @@ function m7UpdateCamera() {
       // Kurz vor dem Ende blitzt es weiß auf (der Blitz trägt in den Händler hinein)
       M7.flash = Math.max(M7.flash, (a - 0.85) / 0.15);
     }
-    // Auftauchen im neuen Sektor: steil und schnell, dann flacht alles ab
-    if (G.phase == 'waves' && G.t < M7_EMERGE_T) {
-      const b = m7Ease(G.t / M7_EMERGE_T);
-      tilt = 0.85 + (M7_TILT - 0.85) * b;
+    // Bonus-Etappe: eigene Neigung je Minispiel und schneller Flug (js/bonus.js)
+    const bonus = G.phase == 'bonus' && G.bo ? BONUS_GAMES[G.bo.id] : null;
+    if (bonus) {
+      tilt = bonus.tilt;
+      boost = 160;
+    }
+    // Auftauchen im neuen Sektor oder in der Bonus-Etappe: steil und schnell, dann flacht alles ab
+    const since = bonus ? G.bo.t : G.phase == 'waves' ? G.t : 1e9;
+    if (since < M7_EMERGE_T) {
+      const b = m7Ease(since / M7_EMERGE_T),
+        flat = bonus ? bonus.tilt : M7_TILT;
+      tilt = 0.85 + (flat - 0.85) * b;
       boost = 600 * (1 - b);
       rot -= (1 - b) * 1.2;
       zoom = 1 + (1 - b) * 1.2;

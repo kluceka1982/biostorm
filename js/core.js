@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.8';
+const VERSION = '0.3.9';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.9',
+    date: '2026-12-10',
+    notes: [
+      'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler',
+      'Fünf Minispiele: Sporenregen, Strömungsritt, Schleusenflucht, Schießstand und Trümmerfeld, je Sektor wird eins passend zum Thema gezogen',
+      'Koop-Aufgaben: Leuchtkugeln und Doppelringe nur gemeinsam, Schlösser links und rechts, abwechselnd treffen, Bergungsnetz zwischen den Schiffen',
+      'Treffer kosten kein Leben: das Schiff trudelt kurz und verliert einen Teil der Bonus-Credits; am Ende Medaille mit Credit-Zuschlag'
+    ]
+  },
   {
     v: '0.3.8',
     date: '2026-12-10',
@@ -251,6 +261,8 @@ function shade(c, k) {
  * step   Schwierigkeitsstufe für Bosse und einige Wellenwerte (lvStep in js/game.js); der Tiefenschlund
  *        liegt als neuer Sektor 2 zwischen Brutnest (0) und Kerberos (1), damit die alten Bosse ihre
  *        bewährte Abstimmung behalten.
+ * bonus  Minispiele, die nach dem Boss als Bonus-Etappe infrage kommen (js/bonus.js, BONUS_GAMES);
+ *        je Lauf wird eins gezogen, bevorzugt eins, das noch nicht dran war. Leer = direkt weiter.
  */
 const LV = [
   {
@@ -260,6 +272,7 @@ const LV = [
     th: 'bio',
     song: 'lv0',
     step: 0,
+    bonus: ['spores', 'debris'],
     rim: '#9cff6a',
     acc: '#c6ff5e',
     eb: '#ff3b6b',
@@ -272,6 +285,7 @@ const LV = [
     th: 'deep',
     song: 'lv3',
     step: 0.5,
+    bonus: ['rings', 'gallery'],
     rim: '#7ff0e0',
     acc: '#b08aff',
     eb: '#ffe14a',
@@ -284,6 +298,7 @@ const LV = [
     th: 'mech',
     song: 'lv1',
     step: 1,
+    bonus: ['locks', 'gallery', 'debris'],
     rim: '#7fd8ff',
     acc: '#ffb02e',
     eb: '#ff5a2a',
@@ -296,6 +311,7 @@ const LV = [
     th: 'hive',
     song: 'lv2',
     step: 2,
+    bonus: [], // nach dem letzten Boss direkt der Abspann (Phil, 2026-12-10)
     rim: '#ff9a7a',
     acc: '#ff3b6b',
     eb: '#c6ff5e',
