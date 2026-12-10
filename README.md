@@ -30,7 +30,7 @@ in a browser (a double-click is enough).
 - After each boss a 60-second bonus stage: one of nine co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Every mini-boss has a co-op move: two pilots who work together open it up faster (solo stays possible)
-- Replay value: local high scores (per mode and per bonus mini-game), 34 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Replay value: local high scores (per mode and per bonus mini-game), 34 badges that unlock paint jobs, ship shapes and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
@@ -43,6 +43,9 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.39
+- Clearer hangar with new ship shapes: each pilot gets an opaque stage with a large ship, every shape in a row and every paint job as a colour swatch (clickable, locked items show their badge). Six ship shapes, purely cosmetic, unlocked by badges: Sickle (Short work), Ray (Rescue team), Anvil (Fireproof), Horizon Sail (Trick shot), Wreck Runner (Second wave), Spore Hunter (Swarm breaker). Online your partner sees your shape and paint job
 
 ### 0.4.38
 - Mini-bosses get a small boss stage: when one appears the edges pulse red, on arrival it lands with a shockwave and a small title card shows its name (e.g. GLACIER CRAB, mini-boss). During the fight they cast a ground shadow, glow in their own color and the edges darken slightly. When destroyed they break apart briefly: they twitch, flash and crack open, then burst according to their kind (bursting, sinking, shattering, melting, collapsing); the armored train's cars break apart one after another

@@ -183,7 +183,7 @@ function guestConnect() {
     sfx('connect');
     TM.msg = 'Verbunden! Gleich geht es los …';
     // Eigene Hangar-Wahl als Pilot 2 mitteilen (Lackierung, Startwaffe; js/meta.js)
-    conn.send(JSON.stringify({ t: 'hello', h: { paint: META.hangar.paint[1], wpn: META.hangar.wpn[1] } }));
+    conn.send(JSON.stringify({ t: 'hello', h: { paint: META.hangar.paint[1], wpn: META.hangar.wpn[1], form: META.hangar.form[1] } }));
   });
   conn.on('data', onData);
   conn.on('close', () => guestLost(conn));
@@ -283,10 +283,11 @@ function onData(raw) {
   if (NET.role == 'host' && d.t == 'story') storyAct(d.a); // Gast blättert im Vorspann/Epilog (js/story.js)
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b, d.s);
   if (NET.role == 'host' && d.t == 'map' && state == 'map') mapMouse(1, d.j | 0, d.v); // Sternenkarte (js/starmap.js)
-  // Hangar-Wahl des Gastes für Pilot 2: Lackierung immer, Startwaffe nur ganz am Anfang des Laufs
+  // Hangar-Wahl des Gastes für Pilot 2: Lackierung und Schiffsform immer, Startwaffe nur ganz am Anfang des Laufs
   if (NET.role == 'host' && d.t == 'hello' && G && G.players[1] && d.h) {
     const p = G.players[1];
     if (PAINTS[d.h.paint]) p.paint = d.h.paint | 0;
+    if (SHIP_FORMS[d.h.form]) p.form = d.h.form | 0; // rein optisch, der Gastgeber sieht sie über den Zustand mit
     if (WPN[d.h.wpn] && !G.level && (G.t || 0) < 3) p.wpn = d.h.wpn; // G.t fehlt noch während des Vorspanns
   }
   if (NET.role == 'guest' && d.t == 's') {

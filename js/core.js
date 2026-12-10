@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.38';
+const VERSION = '0.4.39';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.39',
+    date: '2026-12-10',
+    notes: [
+      'Hangar übersichtlicher und mit neuen Schiffsformen: Jeder Pilot hat eine eigene, deckende Bühne mit großem Schiff, alle Formen als Leiste und alle Lackierungen als Farbfelder (mit der Maus anklickbar, Gesperrtes zeigt sein Abzeichen). Sechs Schiffsformen, rein optisch, durch Abzeichen freigeschaltet: Sichel (Kurzer Prozess), Rochen (Bergungstrupp), Amboss (Feuerfest), Horizontsegler (Kurvenschütze), Wrackläufer (Zweite Welle), Sporenjäger (Schwarmbrecher). Online sieht der Partner Form und Lackierung'
+    ]
+  },
   {
     v: '0.4.38',
     date: '2026-12-10',

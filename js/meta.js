@@ -12,7 +12,7 @@ const META_KEY = 'biostorm-meta';
 const SAVE_KEY = 'biostorm-save';
 
 /** Leerer Spielstand: hs Bestenlisten je Modus, bonus Bestenliste je Minispiel, badges Abzeichen mit Datum,
-    bosses besiegte Bossarten, secs gesäuberte Sektoren (Index in LV, Abzeichen Atlas), hangar Lackierung und Startwaffe je Pilot, tag zuletzt eingegebenes Kürzel,
+    bosses besiegte Bossarten, secs gesäuberte Sektoren (Index in LV, Abzeichen Atlas), hangar Lackierung, Startwaffe und Schiffsform je Pilot, tag zuletzt eingegebenes Kürzel,
     tut Flugschule abgeschlossen. */
 function metaDefault() {
   return {
@@ -21,7 +21,7 @@ function metaDefault() {
     badges: {},
     bosses: {},
     secs: {},
-    hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'] },
+    hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'], form: [0, 0] },
     tag: 'AAA',
     tut: 0,
     fly: {}, // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
@@ -465,6 +465,20 @@ const PAINTS = [
   { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' },
   { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' }
 ];
+/**
+ * Schiffsformen (ab v0.4.39, Phil 2026-12-10): rein optisch, Trefferzone und Werte bleiben gleich.
+ * id = Schlüssel der Grafik (SHIP_FORM_ART in js/sprites.js, Sprite SP['ship' + Pilot + '_' + id]),
+ * need = Abzeichen, das die Form freischaltet (null = immer da). Online sieht der Partner die Form mit.
+ */
+const SHIP_FORMS = [
+  { id: 'std', n: 'Werksform', need: null },
+  { id: 'sichel', n: 'Sichel', need: 'fast' },
+  { id: 'rochen', n: 'Rochen', need: 'rescue' },
+  { id: 'amboss', n: 'Amboss', need: 'fireproof' },
+  { id: 'segler', n: 'Horizontsegler', need: 'curve' },
+  { id: 'wrack', n: 'Wrackläufer', need: 'loop' },
+  { id: 'spore', n: 'Sporenjäger', need: 'win' }
+];
 /** Startwaffen und das Abzeichen, das sie freischaltet. */
 const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };
 /** Spielmodi aus dem Menü "Extras" und ihre Bedingung. */
@@ -485,9 +499,27 @@ function shipPaint(i) {
     j = p && p.paint != null ? p.paint : META.hangar.paint[i];
   return PAINTS[j] || PAINTS[0];
 }
+/** Ist Schiffsform j freigeschaltet? */
+const formOpen = j => !SHIP_FORMS[j].need || hasBadge(SHIP_FORMS[j].need);
+/** Schiffsform des Piloten i (Eintrag aus SHIP_FORMS): im Spiel aus dem Zustand, sonst aus dem Hangar. */
+function shipForm(i) {
+  const p = G && G.players && G.players[i],
+    j = p && p.form != null ? p.form : META.hangar.form[i];
+  return SHIP_FORMS[j] || SHIP_FORMS[0];
+}
+/** Die fünf Neigungs-Sprites für Pilot i in seiner Form (Werksform = SP.ship0/ship1). */
+function shipSprites(i, id = shipForm(i).id) {
+  return (id != 'std' && SP['ship' + i + '_' + id]) || SP['ship' + i];
+}
+/** Düsen der Form: waagerechter Versatz und Höhe unter der Schiffsmitte in Spielpixeln (Werksform wie bisher). */
+function shipEngines(i, id = shipForm(i).id) {
+  const art = SHIP_FORM_ART[id];
+  return art ? { xs: art.eng, y: art.engY } : { xs: i ? [-5, 4] : [-4, 3], y: 8 };
+}
 /** Hangar-Wahl auf einen neuen Piloten anwenden (nur, was freigeschaltet ist). */
-function metaPilot(p, h = { paint: META.hangar.paint[p.i], wpn: META.hangar.wpn[p.i] }) {
+function metaPilot(p, h = { paint: META.hangar.paint[p.i], wpn: META.hangar.wpn[p.i], form: META.hangar.form[p.i] }) {
   p.paint = PAINTS[h.paint] && paintOpen(h.paint) ? h.paint : 0;
+  p.form = SHIP_FORMS[h.form] && formOpen(h.form) ? h.form : 0;
   if (START_WPN[h.wpn] !== undefined && (!START_WPN[h.wpn] || hasBadge(START_WPN[h.wpn]))) p.wpn = h.wpn;
 }
 /** Nächste freigeschaltete Lackierung für Pilot i (d = +1 oder -1). */
@@ -498,6 +530,16 @@ function cyclePaint(i, d) {
     if (paintOpen(j)) break;
   }
   META.hangar.paint[i] = j;
+  metaSave();
+}
+/** Nächste freigeschaltete Schiffsform für Pilot i (d = +1 oder -1). */
+function cycleForm(i, d) {
+  let j = META.hangar.form[i] || 0;
+  for (let k = 0; k < SHIP_FORMS.length; k++) {
+    j = (j + d + SHIP_FORMS.length) % SHIP_FORMS.length;
+    if (formOpen(j)) break;
+  }
+  META.hangar.form[i] = j;
   metaSave();
 }
 /** Nächste freigeschaltete Startwaffe für Pilot i. */
@@ -636,17 +678,34 @@ function openArcade() {
     ]
   };
 }
-/** Einträge des Hangars: je Pilot Lackierung und Startwaffe (links/rechts blättert durch Freigeschaltetes). */
+/** Gruppen-Überschriften der Piloten im Hangar (Rufzeichen aus der Story). */
+const HANGAR_GRP = ['P1 · Wolf', 'P2 · Rabe'];
+/**
+ * Einträge des Hangars: je Pilot eine Gruppe mit Form, Lackierung und Startwaffe
+ * (links/rechts blättert durch Freigeschaltetes). Die Reihenfolge passt zu HANGAR_ROWS.
+ */
 const HANGAR_ITEMS = () => [
   ...[0, 1].flatMap(i => [
     {
-      n: 'P' + (i + 1) + ' Lackierung',
+      grp: HANGAR_GRP[i], // alle drei Zeilen tragen die Gruppe, sonst rückt groupList sie ab
+      ic: 'ship',
+      n: 'Form',
+      val: () => shipForm(i).n,
+      a: () => cycleForm(i, 1),
+      lr: d => cycleForm(i, d)
+    },
+    {
+      grp: HANGAR_GRP[i],
+      ic: 'paint',
+      n: 'Lackierung',
       val: () => PAINTS[META.hangar.paint[i]].n,
       a: () => cyclePaint(i, 1),
       lr: d => cyclePaint(i, d)
     },
     {
-      n: 'P' + (i + 1) + ' Startwaffe',
+      grp: HANGAR_GRP[i],
+      ic: 'shot',
+      n: 'Startwaffe',
       val: () => WPN[META.hangar.wpn[i]].n,
       a: () => cycleWpn(i, 1),
       lr: d => cycleWpn(i, d)
@@ -654,6 +713,8 @@ const HANGAR_ITEMS = () => [
   ]),
   { n: 'Zurück', a: openExtras }
 ];
+/** Zeilen je Pilot in HANGAR_ITEMS: daraus folgt, welcher Pilot und welcher Teil (Form/Lack/Waffe) gewählt ist. */
+const HANGAR_ROWS = 3;
 
 /**
  * Untermenü im Titel bedienen (statt Hauptmenü, solange XMENU offen ist). Esc geht eine Ebene zurück.
@@ -700,19 +761,237 @@ function extrasLogic() {
 function drawExtras(x, y) {
   // Überschrift des Untermenüs, darunter die gegliederte Liste (Einflug je Untermenü neu)
   txt(XMENU.title, x + 16, y - 34, 8, '#6f8794', 'left');
-  groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380);
+  const bottom = groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380);
   if (XMENU.title == 'HANGAR') {
-    // Vorschau beider Schiffe mit gewählter Lackierung
-    // Vorschau unter dem Menü: P1 links, P2 rechts, leicht schwebend
-    for (let i = 0; i < 2; i++) {
-      const sx = x + 120 + i * 140;
-      drawShipAt(i, sx, y + 214 + Math.sin(tt * 2 + i) * 4, 0, 0);
-      txt('P' + (i + 1), sx, y + 256, 8, i ? '#ffb02e' : '#38e8ff');
-    }
-    txt(badgeCount() + '/' + BADGES.length + ' Abzeichen', x + 16, y + 164, 8, '#ffd25e', 'left');
+    txt(badgeCount() + '/' + BADGES.length + ' Abzeichen', x + 16, bottom + 26, 8, '#ffd25e', 'left');
+    drawHangar();
   }
   if (XVIEW) drawView();
 }
+/* ---------- Hangar-Bühne (ab v0.4.39, Phil: übersichtlicher, Vorschau deckend und gut sichtbar) ----------
+   Rechts neben der Liste liegt ein deckendes Feld mit einer Bühne je Pilot: das Schiff groß im 2D-Overlay
+   (nicht in der abgedunkelten Spielwelt), darunter alle Formen als Leiste und alle Lackierungen als Farbfelder.
+   Gesperrtes zeigt ein Schloss; unter dem Mauszeiger steht in der Fußzeile, welches Abzeichen fehlt. */
+
+/** Lage des Hangar-Felds im Overlay (960 x 640) und Vergrößerung der Schiffsvorschau. */
+const HANGAR_BOX = { x: 470, y: 96, w: 462, h: 500, zoom: 5 };
+/** Zwischenspeicher getönter Vorschaubilder: Schlüssel Sprite + Neigung + Farbe. */
+const HANGAR_TINT = {};
+
+/**
+ * Getöntes Bild für die Vorschau im 2D-Overlay: multipliziert wie die Lackierung in PixiJS (gxImg tint)
+ * und schneidet danach wieder auf die Form des Sprites zu. Arbeitet nur mit Zeichenbefehlen (kein getImageData).
+ */
+function hangarTint(img, key, tint) {
+  if (!tint) return img;
+  const k = key + tint;
+  if (HANGAR_TINT[k]) return HANGAR_TINT[k];
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = tint;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(img, 0, 0);
+  return (HANGAR_TINT[k] = c);
+}
+
+/** Kleines Pixel-Schloss für gesperrte Felder (Mitte x, y). */
+function hangarLock(x, y, c) {
+  ctx.fillStyle = c;
+  ctx.fillRect(x - 4, y - 1, 9, 7); // Körper
+  ctx.fillRect(x - 3, y - 6, 2, 5); // Bügel links
+  ctx.fillRect(x + 2, y - 6, 2, 5); // Bügel rechts
+  ctx.fillRect(x - 3, y - 7, 7, 2); // Bügel oben
+  ctx.fillStyle = '#05080d';
+  ctx.fillRect(x, y + 1, 1, 3); // Schlüsselloch
+}
+
+/** Zeichnet das Hangar-Feld mit beiden Piloten; markiert den Teil, den die Liste gerade gewählt hat. */
+function drawHangar() {
+  const B = HANGAR_BOX,
+    cur = XMENU.cur,
+    pilot = cur < HANGAR_ROWS * 2 ? (cur / HANGAR_ROWS) | 0 : -1, // -1 = "Zurück" gewählt
+    part = cur % HANGAR_ROWS; // 0 Form, 1 Lackierung, 2 Startwaffe
+  let tip = null; // Text für die Fußzeile (Feld unter dem Mauszeiger)
+  // Deckender Grund, damit Planet und Spielwelt dahinter nicht durchscheinen
+  hot(B.x, B.y, B.w, B.h);
+  ctx.fillStyle = '#05080d';
+  ctx.fillRect(B.x, B.y, B.w, B.h);
+  ctx.strokeStyle = '#2a3646';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(B.x + 1, B.y + 1, B.w - 2, B.h - 2);
+  for (let i = 0; i < 2; i++) {
+    const bx = B.x + 10 + i * 226,
+      bw = 216,
+      col = i ? '#ffb02e' : '#38e8ff',
+      act = pilot == i,
+      /** Wählt Zeile r dieses Piloten in der Liste (Maus auf der Bühne). */
+      pick = r => () => {
+        if (XMENU.cur != i * HANGAR_ROWS + r) sfx('uiMove');
+        XMENU.cur = i * HANGAR_ROWS + r;
+      };
+    txt(i ? 'P2 · RABE' : 'P1 · WOLF', bx + bw / 2, B.y + 26, 8, act ? col : shade(col, -0.35));
+    const by = drawHangarStage(i, bx, B.y + 40, bw, col);
+    tip = drawHangarForms(i, bx, by + 14, col, act && part == 0, pick(0)) || tip;
+    tip = drawHangarPaints(i, bx, by + 76, bw, col, act && part == 1, pick(1)) || tip;
+  }
+  // Fußzeile: Hinweis zum Feld unter der Maus, sonst eine kurze Bedienhilfe
+  const fy = B.y + B.h - 26;
+  ctx.fillStyle = '#0d141c';
+  ctx.fillRect(B.x + 10, fy - 16, B.w - 20, 24);
+  txt(tip || tr('Links/rechts wechselt · Gesperrtes zeigt beim Überfahren sein Abzeichen'), B.x + 18, fy, 12, tip ? '#c9d4e2' : '#6f8794', 'left', 500, B.w - 36);
+}
+
+/**
+ * Bühne eines Piloten: dunkler Boden mit Gitter, Lichtkegel in der Pilotenfarbe, Landefeld und das Schiff
+ * deckend in HANGAR_BOX.zoom-facher Größe mit Triebwerksflammen. Liefert die Unterkante der Bühne.
+ */
+function drawHangarStage(i, x, y, w, col) {
+  const h = 200,
+    cx = x + w / 2,
+    padY = y + 168, // Mitte des Landefelds
+    form = SHIP_FORMS[META.hangar.form[i]] || SHIP_FORMS[0],
+    paint = PAINTS[META.hangar.paint[i]] || PAINTS[0],
+    acc = paint.acc || col;
+  const floor = ctx.createLinearGradient(0, y, 0, y + h);
+  floor.addColorStop(0, '#0a1018');
+  floor.addColorStop(1, '#101a24');
+  ctx.fillStyle = floor;
+  ctx.fillRect(x, y, w, h);
+  const cone = ctx.createRadialGradient(cx, y + 110, 10, cx, y + 110, 110);
+  cone.addColorStop(0, col + '30');
+  cone.addColorStop(1, col + '00');
+  ctx.fillStyle = cone;
+  ctx.fillRect(x, y, w, h);
+  // Bodengitter im unteren Drittel
+  ctx.fillStyle = '#ffffff0a';
+  for (let gx = 0; gx < w; gx += 18) ctx.fillRect(x + gx, y + 150, 1, 50);
+  for (let gy = 150; gy < h; gy += 12) ctx.fillRect(x, y + gy, w, 1);
+  // Landefeld und Schatten des Schiffs
+  ctx.strokeStyle = col + '55';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(cx, padY, 64, 14, 0, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = '#00000059';
+  ctx.beginPath();
+  ctx.ellipse(cx, padY, 40, 8, 0, 0, TAU);
+  ctx.fill();
+  // Schiff: schwebt leicht und legt sich ab und zu sanft in die Kurve (Neigungs-Frame 1..3)
+  const frames = shipSprites(i, form.id),
+    bank = Math.sin(tt * 0.7 + i * 2),
+    f = clamp(Math.round(2 + bank * 0.8), 1, 3),
+    s = frames[f],
+    Z = HANGAR_BOX.zoom,
+    hover = Math.round(Math.sin(tt * 2 + i) * 3),
+    top = y + 52 + hover,
+    eng = shipEngines(i, form.id);
+  // Triebwerksflammen unter dem Schiff (in Spielpixeln des Sprites, also mit Z vergrößert)
+  for (const ox of eng.xs) {
+    const fx = cx + ox * Z,
+      fy = top + (s.h / 2 + eng.y - 1) * Z,
+      len = 34 + Math.random() * 10, // ragt wie im Spiel ein paar Spielpixel unter dem Rumpf hervor
+      fl = ctx.createLinearGradient(0, fy, 0, fy + len);
+    fl.addColorStop(0, '#ffffff');
+    fl.addColorStop(0.3, acc);
+    fl.addColorStop(1, acc + '00');
+    ctx.fillStyle = fl;
+    ctx.fillRect(fx, fy, Z, len);
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(hangarTint(s.img, form.id + i + f, paint.tint), cx - (s.w * Z) / 2, top, s.w * Z, s.h * Z);
+  txt(form.n.toUpperCase(), cx, y + h - 8, 8, '#e8f1f4');
+  return y + h;
+}
+
+/** Leiste aller Schiffsformen eines Piloten (gesperrte dunkel mit Schloss). Liefert den Hinweis unter der Maus. */
+function drawHangarForms(i, x, y, col, active, pick) {
+  let tip = null;
+  txt('FORM', x + 4, y + 4, 8, active ? col : '#5d7584', 'left');
+  y += 12;
+  SHIP_FORMS.forEach((f, j) => {
+    const sx = x + 4 + j * 30,
+      open = formOpen(j),
+      on = (META.hangar.form[i] || 0) == j,
+      s = shipSprites(i, f.id)[2];
+    ctx.fillStyle = on ? '#1a2a38' : '#0b1118';
+    ctx.fillRect(sx, y, 28, 32);
+    ctx.imageSmoothingEnabled = false;
+    // Gesperrt: nur der dunkle Umriss der Form, darüber ein Schloss
+    ctx.drawImage(open ? s.img : hangarTint(s.img, 'lock' + f.id + i, '#2a3440'), sx + 5, y + 6, 18, 20);
+    if (!open) hangarLock(sx + 14, y + 18, '#6f8794');
+    if (on) {
+      ctx.strokeStyle = active ? col : '#93a8b2';
+      ctx.strokeRect(sx + 0.5, y + 0.5, 27, 31);
+    }
+    hot(sx, y, 28, 32, {
+      hover: pick,
+      click: () => {
+        pick();
+        if (!open) return sfx('back');
+        META.hangar.form[i] = j;
+        metaSave();
+        sfx('tick');
+      }
+    });
+    if (mouseIn(sx, y, 28, 32)) tip = hangarTip(f.n, f.need, open);
+  });
+  return tip;
+}
+
+/** Farbfelder aller Lackierungen (6 je Reihe): oben Rumpffarbe, unten Schattenseite und Triebwerksfarbe. */
+function drawHangarPaints(i, x, y, w, col, active, pick) {
+  let tip = null;
+  const sel = META.hangar.paint[i];
+  txt('LACKIERUNG', x + 4, y, 8, active ? col : '#5d7584', 'left');
+  txt(PAINTS[sel].n, x + w - 4, y, 12, '#c9d4e2', 'right', 600);
+  y += 8;
+  PAINTS.forEach((p, j) => {
+    const sx = x + 4 + (j % 6) * 35,
+      sy = y + ((j / 6) | 0) * 30,
+      open = paintOpen(j),
+      on = sel == j;
+    // Werksfarbe zeigt den ungetönten Rumpf des Piloten
+    ctx.fillStyle = open ? p.tint || (i ? '#d5c2ab' : '#c9d4e2') : '#151b22';
+    ctx.fillRect(sx + 2, sy + 2, 29, 24);
+    if (open) {
+      ctx.fillStyle = '#00000055';
+      ctx.fillRect(sx + 2, sy + 16, 29, 10);
+      ctx.fillStyle = p.acc || col;
+      ctx.fillRect(sx + 22, sy + 18, 6, 5);
+    } else hangarLock(sx + 16, sy + 15, '#4a5a68');
+    if (on) {
+      ctx.strokeStyle = active ? col : '#e8f1f4';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 1, sy + 1, 31, 26);
+      ctx.lineWidth = 1;
+    }
+    hot(sx, sy, 33, 28, {
+      hover: pick,
+      click: () => {
+        pick();
+        if (!open) return sfx('back');
+        META.hangar.paint[i] = j;
+        metaSave();
+        sfx('tick');
+      }
+    });
+    if (mouseIn(sx, sy, 33, 28)) tip = hangarTip(p.n, p.need, open);
+  });
+  return tip;
+}
+
+/** Hinweis zu einer Form oder Lackierung: Name, bei Gesperrtem dazu Abzeichen und Aufgabe. */
+function hangarTip(name, need, open) {
+  const b = need && BADGES.find(e => e.id == need);
+  if (open || !b) return tr(name) + (b ? ' · ' + tr('Abzeichen: ' + b.n) : '');
+  return tr(name) + ' · ' + tr('Gesperrt') + ' · ' + tr('Abzeichen: ' + b.n) + ' – ' + tr(b.d);
+}
+
 /** Reiter der offenen Übersicht. */
 function viewTabs() {
   if (XVIEW.kind == 'badges') return ['Abzeichen'];

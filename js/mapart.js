@@ -254,12 +254,12 @@ function mapArtShips(players, from, to, go) {
       x = lx(from[0]) + side * 30;
       y = lx(from[1]) + bob;
     }
-    const sp = SP['ship' + (i % 2)],
+    const sp = shipSprites(i % 2), // Schiffsform aus dem Hangar (js/meta.js)
       S = Array.isArray(sp) ? sp[2] : sp;
     if (!S) return;
     // Kleiner als im Spiel (Karte), Triebwerksschein darunter
     const k = 0.7;
     gxGlow(x, y + S.h * k * 0.5, 6, p.c || '#7fd8ff', 0.5);
-    gxImg(S.img, x - (S.w * k) / 2, y - (S.h * k) / 2, { w: S.w * k, h: S.h * k, tint: p.tint });
+    gxImg(S.img, x - (S.w * k) / 2, y - (S.h * k) / 2, { w: S.w * k, h: S.h * k, tint: shipPaint(i % 2).tint });
   });
 }

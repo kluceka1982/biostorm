@@ -195,16 +195,17 @@ function flame(x, y, c, n) {
 /** Zeichnet Spielerschiff i, Neigung dx (-1..1) wählt den Frame. fl Blitz, rf Dauerfeuer (hellere Flammen). */
 function drawShipAt(i, x, y, dx, fl, rf) {
   const f = clamp(Math.round((dx + 1) * 2), 0, 4),
-    s = SP['ship' + i][f],
+    s = shipSprites(i)[f], // Schiffsform aus dem Hangar (js/meta.js), Werksform = SP.ship0/ship1
     paint = shipPaint(i), // Lackierung aus dem Hangar (js/meta.js)
     acc = paint.acc || (i ? '#ffb02e' : '#38e8ff'),
+    eng = shipEngines(i), // Düsen der Form
     bx = lx(x),
     by = lx(y);
-  for (const ox of i ? [-5, 4] : [-4, 3]) {
-    flame(bx + ox, by + 8, rf ? '#ffffff' : acc, 1);
-    if (rf) flame(bx + ox, by + 11, acc, 1);
+  for (const ox of eng.xs) {
+    flame(bx + ox, by + eng.y, rf ? '#ffffff' : acc, 1);
+    if (rf) flame(bx + ox, by + eng.y + 3, acc, 1);
     // Licht des Triebwerks, flackert mit
-    gxGlow(bx + ox + 0.5, by + 11, rf ? 11 : 8, acc, 0.5 + Math.random() * 0.25);
+    gxGlow(bx + ox + 0.5, by + eng.y + 3, rf ? 11 : 8, acc, 0.5 + Math.random() * 0.25);
   }
   // Heiße Abgase lassen die Luft hinter dem Schiff flimmern
   gxHeat(bx, by + 18, 12, 0.5);

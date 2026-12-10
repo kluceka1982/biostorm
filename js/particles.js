@@ -400,10 +400,11 @@ function pfxAmbient(dt) {
   // Spielerschiffe
   for (const p of G.players) {
     if (!alive(p)) continue;
-    // Triebwerke: feine Glutkörner aus beiden Düsen (Abstand wie in drawShipAt)
-    for (const ox of p.i ? [-9, 9] : [-7, 7])
+    // Triebwerke: feine Glutkörner aus den Düsen der Schiffsform (wie in drawShipAt, Spielpixel x 2)
+    const eng = shipEngines(p.i);
+    for (const ex of eng.xs)
       if (chance(p.rapid > 0 ? 40 : 22))
-        pfxAdd(PK.EMBER, p.x + ox + R(-1, 1), p.y + 24, R(-12, 12), R(160, 260), R(0.1, 0.22), {
+        pfxAdd(PK.EMBER, p.x + ex * 2 + 1 + R(-1, 1), p.y + eng.y * 2 + 8, R(-12, 12), R(160, 260), R(0.1, 0.22), {
           c: Math.random() < 0.3 ? '#ffffff' : p.c,
           d: 3
         });

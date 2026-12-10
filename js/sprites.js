@@ -272,9 +272,159 @@ function shipSpr(i, tilt) {
     return Un(...ps);
   });
 }
+/* ---------- Schiffsformen aus dem Hangar (ab v0.4.39, Phil: durch Abzeichen freischaltbar, rein optisch) ----------
+   Jede Form ist so groß wie das Werksschiff (18 x 20), die Trefferzone bleibt gleich (Balance unberührt).
+   Das Cockpitglas behält die Pilotenfarbe (P1 Cyan, P2 Bernstein), damit man Wolf und Rabe auch mit gleicher
+   Form unterscheidet. Der Rumpf ist grau bzw. bräunlich, damit die Lackierung (multiplikative Tönung) greift.
+   eng = Düsen als waagerechter Versatz in Spielpixeln (für Flammen in drawShipAt und Glutkörner in pfxAmbient),
+   engY = Höhe der Düsen unter der Schiffsmitte. Name und Abzeichen stehen in SHIP_FORMS (js/meta.js). */
+
+/** Rumpframpe, Cockpitglas und Leuchtfarbe des Piloten i. */
+const formHull = i => (i ? RAMP.steel2 : RAMP.steel);
+const formGlass = i => (i ? RAMP.glass2 : RAMP.glass1);
+const formLight = i => (i ? '#ffb02e' : '#38e8ff');
+
+const SHIP_FORM_ART = {
+  /** Sichel: schlanker Rumpf, zwei nach vorn gebogene Sichelflügel mit leuchtenden Spitzen. */
+  sichel: {
+    eng: [-3, 2],
+    engY: 8,
+    fn(u, v, i) {
+      const ps = [],
+        au = Math.abs(u);
+      ps.push(Pt(ell(u, v, 0, 0.05, 0.2, 0.95, 6.5), formHull(i)));
+      // Flügel = unterer Teil eines Rings um (0, -0.35): zieht sich seitlich nach vorn hoch
+      const r = Math.hypot(u, (v + 0.35) * 0.9);
+      if (r > 0.7 && r < 0.92 && au > 0.12 && v > -0.35 - (1 - au) * 0.3) {
+        if (au > 0.72 && v < -0.2) return { h: 3, c: formLight(i) }; // Leuchtspitzen
+        const k = 1 - Math.abs(r - 0.81) / 0.11; // Grat in der Mitte des Flügels
+        ps.push(Pt(1.5 + k * 1.6, formHull(i), { t: au > 0.7 ? -1 : 0 }));
+      }
+      for (const s of [-1, 1]) ps.push(Pt(ell(u, v, s * 0.24, 0.78, 0.1, 0.22, 4), RAMP.metal));
+      ps.push(Pt(ell(u, v, 0, -0.25, 0.11, 0.26, 8), formGlass(i)));
+      return Un(...ps);
+    }
+  },
+  /** Rochen: flacher, breiter Leib mit gewellter Vorderkante, Kopfflossen und Schwanzstachel. */
+  rochen: {
+    eng: [-2, 1],
+    engY: 6,
+    fn(u, v, i) {
+      const ps = [],
+        au = Math.abs(u);
+      // Vorderkante steigt zu den Seiten nach hinten an, Hinterkante fällt nach außen ab
+      const front = -0.25 + au * 0.55 - au ** 3 * 0.2,
+        back = 0.55 - au * 0.35;
+      if (v > front && v < back && au < 0.98)
+        ps.push(Pt(2.4 - au * 1.4 + 0.3 * Math.sin(u * 14), formHull(i), { t: au > 0.8 ? -1 : 0 }));
+      ps.push(Pt(ell(u, v, 0, 0, 0.24, 0.7, 5.5), formHull(i)));
+      // Schwanzstachel, wird nach hinten dünner
+      if (v > 0.4 && au < 0.07 * (1 - (v - 0.5) / 0.5)) ps.push(Pt(3, RAMP.metal));
+      for (const s of [-1, 1]) {
+        ps.push(Pt(ell(u, v, s * 0.17, -0.72, 0.07, 0.2, 4), formHull(i))); // Kopfflossen
+        ps.push(Pt(ell(u, v, s * 0.17, 0.55, 0.08, 0.14, 4.2), RAMP.metal)); // Düsen
+        if (Math.hypot(u - s * 0.62, v - 0.08) < 0.07) return { h: 3, c: formLight(i) };
+      }
+      ps.push(Pt(ell(u, v, 0, -0.28, 0.12, 0.22, 7.5), formGlass(i)));
+      return Un(...ps);
+    }
+  },
+  /** Amboss: kantiger Panzerblock mit Bugkeil und zwei schweren Triebwerksgondeln. */
+  amboss: {
+    eng: [-7, 6],
+    engY: 9,
+    fn(u, v, i) {
+      const ps = [],
+        au = Math.abs(u);
+      if (au < 0.5 && v > -0.55 + au * 0.6 && v < 0.75)
+        ps.push(Pt(5 - au * 2 + (v < -0.2 ? 0.8 : 0), formHull(i), { t: Math.abs(v - 0.15) < 0.04 ? -1 : 0 }));
+      // Gondeln mit Panzerrippen (jede zweite Reihe dunkler)
+      if (au > 0.5 && au < 0.92 && v > -0.15 && v < 0.95)
+        ps.push(Pt(4 - Math.abs(au - 0.71) * 6, RAMP.metal, { t: (v * 10) & 1 ? -1 : 0 }));
+      if (au > 0.6 && au < 0.82 && v > -0.4 && v < -0.12) return { h: 3, c: formLight(i) };
+      ps.push(Pt(ell(u, v, 0, -0.15, 0.13, 0.17, 8), formGlass(i)));
+      return Un(...ps);
+    }
+  },
+  /** Horizontsegler: Spindel mit einem Ring aus Segelstahl, vier Leuchtpunkte darauf. */
+  segler: {
+    eng: [-2, 1],
+    engY: 9,
+    fn(u, v, i) {
+      const ps = [],
+        r = Math.hypot(u, (v - 0.12) * 1.15);
+      ps.push(Pt(ell(u, v, 0, 0, 0.17, 0.98, 7), formHull(i)));
+      if (r > 0.66 && r < 0.88) ps.push(Pt(3 - Math.abs(r - 0.77) * 12, formHull(i), { t: r > 0.8 ? -1 : 0 }));
+      if (Math.abs(v - 0.12) < 0.06 && Math.abs(u) < 0.7) ps.push(Pt(2.4, RAMP.metal)); // Streben
+      for (const a of [0.5, 2.6, 4.0, 5.4])
+        if (Math.hypot(u - Math.cos(a) * 0.77, v - 0.12 - Math.sin(a) * 0.67) < 0.07) return { h: 3, c: formLight(i) };
+      for (const s of [-1, 1]) ps.push(Pt(ell(u, v, s * 0.17, 0.82, 0.08, 0.16, 4.5), RAMP.metal));
+      ps.push(Pt(ell(u, v, 0, -0.35, 0.1, 0.24, 8.5), formGlass(i)));
+      return Un(...ps);
+    }
+  },
+  /** Wrackläufer: aus Trümmern zusammengeflickt, links ein großer Flügel, rechts Stumpf und Ausleger, Rostflecken. */
+  wrack: {
+    eng: [-3, 1],
+    engY: 8,
+    fn(u, v, i) {
+      const ps = [],
+        rost = vnoise(u * 6 + 3, v * 6); // Rostflecken über den Rumpf verteilt
+      ps.push(Pt(ell(u, v, -0.08, 0.05, 0.28, 0.95, 6.5), rost > 0.7 ? RAMP.rust : formHull(i)));
+      if (u < -0.15 && u > -0.95 && v > -0.1 + (-u - 0.15) * 0.4 && v < 0.6 + (u + 0.15) * 0.2)
+        ps.push(Pt(2.6 + u, rost > 0.62 ? RAMP.rust : formHull(i), { t: hash((u * 9) | 0, (v * 9) | 0) > 0.8 ? -1 : 0 }));
+      if (u > 0.15 && u < 0.5 && v > 0.1 && v < 0.5) ps.push(Pt(2.2, RAMP.metal)); // Flügelstumpf
+      if (u > 0.45 && u < 0.6 && v > -0.6 && v < 0.6) ps.push(Pt(2.8, formHull(i))); // Ausleger
+      if (Math.hypot(u - 0.52, v + 0.62) < 0.08) return { h: 3, c: formLight(i) };
+      for (const s of [-0.3, 0.12]) ps.push(Pt(ell(u, v, s, 0.78, 0.11, 0.22, 4), RAMP.metal));
+      ps.push(Pt(ell(u, v, -0.08, -0.3, 0.12, 0.25, 8), formGlass(i)));
+      return Un(...ps);
+    }
+  },
+  /** Sporenjäger: gezähmter Schwarm-Leib aus Chitin mit Rippen, Knochenmandibeln und Hautschwingen. */
+  spore: {
+    eng: [-2, 1],
+    engY: 8,
+    fn(u, v, i) {
+      const ps = [],
+        au = Math.abs(u),
+        rib = 0.5 + 0.5 * Math.cos(v * 22); // Querrippen
+      ps.push(Pt(ell(u, v, 0, 0.1, 0.32, 0.85, 6) * (0.85 + 0.15 * rib), RAMP.chitin, { t: rib > 0.9 ? 1 : 0 }));
+      for (const s of [-1, 1]) {
+        const h = sprSpike(u, v, s * 0.28, -0.35, s * 0.14, -1.0, 0.11, 4); // Mandibeln nach vorn
+        if (h) ps.push(Pt(h, RAMP.bone));
+        if (Math.hypot(u - s * 0.12, v - 0.45) < 0.06) return { h: 3, c: '#c6ff5e' }; // Leuchtdrüsen
+      }
+      // Hautschwingen, Hinterkante leicht gewellt, Adern etwas heller
+      const fold = Math.sin(au * 9);
+      if (au > 0.25 && au < 0.95 && v > -0.05 + au * 0.25 && v < 0.35 + au * 0.35 - fold * 0.08)
+        ps.push(Pt(1.8, RAMP.flesh, { t: Math.abs(fold) < 0.2 ? 1 : -1 }));
+      ps.push(Pt(ell(u, v, 0, -0.18, 0.12, 0.2, 8), formGlass(i)));
+      return Un(...ps);
+    }
+  }
+};
+
+/**
+ * Sprite der Schiffsform id für Pilot i mit Neigung tilt (-1..1), wie shipSpr: schmaler in der Kurve,
+ * eine Seite angehoben (nur, wo schon Rumpf ist; Leuchtpunkte bleiben unverändert).
+ */
+function shipFormSpr(id, i, tilt) {
+  const fn = SHIP_FORM_ART[id].fn,
+    sx = 1 - Math.abs(tilt) * 0.2;
+  return mkSpr(18, 20, (u0, v) => {
+    const u = u0 / sx,
+      r = fn(u, v, i);
+    if (r && r.m) r.h = Math.max(0.5, r.h + tilt * u * 2.4 * 0.5);
+    return r;
+  });
+}
 /** Erzeugt alle eingebauten Sprites. */
 function buildSprites() {
   for (const i of [0, 1]) SP['ship' + i] = [-1, -0.5, 0, 0.5, 1].map(t => shipSpr(i, t));
+  // Schiffsformen aus dem Hangar: SP.ship0_sichel usw., je fünf Neigungen wie das Werksschiff
+  for (const id in SHIP_FORM_ART)
+    for (const i of [0, 1]) SP['ship' + i + '_' + id] = [-1, -0.5, 0, 0.5, 1].map(t => shipFormSpr(id, i, t));
   // Bio
   SP.segB = mkSpr(10, 10, (u, v) =>
     Un(

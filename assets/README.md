@@ -11,6 +11,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents | Size |
 |---|---|---|
 | `sprites/` | ships, enemies, bosses, pickups, trader | same as the existing file, see below |
+| `sprites/ship_<form>_p1/p2` | hangar ship shapes unlocked by badges (`sichel` Sickle, `rochen` Ray, `amboss` Anvil, `segler` Horizon Sail, `wrack` Wreck Runner, `spore` Spore Hunter): 5 banking frames like `ship_p1`. Keep the hull grey (the paint job tints it) and the cockpit glass in the pilot colour. Purely cosmetic, the hitbox stays the same | 18 × 20 per frame |
 | `sprites/obstacle_gate_*` | barrier segments per sector (tiled side by side across the passage), `obstacle_gate_core_hive` = glowing nerve core | 16 × 16 (core 12 × 12) |
 | `sprites/obstacle_*_big_*` | big rocks (radius 36 and up) | 48 × 48 |
 | `sprites/*_ice`, `sprites/*_grave`, `boss_cryocolossus_*`, `boss_deadadmiral_*` | upcoming sectors Comet Tail (`ice`) and Graveyard Fleet (`grave`): enemies, mini-bosses, boss parts, obstacles, debris. `enemy_deadturret_on_grave` = the same turret powered up | same as the existing file |

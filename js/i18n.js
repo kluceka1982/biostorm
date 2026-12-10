@@ -313,6 +313,23 @@ const I18N = {
   'Drei Waffenkapseln einsammeln': 'Collect three weapon capsules',
   'Vier Elite-Gegner abschießen': 'Destroy four elite enemies',
   '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
+  // Hangar ab v0.4.39: Schiffsformen, Listengruppen, Hinweise
+  'Hangar übersichtlicher und mit neuen Schiffsformen: Jeder Pilot hat eine eigene, deckende Bühne mit großem Schiff, alle Formen als Leiste und alle Lackierungen als Farbfelder (mit der Maus anklickbar, Gesperrtes zeigt sein Abzeichen). Sechs Schiffsformen, rein optisch, durch Abzeichen freigeschaltet: Sichel (Kurzer Prozess), Rochen (Bergungstrupp), Amboss (Feuerfest), Horizontsegler (Kurvenschütze), Wrackläufer (Zweite Welle), Sporenjäger (Schwarmbrecher). Online sieht der Partner Form und Lackierung':
+    'Clearer hangar with new ship shapes: each pilot gets an opaque stage with a large ship, every shape in a row and every paint job as a colour swatch (clickable, locked items show their badge). Six ship shapes, purely cosmetic, unlocked by badges: Sickle (Short work), Ray (Rescue team), Anvil (Fireproof), Horizon Sail (Trick shot), Wreck Runner (Second wave), Spore Hunter (Swarm breaker). Online your partner sees your shape and paint job',
+  Werksform: 'Standard hull',
+  Sichel: 'Sickle',
+  Rochen: 'Ray',
+  Amboss: 'Anvil',
+  Horizontsegler: 'Horizon Sail',
+  Wrackläufer: 'Wreck Runner',
+  Sporenjäger: 'Spore Hunter',
+  Form: 'Shape',
+  Lackierung: 'Paint',
+  Startwaffe: 'Starting weapon',
+  'P1 · Wolf': 'P1 · Wolf',
+  'P2 · Rabe': 'P2 · Raven',
+  Gesperrt: 'Locked',
+  'Links/rechts wechselt · Gesperrtes zeigt beim Überfahren sein Abzeichen': 'Left/right switches · hover a locked item to see its badge',
   // Lackierungen
   Werksfarbe: 'Factory finish',
   Sporengrün: 'Spore green',
