@@ -235,7 +235,7 @@ function distToBand(x, y, a, b) {
     k = clamp(((x - a.x) * vx + (y - a.y) * vy) / (vx * vx + vy * vy || 1), 0, 1);
   return Math.hypot(x - (a.x + vx * k), y - (a.y + vy * k));
 }
-/** Band aktualisieren: an/aus mit Ton, Schaden an Gegnern, die es berühren (Bosse nicht, deren Taktik bleibt Pflicht). */
+/** Band aktualisieren: an/aus mit Ton, Schaden an Gegnern, die es berühren (Bosse und Mini-Bosse nicht, deren Taktik bleibt Pflicht). */
 function updLink(dt) {
   const was = G.link;
   G.link = linkActive() ? 1 : 0;
@@ -247,7 +247,8 @@ function updLink(dt) {
   if (!G.link) return;
   const [a, b] = G.players;
   for (const e of G.en) {
-    if (e.dead || e.hid || distToBand(e.x, e.y, a, b) > e.r + 3) continue;
+    // Mini-Bosse nimmt das Band nicht mit: Bei ihnen zählt der Koop-Zug (js/coop.js)
+    if (e.dead || e.hid || e.mini || distToBand(e.x, e.y, a, b) > e.r + 3) continue;
     e.hp -= LINK_DPS * dt;
     e.flash = 0.05;
     if (e.hp <= 0) killE(e, Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(e.x - b.x, e.y - b.y) ? a : b);

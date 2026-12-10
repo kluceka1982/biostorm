@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.33
+- Mini-bosses are much tougher in co-op: triple health with two pilots, the old way only deals a third of the damage and the energy link no longer hurts them; the co-op move now decides the fight (solo unchanged)
+
 ### 0.4.32
 - Bonus stages with rings (Current Ride, Ember run) easier and clearer: rings approach more slowly and are bigger, a target marker on the plane shows where to fly through as soon as a ring appears, and a shrinking indicator ring shows when. Lightning in Current Ride warns longer and strikes less often (even less in co-op), medals a bit easier
 

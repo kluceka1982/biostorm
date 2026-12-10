@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.32';
+const VERSION = '0.4.33';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.33',
+    date: '2026-12-10',
+    notes: [
+      'Mini-Bosse im Koop deutlich zäher: zu zweit dreifache Energie, der alte Weg richtet nur noch ein Drittel Schaden an, das Energieband trifft sie nicht mehr; der Koop-Zug entscheidet jetzt den Kampf (allein unverändert)'
+    ]
+  },
   {
     v: '0.4.32',
     date: '2026-12-10',

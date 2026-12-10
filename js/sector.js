@@ -477,6 +477,8 @@ function spawnMini() {
     for (let j = 0; j < 4; j++) G.en.push(mkE('train', { x: 0, y: 110, j, tid: id }));
     for (let j = 0; j < 3; j++) G.en.push(mkE('coupling', { x: 0, y: 110, j, tid: id, mini: 1 }));
   } else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
+  // Zu zweit mehr Energie: Der Koop-Zug soll den Kampf entscheiden (COOP_HP, js/coop.js)
+  if (G.players.length > 1) for (const e of G.en) if (e.mini && !e.max) e.hp *= COOP_HP;
   for (const e of G.en) if (e.mini && !e.max) e.max = e.hp;
   setSong('boss');
   sfx('bossRoar');

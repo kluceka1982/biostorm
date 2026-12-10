@@ -12,6 +12,8 @@
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
+// Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) auslassen (nur alter Weg),
+//           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
 // So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
 // Danach ruft der Bot update(1/60) in einer Schleife im Browser auf und setzt die Eingaben IN[i] selbst.
@@ -145,7 +147,7 @@ function playInBrowser(cfg) {
       return [tx, H - 90];
     }
     // Koop-Züge der Mini-Bosse (js/coop.js): der Bot spielt sie absichtlich, damit die Zeiten zu zweit stimmen
-    const mg = miniGoal(p);
+    const mg = cfg.nocoop ? null : miniGoal(p); // BAL_NOCOOP=1: Bot spielt nur den alten Weg
     if (mg) return mg;
     // Schranken mit Nervenkernen (Levelbau, js/terrain.js): unter den nächsten Kern fliegen, sonst prallt alles ab
     const gate = (G.ob || []).find(o => o.k == 'gate' && o.cores && o.y > 0 && o.y < p.y);
@@ -497,7 +499,7 @@ for (const n of crews) {
     });
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, nocoop: !!process.env.BAL_NOCOOP }));
     await page.close();
   }
 

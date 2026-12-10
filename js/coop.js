@@ -34,15 +34,24 @@
  * openSolo = Öffnung beim Solo-Ersatz (ohne Schadensfaktor), rest = Pause der Brutsäcke nach dem Aufreißen.
  */
 const COOP_MINI = {
-  mother: { win: 1, open: 2.2, dmg: 1, openSolo: 1.8, rest: 3.5, sacX: 28 },
-  manta: { reach: 90, open: 2.4, dmg: 1, cd: 4 },
-  crab: { reachX: 70, grip: 3.2, dmg: 2.5 },
-  roller: { wheelX: 24, heatDuo: 4, heatSolo: 9, cool: 2.5, openDuo: 3.2, openSolo: 1.6, dmg: 1.5 },
-  train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 2, dmgSolo: 1.5 },
-  tow: { strain: 1.1, stun: 6.5, dmg: 1.5 },
-  warden: { turn: 2.5, feedFade: 0.6, gap: 6, back: 0.3 },
-  maw: { near: 120, choke: 3.5, dmg: 1.6, fan: 7 }
+  mother: { win: 1, open: 2.6, dmg: 1.2, openSolo: 1.8, rest: 3, sacX: 28 },
+  manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
+  crab: { reachX: 70, grip: 3.2, dmg: 1.6 },
+  roller: { wheelX: 24, heatDuo: 4, heatSolo: 9, cool: 2.5, openDuo: 3.2, openSolo: 1.6, dmg: 1.2 },
+  train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
+  tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
+  warden: { turn: 2.5, feedFade: 0.6, gap: 6, back: 0.8 },
+  maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 }
 };
+/**
+ * Zu zweit (Phil 2026-12-10, v0.4.30): Mini-Bosse haben COOP_HP-mal so viel Energie, und der alte Weg
+ * (normales Öffnen, Haken abschießen, Ladeschuss …) richtet nur COOP_OLD des Schadens an. So entscheidet der
+ * Koop-Zug den Kampf; ohne ihn bleibt er schaffbar, dauert aber deutlich länger. Allein gilt beides nicht.
+ */
+const COOP_HP = 3,
+  COOP_OLD = 0.3;
+/** Schadensfaktor außerhalb eines Koop-Zugs: zu zweit gedämpft, allein voll. */
+const coopBase = () => (coopDuo() ? COOP_OLD : 1);
 /** Die acht Mini-Bosse (Schlüssel wie in META.minico und COOP_MINI). */
 const COOP_KINDS = Object.keys(COOP_MINI);
 
@@ -105,12 +114,12 @@ function coopUpd(e, dt) {
       return false;
     case 'coupling':
       // Gestauchter Zug: Kupplungen pressen zusammen und nehmen mehr Schaden
-      e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : 1;
+      e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : coopBase();
       return false;
     case 'tow':
       if (e.over > 0) e.over -= dt;
       e.strain = Math.max(0, (e.strain || 0) - dt * 0.5);
-      e.dmgK = e.over > 0 ? COOP_MINI.tow.dmg : 1;
+      e.dmgK = e.over > 0 ? COOP_MINI.tow.dmg : coopBase();
       return false;
     case 'thook':
       return coopUpdHook(e, dt);
@@ -128,7 +137,7 @@ function coopUpdMother(e, dt) {
   if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.wide > 0) e.wide -= dt;
   if (e.sacRest > 0) e.sacRest -= dt;
-  e.dmgK = e.wide > 0 && e.wideDuo ? COOP_MINI.mother.dmg : 1;
+  e.dmgK = e.wide > 0 && e.wideDuo ? COOP_MINI.mother.dmg : coopBase();
   return false;
 }
 
@@ -138,7 +147,7 @@ function coopUpdManta(e, dt) {
   e.zapCd = Math.max(0, (e.zapCd || 0) - dt);
   if (e.zap > 0) e.zap -= dt;
   if (e.wide > 0) e.wide -= dt;
-  e.dmgK = e.wide > 0 ? C.dmg : 1;
+  e.dmgK = e.wide > 0 ? C.dmg : coopBase();
   if (!G.link || e.rear > 0 || e.zapCd > 0 || e.t < 2) return false;
   const [a, b] = G.players;
   if (distToBand(e.x, e.y, a, b) > C.reach) return false;
@@ -166,12 +175,12 @@ function coopUpdCrab(e, dt) {
       e.pt = 0;
       e.grip = -1;
       e.open = 0;
-      e.dmgK = 1;
+      e.dmgK = coopBase();
       sfx(sfxHas('thaw') ? 'thaw' : 'open');
     }
     return true; // während des Griffs steht sie still und schießt nicht
   }
-  e.dmgK = 1;
+  e.dmgK = coopBase();
   // Kurz bevor die Scheren zuschlagen: Liegt ein Pilot darunter (und fliegen zwei), wird gepackt
   if (e.ph != 'raise' || e.pt + dt <= 0.7 || !coopDuo()) return false;
   const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.reachX && q.y > e.y);
@@ -195,7 +204,7 @@ function coopUpdRoller(e, dt) {
     h = e.heat || (e.heat = [0, 0]);
   for (let j = 0; j < 2; j++) h[j] = Math.max(0, h[j] - C.cool * dt);
   if (e.blk > 0) e.blk -= dt;
-  e.dmgK = e.blk > 0 && e.blkDuo ? C.dmg : 1;
+  e.dmgK = e.blk > 0 && e.blkDuo ? C.dmg : coopBase();
   if (e.ph != 'roll' || e.t < 2) return false;
   const duo = coopDuo(),
     both = h[0] >= C.heatDuo && h[1] >= C.heatDuo,
@@ -248,8 +257,8 @@ function coopUpdWarden(e, dt) {
   const p = coopWardenFeeder(e),
     want = p ? (p.x < e.x ? -1 : 1) : 0;
   e.face = (e.face || 0) + clamp(want - (e.face || 0), -C.turn * dt, C.turn * dt);
-  // Durch die Lücke treffen die Schüsse die geschlossene Hülle nur gedämpft; offen zählt jeder Schuss voll
-  e.dmgK = e.ph == 'open' ? 1 : C.back;
+  // Geschlossen treffen nur Schüsse durch die Lücke (Koop-Zug, Faktor back); offen ist der alte Weg (zu zweit gedämpft)
+  e.dmgK = e.ph == 'open' ? coopBase() : C.back;
   return false;
 }
 /** Kommt ein Schuss durch die ungedeckte Hälfte des Fangfelds? (Die Mitte bleibt auf gap Pixel gedeckt.) */
@@ -282,12 +291,12 @@ function coopUpdMaw(e, dt) {
       // Ausgewürgt: breiter Säurefächer (das Risiko, so dicht davor zu stehen)
       e.ph = 'spit';
       e.pt = 0;
-      e.dmgK = 1;
+      e.dmgK = coopBase();
       waveAim(e, 0.18, C.fan);
     }
     return true;
   }
-  e.dmgK = 1;
+  e.dmgK = coopBase();
   if (e.ph == 'suck' && coopDuo() && G.players.every(p => Math.hypot(p.x - e.x, p.y - (e.y + 20)) < C.near)) {
     coopChoke(e);
     coopMark(e);
