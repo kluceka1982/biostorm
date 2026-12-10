@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.27';
+const VERSION = '0.4.28';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.28',
+    date: '2026-12-10',
+    notes: [
+      'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)',
+      'Online: Stiller Verbindungsabbruch wird nach 8 Sekunden ohne Lebenszeichen erkannt, und der zurückkehrende Gast wird sofort wieder angenommen'
+    ]
+  },
   {
     v: '0.4.27',
     date: '2026-12-10',

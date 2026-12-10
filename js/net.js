@@ -13,6 +13,13 @@ function netOK() {
 const REJOIN_T = 60;
 /** Abstand der Verbindungsversuche des Gastes beim Wiederverbinden (Sekunden). */
 const REJOIN_TRY = 3;
+/**
+ * Sekunden ohne jede Nachricht der Gegenseite, nach denen die Verbindung als abgebrochen gilt.
+ * Beide Seiten pingen jede Sekunde (netPingTick), der Gastgeber schickt dazu ~30 Snapshots/s. Ein stiller
+ * Abbruch (WLAN weg) meldet PeerJS oft erst nach langer Zeit oder gar nicht; ohne dieses Zeitlimit hätte der
+ * Gastgeber den zurückkehrenden Gast so lange abgewiesen, weil die alte Verbindung noch als offen galt.
+ */
+const NET_SILENT = 8;
 
 /** Online hosten aus dem Titel: Raumcode erzeugen und auf den Mitspieler warten, dann zu zweit starten. */
 function hostGame() {
@@ -58,12 +65,19 @@ function openRoom() {
       );
     });
     peer.on('connection', conn => {
-      // Nur ein Gast: eine zweite, offene Verbindung wird abgewiesen
-      if (NET.conn && NET.conn.open) {
+      // Nur ein Gast: eine zweite, offene Verbindung wird abgewiesen. Ausnahme: Derselbe Gast meldet sich neu
+      // (gleiche Peer-ID) oder die alte Verbindung ist schon stumm. Dann gilt die neue, die alte wird verworfen
+      // (erst NET.conn umstellen, damit hostLost die alte beim Schließen ignoriert).
+      const old = NET.conn;
+      if (old && old.open && old.peer != conn.peer && netQuiet() < NET_SILENT / 2) {
         conn.close();
         return;
       }
       NET.conn = conn;
+      if (old && old != conn)
+        try {
+          old.close();
+        } catch (e) {}
       conn.on('open', () => hostLinked(conn));
       conn.on('data', onData);
       conn.on('close', () => hostLost(conn));
@@ -78,6 +92,7 @@ function hostLinked(conn) {
   sfx('connect'); // vor NET.on, sonst bekäme der Gast den Ton doppelt
   NET.on = true;
   NET.rk = {};
+  NET.rxT = performance.now(); // Zeitlimit für stumme Verbindungen startet neu (netQuiet)
   if (!G || state == 'title') return newGame(2);
   if (G.n == 1) joinPilot2(); // Mitspieler steigt mitten im Lauf ein (js/meta.js)
   else note('Pilot 2 ist wieder da', '#ffb02e');
@@ -107,7 +122,20 @@ function hostLost(conn) {
 }
 /** Pro Bild beim Gastgeber: Wartezeit nach einem Abbruch herunterzählen (danach bleibt der Raum einfach offen). */
 function hostNetTick(dt) {
-  if (NET && NET.role == 'host' && NET.lost > 0) NET.lost = Math.max(0, NET.lost - dt);
+  if (!NET || NET.role != 'host') return;
+  if (NET.lost > 0) NET.lost = Math.max(0, NET.lost - dt);
+  // Gast seit NET_SILENT Sekunden stumm: wie ein Abbruch behandeln (pausieren, auf Rückkehr warten)
+  if (NET.on && NET.conn && netQuiet() > NET_SILENT) {
+    const conn = NET.conn;
+    hostLost(conn);
+    try {
+      conn.close();
+    } catch (e) {}
+  }
+}
+/** Sekunden seit der letzten Nachricht der Gegenseite (Snapshot, Eingabe, Ping oder Pong). */
+function netQuiet() {
+  return NET && NET.rxT ? (performance.now() - NET.rxT) / 1000 : 0;
 }
 /** Online beitreten mit Raumcode. */
 function joinGame(code) {
@@ -150,6 +178,7 @@ function guestConnect() {
     if (NET.conn != conn) return conn.close();
     NET.on = true;
     NET.retry = 0;
+    NET.rxT = performance.now(); // Zeitlimit für stumme Verbindungen startet neu (netQuiet)
     NET.lastIn = ''; // aktuelle Tasten gleich neu senden
     sfx('connect');
     TM.msg = 'Verbunden! Gleich geht es los …';
@@ -157,17 +186,18 @@ function guestConnect() {
     conn.send(JSON.stringify({ t: 'hello', h: { paint: META.hangar.paint[1], wpn: META.hangar.wpn[1] } }));
   });
   conn.on('data', onData);
-  conn.on('close', () => {
-    if (!NET || NET.conn != conn) return;
-    // Im Titel aufgeben, mitten im Spiel REJOIN_T Sekunden lang neu verbinden
-    if (state == 'title' || !G) return netFail('Verbindung zum Gastgeber verloren.');
-    if (!NET.retry) {
-      NET.retry = REJOIN_T;
-      NET.next = REJOIN_TRY;
-      sfx('disconnect');
-    }
-    NET.on = false;
-  });
+  conn.on('close', () => guestLost(conn));
+}
+/** Gast: Verbindung conn ist weg (geschlossen oder stumm). Im Titel aufgeben, mitten im Spiel REJOIN_T Sekunden lang neu verbinden. */
+function guestLost(conn) {
+  if (!NET || NET.conn != conn) return;
+  if (state == 'title' || !G) return netFail('Verbindung zum Gastgeber verloren.');
+  if (!NET.retry) {
+    NET.retry = REJOIN_T;
+    NET.next = REJOIN_TRY;
+    sfx('disconnect');
+  }
+  NET.on = false;
 }
 /** Pro Bild beim Gast, solange die Verbindung weg ist: alle REJOIN_TRY Sekunden neu versuchen, nach REJOIN_T aufgeben. */
 function guestRejoinTick(dt) {
@@ -225,11 +255,12 @@ function netFail(m) {
 function onData(raw) {
   let d;
   try {
-    d = JSON.parse(raw);
+    d = JSON.parse(raw, snapUnpack); // Snapshot-Tabellen wieder zu Objektlisten (snapPack)
   } catch (e) {
     return;
   }
   if (!NET) return;
+  NET.rxT = performance.now(); // Lebenszeichen der Gegenseite (Zeitlimit NET_SILENT)
   // Antwortzeit messen (Seitenleiste "Verbindung"): Ping sofort beantworten, Pong mit Zeitstempel auswerten
   if (d.t == 'ping') {
     if (NET.conn && NET.conn.open) NET.conn.send(JSON.stringify({ t: 'pong', ts: d.ts }));
@@ -277,16 +308,73 @@ function onData(raw) {
     }
   }
 }
-/** Gastgeber: schickt ~30-mal pro Sekunde den Spielzustand (gerundet; Partikel entstehen beim Gast selbst, js/particles.js). */
+/* ---------- Snapshot kompakt verpacken (ab v0.4.28) ----------
+   Der Gastgeber schickt ~30-mal pro Sekunde den ganzen Spielzustand G. Den größten Teil machen lange Listen
+   gleich gebauter Objekte aus (Schüsse G.pb/G.eb, Gegner, Kapseln), in denen jeder Eintrag seine Schlüssel
+   wiederholt. snapPack schreibt solche Listen als Tabelle { $t: Schlüssel, $r: Zeilen } (die Schlüssel nur
+   einmal), snapUnpack baut beim Gast daraus wieder genau dieselben Objekte. Einträge mit anderen Schlüsseln
+   bleiben als normales Objekt in der Zeilenliste. Dazu fallen reine Gastgeber-Daten weg (Wellenskript bis auf
+   die Marken der Seitenleiste, verspätete Wellen). Spart bei vielen Schüssen etwa ein Drittel. */
+
+/** Ab so vielen Einträgen lohnt die Tabellenform. */
+const SNAP_TAB_MIN = 3;
+/** Wellenskript-Einträge, die der Gast für die Strecke in der Seitenleiste braucht (sideTrack, js/ui.js). */
+const SNAP_MARKS = ['mini', 'event', 'event2'];
+
+/** Schreibt die Zeile eines Objekts o mit genau den Schlüsseln keys, sonst null (dann bleibt o ein Objekt). */
+function snapRow(o, keys) {
+  if (!o || typeof o != 'object' || Array.isArray(o) || Object.keys(o).length != keys.length) return null;
+  const row = [];
+  for (const k of keys) {
+    if (!(k in o)) return null;
+    let v = o[k];
+    // Verweis auf einen Piloten (Besitzer eines Schusses) als Nummer, wie beim normalen Objekt
+    if (k == 'o' && v && typeof v == 'object') v = v.i;
+    // undefined und Funktionen würden im Array zu null: solche Objekte lieber unverändert lassen
+    if (v === undefined || typeof v == 'function') return null;
+    row.push(v);
+  }
+  return row;
+}
+
+/**
+ * Ersatzfunktion für JSON.stringify beim Snapshot (this = Objekt, das den Schlüssel k enthält):
+ * Piloten-Verweise als Nummer, Zahlen auf eine Nachkommastelle, Listen als Tabelle, Gastgeber-Daten weg.
+ */
+function snapPack(k, v) {
+  if (this === G) {
+    if (k == 'later') return undefined; // verspätete Spiegelwellen rechnet nur der Gastgeber
+    if (k == 'script' && Array.isArray(v)) return v.filter(w => SNAP_MARKS.includes(w.k)).map(w => ({ k: w.k, t: w.t }));
+  }
+  if (k == 'o' && v && typeof v == 'object') return v.i;
+  if (typeof v == 'number') return Math.round(v * 10) / 10;
+  if (Array.isArray(v) && v.length >= SNAP_TAB_MIN) {
+    const first = v[0];
+    if (first && typeof first == 'object' && !Array.isArray(first) && Object.getPrototypeOf(first) == Object.prototype) {
+      const keys = Object.keys(first);
+      return { $t: keys, $r: v.map(o => snapRow(o, keys) || o) };
+    }
+  }
+  return v;
+}
+
+/** Gegenstück für JSON.parse beim Gast: Tabellen { $t, $r } wieder zu Objektlisten. */
+function snapUnpack(k, v) {
+  if (!v || typeof v != 'object' || !v.$t || !Array.isArray(v.$r)) return v;
+  return v.$r.map(r => {
+    if (!Array.isArray(r)) return r;
+    const o = {};
+    v.$t.forEach((key, j) => (o[key] = r[j]));
+    return o;
+  });
+}
+
+/** Gastgeber: schickt ~30-mal pro Sekunde den Spielzustand (kompakt, snapPack; Partikel entstehen beim Gast selbst, js/particles.js). */
 function sendSnap() {
   if (!NET.conn || !NET.conn.open) return;
   const ev = NET.ev;
   NET.ev = [];
-  NET.conn.send(
-    JSON.stringify({ t: 's', st: state, pa: paused, SC, WK, mu: song, G, ev }, (k, v) =>
-      k == 'o' && v && typeof v == 'object' ? v.i : typeof v == 'number' ? Math.round(v * 10) / 10 : v
-    )
-  );
+  NET.conn.send(JSON.stringify({ t: 's', st: state, pa: paused, SC, WK, mu: song, G, ev }, snapPack));
 }
 /** Gast: rechnet nichts selbst, schickt nur Tasten und zeichnet den empfangenen Zustand. */
 function guestTick(dt) {
@@ -295,6 +383,9 @@ function guestTick(dt) {
     if (pr(BIND.glob.music)) musicOn = !musicOn;
     if (pr(BIND.glob.fs)) toggleFS();
   }
+  // Gastgeber seit NET_SILENT Sekunden stumm: wie ein Abbruch behandeln und neu verbinden
+  if (NET.on && NET.conn && netQuiet() > NET_SILENT) guestLost(NET.conn);
+  if (!NET) return; // im Titel aufgegeben (netFail)
   if (NET.retry > 0) guestRejoinTick(dt);
   if (state == 'play' || state == 'shop' || state == 'map') pauseLogic();
   else if (state == 'story') storyGuestKeys(); // Esc überspringt hier die Story statt das Spiel zu verlassen

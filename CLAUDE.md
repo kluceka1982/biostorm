@@ -57,6 +57,8 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 
 ## Online
 - PeerJS, Raumcode `biostorm-XXXXX`. Gastgeber rechnet, Gast schickt Eingaben, ~30 Snapshots/s plus Ereignisse. Jeder darf pausieren (synchron).
+- Snapshots werden mit `snapPack`/`snapUnpack` (js/net.js) verpackt: Objektlisten als Tabelle, reine Gastgeber-Daten (Wellenskript außer Marken, `G.later`) fallen weg. Neue Felder in `G`, die nur der Gastgeber braucht, dort ebenfalls auslassen. Verweise auf Piloten heißen `o` (werden zur Nummer).
+- Stiller Abbruch: nach `NET_SILENT` (8 s) ohne Nachricht gilt die Verbindung als weg (beide Seiten pingen jede Sekunde).
 - Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
 
 ## Versionierung

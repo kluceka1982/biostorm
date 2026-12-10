@@ -15,6 +15,10 @@ let LANG = (() => {
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
   // v0.4.26: Pausen in der Story
+  'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
+    'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',
+  'Online: Stiller Verbindungsabbruch wird nach 8 Sekunden ohne Lebenszeichen erkannt, und der zurückkehrende Gast wird sofort wieder angenommen':
+    'Online: a silent connection drop is detected after 8 seconds without a sign of life, and the returning guest is accepted again right away',
   'Fehler behoben: Ein Continue im Bosskampf holte statt des eigenen Bosses das Schwarmherz samt Finale-Musik':
     'Fixed: a continue during a boss fight brought the Swarm Heart and the finale music instead of the sector\'s own boss',
   'Story mit mehr Luft: stille, schwarze Pausen vor und nach jedem Abschnitt (Vorspann, Start, Epilog, Twist), damit die Musik ausklingen kann':

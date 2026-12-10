@@ -44,6 +44,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.28
+- Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)
+- Online: a silent connection drop is detected after 8 seconds without a sign of life, and the returning guest is accepted again right away
+
 ### 0.4.27
 - Fixed: a continue during a boss fight brought the Swarm Heart and the finale music instead of the sector's own boss
 
