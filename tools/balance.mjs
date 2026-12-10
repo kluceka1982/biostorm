@@ -201,6 +201,22 @@ function playInBrowser(cfg) {
         q = ((o.x || 0) - x) ** 2 + ((o.y || 0) - y) ** 2;
       if (q < r * r) d += (r * r - q) * 2;
     }
+    // Ereignisse (js/events.js): fliegende Trümmer, Impulsbänder außerhalb der Lücke, Auge des Gasstrudels
+    const ev = G.ev;
+    if (ev) {
+      for (const f of ev.fl || [])
+        for (let t = 0.05; t <= SKILL.look + 0.2; t += 0.08) {
+          const q = (f.x + f.vx * t - x) ** 2 + (f.y + f.vy * t - y) ** 2,
+            r = f.r + 18;
+          if (q < r * r) d += ((r * r - q) * 3) / (t + 0.1);
+        }
+      for (const band of ev.bands || []) {
+        const by = nerveY(band) ?? -NERVE_H,
+          ahead = by + NERVE_V * 0.6; // wo das Band gleich ist
+        if (y > by - 20 && y < ahead + 20 && Math.abs(x - band.gx) > NERVE_GAP / 2 - 20) d += 4e5;
+      }
+      if (ev.k == 'vortex' && Math.hypot(ev.x - x, ev.y - y) < VORTEX_EYE + 30) d += 4e5;
+    }
     const wl = wallL(y),
       wr = W - wallR(y);
     if (x - 24 < wl) d += (wl - x + 24) * 400;

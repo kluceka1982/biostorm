@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.4';
+const VERSION = '0.4.5';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.5',
+    date: '2026-12-10',
+    notes: [
+      'Jeder Sektor hat jetzt zwei spürbare Ereignisse: neu sind Herzschlag (Brutnest, die Wände ziehen sich im Takt zusammen), Gasstrudel (Tiefenschlund, zieht Schiffe und Kugeln an), Hüllenbruch (Kerberos, Sog und fliegende Trümmer), Nervensturm (Kern, Impulsbänder lähmen, nur eine Lücke ist sicher), Glatteis (Frostschweif, die Schiffe rutschen) und Magnetsturm (Schiffsfriedhof, ein wechselnder Pol zieht Schiffe, Kugeln und Schrott an)',
+      'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse',
+      'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen'
+    ]
+  },
   {
     v: '0.4.4',
     date: '2026-12-10',

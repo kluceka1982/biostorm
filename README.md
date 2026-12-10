@@ -33,12 +33,18 @@ in a browser (a double-click is enough).
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
+- Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Leviathan, Cryo Colossus, Bastion-7, Dead Admiral and Swarm Heart. Co-op helps, solo stays winnable.
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.5
+- Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)
+- Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events
+- Balance bot knows the events; full runs over all routes measured again
 
 ### 0.4.4
 - Star map: after every sector you choose the next one (online both pilots vote), so every run takes its own way to the core; some nodes carry an extra for 10 % more credits

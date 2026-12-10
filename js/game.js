@@ -33,8 +33,8 @@ function wallF(d, s) {
   return f < sg - 30 ? v0 : v0 + ((v1 - v0) * (f - (sg - 30))) / 30;
 }
 /** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). Engpässe und Slalom-Zähne aus js/terrain.js formen mit. */
-const wallL = y => WK * Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)),
-  wallR = y => WK * Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1));
+const wallL = y => WK * (Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)) + evSqueeze()),
+  wallR = y => WK * (Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1)) + evSqueeze()); // evSqueeze: Herzschlag (js/events.js)
 /** Checkpoint vor dem Boss (nur beim Gastgeber, nicht im Spielzustand G, damit er nicht übers Netz geht). */
 let CKPT = null;
 /** Sterne im Hintergrund mit drei Tiefen. */
@@ -308,7 +308,7 @@ const BAL = [
   { hp: 2.3, fire: 2.6, shot: 180, cap: 40, drop: 0.7, count: 1.5, echo: 0.8 } // Ebene 3 · Befallener Kern
 ];
 /** Wellenarten, die nie doppelt kommen: Mini-Boss, Ereignis und Hindernisse. */
-const NO_ECHO = new Set(['mini', 'event', 'rocks', 'crates', 'laser', 'vine']);
+const NO_ECHO = new Set(['mini', 'event', 'event2', 'rocks', 'crates', 'laser', 'vine']);
 /**
  * Kanonen-Kapseln ('P') heben die Hauptwaffe höchstens bis zu dieser Stufe; Stufe 4 und 5 gibt es nur beim Händler
  * (Balance-Durchgang v0.3.9: im Bot-Test war man sonst schon nach Sektor 2 durch Kapseln auf Stufe 5 und die Bosse
@@ -357,7 +357,7 @@ const WAVES = [
   // Gewebeknoten (rocks) blockieren den Weg. Mini-Boss Brutmutter zur Mitte, danach Ereignis Gewebefeld.
   [
     '2 spores m', '6 rocks', '9 worm l', '13 brood l', '16 worm r', '20 spores twin', '24 spitter m', '27 barn',
-    '31 darts m', '34 rocks big', '37 beetle m', '41 worm cross', '44 vine', '47 jelly m', '51 crates', '53 darts twin',
+    '31 darts m', '34 rocks big', '37 beetle m', '40 event2', '41 worm cross', '44 vine', '47 jelly m', '51 crates', '53 darts twin',
     '57 brood r', '60 spitter l', '63 beetle twin', '68 spores twin', '72 split m',
     // Atempause, dann Mini-Boss (das Skript wartet, bis er besiegt ist)
     '80 mini',
@@ -369,7 +369,7 @@ const WAVES = [
   // Schwebefelsen (rocks), Leuchtkapseln (crates) und Blitzschranken (laser). Mini-Boss Leitrochen, danach Sturmfront.
   [
     '2 jelly m', '5 ray l', '9 bloat', '12 spores twin', '15 rocks', '18 arc m', '21 ray r', '24 darts m', '27 squid m',
-    '30 bloat big', '33 worm cross', '36 laser', '39 arc twin', '42 jelly twin', '45 squid l', '48 ray twin', '51 crates',
+    '30 bloat big', '33 worm cross', '36 laser', '39 arc twin', '40 event2', '42 jelly twin', '45 squid l', '48 ray twin', '51 crates',
     '54 split m', '57 bloat', '60 arc m', '63 darts twin', '67 squid r', '70 rocks big',
     // Atempause, dann Mini-Boss
     '80 mini',
@@ -381,7 +381,7 @@ const WAVES = [
   // Stahlträger (rocks) und Laserschranken (laser). Mini-Boss Panzerzug, danach Ereignis Alarm mit Schotten.
   [
     '2 darts m', '5 rocks', '8 turret m', '12 barn', '15 darts l', '18 miner l', '22 spores twin', '25 laser',
-    '29 turret twin', '33 shieldm m', '34 darts m', '38 crates', '40 jelly m', '44 adrone m', '48 miner r', '51 laser',
+    '29 turret twin', '33 shieldm m', '34 darts m', '38 crates', '40 event2', '40 jelly m', '44 adrone m', '48 miner r', '51 laser',
     '54 split m', '57 rocks big', '60 turret m', '63 shieldm l', '64 jelly r', '68 darts twin',
     // Atempause, dann Mini-Boss
     '78 mini',
@@ -393,7 +393,7 @@ const WAVES = [
   // Trümmer (rocks) und Wucherungen (crates). Mini-Boss Säurespeier, danach Ereignis Trümmerfeld.
   [
     '2 worm twin', '5 rocks', '8 host m', '10 darts twin', '14 jelly m', '17 parasite m', '20 split l', '23 hybrid',
-    '26 worm cross', '29 nerve m', '32 darts m big', '35 crates', '37 host twin', '40 laser', '43 jelly twin',
+    '26 worm cross', '29 nerve m', '32 darts m big', '35 crates', '37 host twin', '40 event2', '40 laser', '43 jelly twin',
     '46 parasite twin', '50 hybrid', '53 split twin', '56 rocks big', '59 nerve l', '62 darts m big', '66 parasite m',
     '70 worm cross',
     // Atempause, dann Mini-Boss
@@ -407,7 +407,7 @@ const WAVES = [
   // Frostschranken (laser). Mini-Boss Gletscherkrabbe, danach Ereignis Eissturm.
   [
     '2 shard m', '5 spores twin', '8 rocks', '11 spinner l', '14 comet', '17 darts m', '20 shard twin', '23 mirror m',
-    '26 worm cross', '29 crates', '32 spinner r', '35 comet big', '38 shard m', '41 laser', '44 mirror twin',
+    '26 worm cross', '29 crates', '32 spinner r', '35 comet big', '38 shard m', '40 event2', '41 laser', '44 mirror twin',
     '47 jelly m', '50 shard twin', '53 comet', '57 spinner m', '60 split m', '63 rocks big', '67 shard m big',
     // Atempause, dann Mini-Boss
     '80 mini',
@@ -420,7 +420,7 @@ const WAVES = [
   // Laserschranken (laser). Mini-Boss Abschleppkreuzer, danach Ereignis Stromausfall.
   [
     '2 salv m', '5 darts twin', '8 rocks', '11 dturret m', '14 dmine', '17 boarder l', '20 salv twin', '23 jelly m',
-    '26 laser', '29 dturret twin', '32 boarder r', '35 crates', '37 dmine big', '40 salv m', '43 split m',
+    '26 laser', '29 dturret twin', '32 boarder r', '35 crates', '37 dmine big', '40 event2', '40 salv m', '43 split m',
     '46 boarder twin', '49 rocks big', '52 dturret m', '55 darts m big', '58 salv twin', '61 dmine', '64 boarder m',
     '68 turret m',
     // Atempause, dann Mini-Boss

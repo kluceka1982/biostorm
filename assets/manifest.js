@@ -240,7 +240,12 @@ window.BIOSTORM_ASSETS = {
     powerdown: 'sfx/powerdown.wav',
     creak: 'sfx/creak.wav',
     mapSelect: 'sfx/mapSelect.wav',
-    mapConfirm: 'sfx/mapConfirm.wav'
+    mapConfirm: 'sfx/mapConfirm.wav',
+    heartbeat: 'sfx/heartbeat.wav',
+    vortex: 'sfx/vortex.wav',
+    breach: 'sfx/breach.wav',
+    nerve: 'sfx/nerve.wav',
+    magnet: 'sfx/magnet.wav'
   },
   // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, map=Sternenkarte, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {

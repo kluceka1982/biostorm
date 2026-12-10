@@ -409,7 +409,7 @@ SEC_EXT.push({
     if (boss) alpha = Math.max(alpha, DARK_BOSS * Math.min(1, b.t / 3));
     const cones = [];
     for (const e of G.en) if (e.k == 'salv' && !e.dead) cones.push({ x: e.x, y: e.y, a: e.ang, half: SALV_HALF, len: SALV_LEN });
-    if (boss && b.beam) cones.push({ x: b.beam.x, y: b.beam.y, a: b.beam.a, half: BOSS_CFG.admiral.beamHalf, len: BOSS_CFG.admiral.beamLen });
+    if (boss && b.lampBeam) cones.push({ x: b.lampBeam.x, y: b.lampBeam.y, a: b.lampBeam.a, half: BOSS_CFG.admiral.beamHalf, len: BOSS_CFG.admiral.beamLen });
     if (alpha > 0.02) drawDark(alpha, shipLights(), cones);
 
     // Lichter der Gegner bleiben im Dunkeln sichtbar
@@ -586,7 +586,7 @@ BOSS_EXT.admiral = {
     b.lamp = 0;
     b.lampT = C.swap;
     b.ax = W / 2; // Punkt, auf den der Kegel zeigt (folgt träge)
-    b.beam = null;
+    b.lampBeam = null;
     b.weak = [];
     moveWeak(b);
     b.parts = C.guns.map((g, i) => ({ k: 'gun', x: W / 2, y: 0, r: 15, hp: C.gunHp * b.hk, max: C.gunHp * b.hk, alive: 1, re: 0, i, ft: 1 + i * 0.9, flash: 0 }));
@@ -623,8 +623,8 @@ BOSS_EXT.admiral = {
     const p = lampHolder(b);
     if (p) {
       b.ax += (p.x - b.ax) * Math.min(1, dt * C.beamLag);
-      b.beam = { x: p.x, y: p.y - 8, a: Math.atan2(b.y - (p.y - 8), b.ax - p.x) };
-    } else b.beam = null;
+      b.lampBeam = { x: p.x, y: p.y - 8, a: Math.atan2(b.y - (p.y - 8), b.ax - p.x) };
+    } else b.lampBeam = null;
     // Schwachstellen: wandern, glimmen ab und zu von selbst, im Kegel werden sie sichtbar und verwundbar
     if ((b.wT -= dt) <= 0) {
       moveWeak(b);
@@ -633,7 +633,7 @@ BOSS_EXT.admiral = {
     for (const w of b.weak) {
       w.x = b.x + C.slots[w.s][0];
       w.y = b.y + C.slots[w.s][1];
-      const lit = b.beam && !(b.swapT > 0) && inCone(w.x, w.y, b.beam.x, b.beam.y, b.beam.a, C.beamHalf, C.beamLen);
+      const lit = b.lampBeam && !(b.swapT > 0) && inCone(w.x, w.y, b.lampBeam.x, b.lampBeam.y, b.lampBeam.a, C.beamHalf, C.beamLen);
       w.lit = lit ? 0.3 : Math.max(0, w.lit - dt);
       if ((w.gl -= dt) <= 0) w.gl = R(3, 5); // Glimmen: kurzer Hinweis, wo es sich lohnt zu leuchten
     }
@@ -728,9 +728,9 @@ BOSS_EXT.admiral = {
 /** Über dem Schleier: Lichtkegel, Geschützaugen, Glimmen der Schwachstellen und Brückenfenster. */
 function drawAdmiralLights(b) {
   const C = BOSS_CFG.admiral;
-  if (b.beam && !(b.swapT > 0 && ((tt * 16) | 0) % 2)) {
+  if (b.lampBeam && !(b.swapT > 0 && ((tt * 16) | 0) % 2)) {
     const lit = b.weak.some(w => w.lit > 0);
-    drawConeGlow(b.beam.x, b.beam.y, b.beam.a, C.beamHalf, C.beamLen * 0.7, lit ? '#d8fff0' : '#fff2c8', lit ? 0.07 : 0.05);
+    drawConeGlow(b.lampBeam.x, b.lampBeam.y, b.lampBeam.a, C.beamHalf, C.beamLen * 0.7, lit ? '#d8fff0' : '#fff2c8', lit ? 0.07 : 0.05);
   }
   for (const p of b.parts)
     if (p.alive) {

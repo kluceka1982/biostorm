@@ -1085,6 +1085,37 @@ const SFX = {
     tone(140, t, 0.9, 'square', 0.04, o, 95);
     noise(t, 0.9, 0.15, 'bandpass', 400, rev);
   },
+  // v0.4.5: Klänge der neuen Ereignisse
+  heartbeat: (t, o) => {
+    // Herzschlag (Brutnest): zwei dumpfe Schläge kurz hintereinander, tief und weich
+    tone(55, t, 0.22, 'sine', 0.5, o, 38);
+    noise(t, 0.08, 0.25, 'lowpass', 180, o);
+    tone(50, t + 0.24, 0.3, 'sine', 0.42, o, 34);
+  },
+  vortex: (t, o, rev) => {
+    // Gasstrudel (Tiefenschlund): anschwellendes Rauschen mit kreisendem, fallendem Heulen
+    noise(t, 1.2, 0.35, 'bandpass', 600, o);
+    tone(420, t, 1.2, 'triangle', 0.06, rev, 140);
+    tone(300, t + 0.2, 1, 'sine', 0.05, rev, 90);
+  },
+  breach: (t, o, rev) => {
+    // Hüllenbruch (Kerberos): harter Riss, dann zischender Sog
+    noise(t, 0.08, 1, 'highpass', 1500, o);
+    tone(90, t, 0.3, 'sawtooth', 0.15, o, 40);
+    noise(t + 0.05, 1.3, 0.45, 'highpass', 2500, rev);
+  },
+  nerve: (t, o, rev) => {
+    // Nervensturm (Kern): elektrisches Knistern mit hohem Zirpen
+    noise(t, 0.25, 0.5, 'bandpass', 3500, o);
+    tone(1800, t, 0.2, 'square', 0.04, o, 2600);
+    tone(900, t + 0.1, 0.3, 'sawtooth', 0.04, rev, 400);
+  },
+  magnet: (t, o, rev) => {
+    // Magnetsturm (Schiffsfriedhof): tiefes Summen, das anschwillt, mit metallischem Klirren
+    tone(60, t, 0.9, 'square', 0.08, o, 75);
+    tone(120, t, 0.9, 'sine', 0.06, o, 150);
+    noise(t + 0.4, 0.2, 0.25, 'bandpass', 2200, rev);
+  },
   mapSelect: (t, o, rev) => {
     // Knoten auf der Sternenkarte angewählt: leiser Klick mit kurzem Glockenschimmer
     tone(1320, t, 0.05, 'sine', 0.12, o);
@@ -1222,7 +1253,13 @@ const SFX_TRIM = {
   powerdown: 5.8,
   creak: 4.7,
   mapSelect: 8.0, // Menüklick, etwas leiser
-  mapConfirm: 0.8
+  mapConfirm: 0.8,
+  // Ereignisse (v0.4.5, vorläufig nach Gehör gesetzt)
+  heartbeat: 6,
+  vortex: 6,
+  breach: 5,
+  nerve: 7,
+  magnet: 6
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

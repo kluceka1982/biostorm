@@ -14,6 +14,12 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.5: zweite Ereignisse je Sektor
+  'Jeder Sektor hat jetzt zwei spürbare Ereignisse: neu sind Herzschlag (Brutnest, die Wände ziehen sich im Takt zusammen), Gasstrudel (Tiefenschlund, zieht Schiffe und Kugeln an), Hüllenbruch (Kerberos, Sog und fliegende Trümmer), Nervensturm (Kern, Impulsbänder lähmen, nur eine Lücke ist sicher), Glatteis (Frostschweif, die Schiffe rutschen) und Magnetsturm (Schiffsfriedhof, ein wechselnder Pol zieht Schiffe, Kugeln und Schrott an)':
+    'Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)',
+  'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse':
+    'Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events',
+  'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen': 'Balance bot knows the events; full runs over all routes measured again',
   // v0.4.4: Sternenkarte und neue Sektoren spielbar
   'Sternenkarte: Nach jedem Sektor wählt ihr den nächsten (online stimmen beide ab), so nimmt jeder Lauf seinen eigenen Weg zum Kern; manche Kartenpunkte haben ein Extra für 10 % mehr Credits':
     'Star map: after every sector you choose the next one (online both pilots vote), so every run takes its own way to the core; some nodes carry an extra for 10 % more credits',
@@ -494,6 +500,13 @@ const I18N = {
   Kartograph: 'Cartographer',
   'Alle sechs Bosse einmal besiegen': 'Beat all six bosses once',
   // v0.4.4: Ereignisse und Bonus-Etappen der neuen Sektoren
+  // v0.4.5: zweite Ereignisse je Sektor
+  Herzschlag: 'Heartbeat',
+  Gasstrudel: 'Gas vortex',
+  Hüllenbruch: 'Hull breach',
+  Nervensturm: 'Nerve storm',
+  Glatteis: 'Black ice',
+  Magnetsturm: 'Magnetic storm',
   Eissturm: 'Ice storm',
   Stromausfall: 'Blackout',
   'Polarlicht-Ritt': 'Aurora ride',

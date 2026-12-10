@@ -189,6 +189,9 @@ function sectorSpawn(k, o) {
     case 'event':
       startEvent();
       return true;
+    case 'event2':
+      startEvent2(); // zweites Ereignis des Sektors (js/events.js)
+      return true;
     case 'mini':
       spawnMini();
       return true;
