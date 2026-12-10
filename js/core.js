@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.12';
+const VERSION = '0.3.13';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.13',
+    date: '2026-12-10',
+    notes: [
+      'Härter nach Phils Spieltest: mehr Gegner (größere Formationen, Wellen kommen oft gespiegelt ein zweites Mal), schnelleres und dichteres Feuer',
+      'Deutliche Steigerung von Sektor zu Sektor: Energie, Feuerrate, Kugeltempo und Gegnerzahl wachsen bis zum Kern stark an, Bosse ebenfalls etwas',
+      'Tiefenschlund: Sturmrochen und Funkenquallen schießen auch gezielt, Gasblasen treiben auf die Piloten zu, größere Schwärme',
+      'Langsamerer Machtzuwachs: Händler rund 50 % teurer, Kanonen-Kapseln nur bis Stufe 2, weniger Pickups'
+    ]
+  },
   {
     v: '0.3.12',
     date: '2026-12-10',

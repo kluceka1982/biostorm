@@ -3,23 +3,24 @@
 /**
  * Angebote des Händlers. cost = Preise je Stufe, grp: wpn Hauptwaffe, ship Schiff, mod Modul (belegt einen
  * der MOD_SLOTS Steckplätze und lässt sich für die Hälfte zurückverkaufen), sup Vorrat.
- * Preise etwa verdoppelt und Zusatzwaffen schwächer (Phil, 2026-12-09: Upgrades waren zu mächtig und zu billig).
+ * Preise etwa verdoppelt und Zusatzwaffen schwächer (Phil, 2026-12-09: Upgrades waren zu mächtig und zu billig),
+ * in v0.3.13 nochmals rund 50 % teurer (Phil: man wird durch Händler und Upgrades zu schnell zu stark).
  * Schadenswerte stehen in js/weapons.js (Hauptwaffen, Module) und updPlayers() (Suchsporen, js/player.js).
  */
 const ITEMS = [
-  { id: 'wpn', grp: 'wpn', n: 'Hauptwaffe', d: 'Hauptwaffe wechseln. Erster Wechsel kostet, danach frei', cost: [200] },
-  { id: 'power', grp: 'ship', n: 'Kanone', d: 'Hauptwaffe eine Stufe stärker', cost: [300, 650, 1100, 1700] },
-  { id: 'side', grp: 'mod', n: 'Flankenwerfer', d: 'Feuert zu beiden Seiten', cost: [450, 950] },
-  { id: 'rear', grp: 'mod', n: 'Heckstachel', d: 'Feuert nach hinten', cost: [400] },
-  { id: 'homing', grp: 'mod', n: 'Suchsporen', d: 'Zielsuchende Raketen', cost: [700, 1400] },
-  { id: 'drone', grp: 'mod', n: 'Begleitdrohne', d: 'Kreist um dich, feuert mit', cost: [800, 1600] },
-  { id: 'regen', grp: 'mod', n: 'Schildgenerator', d: 'Lädt den Schild, wenn du 3 s nicht getroffen wirst', cost: [900] },
-  { id: 'magnet', grp: 'mod', n: 'Magnet', d: 'Zieht Credits und Kapseln aus doppelter Entfernung an', cost: [350] },
-  { id: 'refl', grp: 'mod', n: 'Reflektor', d: 'Wirft alle 5 s eine Gegnerkugel zurück', cost: [1000] },
-  { id: 'speed', grp: 'ship', n: 'Triebwerk', d: 'Schneller manövrieren', cost: [300, 650] },
-  { id: 'bombs', grp: 'sup', n: 'Pulsbombe', d: '+1 Bombe, löscht alle Gegnerschüsse', cost: [250] },
-  { id: 'energy', grp: 'sup', n: 'Schild laden', d: 'Energie auf 100', cost: [150] },
-  { id: 'life', grp: 'sup', n: 'Ersatzschiff', d: '+1 Leben, holt dich zurück', cost: [1200] },
+  { id: 'wpn', grp: 'wpn', n: 'Hauptwaffe', d: 'Hauptwaffe wechseln. Erster Wechsel kostet, danach frei', cost: [300] },
+  { id: 'power', grp: 'ship', n: 'Kanone', d: 'Hauptwaffe eine Stufe stärker', cost: [450, 1000, 1700, 2600] },
+  { id: 'side', grp: 'mod', n: 'Flankenwerfer', d: 'Feuert zu beiden Seiten', cost: [700, 1400] },
+  { id: 'rear', grp: 'mod', n: 'Heckstachel', d: 'Feuert nach hinten', cost: [600] },
+  { id: 'homing', grp: 'mod', n: 'Suchsporen', d: 'Zielsuchende Raketen', cost: [1000, 2000] },
+  { id: 'drone', grp: 'mod', n: 'Begleitdrohne', d: 'Kreist um dich, feuert mit', cost: [1200, 2400] },
+  { id: 'regen', grp: 'mod', n: 'Schildgenerator', d: 'Lädt den Schild, wenn du 3 s nicht getroffen wirst', cost: [1300] },
+  { id: 'magnet', grp: 'mod', n: 'Magnet', d: 'Zieht Credits und Kapseln aus doppelter Entfernung an', cost: [500] },
+  { id: 'refl', grp: 'mod', n: 'Reflektor', d: 'Wirft alle 5 s eine Gegnerkugel zurück', cost: [1500] },
+  { id: 'speed', grp: 'ship', n: 'Triebwerk', d: 'Schneller manövrieren', cost: [450, 950] },
+  { id: 'bombs', grp: 'sup', n: 'Pulsbombe', d: '+1 Bombe, löscht alle Gegnerschüsse', cost: [350] },
+  { id: 'energy', grp: 'sup', n: 'Schild laden', d: 'Energie auf 100', cost: [250] },
+  { id: 'life', grp: 'sup', n: 'Ersatzschiff', d: '+1 Leben, holt dich zurück', cost: [1800] },
   { id: 'go', n: 'Weiter', d: 'Bereit für den nächsten Sektor' }
 ];
 /** Sprüche des Händlers Quoll beim Betreten und nach einem Kauf. */

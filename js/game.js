@@ -93,7 +93,7 @@ function startLevel() {
   PAL = LV[L % LV.length];
   Object.assign(G, {
     t: 0,
-    D: 1 + lvStep() * 0.3, // nur noch für die Bosse
+    D: 1 + lvStep() * 0.4, // nur noch für die Bosse (v0.3.13: 0,4 statt 0,3 je Stufe für eine spürbare Steigerung)
     script: waveScript(),
     wi: 0, // nächster Eintrag im Wellenskript
     wt: 0, // Zeit im Wellenskript
@@ -178,7 +178,7 @@ function nearestEnemy(x, y) {
   return b;
 }
 /** Geschwindigkeit gegnerischer Schüsse, steigt mit jedem Sektor. */
-const ebs = () => 150 + lvStep() * 12;
+const ebs = () => 150 + lvStep() * 20;
 /** Feuert einen gegnerischen Schuss von (x, y) in Richtung a. */
 const eShot = (x, y, a, s) => {
   G.eb.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s });
@@ -272,23 +272,29 @@ function mkE(k, extra = {}) {
 /**
  * Balance-Tabelle je Sektor (Phil: ein gut abgestimmter Grad, keine Auswahl).
  * hp Faktor Gegnerleben · fire Faktor Feuerrate der Wellen · shot Kugeltempo in px/s ·
- * cap höchstens so viele Gegnerkugeln gleichzeitig · drop Faktor Pickup-Chance.
+ * cap höchstens so viele Gegnerkugeln gleichzeitig · drop Faktor Pickup-Chance ·
+ * count Faktor für die Größe der Grund-Formationen (Würmer, Sporen, Pfeile, Quallen) ·
+ * echo Chance, dass eine Welle 1,5 s später gespiegelt ein zweites Mal kommt (gilt für alle Gegnerarten).
+ * v0.3.13 nach Phils Spieltest ("viel zu leicht, zu wenig Monster, keine Steigerung"): deutlich mehr Gegner,
+ * schnelleres Feuer und eine steile Steigerung von Sektor zu Sektor.
  * Bosse nutzen weiter G.D und ebs() (js/boss.js), damit ihre Taktik-Abstimmung unverändert bleibt.
  */
 const BAL = [
-  { hp: 1.0, fire: 1.0, shot: 120, cap: 14, drop: 1.0 }, // Brutnest
-  { hp: 1.15, fire: 1.12, shot: 125, cap: 17, drop: 1.0 }, // Tiefenschlund
-  { hp: 1.3, fire: 1.25, shot: 130, cap: 20, drop: 1.0 }, // Station Kerberos
-  { hp: 1.6, fire: 1.5, shot: 140, cap: 26, drop: 1.15 } // Befallener Kern
+  { hp: 1.0, fire: 1.35, shot: 135, cap: 20, drop: 0.8, count: 1.0, echo: 0.2 }, // Brutnest
+  { hp: 1.35, fire: 1.75, shot: 150, cap: 26, drop: 0.75, count: 1.15, echo: 0.4 }, // Tiefenschlund
+  { hp: 1.75, fire: 2.15, shot: 165, cap: 32, drop: 0.7, count: 1.3, echo: 0.6 }, // Station Kerberos
+  { hp: 2.3, fire: 2.6, shot: 180, cap: 40, drop: 0.7, count: 1.5, echo: 0.8 } // Befallener Kern
 ];
+/** Wellenarten, die nie doppelt kommen: Mini-Boss, Ereignis und Hindernisse. */
+const NO_ECHO = new Set(['mini', 'event', 'rocks', 'crates', 'laser', 'vine']);
 /**
  * Kanonen-Kapseln ('P') heben die Hauptwaffe höchstens bis zu dieser Stufe; Stufe 4 und 5 gibt es nur beim Händler
  * (Balance-Durchgang v0.3.9: im Bot-Test war man sonst schon nach Sektor 2 durch Kapseln auf Stufe 5 und die Bosse
  * lagen in 15 s). Eine beim Abschuss verlorene Stufe (Kapsel mit own) holt man immer zurück, auch über dieser Grenze.
  */
-const POWER_PICK_MAX = 3;
+const POWER_PICK_MAX = 2; // v0.3.13: 2 statt 3, Phil fand den Machtzuwachs zu schnell
 /** Anteile der Pickup-Arten beim Abschuss: P Kanone, E Schild, R Schnellfeuer, B Pulsbombe (Kanone seltener als früher). */
-const DROP_POOL = ['P', 'E', 'E', 'R', 'R', 'B'];
+const DROP_POOL = ['P', 'E', 'E', 'E', 'R', 'R', 'B'];
 
 /**
  * Schwierigkeitsstufe des laufenden Sektors (step aus LV, js/core.js): 0 Brutnest, 0,5 Tiefenschlund,
@@ -308,7 +314,9 @@ function bal() {
     fire: b.fire * (1 + 0.2 * round),
     shot: b.shot + 15 * round,
     cap: b.cap + 6 * round,
-    drop: b.drop
+    drop: b.drop,
+    count: b.count * (1 + 0.2 * round),
+    echo: Math.min(1, b.echo + 0.2 * round)
   };
 }
 
@@ -410,10 +418,22 @@ function updWaves(dt) {
       if (twoActive()) spawnWave(w.k, mirror);
       else G.later.push({ t: G.wt + 3, k: w.k, o: mirror });
     } else spawnWave(w.k, w.o);
+    // Echo: dieselbe Welle kommt 1,5 s später von der Gegenseite noch einmal (mehr Gegner in späteren Sektoren)
+    if (!NO_ECHO.has(w.k) && Math.random() < bal().echo) G.later.push({ t: G.wt + 1.5, k: w.k, o: echoSide(w.o) });
   }
   for (const l of G.later) if (l.t <= G.wt) ((l.done = 1), spawnWave(l.k, l.o));
   G.later = G.later.filter(l => !l.done);
 }
+
+/** Optionen einer Echo-Welle: links und rechts getauscht, Mitte wird zufällig zu einer Seite. */
+function echoSide(o) {
+  const e = new Set([...o].filter(x => x != 'l' && x != 'r' && x != 'm' && x != 'twin'));
+  e.add(o.has('l') ? 'r' : o.has('r') ? 'l' : Math.random() < 0.5 ? 'l' : 'r');
+  return e;
+}
+
+/** Größe einer Grund-Formation: n Gegner, mit dem Faktor count aus der Balance-Tabelle gerundet. */
+const formation = n => Math.round(n * bal().count);
 
 /** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
 function spawnWave(k, o = new Set()) {
@@ -423,7 +443,7 @@ function spawnWave(k, o = new Set()) {
   if (sectorSpawn(k, o)) return sectorElite(i0);
   if (k == 'worm') {
     // Wurm: schlängelt von oben herab oder quert das breite Feld schräg von einer Seite zur anderen
-    const n = 6 + ((Math.random() * 3) | 0) + big * 2,
+    const n = formation(6 + ((Math.random() * 3) | 0) + big * 2),
       cross = o.has('cross'),
       dir = o.has('r') ? -1 : o.has('l') ? 1 : Math.random() < 0.5 ? 1 : -1,
       x0 = cross ? (dir > 0 ? 60 : W - 60) : wavePos(o, 180, W - 180),
@@ -455,15 +475,15 @@ function spawnWave(k, o = new Set()) {
     // Sporen-Säule aus fünf (groß: sieben) Sporen
     const x0 = wavePos(o),
       vy = R(70, 95);
-    for (let i = 0; i < 5 + big * 2; i++)
+    for (let i = 0; i < formation(5 + big * 2); i++)
       G.en.push(mkE('spore', { x: x0, y: -30 - i * 38, x0, t: i * 0.4, vy }));
   } else if (k == 'jelly') {
     // Quallen: schweben ein, bleiben eine Weile stehen und feuern Ringe
-    for (let i = 0; i < 1 + (lvStep() >= 1 ? 1 : 0) + big; i++)
+    for (let i = 0; i < formation(1 + (lvStep() >= 1 ? 1 : 0) + big); i++)
       G.en.push(mkE('jelly', { x: wavePos(o), y: -40 - i * 40, ty: R(110, 230), t: 0, fireT: 1.5 }));
   } else if (k == 'darts') {
     // Pfeile: V-Formation (Spitze vorn), dann stürzen sie sich einzeln auf die Piloten
-    const n = 5 + (lvStep() > 0 ? 1 : 0) + big * 2,
+    const n = formation(5 + (lvStep() > 0 ? 1 : 0) + big * 2),
       cx = o.has('l') ? R(220, 300) : o.has('r') ? R(W - 300, W - 220) : R(W / 2 - 60, W / 2 + 60);
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;

@@ -140,7 +140,7 @@ function mkBoss() {
     np = G.players.filter(p => !p.out).length,
     solo = np < 2,
     soloHp = BOSS_CFG[k].soloHp || BOSS_CFG.soloHp,
-    hk = (1 + lvStep() * 0.3) * (solo ? soloHp : 1),
+    hk = (1 + lvStep() * 0.35) * (solo ? soloHp : 1), // v0.3.13: 0,35 statt 0,3 je Stufe
     tw = solo ? 1.6 : 1;
   const b = {
     k,

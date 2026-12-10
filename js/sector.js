@@ -97,13 +97,13 @@ function sectorSpawn(k, o) {
       // Sturmrochen: drei (groß: vier) in gestaffelter Reihe von einer Seite, gleiten in Wellen quer übers Feld
       const dir = side ? -1 : 1,
         y0 = R(70, 150);
-      for (let i = 0; i < 3 + big; i++)
+      for (let i = 0; i < formation(3 + big); i++)
         G.en.push(mkE('ray', { x: (dir > 0 ? -30 : W + 30) - dir * i * 64, y: y0, y0, dir, t: 0, fireT: R(0.4, 1.2) }));
       return true;
     }
     case 'bloat':
       // Gasblasen: treiben verstreut herab und platzen beim Abschuss in einer Feuerwolke (gasBurst)
-      for (let i = 0; i < 3 + big * 2; i++)
+      for (let i = 0; i < formation(3 + big * 2); i++)
         G.en.push(mkE('bloat', { x: R(150, W - 150), y: -30 - i * 70, t: R(0, 6) }));
       return true;
     case 'arc': {
@@ -115,7 +115,7 @@ function sectorSpawn(k, o) {
     }
     case 'squid':
       // Tintenfische: halten oben an und spritzen Tintenwolken, die die Sicht nehmen
-      for (let i = 0; i < 1 + big; i++)
+      for (let i = 0; i < formation(1 + big); i++)
         G.en.push(mkE('squid', { x: wavePos(o), y: -30 - i * 50, ty: R(90, 170), t: 0, fireT: 2.2, tel: 0, shotT: 0 }));
       return true;
     case 'turret':
@@ -611,14 +611,17 @@ function sectorUpdEnemy(e, dt) {
         e.fireT = 1.6 / D + 0.4;
         eShot(e.x, e.y + 8, Math.PI / 2, bal().shot + 40);
       }
+      // v0.3.13: schießt beim Gleiten ab und zu auch gezielt (vorher nur, wenn ein Pilot genau darunter war)
+      if (Math.random() < dt * 0.2 * D) waveAim(e, 0);
       if (e.x < -80 || e.x > W + 80 || e.y > H + 40) e.dead = 1;
       return true;
     }
     case 'bloat':
-      // Treibt langsam und schaukelnd herab, schießt nie (gefährlich ist nur die Feuerwolke beim Platzen)
+      // Treibt langsam und schaukelnd herab, schießt nie (gefährlich ist nur die Feuerwolke beim Platzen).
+      // v0.3.13: driftet leicht auf den nächsten Piloten zu, damit man sie nicht einfach vorbeiziehen lässt
       e.t += dt;
       e.y += 38 * dt;
-      e.x += Math.sin(e.t * 1.3) * 20 * dt;
+      e.x += Math.sin(e.t * 1.3) * 20 * dt + Math.sign(target(e.x, e.y).x - e.x) * 14 * dt;
       if (e.y > H + 40) e.dead = 1;
       return true;
     case 'arc': {
@@ -632,6 +635,8 @@ function sectorUpdEnemy(e, dt) {
         // Den Lichtbogen prüft nur die erste Qualle des Paars, damit er nicht doppelt schadet
         if (!e.j && arcPhase(e) == 'on')
           for (const p of G.players) if (alive(p) && distToSeg(p.x, p.y, e.x, e.y, mate.x, mate.y) < 9) hurt(p, 25);
+        // v0.3.13: auch im Paar feuert jede Qualle ab und zu gezielt
+        if (Math.random() < dt * 0.15 * D) waveAim(e, 0);
       } else {
         // Allein: sinkt schneller und feuert ab und zu gezielt
         e.y += 70 * dt;

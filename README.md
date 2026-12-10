@@ -35,6 +35,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.3.13
+- Harder after Phil's playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire
+- Clear ramp from sector to sector: health, fire rate, bullet speed and enemy count grow strongly up to the Core, bosses a little too
+- The Abyss: storm rays and spark jellies also fire aimed shots, gas bladders drift towards the pilots, bigger swarms
+- Slower power growth: dealer about 50% more expensive, cannon capsules only up to level 2, fewer pickups
+
 ### 0.3.12
 - Own music track for the bonus stages: quick and playful, clearly brighter than the boss theme
 
