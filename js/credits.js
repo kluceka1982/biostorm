@@ -17,11 +17,12 @@
  *   theme Sektor-Kulisse (Index in LV), len Dauer in Sekunden inklusive der Kurve an ihrem Ende,
  *   turn  Richtung und Stärke der Kurve danach (Bogenmaß; + = rechts herum, - = links herum),
  *         null = großer Sturzflug zum Schluss.
+ *   sub   optional 'tech': darunter die Liste der verwendeten Technologien (CRED_TECH).
  */
 const CRED_CARDS = [
   { kind: 'line', text: 'A game by chleb and claude', col: '#e8f1f4', theme: 0, len: 7.2, turn: 1.9 },
   { kind: 'line', text: 'Dedicated to my friends', col: '#ffd9a8', theme: 1, len: 7.2, turn: -2.6 },
-  { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 7.2, turn: 2.2 },
+  { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 10, turn: 2.2, sub: 'tech' },
   { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 1, len: 7.2, turn: -1.7 },
   { kind: 'note', theme: 2, len: 32, turn: 2.0 },
   { kind: 'end', theme: 0, len: 9, turn: null }
@@ -41,6 +42,18 @@ const CRED_NOTE = [
   'Danke fürs Spielen und danke fürs Lesen.',
   '- Bread'
 ];
+/**
+ * Verwendete Technologien (unter "An experiment"), je Eintrag eine Zeile. Namen sind in beiden Sprachen gleich,
+ * nur die Überschrift wird übersetzt. Stand: was das Spiel und seine Werkzeuge tatsächlich benutzen.
+ */
+const CRED_TECH_TITLE = 'Erstellt mit';
+const CRED_TECH = [
+  'HTML5 · JavaScript · Canvas 2D · WebGL',
+  'PixiJS 8 · PeerJS / WebRTC · Web Audio API · Gamepad API',
+  'Google Fonts: Press Start 2P, Chakra Petch',
+  'Node.js · Playwright · Git · GitHub Pages · Claude Code'
+];
+
 /** Abstand zwischen zwei Sätzen des persönlichen Texts (Sekunden), danach bleibt alles noch lange stehen. */
 const CRED_NOTE_STEP = 2.8;
 
@@ -407,6 +420,21 @@ function credDrawLine(s, col, a, rise) {
 }
 
 /**
+ * Technologie-Liste unter einer Zeile: kleine Überschrift, darunter die Einträge nacheinander eingeblendet.
+ * age = Sekunden seit Beginn der Karte, a = Deckkraft der ganzen Karte.
+ */
+function credDrawTech(age, a) {
+  if (a <= 0) return;
+  ctx.globalAlpha = a * fadeIn(age, 1.4, 0.8);
+  txt(CRED_TECH_TITLE, W / 2, 284, 12, '#93a8b2');
+  CRED_TECH.forEach((line, k) => {
+    ctx.globalAlpha = a * fadeIn(age, 1.8 + k * 0.5, 0.8);
+    txt(line, W / 2, 312 + k * 24, 16, '#cfe7f2', 'center', 600);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/**
  * Text zentriert umbrechen: zerlegt s an Leerzeichen in Zeilen, die höchstens mw breit sind.
  * Schrift muss vorher in ctx.font gesetzt sein. Liefert die Zeilen als Liste.
  */
@@ -508,6 +536,7 @@ function drawCredits() {
   if (card.kind == 'line') {
     const rise = (1 - fadeIn(age, 0.5, 1)) * -14 + out * 14;
     credDrawLine(card.text, card.col, a, rise);
+    if (card.sub == 'tech') credDrawTech(age, a);
   } else if (card.kind == 'note') credDrawNote(age, a);
   else credDrawEnd(age, a);
 
