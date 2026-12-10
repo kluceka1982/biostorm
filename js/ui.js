@@ -88,7 +88,7 @@ function mouseTick() {
   if (top && MOUSE.click && top.click) top.click(fx);
   if (top && MOUSE.down && top.drag) top.drag(fx);
   // Handzeiger über allem, was man anklicken kann; im Spiel mit Maussteuerung ein Fadenkreuz als Ziel
-  cv.style.cursor = top && (top.click || top.drag) ? 'pointer' : mouseLive() ? 'crosshair' : '';
+  cv.style.cursor = top && (top.click || top.drag) ? 'pointer' : mouseMoves() ? 'crosshair' : '';
   MOUSE.moved = MOUSE.click = false;
 }
 /** Setzt eine Lautstärke (mus oder sfx) aus der Mausposition auf dem Regler (fx = 0..1). */
@@ -664,9 +664,15 @@ function drawHelp() {
     ],
     [
       'Maus',
-      MOUSE_PILOT
-        ? tr('Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei') + ' (' + tr(mousePilotName()) + ')'
-        : tr('Maussteuerung') + ': ' + tr('Aus'),
+      // Text je nach Mausmodus (js/controls.js): lenken und feuern oder nur feuern
+      !MOUSE_PILOT
+        ? tr('Maussteuerung') + ': ' + tr('Aus')
+        : (MOUSE_MODE == 'fire'
+            ? tr('Tasten lenken · Linksklick Feuer · Rechtsklick Bombe')
+            : tr('Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei')) +
+          ' (' +
+          tr(mousePilotName()) +
+          ')',
       '#e8f1f4'
     ],
     ['Menü', 'Hoch/runter oder Maus wählen, Feuer oder Klick bestätigt', '#e8f1f4'],
@@ -863,7 +869,7 @@ function drawTitle() {
   if (TM.msg) wrap(TM.msg, lx0, 560, 380, 17, 13, '#ffd25e');
   const top = Math.max(best, hsBest());
   if (top && !TM.msg) txt('BESTER TEAMSCORE ' + top, lx0, 580, 8, '#ffd25e', 'left');
-  if (!AC) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
+  if (!AC && !OPT) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
   // Unten rechts: Versionsnummer (öffnet die Änderungshistorie) und Creator-Zeile
   if (TM.mode == 'menu' && !OPT && !CHLOG && !XMENU) {
     const vx = W - 150,

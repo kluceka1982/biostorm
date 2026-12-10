@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.1',
+    date: '2026-12-10',
+    notes: [
+      'Neuer Mausmodus im Optionsmenü: "Nur Feuer" lässt Tastatur oder Gamepad lenken, die Maus schießt (Linksklick) und zündet die Bombe (Rechtsklick)',
+      'Auch im Modus "Lenken + Feuer" lässt sich mit Tasten lenken und mit der Maus schießen: leichtes Zittern beim Klicken holt die Steuerung nicht mehr zur Maus, erst eine deutliche Bewegung'
+    ]
+  },
   {
     v: '0.4.0',
     date: '2026-12-10',
@@ -452,7 +460,8 @@ cv.addEventListener('pointerdown', e => {
   audioInit();
   // Im Spiel mit Maussteuerung: erster Klick fängt die Maus ein, Rechtsklick zündet die Bombe (js/controls.js)
   if (typeof mouseLive == 'function' && mouseLive()) {
-    mouseLock();
+    // Einfangen nur, wenn die Maus auch lenkt (Modus "Nur Feuer" lässt den Zeiger frei)
+    if (MOUSE_MODE == 'move') mouseLock();
     if (e.button == 2) MSTEER.bomb = true;
   }
   if (e.button != 0) return;

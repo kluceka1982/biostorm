@@ -14,6 +14,15 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.1: Mausmodus
+  'Neuer Mausmodus im Optionsmenü: "Nur Feuer" lässt Tastatur oder Gamepad lenken, die Maus schießt (Linksklick) und zündet die Bombe (Rechtsklick)':
+    'New mouse mode in the options menu: "Fire only" lets keyboard or gamepad steer while the mouse fires (left click) and drops the bomb (right click)',
+  'Auch im Modus "Lenken + Feuer" lässt sich mit Tasten lenken und mit der Maus schießen: leichtes Zittern beim Klicken holt die Steuerung nicht mehr zur Maus, erst eine deutliche Bewegung':
+    'In "Steer + fire" mode you can also steer with keys and shoot with the mouse: slight jitter while clicking no longer hands steering to the mouse, only a clear movement does',
+  Mausmodus: 'Mouse mode',
+  'Nur Feuer': 'Fire only',
+  'Lenken + Feuer': 'Steer + fire',
+  'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe': 'Keys steer · left click fire · right click bomb',
   // v0.4.0: Etappe 4
   'Etappe 4 Wiederspielwert: lokale Bestenliste (Top 10 für einen Piloten, zwei Piloten und Bossjagd, Top 5 je Bonus-Minispiel) mit Kürzel aus drei Zeichen':
     'Stage 4 replay value: local high scores (top 10 for one pilot, two pilots and boss rush, top 5 per bonus mini-game) with three-letter initials',

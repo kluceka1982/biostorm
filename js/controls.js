@@ -262,6 +262,36 @@ function toggleMousePilot() {
 }
 
 /**
+ * Mausmodus (Phil, 2026-12-10): 'move' = Maus lenkt und feuert, 'fire' = Tastatur/Pad lenkt, die Maus schießt nur
+ * (kein Einfangen, Bewegungen zählen nicht). Im Browser gespeichert, Standard 'move'.
+ */
+const MOUSE_MODE_KEY = 'biostorm-mouse-mode';
+let MOUSE_MODE = (() => {
+  try {
+    return localStorage.getItem(MOUSE_MODE_KEY) == 'fire' ? 'fire' : 'move';
+  } catch (e) {
+    return 'move';
+  }
+})();
+
+/** Anzeigename des Mausmodus im Optionsmenü (deutsch, tr() übersetzt). */
+const mouseModeName = () => (MOUSE_MODE == 'fire' ? 'Nur Feuer' : 'Lenken + Feuer');
+
+/** Optionsmenü: wechselt zwischen "Lenken + Feuer" und "Nur Feuer" und speichert die Wahl. */
+function toggleMouseMode() {
+  MOUSE_MODE = MOUSE_MODE == 'fire' ? 'move' : 'fire';
+  MSTEER.on = false;
+  mouseUnlock();
+  try {
+    localStorage.setItem(MOUSE_MODE_KEY, MOUSE_MODE);
+  } catch (e) {}
+  sfx('select');
+}
+
+/** Lenkt die Maus im laufenden Spiel (Modus "Lenken + Feuer")? Dann Fadenkreuz und Einfangen per Klick. */
+const mouseMoves = () => MOUSE_MODE == 'move' && mouseLive();
+
+/**
  * Zustand der Maussteuerung im Spiel (Phil, 2026-12-10: relativ mit eingefangener Maus).
  * Der erste Linksklick im Spiel fängt den Zeiger ein (Pointer Lock); Mausbewegungen schieben dann ein
  * unsichtbares Ziel, dem das Schiff mit normalem Tempo folgt. Esc gibt die Maus frei und pausiert.
@@ -269,13 +299,19 @@ function toggleMousePilot() {
  * on: die Maus lenkt gerade (nach einer Mausbewegung; jede Richtungstaste schaltet zurück auf Tastatur/Pad).
  * x/y: Ziel in logischen Koordinaten. mvx/mvy: eingefangene Bewegung seit dem letzten Frame.
  * bomb: Rechtsklick seit dem letzten Frame. unlockT: Zeitpunkt der letzten Freigabe (gegen doppeltes Esc).
+ * wake: gesammelte Bewegung, solange die Tastatur lenkt (erst ab MOUSE_WAKE übernimmt die Maus wieder).
  */
-const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, unlockT: 0 };
+const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, unlockT: 0, wake: 0 };
 
 /** Empfindlichkeit: logische Spielpunkte je Bildschirmpixel Mausbewegung. */
 const MOUSE_SENS = 0.9;
 /** Leine: so weit (logische Punkte) darf das unsichtbare Ziel dem Schiff vorauslaufen. Kurz = direktes Gefühl. */
 const MOUSE_LEASH = 40;
+/**
+ * Lenkt man mit Tasten und schießt mit der Maus, zittert die Maus beim Klicken leicht.
+ * Erst eine bewusste Bewegung von so vielen Bildschirmpixeln holt die Steuerung zur Maus zurück.
+ */
+const MOUSE_WAKE = 12;
 
 /** Läuft gerade ein Spiel, in dem die Maus lenken darf (nicht in Pause, Menüs, Händler)? */
 const mouseLive = () => MOUSE_PILOT > 0 && state == 'play' && !paused;
@@ -310,19 +346,35 @@ function mouseSteer(o, p) {
     mouseUnlock();
     return;
   }
-  const locked = mouseLocked(),
-    moved = locked ? MSTEER.mvx || MSTEER.mvy : MOUSE.moved && MOUSE.x >= 0;
+  // Modus "Nur Feuer": Tastatur oder Pad lenken, die Maus schießt nur (Feuer und Bombe weiter unten)
+  if (MOUSE_MODE == 'fire') {
+    MSTEER.on = false;
+    MSTEER.mvx = MSTEER.mvy = 0;
+    mouseUnlock();
+    mouseButtons(o);
+    return;
+  }
+  const locked = mouseLocked();
+  // Solange die Tastatur lenkt, zählt erst eine deutliche Bewegung (Zittern beim Klicken übernimmt nicht)
+  // Das Gesammelte verfällt rasch (etwa halbiert alle 8 Bilder), damit Zittern über die Zeit nicht doch übernimmt
+  if (!MSTEER.on && locked) MSTEER.wake = MSTEER.wake * 0.92 + Math.abs(MSTEER.mvx) + Math.abs(MSTEER.mvy);
+  const moved = locked
+    ? (MSTEER.mvx || MSTEER.mvy) && (MSTEER.on || MSTEER.wake >= MOUSE_WAKE)
+    : MOUSE.moved && MOUSE.x >= 0;
   // Richtungstaste oder Stick hat Vorrang; die Maus lenkt erst wieder nach der nächsten Bewegung
-  if (o.u || o.d || o.l || o.r) MSTEER.on = false;
-  else if (moved) {
+  if (o.u || o.d || o.l || o.r) {
+    MSTEER.on = false;
+    MSTEER.wake = 0;
+  } else if (moved) {
     // Beim Umschalten startet das Ziel am Schiff, damit es nicht zu einem alten Punkt springt
     if (!MSTEER.on && p) {
       MSTEER.x = p.x;
       MSTEER.y = p.y;
     }
     MSTEER.on = true;
+    MSTEER.wake = 0;
   }
-  if (locked) {
+  if (locked && MSTEER.on) {
     // Relativ: Bewegung schiebt das Ziel, die Leine hält es nah am Schiff
     MSTEER.x += MSTEER.mvx * MOUSE_SENS;
     MSTEER.y += MSTEER.mvy * MOUSE_SENS;
@@ -348,7 +400,11 @@ function mouseSteer(o, p) {
     o.mx = Math.round(MSTEER.x);
     o.my = Math.round(MSTEER.y);
   }
-  // Linke Taste halten = Feuer (loslassen lädt den Ladeschuss wie bei der Feuertaste), Rechtsklick = Bombe
+  mouseButtons(o);
+}
+
+/** Maustasten für Pilot-Eingabe o: linke Taste halten = Feuer (loslassen lädt den Ladeschuss), Rechtsklick = Bombe. */
+function mouseButtons(o) {
   o.f = o.f || MOUSE.down;
   o.pf = o.pf || MOUSE.click;
   if (MSTEER.bomb) {

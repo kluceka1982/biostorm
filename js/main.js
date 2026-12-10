@@ -48,6 +48,7 @@ const OPTION_ITEMS = () => [
   { n: 'Steuerung', a: () => (HELP = true) },
   { n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
   { n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
+  { n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
   { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { n: 'Vollbild', a: toggleFS },
