@@ -115,107 +115,185 @@ function drawHUD() {
 /* ---------- Seitenleisten (HTML neben dem Spielfeld) ---------- */
 const SIDE = { L: document.getElementById('sideL'), R: document.getElementById('sideR'), last: '' };
 
-/** Rundet einen Anteil 0..1 auf Prozent in 5er-Schritten (weniger DOM-Änderungen bei laufenden Balken). */
-const pct5 = v => Math.round(clamp(v, 0, 1) * 20) * 5;
-/** Balken mit Anteil v (0..1) in Farbe c; seg = in Segmente geteilt (Schild). */
-const sideMeter = (v, c, seg) =>
-  `<span class="meter${seg ? ' seg' : ''}" style="color:${c}"><i style="width:${pct5(v)}%"></i></span>`;
-/** Zeile mit Bezeichnung links und Wert rechts (die rechte Leiste spiegelt das, siehe css/style.css). */
-const sideRow = (lab, val, cls = '') => `<span class="row ${cls}"><span>${lab}</span><span>${val}</span></span>`;
-/** Stufen als kleine Kästchen: n von max gefüllt, der Rest gedimmt. */
-const pips = (n, max, ch = '■') => ch.repeat(Math.max(0, n)) + `<b class="off">${ch.repeat(Math.max(0, max - n))}</b>`;
+/* ---------- Pixel-Icons für die Seitenleisten ---------- */
 
 /**
- * Status eines Piloten in der Seitenleiste: Punkte, Schild, Leben, Bomben, Hauptwaffe mit Stufe und Ladung,
- * die drei Modul-Steckplätze und kurzzeitige Zustände (Schnellfeuer, Verbund, Reflektor, Schildgenerator).
- * Leer, wenn es den Piloten nicht gibt.
+ * Kleine Pixel-Icons als Bitmuster (9 × 9): '#' = Farbe des Icons, '+' = heller Glanzpunkt, sonst leer.
+ * Werden als scharfes SVG gezeichnet (sideIcon), passend zum Pixel-Look des Spiels.
+ */
+const ICONS = {
+  shield: ['.#######.', '#########', '###+#####', '##++#####', '###+#####', '#########', '.#######.', '..#####..', '....#....'],
+  ship: ['....#....', '...###...', '...#+#...', '..#####..', '.#######.', '#########', '##.###.##', '#...#...#', '.........'],
+  bomb: ['......#+.', '.....#...', '...###...', '..#####..', '.##+####.', '.#+#####.', '.#######.', '..#####..', '...###...'],
+  plasma: ['#...#...#', '#...#...#', '.#..#..#.', '.#..#..#.', '..#.#.#..', '..#.#.#..', '...###...', '...#+#...', '...###...'],
+  lance: ['....+....', '....#....', '....#....', '...###...', '...#+#...', '...#+#...', '...#+#...', '..#####..', '...###...'],
+  needle: ['.#.....#.', '...#.#...', '#.......#', '..#...#..', '....#....', '.#.....#.', '...#.#...', '...###...', '...#+#...'],
+  side: ['.........', '..#...#..', '.##...##.', '###+.+###', '.##...##.', '..#...#..', '.........', '.........', '.........'],
+  rear: ['...###...', '...#+#...', '...###...', '.........', '...###...', '.#######.', '..#####..', '...###...', '....#....'],
+  homing: ['......##.', '.....#+#.', '....###..', '...###...', '..###....', '.##......', '##.......', '#........', '.........'],
+  drone: ['...###...', '..#...#..', '.#.....#.', '#...+...#', '#..#+#..#', '#...+...#', '.#.....#.', '..#...#..', '...###...'],
+  regen: ['.#######.', '####+####', '####+####', '##+++++##', '####+####', '####+####', '.#######.', '..#####..', '....#....'],
+  magnet: ['##.....##', '##.....##', '++.....++', '##.....##', '##.....##', '.##...##.', '..#####..', '...###...', '.........'],
+  refl: ['.#######.', '#.......#', '.........', '...+.+...', '....#....', '...#.#...', '..#...#..', '.#.....#.', '.........'],
+  bolt: ['.....###.', '....###..', '...###...', '..#####..', '...+##...', '...##....', '..##.....', '.##......', '.#.......'],
+  link: ['.........', '.##...##.', '#..#.#..#', '#..+++..#', '#..#.#..#', '.##...##.', '.........', '.........', '.........'],
+  cash: ['....#....', '...###...', '..##+##..', '.##+####.', '#########', '.#######.', '..#####..', '...###...', '....#....'],
+  combo: ['#.......#', '.#.....#.', '..#...#..', '...#+#...', '....+....', '...#+#...', '..#...#..', '.#.....#.', '#.......#']
+};
+/** Fertige SVG-Texte je Icon, Farbe und Größe (die Leisten werden oft neu gebaut). */
+const ICON_CACHE = {};
+/** Pixel-Icon k in Farbe c, px = Bildschirmpixel je Icon-Pixel. */
+function sideIcon(k, c, px = 2) {
+  const key = k + c + px;
+  if (ICON_CACHE[key]) return ICON_CACHE[key];
+  const rows = ICONS[k],
+    w = rows[0].length,
+    h = rows.length;
+  let rects = '';
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch == '#') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+      else if (ch == '+') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="#ffffff"/>`;
+    })
+  );
+  return (ICON_CACHE[key] =
+    `<svg class="ico" width="${w * px}" height="${h * px}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`);
+}
+/** Icon der Module (Kennung wie in MODS, js/weapons.js). */
+const MOD_ICON = { side: 'side', rear: 'rear', homing: 'homing', drone: 'drone', regen: 'regen', magnet: 'magnet', refl: 'refl' };
+/** Volle Modulnamen für die Seitenleiste (Kurzname aus MODS wäre zu kryptisch). */
+const MOD_NAME = {
+  side: 'Flanke',
+  rear: 'Heck',
+  homing: 'Sporen',
+  drone: 'Drohne',
+  regen: 'Schildgen.',
+  magnet: 'Magnet',
+  refl: 'Reflektor'
+};
+
+/* ---------- Bausteine ---------- */
+
+/** Rundet einen Anteil 0..1 auf Prozent in 5er-Schritten (weniger DOM-Änderungen bei laufenden Balken). */
+const pct5 = v => Math.round(clamp(v, 0, 1) * 20) * 5;
+/** Balken mit Anteil v (0..1) in Farbe c; cls: 'seg' = in 10 Segmente geteilt (Schild), 'thin' = schmal. */
+const sideMeter = (v, c, cls = '') =>
+  `<span class="meter ${cls}" style="color:${c}"><i style="width:${pct5(v)}%"></i></span>`;
+/** Wiederholt ein Icon: n gefüllt, bis max gedimmt (Leben, Bomben). */
+function iconRow(k, n, max, c) {
+  let s = '';
+  for (let j = 0; j < Math.max(n, max); j++) s += j < n ? sideIcon(k, c) : `<span class="off">${sideIcon(k, '#33404d')}</span>`;
+  return s;
+}
+/** Zustands-Plakette mit Icon, Text und optionalem Wert (Schnellfeuer, Verbund …). */
+const chip = (icon, c, label, val = '') =>
+  `<span class="chip" style="color:${c}">${sideIcon(icon, c)}<span>${tr(label)}</span><b>${val}</b></span>`;
+
+/* ---------- Pilotenkarte ---------- */
+
+/**
+ * Status eines Piloten: Kopf mit Punkten, Schild, Leben und Bomben, Hauptwaffe mit Stufe und Ladung,
+ * die drei Modul-Steckplätze als Kacheln und kurzzeitige Zustände als Plaketten.
  */
 function sidePilot(p, i) {
-  if (!p) return '<div class="blk"></div>';
+  if (!p) return '';
   return (
-    `<div class="blk p${i + 1}"><span class="lab">${tr('PILOT ' + (i + 1))}</span>` +
-    `<span class="val">${String(p.score).padStart(7, '0')}</span></div>` +
+    `<div class="card" style="--pc:${p.c}">` +
+    `<div class="head"><span class="name">${tr('PILOT ' + (i + 1))}</span>` +
+    `<span class="score">${String(p.score).padStart(7, '0')}</span></div>` +
     sideHull(p) +
     sideWeapon(p) +
     sideModules(p) +
-    sideStatus(p)
-  );
-}
-
-/** Schild, Leben und Pulsbomben; zerstört oder ausgeschieden steht darunter der Zustand. */
-function sideHull(p) {
-  const e = Math.max(0, Math.round(p.energy)),
-    low = e <= 30 && !p.out;
-  let state = '';
-  if (p.out) {
-    // Ausgeschieden: zu zweit wartet die Rettungskapsel auf den Partner (Fortschritt der Bergung)
-    state = G.n > 1 ? sideRow(tr('KAPSEL'), pct5(p.rev / REVIVE_TIME) + '%', 'warn') : sideRow(tr('AUS'), '', 'warn');
-  } else if (p.dead > 0) state = sideRow(tr('ZERSTÖRT'), Math.ceil(p.dead) + 's', 'warn');
-  return (
-    `<div class="blk hull">` +
-    sideRow(tr('SCHILD'), p.out ? '—' : e, low ? 'warn' : '') +
-    sideMeter(p.out ? 0 : e / 100, low ? '#ff4646' : p.c, true) +
-    state +
-    sideRow(tr('LEBEN'), `<span style="color:${p.c}">${pips(Math.min(p.lives, 6), 0, '▲')}</span>`) +
-    sideRow(tr('BOMBEN'), `<span class="bombs">${pips(p.bombs, BOMB_MAX, '●')}</span>`) +
+    sideStatus(p) +
     `</div>`
   );
 }
 
-/** Hauptwaffe (js/weapons.js) in ihrer Farbe mit Power-Stufe und Ladebalken des Aufladeschusses. */
+/** Schild als großer Segmentbalken mit Zahl, darunter Leben und Bomben als Icons; Zustand bei Abschuss. */
+function sideHull(p) {
+  const e = Math.max(0, Math.round(p.energy)),
+    low = e <= 30 && !p.out,
+    col = low ? '#ff4b4b' : p.c;
+  let state = '';
+  if (p.out)
+    // Ausgeschieden: zu zweit wartet die Rettungskapsel auf den Partner (Fortschritt der Bergung)
+    state =
+      G.n > 1
+        ? `<div class="alert">${tr('KAPSEL')} ${pct5(p.rev / REVIVE_TIME)}%</div>`
+        : `<div class="alert">${tr('AUS')}</div>`;
+  else if (p.dead > 0) state = `<div class="alert">${tr('ZERSTÖRT')} · ${Math.ceil(p.dead)}s</div>`;
+  return (
+    `<div class="sec">` +
+    `<div class="line">${sideIcon('shield', col)}<span class="lab">${tr('SCHILD')}</span>` +
+    `<b class="num${low ? ' warn' : ''}">${p.out ? '—' : e}</b></div>` +
+    sideMeter(p.out ? 0 : e / 100, col, 'seg') +
+    state +
+    `<div class="icons">${iconRow('ship', Math.min(p.lives, 6), 0, p.c)}</div>` +
+    `<div class="icons">${iconRow('bomb', p.bombs, BOMB_MAX, '#cdb8ff')}</div>` +
+    `</div>`
+  );
+}
+
+/** Hauptwaffe (js/weapons.js) mit Icon und Namen in ihrer Farbe, Stufe als Kästchen, Ladebalken des Aufladeschusses. */
 function sideWeapon(p) {
   const w = WPN[p.wpn] || WPN.plasma,
     full = p.chg >= 1;
+  let lv = '';
+  for (let j = 0; j < 5; j++) lv += `<i class="${j < p.power ? 'on' : ''}"></i>`;
   return (
-    `<div class="blk" style="color:${w.c}">` +
-    `<span class="lab dim">${tr('WAFFE')}</span>` +
-    sideRow(tr(w.s), `<span class="pips">${pips(p.power, 5)}</span>`) +
-    sideRow(tr('LADUNG'), full ? tr('BEREIT') : '', full ? 'ready' : 'dim') +
-    sideMeter(p.chg || 0, full ? '#ffffff' : w.c) +
+    `<div class="sec wpn" style="--wc:${w.c}">` +
+    `<div class="line">${sideIcon(p.wpn in WPN ? p.wpn : 'plasma', w.c, 3)}` +
+    `<span class="wname">${tr(w.n)}</span></div>` +
+    `<div class="lv">${lv}</div>` +
+    `<div class="line small"><span class="lab">${tr('LADUNG')}</span>` +
+    `<b class="${full ? 'ready' : ''}">${full ? tr('BEREIT') : ''}</b></div>` +
+    sideMeter(p.chg || 0, full ? '#ffffff' : w.c, 'thin') +
     `</div>`
   );
 }
 
-/** Die drei Modul-Steckplätze: eingebaute Module mit Stufe, freie Plätze gedimmt. */
+/** Die drei Modul-Steckplätze als Kacheln: Icon, Name und Stufe; freie Plätze gestrichelt. */
 function sideModules(p) {
-  const mods = Object.keys(MODS).filter(k => p[k] > 0),
-    slots = [];
+  const mods = Object.keys(MODS).filter(k => p[k] > 0);
+  let tiles = '';
   for (let j = 0; j < MOD_SLOTS; j++) {
     const k = mods[j];
-    slots.push(
-      k
-        ? `<span class="slot on">▣ ${tr(MODS[k])}${p[k] > 1 ? ' ' + p[k] : ''}</span>`
-        : `<span class="slot">□ ${tr('FREI')}</span>`
-    );
+    tiles += k
+      ? `<span class="tile on">${sideIcon(MOD_ICON[k], p.c, 3)}${p[k] > 1 ? `<b>${p[k]}</b>` : ''}` +
+        `<em>${tr(MOD_NAME[k])}</em></span>`
+      : `<span class="tile"><em>${tr('frei')}</em></span>`;
   }
-  return `<div class="blk mods"><span class="lab dim">${tr('MODULE')} ${mods.length}/${MOD_SLOTS}</span>${slots.join('')}</div>`;
+  return `<div class="sec"><span class="lab">${tr('MODULE')}</span><div class="tiles">${tiles}</div></div>`;
 }
 
-/** Kurzzeitige Zustände, nur solange sie gelten: Schnellfeuer mit Restzeit, Verbund, Reflektor, Schildgenerator. */
+/** Kurzzeitige Zustände als Plaketten, nur solange sie gelten. */
 function sideStatus(p) {
+  if (!alive(p)) return '';
   let s = '';
-  if (alive(p)) {
-    if (p.rapid > 0) s += sideRow(tr('SCHNELLFEUER'), Math.ceil(p.rapid) + 's', 'gold') + sideMeter(p.rapid / 10, '#ffd25e');
-    if (G.link) s += sideRow(tr('VERBUND'), '+25%', 'link');
-    if (p.refl) s += sideRow(tr('REFLEKTOR'), p.reflT > 0 ? Math.ceil(p.reflT) + 's' : tr('BEREIT'), p.reflT > 0 ? 'dim' : 'ready');
-    if (p.regen && p.calm > REGEN_DELAY && p.energy < 100) s += sideRow(tr('SCHILD'), tr('LÄDT'), 'ready');
-  }
-  return `<div class="blk status">${s}</div>`;
+  if (p.rapid > 0) s += chip('bolt', '#ffd25e', 'Schnellfeuer', Math.ceil(p.rapid) + 's');
+  if (G.link) s += chip('link', '#e8fbff', 'Verbund', '+25%');
+  if (p.refl) s += chip('refl', p.reflT > 0 ? '#7d8b99' : '#cdeeff', 'Reflektor', p.reflT > 0 ? Math.ceil(p.reflT) + 's' : tr('bereit'));
+  if (p.regen && p.calm > REGEN_DELAY && p.energy < 100) s += chip('regen', '#7dffb0', 'Schild lädt');
+  return s ? `<div class="chips">${s}</div>` : '';
 }
+
+/* ---------- Sektor, Kasse, Kombo ---------- */
 
 /** Sektor mit Fortschritt (im Bosskampf der Bossname, dessen Energie steht über dem Boss), Kasse und Kombo. */
 function sideInfo() {
   const boss = G.phase == 'warn' || G.phase == 'boss';
   return (
-    `<div class="blk info"><span class="lab" style="color:${PAL.rim}">${tr('SEKTOR ' + (G.level + 1)).toUpperCase()}</span>` +
-    `<span class="lab dim">${tr(PAL.name).toUpperCase()}</span>` +
+    `<div class="card info" style="--pc:${PAL.rim}">` +
+    `<div class="head"><span class="name">${tr('SEKTOR ' + (G.level + 1)).toUpperCase()}</span>` +
+    `<span class="sub">${tr(PAL.name)}</span></div>` +
     (boss
-      ? `<span class="lab" style="color:#ff3b6b">${tr(PAL.boss).toUpperCase()}</span>`
-      : sideMeter(Math.min(1, G.wt / G.len), PAL.rim)) + // Skriptzeit: steht beim Mini-Boss still
-    `<span class="lab cash">◆ ${G.cash}</span>` +
+      ? `<div class="alert boss">${tr(PAL.boss)}</div>`
+      : sideMeter(Math.min(1, G.wt / G.len), PAL.rim, 'thin')) + // Skriptzeit: steht beim Mini-Boss still
+    `<div class="line big">${sideIcon('cash', '#ffd25e', 3)}<b class="cash">${G.cash}</b></div>` +
     // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
     (comboMult() > 1
-      ? `<span class="combo">${tr('KOMBO')} x${comboMult()}</span>` + sideMeter(G.comboT / COMBO_TIME, '#ffd25e')
+      ? `<div class="line big">${sideIcon('combo', '#ffd25e', 3)}<b class="combo">x${comboMult()}</b></div>` +
+        sideMeter(G.comboT / COMBO_TIME, '#ffd25e', 'thin')
       : '') +
     `</div>`
   );
@@ -227,9 +305,13 @@ function updSide() {
   SIDE.L.classList.toggle('on', !!on);
   SIDE.R.classList.toggle('on', !!on);
   if (!on) return;
-  // Info zum Sektor unten links (nur im Flug; beim Händler zählen Waffe und Module)
-  const l = sidePilot(G.players[0], 0) + (state == 'play' ? sideInfo() : ''),
-    r = G.n > 1 ? sidePilot(G.players[1], 1) : '';
+  // Leisten genau so hoch wie das Spielfeld, damit sie oben und unten bündig abschließen
+  const h = document.getElementById('scr').clientHeight + 'px';
+  if (SIDE.L.style.height != h) SIDE.L.style.height = SIDE.R.style.height = h;
+  // Sektor und Kasse: solo in der rechten Leiste, zu zweit unten links (nur im Flug)
+  const info = state == 'play' ? sideInfo() : '',
+    l = sidePilot(G.players[0], 0) + (G.n > 1 ? info : ''),
+    r = G.n > 1 ? sidePilot(G.players[1], 1) : info;
   if (l + r == SIDE.last) return;
   SIDE.last = l + r;
   SIDE.L.innerHTML = l;

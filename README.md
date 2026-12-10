@@ -34,6 +34,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.3.7
+- Side panels redesigned: larger, readable text and one card per pilot
+- Pixel icons for shield, lives, bombs, main weapons, modules, credits and combo
+- Modules as three tiles with icons, states as badges
+- Side panels match the playfield height; solo, sector and credits sit on the right
+
 ### 0.3.6
 - End credits: technologies used, listed under An experiment
 
