@@ -22,8 +22,13 @@ let HELP = false,
   OPT = null;
 const MENU = { cur: 0 },
   PM = { cur: 0 };
-/** Einträge des Titelmenüs. */
+/**
+ * Einträge des Titelmenüs. "Fortsetzen" erscheint nur mit Speicherstand (js/meta.js),
+ * die Flugschule steht vorn, bis sie einmal abgeschlossen ist (danach unter Extras).
+ */
 const TITLE_ITEMS = () => [
+  ...(META.tut ? [] : [{ n: 'Flugschule', val: () => '★', a: () => startSchool(1) }]),
+  ...(savedRun() ? [{ n: 'Fortsetzen', val: () => tr('Sektor') + ' ' + (savedRun().level + 2), a: resumeRun }] : []),
   { n: 'Ein Pilot', a: () => newGame(1) },
   { n: 'Zwei Piloten · lokal', a: () => newGame(2) },
   { n: 'Online hosten', a: hostGame },
@@ -35,6 +40,7 @@ const TITLE_ITEMS = () => [
       TM.msg = '';
     }
   },
+  { n: 'Extras', a: openExtras },
   { n: 'Optionen', a: () => (OPT = { cur: 0 }) }
 ];
 /** Einträge des Optionsmenüs (aus Titel und Pause erreichbar). vol = Lautstärkeregler (links/rechts). */
@@ -52,6 +58,8 @@ const OPTION_ITEMS = () => [
 /** Einträge des Pausenmenüs. */
 const PAUSE_ITEMS = () => [
   { n: 'Weiterfliegen', a: () => setPause(false) },
+  // Solo-Lauf: Raum öffnen, damit ein Mitspieler online einsteigen kann (js/net.js)
+  ...(!NET && G && G.n == 1 && !G.mode.match(/school|arcade/) ? [{ n: 'Mitspieler einladen', a: inviteGuest }] : []),
   { n: 'Optionen', a: () => (OPT = { cur: 0 }) },
   {
     n: NET ? 'Verbindung trennen' : 'Zum Titel',
@@ -69,6 +77,7 @@ function toTitle() {
   TM.mode = 'menu';
   OPT = null;
   CHLOG = null;
+  XMENU = XVIEW = TAGIN = null;
 }
 /** Pause ein/aus. Online schickt der Gast die Pause an den Gastgeber, der sie an beide verteilt. */
 function setPause(v) {
@@ -89,12 +98,15 @@ function changelogLogic() {
   const steps = (k.down ? 1 : 0) - (k.up ? 1 : 0) + MOUSE.wheel;
   CHLOG.scroll = clamp(CHLOG.scroll + steps * 40, 0, CHLOG.max);
 }
-/** Sieg/Game Over bestätigen: nach dem Sieg weiter in die nächste Runde, sonst neu (online) oder zum Titel. */
+/**
+ * Sieg/Game Over bestätigen: nach dem Sieg weiter in die nächste Runde; nach Game Over ein Continue,
+ * solange welche übrig sind, sonst neu (online) oder zum Titel.
+ */
 function endScreenOk() {
   if (state == 'win') {
     G.loop = 1;
     openShop();
-  } else if (CKPT) continueFromCheckpoint();
+  } else if (G.canCont) continueFromCheckpoint();
   else if (NET) newGame(2);
   else toTitle();
 }
@@ -208,7 +220,8 @@ function pauseLogic() {
 /** Ein Spielschritt (dt Sekunden): Menüs, Wellen, Warnung, Boss, Kollisionen, Pickups. */
 function update(dt) {
   tt += dt;
-  if (!KEYCAP) {
+  // Musik/Vollbild-Tasten nicht, während man Tasten belegt oder ein Kürzel tippt
+  if (!KEYCAP && !(TAGIN && (state == 'over' || state == 'win'))) {
     if (pr(BIND.glob.music)) musicOn = !musicOn;
     if (pr(BIND.glob.fs)) toggleFS();
   }
@@ -217,6 +230,7 @@ function update(dt) {
     SC += 40 * dt;
     if (TM.mode == 'menu') {
       if (CHLOG) changelogLogic();
+      else if (XMENU && !OPT && !HELP && !KM) extrasLogic(); // Extras, Hangar, Bestenliste (js/meta.js)
       else if (OPT || HELP || KM) navMenu(MENU, TITLE_ITEMS());
       else if (DEBUG && debugTitleKeys()) return;
       else if (pr(['Digit1', 'Numpad1'])) newGame(1);
@@ -236,8 +250,13 @@ function update(dt) {
   if (state == 'credits') return updCredits(dt);
   if (state == 'over' || state == 'win') {
     SC += 30 * dt;
+    // Erst das Kürzel für die Bestenliste (js/meta.js), sobald die Eingabe eingeblendet ist
+    if (TAGIN) return screenAge() > 2.5 ? tagLogic() : undefined;
     const k = MI();
-    if (k.back) return NET ? netFail('') : toTitle();
+    if (k.back) {
+      if (state == 'over' || !NET) dropSave(); // aufgegeben: Lauf ist vorbei
+      return NET ? netFail('') : toTitle();
+    }
     if (k.ok || padStart) endScreenOk();
     return;
   }
@@ -248,6 +267,7 @@ function update(dt) {
   }
   if (pauseLogic()) return;
   if (DEBUG) debugPlayKeys();
+  dropInCheck(); // Pilot 2 drückt Feuer und fliegt mit (js/meta.js)
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
   G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
@@ -289,10 +309,13 @@ function update(dt) {
     }
   } else if (G.phase == 'bonus') {
     if (updBonus(dt)) return afterSector();
+  } else if (G.phase == 'school') {
+    if (updSchool(dt)) return; // Flugschule (js/school.js); true = beendet
   }
   sectorPre();
   updPlayers(dt);
   sectorPost(dt); // Schleim bremst, Parasit drosselt, Säurespeier saugt (js/sector.js)
+  metaTick(dt); // Meldungen, Abzeichen, Aufträge (js/meta.js)
   weaponTick(dt); // Ladeschuss, Verbundschuss, Module, Waffenkapsel, Wertung (js/weapons.js)
   updEnemies(dt);
   sectorUpdate(dt); // Schilde, Hindernisse, Ereignis, Panzerzug
@@ -322,7 +345,7 @@ function update(dt) {
       if (e.dead || e.hid) continue;
       if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + (b.r || 4)) ** 2) {
         // Panzer, Schilde und verwundbare Stellen der Sektor-Arten: Abpraller verbrauchen den Schuss (js/sector.js)
-        if (sectorHit(e, b)) {
+        if (sectorHit(e, b) || schoolHit(e, b)) {
           b.dead = 1;
           break;
         }
@@ -445,19 +468,24 @@ function startWarn() {
   G.warnT = 3;
   setSong('boss');
   sfx('warn');
-  CKPT = { players: JSON.stringify(G.players), cash: G.cash, level: G.level, loop: G.loop };
+  CKPT = mkCheckpoint(1); // Continue nach Game Over im Bosskampf: ab der Bosswarnung (js/meta.js)
 }
 
 /**
- * Nach Game Over am Boss: alles wie beim Erreichen der Bosswarnung, jeder Pilot mit mindestens einem Leben.
- * Dieser Lauf zählt danach nicht mehr für den Bestwert.
+ * Continue nach Game Over (höchstens CONTINUES je Lauf, js/meta.js): im Bosskampf ab der Bosswarnung,
+ * sonst ab dem Sektorbeginn. Ausrüstung wie zu dem Zeitpunkt, jeder Pilot mit mindestens einem Leben.
+ * Wie am Automaten fallen die Punkte auf 0; der Lauf zählt weiter für die Bestenliste.
  */
 function continueFromCheckpoint() {
   const c = CKPT;
+  G.conts--;
+  G.contUsed = (G.contUsed || 0) + 1;
+  saveConts();
   G.players = JSON.parse(c.players).map(p => ({
     ...p,
     out: false,
     dead: 0,
+    score: 0,
     lives: Math.max(1, p.lives),
     energy: 100,
     inv: 2.5,
@@ -477,12 +505,14 @@ function continueFromCheckpoint() {
     overT: 0,
     combo: 0,
     comboT: 0,
-    noRank: 1,
-    canCont: false
+    canCont: false,
+    rank: -1,
+    newBest: 0
   });
   state = 'play';
   paused = false;
-  startWarn();
+  if (c.boss) startWarn();
+  else startLevel();
   sfx('respawn');
 }
 
@@ -554,11 +584,15 @@ function winGame() {
       localStorage.setItem('biostorm-best', s);
     } catch (e) {}
   }
+  dropSave(); // Lauf geschafft: Speicherstand nicht mehr nötig
+  metaRunEnd(true); // Bestenliste und Abzeichen (js/meta.js)
 }
 /** Alle Leben verloren: Game-Over-Bildschirm und eigene Musik. */
 function gameOver() {
   state = 'over';
-  G.canCont = !!CKPT; // Weiterspielen ab dem Boss möglich? (Text auf dem Game-Over-Bildschirm, auch beim Gast)
+  // Continue möglich? (Text auf dem Game-Over-Bildschirm, auch beim Gast). Flugschule und Arcade haben keins.
+  G.canCont = !!CKPT && G.conts > 0 && !G.mode.match(/school|arcade/);
+  if (!G.canCont) dropSave();
   setSong('over');
   sfx('gameOver');
   const s = G.players.reduce((a, p) => a + p.score, 0);
@@ -570,6 +604,7 @@ function gameOver() {
       localStorage.setItem('biostorm-best', s);
     } catch (e) {}
   }
+  metaRunEnd(false); // Bestenliste (js/meta.js)
 }
 
 /** Hauptschleife: Zeit messen, Eingaben lesen, rechnen (Gastgeber) oder Zustand übernehmen (Gast), zeichnen. */
@@ -583,8 +618,12 @@ function frame(now) {
   padToast.t -= dt;
   try {
     mouseTick();
-    if (NET && NET.on && NET.role == 'guest') guestTick(dt);
-    else update(dt);
+    // Gast rechnet nie selbst, auch nicht, während er nach einem Abbruch neu verbindet (js/net.js)
+    if (NET && NET.role == 'guest' && (NET.on || NET.retry > 0)) guestTick(dt);
+    else {
+      update(dt);
+      hostNetTick(dt);
+    }
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
     // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
     if (!paused) pfxUpdate(dt);
@@ -609,6 +648,7 @@ function frame(now) {
     if (HELP) drawHelp();
     if (KM) drawKeymap();
     drawIntroFade(dt);
+    drawNetStatus(); // Verbindung abgebrochen: Wiederverbinden / Warten (js/net.js)
     scanlines();
   } catch (err) {
     console.error(err);

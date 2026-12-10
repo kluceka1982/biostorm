@@ -18,7 +18,7 @@ in a browser (a double-click is enough).
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
 - Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
-- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
+- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
@@ -29,12 +29,26 @@ in a browser (a double-click is enough).
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
 - After each boss a 60-second bonus stage: one of five co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
+- Replay value: local high scores (per mode and per bonus mini-game), 20 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
+- Flight school: a short playable tutorial, offered first in the main menu
+- Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Leviathan, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.0
+- Stage 4 replay value: local high scores (top 10 for one pilot, two pilots and boss rush, top 5 per bonus mini-game) with three-letter initials
+- 20 badges as lasting challenges; they unlock paint jobs and the lance and swarm needles as starting weapons in the hangar
+- Three random contracts per run that pay credits, shown in the pause menu
+- New modes in Extras: boss rush (all four bosses back to back, unlocked after beating every boss) and bonus arcade (play reached mini-games on their own)
+- Save per sector: Resume in the main menu starts at the dealer. After game over, 3 continues per run (from the sector start or the boss); the score drops to 0
+- Flight school: a short playable tutorial for flying, shooting, the pulse bomb, the charge shot and, with two pilots, the energy link
+- Online: if the connection drops, the host waits paused for up to 60 s and the guest reconnects by itself
+- Join mid-run: invite a co-pilot online from the pause menu, or locally pilot 2 just presses fire
 
 ### 0.3.15
 - Mouse control: a click into the playfield captures the mouse, moving it pushes the ship (never faster than with keys), hold left click to fire, right click fires the bomb, Esc releases the mouse and pauses

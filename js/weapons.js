@@ -306,6 +306,7 @@ const capKey = k => (k.k == 'W' ? 'W' + wpnCycle(k) : k.k);
 function pickWeapon(p, k) {
   const id = WPN_ORDER[wpnCycle(k)];
   sfx('pickPower');
+  taskProgress('wcap', 1); // Auftrag "Waffenkapseln" (js/meta.js)
   if (p.wpn == id) {
     G.cash += 50;
     fText(k.x, k.y, '+50', p.c);
@@ -356,6 +357,7 @@ function rateSector() {
   };
   G.disc = medal >= 0 ? MEDAL[medal].disc : 0;
   G.clearT += 3;
+  metaSectorRated(G.rate); // Abzeichen und Aufträge (js/meta.js)
   if (medal >= 0) sfx(medal == 2 ? 'ready' : 'select');
 }
 

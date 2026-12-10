@@ -81,11 +81,21 @@ function mkP(i, n) {
     c: i ? '#ffb02e' : '#38e8ff'
   };
 }
-/** Startet ein neues Spiel mit n Piloten (gemeinsame Kasse G.cash). */
-function newGame(n) {
-  G = { n, level: 0, cash: 0, players: [] };
-  for (let i = 0; i < n; i++) G.players.push(mkP(i, n));
-  startLevel();
+/**
+ * Startet ein neues Spiel mit n Piloten (gemeinsame Kasse G.cash).
+ * mode: leer = normaler Lauf, 'rush' Bossjagd, 'arcade' Bonus-Arcade, 'school' Flugschule (js/meta.js, js/school.js).
+ * Jeder Lauf bekommt drei Aufträge und CONTINUES Continues; die Piloten starten mit ihrer Hangar-Wahl.
+ */
+function newGame(n, mode = '', start = true) {
+  G = { n, mode, level: 0, cash: 0, players: [], conts: CONTINUES, contUsed: 0, note: [] };
+  for (let i = 0; i < n; i++) {
+    const p = mkP(i, n);
+    metaPilot(p);
+    G.players.push(p);
+  }
+  G.tasks = mode == 'school' || mode == 'arcade' ? [] : pickTasks();
+  TAGIN = null;
+  if (start) startLevel(); // Bossjagd und Fortsetzen beginnen stattdessen beim Händler
 }
 /** Startet Sektor L: Thema, Musik, Wellen zurücksetzen. */
 function startLevel() {
@@ -118,7 +128,6 @@ function startLevel() {
   sectorReset(); // Hindernisse, Pfützen, Wracks, Ereignis (js/sector.js)
   // Wellenphase endet 6 s nach der letzten Welle (Fortschrittsbalken in der Seitenleiste)
   G.len = G.script[G.script.length - 1].t + 6;
-  CKPT = null;
   SC = 0;
   WK = 1;
   G.players.forEach((p, k) => {
@@ -138,6 +147,9 @@ function startLevel() {
   paused = false;
   setSong(PAL.song);
   sfx('start');
+  metaSectorStart(); // Zähler für Abzeichen und Aufträge (js/meta.js)
+  CKPT = mkCheckpoint(0); // Continue nach einem Game Over in den Wellen: ab Sektorbeginn
+  if (G.mode == 'rush') startWarn(); // Bossjagd: keine Wellen, gleich der Boss
 }
 /** Spieler ist im Spiel und nicht gerade zerstört. */
 const alive = p => !p.out && p.dead <= 0;
@@ -515,7 +527,7 @@ function updEnemies(dt) {
   for (const e of G.en) {
     e.flash = Math.max(0, e.flash - dt);
     // Neue Arten und betäubte Gegner (Nervenknoten) behandelt js/sector.js
-    if (sectorUpdEnemy(e, dt)) continue;
+    if (e.tut ? schoolEnemy(e, dt) : sectorUpdEnemy(e, dt)) continue; // Flugschul-Ziele: js/school.js
     switch (e.k) {
       case 'seg':
         e.t += dt;
@@ -645,5 +657,6 @@ function killE(e, by) {
       const a = (j / 5) * TAU + 0.3;
       G.en.push(mkE('mini', { x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 }));
     }
+  metaKill(e); // Aufträge (js/meta.js)
   sectorKill(e, by); // Elite-Belohnung, Wracks, Lähmung, Gasblase, Mini-Boss (js/sector.js)
 }

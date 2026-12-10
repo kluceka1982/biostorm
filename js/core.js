@@ -1,11 +1,25 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.15';
+const VERSION = '0.4.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.0',
+    date: '2026-12-10',
+    notes: [
+      'Etappe 4 Wiederspielwert: lokale Bestenliste (Top 10 für einen Piloten, zwei Piloten und Bossjagd, Top 5 je Bonus-Minispiel) mit Kürzel aus drei Zeichen',
+      '20 Abzeichen als dauerhafte Herausforderungen; sie schalten im Hangar Lackierungen und die Startwaffen Lanze und Schwarmnadeln frei',
+      'Je Lauf drei zufällige Aufträge mit Credits als Belohnung, zu sehen im Pausenmenü',
+      'Neuer Modus Bossjagd (alle vier Bosse am Stück, frei nach allen Bossen) und Bonus-Arcade (erreichte Minispiele einzeln spielen) im Menü Extras',
+      'Speicherstand je Sektor: Fortsetzen im Hauptmenü startet beim Händler. Nach Game Over 3 Continues je Lauf (ab Sektorbeginn oder Boss), die Punkte fallen auf 0',
+      'Flugschule: kurze spielbare Einführung in Fliegen, Schießen, Pulsbombe, Ladeschuss und zu zweit das Energieband',
+      'Online: bricht die Verbindung ab, wartet der Gastgeber pausiert bis zu 60 s und der Gast verbindet sich selbst neu',
+      'Mitspieler mitten im Lauf: im Pausenmenü online einladen, lokal drückt Pilot 2 einfach Feuer'
+    ]
+  },
   {
     v: '0.3.15',
     date: '2026-12-10',

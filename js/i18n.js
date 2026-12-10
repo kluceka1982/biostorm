@@ -14,6 +14,125 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.0: Etappe 4
+  'Etappe 4 Wiederspielwert: lokale Bestenliste (Top 10 für einen Piloten, zwei Piloten und Bossjagd, Top 5 je Bonus-Minispiel) mit Kürzel aus drei Zeichen':
+    'Stage 4 replay value: local high scores (top 10 for one pilot, two pilots and boss rush, top 5 per bonus mini-game) with three-letter initials',
+  '20 Abzeichen als dauerhafte Herausforderungen; sie schalten im Hangar Lackierungen und die Startwaffen Lanze und Schwarmnadeln frei':
+    '20 badges as lasting challenges; they unlock paint jobs and the lance and swarm needles as starting weapons in the hangar',
+  'Je Lauf drei zufällige Aufträge mit Credits als Belohnung, zu sehen im Pausenmenü':
+    'Three random contracts per run that pay credits, shown in the pause menu',
+  'Neuer Modus Bossjagd (alle vier Bosse am Stück, frei nach allen Bossen) und Bonus-Arcade (erreichte Minispiele einzeln spielen) im Menü Extras':
+    'New modes in Extras: boss rush (all four bosses back to back, unlocked after beating every boss) and bonus arcade (play reached mini-games on their own)',
+  'Speicherstand je Sektor: Fortsetzen im Hauptmenü startet beim Händler. Nach Game Over 3 Continues je Lauf (ab Sektorbeginn oder Boss), die Punkte fallen auf 0':
+    'Save per sector: Resume in the main menu starts at the dealer. After game over, 3 continues per run (from the sector start or the boss); the score drops to 0',
+  'Flugschule: kurze spielbare Einführung in Fliegen, Schießen, Pulsbombe, Ladeschuss und zu zweit das Energieband':
+    'Flight school: a short playable tutorial for flying, shooting, the pulse bomb, the charge shot and, with two pilots, the energy link',
+  'Online: bricht die Verbindung ab, wartet der Gastgeber pausiert bis zu 60 s und der Gast verbindet sich selbst neu':
+    'Online: if the connection drops, the host waits paused for up to 60 s and the guest reconnects by itself',
+  'Mitspieler mitten im Lauf: im Pausenmenü online einladen, lokal drückt Pilot 2 einfach Feuer':
+    'Join mid-run: invite a co-pilot online from the pause menu, or locally pilot 2 just presses fire',
+  // Etappe 4 (v0.4.0): Bestenliste, Abzeichen, Aufträge, Hangar, Modi, Fortsetzen, Flugschule, Online
+  Fortsetzen: 'Resume',
+  Extras: 'Extras',
+  EXTRAS: 'EXTRAS',
+  Piloten: 'Pilots',
+  Flugschule: 'Flight school',
+  Bossjagd: 'Boss rush',
+  'Bonus-Arcade': 'Bonus arcade',
+  'BONUS-ARCADE': 'BONUS ARCADE',
+  Bestenliste: 'High scores',
+  BESTENLISTE: 'HIGH SCORES',
+  Abzeichen: 'Badges',
+  Hangar: 'Hangar',
+  HANGAR: 'HANGAR',
+  Sektor: 'Sector',
+  Continues: 'continues',
+  'Zwei Piloten': 'Two pilots',
+  'Mitspieler einladen': 'Invite a co-pilot',
+  'Noch keine Einträge': 'No entries yet',
+  'Links/rechts wechselt die Liste · Esc schließt': 'Left/right switches the list · Esc closes',
+  'Hoch/runter oder Mausrad rollt · Esc schließt': 'Up/down or mouse wheel scrolls · Esc closes',
+  'Tippen oder hoch/runter · Feuer weiter': 'Type or up/down · Fire next',
+  'AUFTRÄGE DIESES LAUFS': 'CONTRACTS THIS RUN',
+  'Ein Continue setzt die Punkte auf 0': 'A continue resets the score to 0',
+  'Pilot 2 steigt ein': 'Pilot 2 joins',
+  'Pilot 2 ist wieder da': 'Pilot 2 is back',
+  'Verbindung verloren · verbinde neu …': 'Connection lost · reconnecting …',
+  'Pilot 2 getrennt · warte auf Rückkehr …': 'Pilot 2 disconnected · waiting for return …',
+  'Alle vier Bosse einmal besiegen': 'Beat all four bosses once',
+  'Erst eine Bonus-Etappe im Spiel erreichen': 'Reach a bonus stage in the game first',
+  // Abzeichen
+  Flugschüler: 'Cadet',
+  'Die Flugschule abschließen': 'Finish flight school',
+  Kettenreaktion: 'Chain reaction',
+  'Kombo x8 erreichen': 'Reach combo x8',
+  'Volle Kasse': 'Full coffers',
+  '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
+  Bergungstrupp: 'Rescue team',
+  'Den Partner aus der Rettungskapsel holen': 'Rescue your partner from the escape pod',
+  'Ohne Netz': 'No safety net',
+  'Einen Sektor ohne Pulsbombe säubern': 'Clear a sector without a pulse bomb',
+  Goldstandard: 'Gold standard',
+  'Eine Sektor-Wertung in Gold': 'Earn gold in a sector rating',
+  Vergoldet: 'Gilded',
+  'In einem Lauf alle vier Sektoren in Gold': 'Gold in all four sectors in one run',
+  Lanzenreiter: 'Lancer',
+  'Einen Sektor nur mit der Lanze säubern': 'Clear a sector using only the lance',
+  Nadelöhr: 'Needle eye',
+  'Einen Sektor nur mit Schwarmnadeln säubern': 'Clear a sector using only swarm needles',
+  'Kurzer Prozess': 'Short work',
+  'Einen Boss in unter 30 Sekunden besiegen': 'Beat a boss in under 30 seconds',
+  'Den Mutterkern ohne Treffer besiegen': 'Beat the Mother Core without getting hit',
+  'Den Leviathan ohne Treffer besiegen': 'Beat the Leviathan without getting hit',
+  'Bastion-7 ohne Treffer besiegen': 'Beat Bastion-7 without getting hit',
+  'Das Schwarmherz ohne Treffer besiegen': 'Beat the Swarm Heart without getting hit',
+  Bonusjäger: 'Bonus hunter',
+  'Gold in einer Bonus-Etappe': 'Gold in a bonus stage',
+  Rundreise: 'Grand tour',
+  'Jedes Bonus-Minispiel einmal spielen': 'Play every bonus mini-game once',
+  Schwarmbrecher: 'Swarm breaker',
+  'Das Spiel durchspielen': 'Beat the game',
+  Einzelkämpfer: 'Lone wolf',
+  'Das Spiel allein durchspielen': 'Beat the game solo',
+  'Eiserner Wille': 'Iron will',
+  'Das Spiel ohne Continue durchspielen': 'Beat the game without a continue',
+  'Zweite Welle': 'Second wave',
+  'Einen Sektor im zweiten Durchgang säubern': 'Clear a sector in the second round',
+  // Aufträge
+  '250 Gegner abschießen': 'Destroy 250 enemies',
+  'Kombo x6 erreichen': 'Reach combo x6',
+  'Einen Sektor ohne Pulsbombe': 'A sector without a pulse bomb',
+  'Einen Boss in unter 45 Sekunden': 'A boss in under 45 seconds',
+  'Silber oder Gold in einer Sektor-Wertung': 'Silver or gold in a sector rating',
+  'Medaille in einer Bonus-Etappe': 'A medal in a bonus stage',
+  'Zwei Waffenkapseln einsammeln': 'Collect two weapon capsules',
+  'Fünf Elite-Gegner abschießen': 'Destroy five elite enemies',
+  '1500 Credits gleichzeitig in der Kasse': 'Hold 1500 credits at once',
+  // Lackierungen
+  Werksfarbe: 'Factory finish',
+  Sporengrün: 'Spore green',
+  Tiefseeviolett: 'Deep-sea violet',
+  'Kerberos-Stahl': 'Kerberos steel',
+  Schwarmrot: 'Swarm red',
+  Glut: 'Ember',
+  Schatten: 'Shadow',
+  Gold: 'Gold',
+  // Flugschule
+  Fliegen: 'Flying',
+  Schießen: 'Shooting',
+  Ladeschuss: 'Charge shot',
+  Energieband: 'Energy link',
+  Stick: 'stick',
+  'Fliege durch die drei Leuchtringe': 'Fly through the three glowing rings',
+  'Schieß die Zielquallen ab': 'Shoot down the target jellies',
+  'Ein Kugelhagel kommt: Zünde eine Pulsbombe': 'A hail of bullets is coming: set off a pulse bomb',
+  'Die Panzerkapsel hält normalen Schüssen stand. Lass Feuer 1 Sekunde los, dann drück es wieder':
+    'The armoured pod shrugs off normal shots. Release fire for 1 second, then press it again',
+  'Fliegt dicht nebeneinander: Das Band zwischen euch verstärkt die Schüsse und schneidet Gegner':
+    'Fly close together: the link between you boosts your shots and cuts through enemies',
+  'Gut gemacht!': 'Well done!',
+  'AUSBILDUNG ABGESCHLOSSEN': 'TRAINING COMPLETE',
+  'Viel Glück da draußen, Pilot.': 'Good luck out there, pilot.',
   // v0.3.15: Maussteuerung
   'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert':
     'Mouse control: a click into the playfield captures the mouse, moving it pushes the ship (never faster than with keys), hold left click to fire, right click fires the bomb, Esc releases the mouse and pauses',
@@ -522,8 +641,25 @@ const I18N = {
   'Keine Medaille': 'No medal',
 };
 
+/** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */
+const upLike = (s, u) => (s == s.toUpperCase() ? u.toUpperCase() : u);
 /** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
 const I18N_PAT = [
+  // Etappe 4: zusammengesetzte Texte (Großschreibung der Menüs bleibt erhalten)
+  [/^P(\d) (Lackierung|Startwaffe)$/i, m => upLike(m[0], 'P' + m[1] + ' ' + (/^l/i.test(m[2]) ? 'paint' : 'starting weapon'))],
+  [/^Abzeichen: (.+)$/, m => 'Badge: ' + tr(m[1])],
+  [/^Unberührt: (.+)$/, m => 'Untouched: ' + tr(m[1])],
+  [/^Auftrag erfüllt: (.+)$/, m => 'Contract done: ' + tr(m[1])],
+  [/^Kasse \+(\d+)$/, m => 'Credits +' + m[1]],
+  [/^NEUER EINTRAG · PLATZ (\d+)$/, m => 'NEW ENTRY · RANK ' + m[1]],
+  [/^PLATZ (\d+) IN DER BESTENLISTE$/, m => 'RANK ' + m[1] + ' ON THE HIGH SCORES'],
+  [/^Feuer: Continue \((\d+) übrig\) · Esc: (.+)$/, m => `Fire: continue (${m[1]} left) · Esc: ` + ({ aufgeben: 'give up', 'Verbindung trennen': 'disconnect' }[m[2]] || m[2])],
+  [/^ABZEICHEN (\d+)\/(\d+)$/, m => `BADGES ${m[1]}/${m[2]}`],
+  [/^(\d+)\/(\d+) Abzeichen$/, m => `${m[1]}/${m[2]} badges`],
+  [/^FLUGSCHULE (\d+)\/(\d+) · (.+)$/, m => `FLIGHT SCHOOL ${m[1]}/${m[2]} · ${m[3]}`],
+  [/^Gesperrt: (.+)$/, m => 'Locked: ' + tr(m[1])],
+  [/^Raumcode (.+)$/, m => 'Room code ' + m[1]],
+  [/^(\d+) s · Raum (.+)$/, m => `${m[1]} s · room ${m[2]}`],
   [/^Bonus-Credits ◆ (\d+)$/, m => 'Bonus credits ◆ ' + m[1]],
   [/^Medaille \+(\d+)$/, m => 'Medal +' + m[1]],
   [/^SEKTOR (\d+)$/i, m => 'SECTOR ' + m[1]],

@@ -9,6 +9,7 @@ function hurt(p, a, wall) {
   if (!wall) {
     comboBreak();
     statsFor().hurt++; // für die Sektor-Wertung (js/weapons.js)
+    metaHurt(); // "ohne Treffer" im Bosskampf (js/meta.js)
   }
   const before = p.energy;
   p.energy -= a;
@@ -57,6 +58,7 @@ const BOMB_MAX = 3,
  */
 function useBomb(p) {
   p.bombs--;
+  if (G.ms) G.ms.bomb = 1; // Sektor nicht mehr "ohne Pulsbombe" (js/meta.js)
   p.bombT = 1;
   p.inv = Math.max(p.inv, 1);
   for (const b of G.eb) b.dead = 1;
@@ -99,6 +101,7 @@ function updCapsule(p, dt) {
   p.rev = 0;
   sfx('revive');
   fText(p.x, p.y - 24, 'Gerettet!', p.c);
+  badgeGet('rescue');
 }
 /**
  * Richtung zum Mausziel (tx, ty) als Vektor mit Länge höchstens 1, also nie schneller als mit der Tastatur.

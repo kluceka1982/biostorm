@@ -69,6 +69,7 @@ function openShop() {
   };
   setSong('shop');
   sfx('shopOpen');
+  saveRun(); // Speicherstand vor dem nächsten Sektor (js/meta.js)
 }
 /**
  * Händler bedienen: jeder Pilot wählt selbst, alle zahlen aus der gemeinsamen Kasse.

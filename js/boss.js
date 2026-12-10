@@ -248,6 +248,7 @@ function updBossDeath(b, dt) {
     G.cash += fast;
     fText(W / 2, H / 2 + 84, 'Zeitbonus +' + fast, '#9cf0ff');
   }
+  metaBossDown(b); // Abzeichen und Aufträge (js/meta.js)
   G.boss = null;
   G.phase = 'clear';
   G.clearT = 3.5;

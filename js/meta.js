@@ -1,0 +1,779 @@
+/* Biostorm · Wiederspielwert (Etappe 4): Bestenliste, Abzeichen, Lauf-Aufträge, Freischaltungen (Hangar),
+   Speicherstand je Sektor, Continues und die Spielmodi Bossjagd und Bonus-Arcade.
+   Alles Dauerhafte liegt im Browser (localStorage) unter META_KEY. Der laufende Spielzustand (Aufträge,
+   Meldungen, Zähler) steht in G und geht damit online automatisch an den Gast. Abzeichen vergibt der
+   Gastgeber und schickt sie als Ereignis mit, damit auch der Gast sie in seinem Browser bekommt. */
+
+/* ---------- Dauerhafter Spielstand im Browser ---------- */
+
+/** Schlüssel im localStorage für Bestenlisten, Abzeichen, Hangar und Kürzel. */
+const META_KEY = 'biostorm-meta';
+/** Schlüssel für den Speicherstand des laufenden Laufs (je Sektor). */
+const SAVE_KEY = 'biostorm-save';
+
+/** Leerer Spielstand: hs Bestenlisten je Modus, bonus Bestenliste je Minispiel, badges Abzeichen mit Datum,
+    bosses besiegte Bossarten, hangar Lackierung und Startwaffe je Pilot, tag zuletzt eingegebenes Kürzel,
+    tut Flugschule abgeschlossen. */
+function metaDefault() {
+  return {
+    hs: { solo: [], coop: [], rush: [] },
+    bonus: {},
+    badges: {},
+    bosses: {},
+    hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'] },
+    tag: 'AAA',
+    tut: 0
+  };
+}
+/** Lädt den Spielstand und ergänzt fehlende Felder (ältere Stände bleiben gültig). */
+function metaLoad() {
+  const d = metaDefault();
+  try {
+    const o = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+    return {
+      ...d,
+      ...o,
+      hs: { ...d.hs, ...(o.hs || {}) },
+      hangar: { ...d.hangar, ...(o.hangar || {}) }
+    };
+  } catch (e) {
+    return d;
+  }
+}
+let META = metaLoad();
+/** Speichert den Spielstand (Fehler, z. B. im privaten Modus, werden still ignoriert). */
+function metaSave() {
+  try {
+    localStorage.setItem(META_KEY, JSON.stringify(META));
+  } catch (e) {}
+}
+/** Heutiges Datum als JJJJ-MM-TT für Einträge in Bestenlisten. */
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- Bestenlisten ---------- */
+
+/** Plätze je Lauf-Bestenliste und je Minispiel-Bestenliste. */
+const HS_MAX = 10,
+  BONUS_HS_MAX = 5;
+/** Anzeigenamen der Lauf-Listen. */
+const HS_NAME = { solo: 'Ein Pilot', coop: 'Zwei Piloten', rush: 'Bossjagd' };
+/** Welche Liste gilt für den laufenden Lauf? */
+const hsKey = () => (G.mode == 'rush' ? 'rush' : G.n == 1 ? 'solo' : 'coop');
+/** Bester Wert aller Lauf-Listen (für die Zeile im Titelbild). */
+const hsBest = () => Math.max(0, ...Object.values(META.hs).map(l => (l[0] ? l[0].s : 0)));
+
+/**
+ * Trägt einen Eintrag in eine absteigend sortierte Liste ein (höchstens max Plätze).
+ * Gibt den Platz (0-basiert) zurück oder -1, wenn der Wert nicht reicht.
+ */
+function hsInsert(list, entry, max) {
+  let at = list.findIndex(e => entry.s > e.s);
+  if (at < 0) at = list.length;
+  if (at >= max) return -1;
+  list.splice(at, 0, entry);
+  list.length = Math.min(list.length, max);
+  return at;
+}
+
+/**
+ * Kürzel-Eingabe nach einem Lauf, der es in die Bestenliste geschafft hat (nur Gastgeber oder lokal):
+ * entry = der eingetragene Datensatz, ch = drei Zeichen, pos = gerade gewähltes Zeichen.
+ */
+let TAGIN = null;
+/** Erlaubte Zeichen im Kürzel (hoch/runter blättert durch). */
+const TAG_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+/**
+ * Lauf vorbei (Game Over oder Sieg): Punkte eintragen und, wenn es für die Liste reicht, die Kürzel-Eingabe öffnen.
+ * Testläufe (noRank) und Flugschule zählen nicht. Beim Online-Gast entscheidet der Gastgeber.
+ */
+function metaRunEnd(win) {
+  G.rank = -1;
+  if (G.noRank || G.mode == 'school' || G.mode == 'arcade') return;
+  if (win) {
+    badgeGet('win');
+    if (G.n == 1) badgeGet('solo');
+    if (!G.contUsed) badgeGet('iron');
+  }
+  if (!G.final) return;
+  const key = hsKey(),
+    entry = {
+      s: G.final,
+      n: META.tag,
+      lv: Math.min(G.level, LV.length - 1) + 1,
+      w: win ? 1 : 0,
+      c: G.contUsed || 0,
+      d: todayStr()
+    },
+    at = hsInsert(META.hs[key], entry, HS_MAX);
+  metaSave();
+  G.rank = at; // geht mit dem Zustand an den Gast (Anzeige "Platz N")
+  if (at >= 0) TAGIN = { entry, ch: META.tag.split(''), pos: 0, typed: false };
+}
+/** Kürzel-Eingabe bedienen: hoch/runter Zeichen, links/rechts Stelle, Feuer weiter bzw. fertig. */
+function tagLogic() {
+  const T = TAGIN;
+  if (T.typed) {
+    // Buchstaben kamen von der Tastatur: WASD nicht zusätzlich als Menü-Richtung werten
+    T.typed = false;
+    if (pr(['Enter', 'NumpadEnter'])) tagDone();
+    return;
+  }
+  const k = MI(),
+    at = TAG_CHARS.indexOf(T.ch[T.pos]),
+    step = d => {
+      T.ch[T.pos] = TAG_CHARS[(at + d + TAG_CHARS.length) % TAG_CHARS.length];
+      sfx('tick');
+    };
+  if (k.up) step(1);
+  if (k.down) step(-1);
+  if (k.left && T.pos > 0) (T.pos--, sfx('tick'));
+  if (k.right && T.pos < 2) (T.pos++, sfx('tick'));
+  if (k.ok || k.start) {
+    if (T.pos < 2) {
+      T.pos++;
+      sfx('select');
+    } else tagDone();
+  }
+}
+/** Kürzel übernehmen, speichern und als Standard für das nächste Mal merken. */
+function tagDone() {
+  const tag = TAGIN.ch.join('');
+  TAGIN.entry.n = tag;
+  META.tag = tag;
+  metaSave();
+  TAGIN = null;
+  sfx('ready');
+}
+/* Tastatur: Buchstaben und Ziffern direkt eintippen, Rücktaste geht eine Stelle zurück. */
+addEventListener('keydown', e => {
+  if (!TAGIN || e.repeat) return;
+  if (/^[a-z0-9]$/i.test(e.key)) {
+    TAGIN.ch[TAGIN.pos] = e.key.toUpperCase();
+    TAGIN.pos = Math.min(2, TAGIN.pos + 1);
+    TAGIN.typed = true;
+    sfx('tick');
+  } else if (e.key == 'Backspace') {
+    TAGIN.pos = Math.max(0, TAGIN.pos - 1);
+    TAGIN.typed = true;
+  }
+});
+/** Kürzel-Eingabe zeichnen (über Game Over oder Sieg), mit Pfeilen zum Anklicken. */
+function drawTagInput(y) {
+  const T = TAGIN,
+    x0 = W / 2 - 90;
+  panel(W / 2 - 170, y - 34, 340, 136, '#ffd25e88');
+  txt('NEUER EINTRAG · PLATZ ' + (G.rank + 1), W / 2, y - 8, 12, '#ffd25e');
+  hot(W / 2 - 170, y - 34, 340, 136); // nichts darunter anklickbar
+  for (let j = 0; j < 3; j++) {
+    const cx = x0 + 30 + j * 60,
+      sel = j == T.pos,
+      c = sel ? '#ffd25e' : '#c9d4e2',
+      blink = sel && ((tt * 3) | 0) % 2;
+    txt(T.ch[j], cx, y + 50, 32, c);
+    if (sel) {
+      ctx.fillStyle = blink ? '#ffd25e' : '#ffd25e55';
+      ctx.fillRect(cx - 16, y + 58, 32, 3);
+    }
+    // Pfeile über und unter jedem Zeichen: Klick blättert, Klick aufs Zeichen wählt die Stelle
+    const turn = d => () => {
+      T.pos = j;
+      const at = TAG_CHARS.indexOf(T.ch[j]);
+      T.ch[j] = TAG_CHARS[(at + d + TAG_CHARS.length) % TAG_CHARS.length];
+      sfx('tick');
+    };
+    hot(cx - 20, y + 2, 40, 18, { click: turn(1) });
+    hot(cx - 20, y + 64, 40, 18, { click: turn(-1) });
+    hot(cx - 20, y + 20, 40, 40, { click: () => (T.pos = j) });
+    txt('▲', cx, y + 16, 12, sel ? c : '#4a5a68');
+    txt('▼', cx, y + 78, 12, sel ? c : '#4a5a68');
+  }
+  // OK-Knopf
+  const ox = W / 2 + 110,
+    oy = y + 26,
+    over = mouseIn(ox - 26, oy, 52, 32);
+  hot(ox - 26, oy, 52, 32, { click: tagDone });
+  txt('OK', ox, oy + 23, 12, over ? '#ffd25e' : '#c9d4e2');
+  txt('Tippen oder hoch/runter · Feuer weiter', W / 2, y + 96, 12, '#93a8b2', undefined, 500);
+}
+
+/** Minispiel vorbei: Bestenliste des Minispiels, gesehene Spiele und Abzeichen (nur Gastgeber oder lokal). */
+function metaBonusEnd(bo) {
+  if (bo.medal >= 0) taskProgress('bmedal', 1);
+  if (bo.medal == 2) badgeGet('bgold');
+  if (G.noRank) return;
+  // Liste anlegen, auch ohne Eintrag: das Minispiel gilt damit als gesehen (Bonus-Arcade, Abzeichen "Rundreise")
+  const list = META.bonus[bo.id] || (META.bonus[bo.id] = []);
+  bo.rank = bo.cash <= 0 ? -1 : hsInsert(list, { s: bo.cash, m: bo.medal, n: META.tag, p: G.n, d: todayStr() }, BONUS_HS_MAX);
+  if (Object.keys(BONUS_GAMES).every(id => META.bonus[id])) badgeGet('ball');
+  metaSave();
+}
+
+/* ---------- Abzeichen (dauerhafte Herausforderungen) ---------- */
+
+/**
+ * Alle Abzeichen: n Name, d Aufgabe. Freischaltungen im Hangar hängen daran (PAINTS, START_WPN, MODES).
+ * Geprüft wird an kleinen Haken im Spiel (Boss besiegt, Sektor gewertet, Kombo, Rettung, Minispiel …).
+ */
+const BADGES = [
+  { id: 'school', n: 'Flugschüler', d: 'Die Flugschule abschließen' },
+  { id: 'combo8', n: 'Kettenreaktion', d: 'Kombo x8 erreichen' },
+  { id: 'rich', n: 'Volle Kasse', d: '3000 Credits gleichzeitig in der Kasse' },
+  { id: 'rescue', n: 'Bergungstrupp', d: 'Den Partner aus der Rettungskapsel holen' },
+  { id: 'nobomb', n: 'Ohne Netz', d: 'Einen Sektor ohne Pulsbombe säubern' },
+  { id: 'gold', n: 'Goldstandard', d: 'Eine Sektor-Wertung in Gold' },
+  { id: 'gold4', n: 'Vergoldet', d: 'In einem Lauf alle vier Sektoren in Gold' },
+  { id: 'lance', n: 'Lanzenreiter', d: 'Einen Sektor nur mit der Lanze säubern' },
+  { id: 'needle', n: 'Nadelöhr', d: 'Einen Sektor nur mit Schwarmnadeln säubern' },
+  { id: 'fast', n: 'Kurzer Prozess', d: 'Einen Boss in unter 30 Sekunden besiegen' },
+  { id: 'nh_mother', n: 'Unberührt: Mutterkern', d: 'Den Mutterkern ohne Treffer besiegen' },
+  { id: 'nh_levi', n: 'Unberührt: Leviathan', d: 'Den Leviathan ohne Treffer besiegen' },
+  { id: 'nh_bastion', n: 'Unberührt: Bastion-7', d: 'Bastion-7 ohne Treffer besiegen' },
+  { id: 'nh_heart', n: 'Unberührt: Schwarmherz', d: 'Das Schwarmherz ohne Treffer besiegen' },
+  { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },
+  { id: 'ball', n: 'Rundreise', d: 'Jedes Bonus-Minispiel einmal spielen' },
+  { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
+  { id: 'solo', n: 'Einzelkämpfer', d: 'Das Spiel allein durchspielen' },
+  { id: 'iron', n: 'Eiserner Wille', d: 'Das Spiel ohne Continue durchspielen' },
+  { id: 'loop', n: 'Zweite Welle', d: 'Einen Sektor im zweiten Durchgang säubern' }
+];
+/** Abzeichen nach Kennung. */
+const BADGE = Object.fromEntries(BADGES.map(b => [b.id, b]));
+/** Hat dieser Browser das Abzeichen? */
+const hasBadge = id => !!META.badges[id] || (DEBUG && /unlock/i.test(location.hash));
+/** Anzahl erreichter Abzeichen. */
+const badgeCount = () => BADGES.filter(b => META.badges[b.id]).length;
+
+/** Abzeichen im eigenen Browser eintragen (ohne Meldung). Gibt true zurück, wenn es neu war. */
+function badgeLocal(id) {
+  if (!BADGE[id] || META.badges[id]) return false;
+  META.badges[id] = todayStr();
+  metaSave();
+  return true;
+}
+/**
+ * Abzeichen vergeben (Gastgeber oder lokal): eintragen, oben einblenden und online auch dem Gast schicken.
+ * Testläufe (noRank, Unverwundbarkeit aus dem Testmodus) vergeben keine Abzeichen; die Flugschule schon.
+ */
+function badgeGet(id) {
+  if (!G || G.noRank || (G.god && G.mode != 'school')) return;
+  if (NET && NET.on && NET.role == 'host') NET.ev.push(['b', id]);
+  if (!badgeLocal(id)) return;
+  note('Abzeichen: ' + BADGE[id].n, '#ffd25e');
+  sfx('ready');
+}
+
+/* ---------- Meldungen oben im Bild (im Zustand G, damit der Gast sie auch sieht) ---------- */
+
+/** Sekunden, die eine Meldung stehen bleibt. */
+const NOTE_T = 3.2;
+/** Neue Meldung (deutscher Text, wird beim Zeichnen übersetzt). Mehrere stehen untereinander. */
+function note(s, c = '#e8f1f4') {
+  (G.note || (G.note = [])).push({ s, c, t: NOTE_T });
+}
+/** Meldungen altern lassen (nur Gastgeber oder lokal). */
+function updNotes(dt) {
+  if (!G.note) return;
+  for (const n of G.note) n.t -= dt;
+  G.note = G.note.filter(n => n.t > 0).slice(-3);
+}
+/** Meldungen zeichnen: schmale Leisten unter dem oberen Rand, weich ein- und ausgeblendet. */
+function drawNotes() {
+  (G.note || []).forEach((n, j) => {
+    const a = Math.min(1, n.t * 2, (NOTE_T - n.t) * 4),
+      y = 104 + j * 34;
+    ctx.globalAlpha = Math.max(0, a);
+    const g = ctx.createLinearGradient(W / 2 - 220, 0, W / 2 + 220, 0);
+    g.addColorStop(0, '#05070b00');
+    g.addColorStop(0.5, '#05070bcc');
+    g.addColorStop(1, '#05070b00');
+    ctx.fillStyle = g;
+    ctx.fillRect(W / 2 - 220, y - 20, 440, 28);
+    txt(n.s, W / 2, y, 12, n.c);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- Lauf-Aufträge: je Lauf drei zufällige Aufgaben mit Credits als Belohnung ---------- */
+
+/**
+ * Auftrags-Pool: n Text, goal Zielwert, cash Belohnung in die gemeinsame Kasse.
+ * Fortschritt kommt über taskProgress(id, wert) aus den Haken; "max"-Aufträge zählen den höchsten Wert,
+ * die übrigen zählen auf.
+ */
+const TASKS = {
+  kills: { n: '250 Gegner abschießen', goal: 250, cash: 250 },
+  combo: { n: 'Kombo x6 erreichen', goal: 6, cash: 200, max: true },
+  nobomb: { n: 'Einen Sektor ohne Pulsbombe', goal: 1, cash: 200 },
+  bossfast: { n: 'Einen Boss in unter 45 Sekunden', goal: 1, cash: 250 },
+  silver: { n: 'Silber oder Gold in einer Sektor-Wertung', goal: 1, cash: 200 },
+  bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 150 },
+  wcap: { n: 'Zwei Waffenkapseln einsammeln', goal: 2, cash: 150 },
+  elite: { n: 'Fünf Elite-Gegner abschießen', goal: 5, cash: 200 },
+  bank: { n: '1500 Credits gleichzeitig in der Kasse', goal: 1500, cash: 150, max: true }
+};
+/** Aufträge je Lauf. */
+const TASK_N = 3;
+/** Zieht die Aufträge für einen neuen Lauf (ohne Bonus-Auftrag, wenn es keine Bonus-Etappen gibt). */
+function pickTasks() {
+  const ids = Object.keys(TASKS).filter(id => !(G.mode == 'rush' && ['kills', 'bmedal', 'wcap', 'elite', 'nobomb'].includes(id)));
+  const out = [];
+  while (out.length < TASK_N && ids.length) out.push(ids.splice((Math.random() * ids.length) | 0, 1)[0]);
+  return out.map(id => ({ id, v: 0, done: 0 }));
+}
+/** Fortschritt für Auftrag id melden. Erfüllt: Credits, Meldung, Klang. */
+function taskProgress(id, v) {
+  if (!G || !G.tasks) return;
+  for (const t of G.tasks) {
+    if (t.id != id || t.done) continue;
+    const T = TASKS[id];
+    t.v = T.max ? Math.max(t.v, v) : t.v + v;
+    if (t.v < T.goal) continue;
+    t.done = 1;
+    G.cash += T.cash;
+    note('Auftrag erfüllt: ' + T.n, '#c6ff5e');
+    note('Kasse +' + T.cash, '#ffe9a8');
+    sfx('buy');
+  }
+}
+/** Zeichnet die Aufträge als kleine Liste (Pausenmenü und Händler). */
+function drawTasks(x, y, w) {
+  if (!G || !G.tasks) return;
+  txt('AUFTRÄGE DIESES LAUFS', x, y, 8, '#6f8794', 'left');
+  G.tasks.forEach((t, j) => {
+    const T = TASKS[t.id],
+      yy = y + 26 + j * 22,
+      c = t.done ? '#c6ff5e' : '#c9d4e2';
+    txt(t.done ? '✓' : '○', x, yy, 14, c, 'left', 600);
+    txt(T.n, x + 22, yy, 14, c, 'left', 600, w - 110);
+    txt(t.done ? '+' + T.cash : Math.min(t.v, T.goal) + '/' + T.goal, x + w, yy, 13, t.done ? '#ffe9a8' : '#93a8b2', 'right', 600);
+  });
+}
+
+/* ---------- Zähler und Haken aus dem Spiel ---------- */
+
+/** Zähler des laufenden Sektors: bomb Pulsbombe benutzt, ws Hauptwaffen im Einsatz, bh Treffer im Bosskampf. */
+function metaSectorStart() {
+  G.ms = { bomb: 0, ws: {}, bh: 0 };
+}
+/** Pro Bild (Gastgeber oder lokal): Meldungen, Kombo, Kasse, eingesetzte Waffen. */
+function metaTick(dt) {
+  updNotes(dt);
+  if (!G.ms) metaSectorStart();
+  const m = comboMult();
+  if (m >= 8) badgeGet('combo8');
+  taskProgress('combo', m);
+  taskProgress('bank', G.cash);
+  if (G.cash >= 3000) badgeGet('rich');
+  for (const p of G.players) if (alive(p)) G.ms.ws[p.wpn] = 1;
+}
+/** Gegner abgeschossen (aus killE). */
+function metaKill(e) {
+  taskProgress('kills', 1);
+  if (e.elite) taskProgress('elite', 1);
+}
+/** Pilot hat Schaden genommen (aus hurt): zählt für "ohne Treffer" im Bosskampf. */
+function metaHurt() {
+  if (G.ms && (G.phase == 'boss' || G.phase == 'warn')) G.ms.bh++;
+}
+/** Boss besiegt (aus js/boss.js, nach der Todessequenz). */
+function metaBossDown(b) {
+  META.bosses[b.k] = 1;
+  metaSave();
+  if (!G.ms.bh) badgeGet('nh_' + b.k);
+  const t = b.killT || 999;
+  if (t < 30) badgeGet('fast');
+  if (t < 45) taskProgress('bossfast', 1);
+}
+/** Sektor gewertet (aus rateSector): Medaillen, nur eine Waffe, ohne Bombe, zweiter Durchgang. */
+function metaSectorRated(r) {
+  if (r.medal >= 1) taskProgress('silver', 1);
+  if (r.medal == 2) {
+    badgeGet('gold');
+    G.golds = (G.golds || 0) + 1;
+    if (G.golds >= LV.length && G.mode != 'rush') badgeGet('gold4');
+  }
+  const ws = Object.keys(G.ms.ws);
+  if (ws.length == 1 && ws[0] == 'lance') badgeGet('lance');
+  if (ws.length == 1 && ws[0] == 'needle') badgeGet('needle');
+  if (!G.ms.bomb) {
+    badgeGet('nobomb');
+    taskProgress('nobomb', 1);
+  }
+  if (G.loop) badgeGet('loop');
+}
+
+/* ---------- Hangar: Freischaltungen über Abzeichen, nur Aussehen und Startwaffe ---------- */
+
+/**
+ * Lackierungen: tint färbt den Rumpf ein (PixiJS, multiplikativ), acc ist die Triebwerksfarbe.
+ * need = Abzeichen, das die Lackierung freischaltet (null = immer da). Standard nutzt die Pilotenfarbe.
+ */
+const PAINTS = [
+  { n: 'Werksfarbe', tint: null, acc: null, need: null },
+  { n: 'Sporengrün', tint: '#c8ffb0', acc: '#9cff6a', need: 'nh_mother' },
+  { n: 'Tiefseeviolett', tint: '#d8c8ff', acc: '#b08aff', need: 'nh_levi' },
+  { n: 'Kerberos-Stahl', tint: '#c8dcff', acc: '#7fd8ff', need: 'nh_bastion' },
+  { n: 'Schwarmrot', tint: '#ffc0c0', acc: '#ff3b6b', need: 'nh_heart' },
+  { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
+  { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },
+  { n: 'Gold', tint: '#ffe8a0', acc: '#ffd25e', need: 'gold4' }
+];
+/** Startwaffen und das Abzeichen, das sie freischaltet. */
+const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };
+/** Spielmodi aus dem Menü "Extras" und ihre Bedingung. */
+const MODES = {
+  rush: { need: () => Object.keys(BOSS_NEED).every(k => META.bosses[k]), hint: 'Alle vier Bosse einmal besiegen' },
+  arcade: { need: () => Object.keys(META.bonus).length > 0, hint: 'Erst eine Bonus-Etappe im Spiel erreichen' }
+};
+/** Bossarten, die man für die Bossjagd einmal besiegt haben muss. */
+const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1 };
+const modeOpen = id => MODES[id].need() || (DEBUG && /unlock/i.test(location.hash));
+
+/** Ist Lackierung j freigeschaltet? */
+const paintOpen = j => !PAINTS[j].need || hasBadge(PAINTS[j].need);
+/** Lackierung des Piloten i: im Spiel aus dem Zustand (online vom Gast gewählt), sonst aus dem Hangar. */
+function shipPaint(i) {
+  const p = G && G.players && G.players[i],
+    j = p && p.paint != null ? p.paint : META.hangar.paint[i];
+  return PAINTS[j] || PAINTS[0];
+}
+/** Hangar-Wahl auf einen neuen Piloten anwenden (nur, was freigeschaltet ist). */
+function metaPilot(p, h = { paint: META.hangar.paint[p.i], wpn: META.hangar.wpn[p.i] }) {
+  p.paint = PAINTS[h.paint] && paintOpen(h.paint) ? h.paint : 0;
+  if (START_WPN[h.wpn] !== undefined && (!START_WPN[h.wpn] || hasBadge(START_WPN[h.wpn]))) p.wpn = h.wpn;
+}
+/** Nächste freigeschaltete Lackierung für Pilot i (d = +1 oder -1). */
+function cyclePaint(i, d) {
+  let j = META.hangar.paint[i];
+  for (let k = 0; k < PAINTS.length; k++) {
+    j = (j + d + PAINTS.length) % PAINTS.length;
+    if (paintOpen(j)) break;
+  }
+  META.hangar.paint[i] = j;
+  metaSave();
+}
+/** Nächste freigeschaltete Startwaffe für Pilot i. */
+function cycleWpn(i, d) {
+  const ids = WPN_ORDER.filter(id => !START_WPN[id] || hasBadge(START_WPN[id]));
+  const at = ids.indexOf(META.hangar.wpn[i]);
+  META.hangar.wpn[i] = ids[(at + d + ids.length) % ids.length] || 'plasma';
+  metaSave();
+}
+
+/* ---------- Speicherstand je Sektor und Continues ---------- */
+
+/** Continues je Lauf (Phil, 2026-12-10). Ein Continue setzt die Punkte auf 0, der Lauf bleibt in der Bestenliste. */
+const CONTINUES = 3;
+
+/**
+ * Speichert den Lauf beim Händler (also am Beginn des nächsten Sektors). Nur lokal und als Gastgeber,
+ * nicht für Flugschule, Arcade oder Testläufe. Fortsetzen startet wieder beim Händler.
+ */
+function saveRun() {
+  if (!G || G.noRank || (G.mode && G.mode != 'rush') || (NET && NET.role == 'guest')) return;
+  const keep = ['n', 'mode', 'cash', 'loop', 'tasks', 'conts', 'contUsed', 'golds', 'disc', 'bonusUsed'];
+  const s = { v: VERSION, level: G.level - 1, players: G.players, d: todayStr() };
+  for (const k of keep) s[k] = G[k];
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+/** Gespeicherter Lauf oder null. */
+function savedRun() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+/** Speicherstand löschen (Lauf endgültig vorbei). */
+function dropSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) {}
+}
+/** Gespeicherten Lauf fortsetzen: Piloten, Kasse und Aufträge zurück, dann zum Händler vor dem Sektor. */
+function resumeRun() {
+  const s = savedRun();
+  if (!s) return;
+  newGame(s.n, s.mode, false);
+  const { v, d, players, ...rest } = s;
+  Object.assign(G, rest);
+  G.players = players.map(p => ({ ...p, dead: 0, inv: 2, stun: 0, x: W / 2, y: H - 90 }));
+  openShop();
+  sfx('respawn');
+}
+/** Nach einem Continue: übrige Continues auch im Speicherstand festhalten (sonst kämen sie beim Fortsetzen zurück). */
+function saveConts() {
+  const s = savedRun();
+  if (!s) return;
+  s.conts = G.conts;
+  s.contUsed = G.contUsed;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+/** Schnappschuss für ein Continue: am Sektorbeginn (boss = 0) und bei der Bosswarnung (boss = 1). */
+function mkCheckpoint(boss) {
+  return { boss, players: JSON.stringify(G.players), cash: G.cash, level: G.level, loop: G.loop };
+}
+
+/* ---------- Spielmodi: Bossjagd und Bonus-Arcade ---------- */
+
+/** Startkasse der Bossjagd: genug für ein, zwei Upgrades beim ersten Händler. */
+const RUSH_CASH = 1500;
+/** Bossjagd: alle vier Bosse nacheinander, dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
+function startRush(n) {
+  newGame(n, 'rush', false);
+  G.cash = RUSH_CASH;
+  G.level = -1;
+  openShop(); // zählt auf Sektor 0 hoch
+}
+/** Bonus-Arcade: ein Minispiel einzeln spielen, danach zurück ins Menü (Bestenliste je Minispiel). */
+function startArcade(id, n) {
+  newGame(n, 'arcade');
+  G.level = Math.max(0, LV.findIndex(L => (L.bonus || []).includes(id)));
+  startLevel();
+  startBonus(id);
+}
+
+/* ---------- Menü "Extras" und Übersichten (Bestenliste, Abzeichen, Hangar) ---------- */
+
+/** Offenes Untermenü im Titel: { cur, items(), title } oder null. */
+let XMENU = null;
+/** Offene Übersicht: { kind: 'hs' | 'badges', tab, scroll } oder null. */
+let XVIEW = null;
+/** Pilotenzahl für Bossjagd, Bonus-Arcade und Flugschule. */
+let XPILOTS = 1;
+
+/** Einträge des Menüs Extras. Gesperrte Modi zeigen ein Schloss und ihre Bedingung als Meldung. */
+const EXTRA_ITEMS = () => [
+  { n: 'Piloten', val: () => String(XPILOTS), a: () => (XPILOTS = 3 - XPILOTS) },
+  { n: 'Flugschule', a: () => startSchool(XPILOTS) },
+  { n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
+  { n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
+  { n: 'Bestenliste', a: () => (XVIEW = { kind: 'hs', tab: 0, scroll: 0 }) },
+  { n: 'Abzeichen', val: () => badgeCount() + '/' + BADGES.length, a: () => (XVIEW = { kind: 'badges', tab: 0, scroll: 0 }) },
+  { n: 'Hangar', a: () => (XMENU = { cur: 0, items: HANGAR_ITEMS, title: 'HANGAR', back: openExtras }) },
+  { n: 'Zurück', a: () => (XMENU = null) }
+];
+/** Modus starten oder, wenn gesperrt, die Bedingung zeigen. */
+function lockedOr(id, go) {
+  if (modeOpen(id)) return go();
+  TM.msg = 'Gesperrt: ' + MODES[id].hint;
+  sfx('no');
+}
+/** Menü Extras öffnen. */
+function openExtras() {
+  XMENU = { cur: 0, items: EXTRA_ITEMS, title: 'EXTRAS', back: null };
+}
+/** Auswahl der Minispiele für die Bonus-Arcade (nur schon erreichte). */
+function openArcade() {
+  XMENU = {
+    cur: 0,
+    title: 'BONUS-ARCADE',
+    back: openExtras,
+    items: () => [
+      ...Object.keys(BONUS_GAMES)
+        .filter(id => META.bonus[id] || (DEBUG && /unlock/i.test(location.hash)))
+        .map(id => ({
+          n: BONUS_GAMES[id].name,
+          val: () => (META.bonus[id] && META.bonus[id][0] ? '◆ ' + META.bonus[id][0].s : ''),
+          a: () => startArcade(id, XPILOTS)
+        })),
+      { n: 'Zurück', a: openExtras }
+    ]
+  };
+}
+/** Einträge des Hangars: je Pilot Lackierung und Startwaffe (links/rechts blättert durch Freigeschaltetes). */
+const HANGAR_ITEMS = () => [
+  ...[0, 1].flatMap(i => [
+    {
+      n: 'P' + (i + 1) + ' Lackierung',
+      val: () => PAINTS[META.hangar.paint[i]].n,
+      a: () => cyclePaint(i, 1),
+      lr: d => cyclePaint(i, d)
+    },
+    {
+      n: 'P' + (i + 1) + ' Startwaffe',
+      val: () => WPN[META.hangar.wpn[i]].n,
+      a: () => cycleWpn(i, 1),
+      lr: d => cycleWpn(i, d)
+    }
+  ]),
+  { n: 'Zurück', a: openExtras }
+];
+
+/**
+ * Untermenü im Titel bedienen (statt Hauptmenü, solange XMENU offen ist). Esc geht eine Ebene zurück.
+ * Übersichten (XVIEW) liegen darüber und werden mit links/rechts (Reiter) und hoch/runter (Rollen) bedient.
+ */
+function extrasLogic() {
+  const k = MI();
+  if (XVIEW) {
+    if (k.back || k.ok || k.start) {
+      XVIEW = null;
+      sfx('back');
+      return;
+    }
+    const tabs = viewTabs().length;
+    if (k.left || k.right) {
+      XVIEW.tab = (XVIEW.tab + (k.left ? tabs - 1 : 1)) % tabs;
+      XVIEW.scroll = 0;
+      sfx('tick');
+    }
+    const steps = (k.down ? 1 : 0) - (k.up ? 1 : 0) + MOUSE.wheel;
+    XVIEW.scroll = clamp(XVIEW.scroll + steps * 40, 0, XVIEW.max || 0);
+    return;
+  }
+  const items = XMENU.items(),
+    m = XMENU;
+  if (k.back) {
+    sfx('back');
+    return m.back ? m.back() : (XMENU = null);
+  }
+  if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('tick'));
+  if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('tick'));
+  m.cur %= items.length;
+  const it = items[m.cur];
+  if ((k.left || k.right) && (it.lr || it.val)) {
+    sfx('tick');
+    return it.lr ? it.lr(k.left ? -1 : 1) : it.a();
+  }
+  if (k.ok) {
+    sfx('select');
+    it.a();
+  }
+}
+/** Untermenü im Titel zeichnen (an der Stelle des Hauptmenüs), im Hangar mit Vorschau der Schiffe. */
+function drawExtras(x, y) {
+  txt(XMENU.title, x + 16, y - 34, 8, '#6f8794', 'left');
+  menuList(XMENU.items(), XMENU, y, '#c6ff5e', x, 380);
+  if (XMENU.title == 'HANGAR') {
+    // Vorschau beider Schiffe mit gewählter Lackierung
+    // Vorschau unter dem Menü: P1 links, P2 rechts, leicht schwebend
+    for (let i = 0; i < 2; i++) {
+      const sx = x + 120 + i * 140;
+      drawShipAt(i, sx, y + 214 + Math.sin(tt * 2 + i) * 4, 0, 0);
+      txt('P' + (i + 1), sx, y + 256, 8, i ? '#ffb02e' : '#38e8ff');
+    }
+    txt(badgeCount() + '/' + BADGES.length + ' Abzeichen', x + 16, y + 164, 8, '#ffd25e', 'left');
+  }
+  if (XVIEW) drawView();
+}
+/** Reiter der offenen Übersicht. */
+function viewTabs() {
+  if (XVIEW.kind == 'badges') return ['Abzeichen'];
+  return ['solo', 'coop', 'rush', ...Object.keys(BONUS_GAMES)];
+}
+/** Übersicht zeichnen: Bestenliste mit Reitern (Läufe und Minispiele) oder Abzeichen mit Freischaltungen. */
+function drawView() {
+  const px = W / 2 - 320,
+    py = 60,
+    pw = 640,
+    ph = 520,
+    close = () => {
+      XVIEW = null;
+      sfx('back');
+    };
+  ctx.fillStyle = 'rgba(0,0,0,.8)';
+  ctx.fillRect(0, 0, W, H);
+  hot(0, 0, W, H, { click: close });
+  hot(px, py, pw, ph);
+  panel(px, py, pw, ph, '#ffd25e55');
+  const tabs = viewTabs(),
+    tab = tabs[XVIEW.tab];
+  if (XVIEW.kind == 'hs') {
+    // Reiter-Zeile: Pfeile zum Blättern, Name des Reiters in der Mitte
+    const name = HS_NAME[tab] || BONUS_GAMES[tab].name,
+      turn = d => () => {
+        XVIEW.tab = (XVIEW.tab + d + tabs.length) % tabs.length;
+        sfx('tick');
+      };
+    txt('BESTENLISTE', W / 2, py + 34, 12, '#ffd25e');
+    hot(px + 20, py + 46, 60, 34, { click: turn(-1) });
+    hot(px + pw - 80, py + 46, 60, 34, { click: turn(1) });
+    txt('◀', px + 50, py + 70, 12, '#c9d4e2');
+    txt('▶', px + pw - 50, py + 70, 12, '#c9d4e2');
+    txt(name.toUpperCase(), W / 2, py + 70, 12, '#e8f1f4');
+    txt(XVIEW.tab + 1 + '/' + tabs.length, W / 2, py + 92, 8, '#6f8794');
+    const list = HS_NAME[tab] ? META.hs[tab] : META.bonus[tab] || [];
+    if (!list.length) txt('Noch keine Einträge', W / 2, py + 200, 14, '#93a8b2', undefined, 600);
+    list.forEach((e, j) => {
+      const y = py + 130 + j * 34,
+        c = j == 0 ? '#ffd25e' : '#e8f1f4';
+      txt(String(j + 1).padStart(2, '0'), px + 50, y, 12, j < 3 ? '#ffd25e' : '#6f8794', 'left');
+      txt(e.n, px + 110, y, 12, c, 'left');
+      txt(String(e.s), px + 360, y, 12, c, 'right');
+      // Lauf: erreichter Sektor, Sieg, Continues · Minispiel: Medaille und Pilotenzahl
+      const info = HS_NAME[tab]
+        ? (e.w ? '★ ' : '') + tr('Sektor') + ' ' + e.lv + (e.c ? ' · ' + e.c + ' ' + tr('Continues') : '')
+        : (e.m >= 0 ? tr(MEDAL[e.m].n) + ' · ' : '') + e.p + 'P';
+      txt(info, px + 390, y, 13, '#93a8b2', 'left', 600);
+      txt(e.d, px + pw - 40, y, 12, '#4a5a68', 'right', 500);
+    });
+    txt('Links/rechts wechselt die Liste · Esc schließt', W / 2, py + ph - 18, 12, '#6f8794', undefined, 500);
+    return;
+  }
+  // Abzeichen: zwei Spalten, erreichte hell mit Datum, offene gedimmt mit Aufgabe
+  txt('ABZEICHEN ' + badgeCount() + '/' + BADGES.length, W / 2, py + 34, 12, '#ffd25e');
+  const top = py + 56,
+    viewH = ph - 90;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px + 8, top, pw - 16, viewH);
+  ctx.clip();
+  let y = top + 26 - XVIEW.scroll;
+  BADGES.forEach((b, j) => {
+    const got = META.badges[b.id],
+      col = j % 2,
+      yy = y + Math.floor(j / 2) * 56,
+      x = px + 30 + col * 300,
+      unl = [
+        ...PAINTS.filter(p => p.need == b.id).map(p => p.n),
+        ...Object.keys(START_WPN)
+          .filter(w => START_WPN[w] == b.id)
+          .map(w => WPN[w].n)
+      ];
+    txt(got ? '★' : '☆', x, yy, 16, got ? '#ffd25e' : '#4a5a68', 'left', 600);
+    txt(b.n, x + 24, yy, 15, got ? '#ffe9a8' : '#93a8b2', 'left', 700, 260);
+    txt(tr(b.d) + (unl.length ? ' → ' + unl.map(tr).join(', ') : ''), x + 24, yy + 20, 12, got ? '#c9d4e2' : '#6f8794', 'left', 500, 262);
+  });
+  ctx.restore();
+  XVIEW.max = Math.max(0, Math.ceil(BADGES.length / 2) * 56 + 40 - viewH);
+  txt('Hoch/runter oder Mausrad rollt · Esc schließt', W / 2, py + ph - 18, 12, '#6f8794', undefined, 500);
+}
+
+/* ---------- Pilot 2 steigt mitten im Lauf ein (lokal und online) ---------- */
+
+/**
+ * Pilot 2 kommt in einen laufenden Solo-Lauf dazu: mit drei Leben, eine Kanonenstufe unter Pilot 1
+ * und einer Bombe. Ab jetzt zählt der Lauf für die Koop-Bestenliste.
+ */
+function joinPilot2(h) {
+  if (!G || G.n != 1) return;
+  const p0 = G.players[0],
+    p = mkP(1, 2);
+  metaPilot(p, h);
+  p.power = Math.max(1, p0.power - 1);
+  p.bombs = 1;
+  p.x = clamp(p0.x + 60, 40, W - 40);
+  p.y = H - 90;
+  p.inv = 3;
+  G.n = 2;
+  G.players.push(p);
+  if (G.shop) {
+    // Beim Händler bekommt der Neue eine eigene Spalte
+    G.shop.cur.push(0);
+    G.shop.ready.push(false);
+    G.shop.paid.push(0);
+  }
+  note('Pilot 2 steigt ein', '#ffb02e');
+  sfx('respawn');
+}
+/** Lokal: drückt Pilot 2 im Solo-Lauf Feuer, fliegt er mit (nicht in Flugschule und Bonus-Arcade). */
+function dropInCheck() {
+  if (NET || G.n != 1 || G.mode == 'school' || G.mode == 'arcade') return;
+  if (IN[1].pf || (PADS[1] && PADS[1].pf)) joinPilot2();
+}

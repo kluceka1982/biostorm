@@ -144,7 +144,7 @@ function spr(s, x, y, o = {}) {
   const X = lx(x) - (s.w >> 1),
     Y = lx(y) - (s.h >> 1);
   if (o.sh) gxImg(s.sh, X + o.sh, Y + o.sh + 3);
-  gxImg(s.img, X, Y, { flip: o.flip });
+  gxImg(s.img, X, Y, { flip: o.flip, tint: o.tint }); // tint = Lackierung der Spielerschiffe
   if (o.fl && ((tt * 30) | 0) % 2) gxImg(s.wh, X, Y, { a: 0.65, flip: o.flip });
 }
 /** Zeichnet eine Ebene endlos vertikal gekachelt mit Versatz off. */
@@ -196,7 +196,8 @@ function flame(x, y, c, n) {
 function drawShipAt(i, x, y, dx, fl, rf) {
   const f = clamp(Math.round((dx + 1) * 2), 0, 4),
     s = SP['ship' + i][f],
-    acc = i ? '#ffb02e' : '#38e8ff',
+    paint = shipPaint(i), // Lackierung aus dem Hangar (js/meta.js)
+    acc = paint.acc || (i ? '#ffb02e' : '#38e8ff'),
     bx = lx(x),
     by = lx(y);
   for (const ox of i ? [-5, 4] : [-4, 3]) {
@@ -207,7 +208,7 @@ function drawShipAt(i, x, y, dx, fl, rf) {
   }
   // Heiße Abgase lassen die Luft hinter dem Schiff flimmern
   gxHeat(bx, by + 18, 12, 0.5);
-  spr(s, x, y, { sh: 6, fl });
+  spr(s, x, y, { sh: 6, fl, tint: paint.tint });
 }
 /**
  * Rettungskapsel eines ausgeschiedenen Piloten (nur zu zweit): pulsierender Kern in seiner Farbe

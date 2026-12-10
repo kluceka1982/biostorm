@@ -49,6 +49,7 @@ const BONUS_Z = 100;
  * null = der Sektor hat keine Bonus-Etappe (z. B. der letzte, danach kommt der Abspann).
  */
 function pickBonus() {
+  if (G.mode == 'rush') return null; // Bossjagd ohne Bonus-Etappen
   const list = (PAL.bonus || []).filter(id => BONUS_GAMES[id]);
   if (!list.length) return null;
   const used = G.bonusUsed || (G.bonusUsed = []),
@@ -185,10 +186,17 @@ function finishBonus(bo) {
   bo.end = BONUS_RESULT_T;
   sfx('clear');
   if (bo.medal >= 0) sfx(bo.medal == 2 ? 'ready' : 'select');
+  metaBonusEnd(bo); // Bestenliste je Minispiel, Abzeichen (js/meta.js)
 }
 
 /** Nach der Bonus-Etappe (oder ohne eine): letzter Sektor → Abspann, sonst Händler. */
 function afterSector() {
+  // Bonus-Arcade: nach dem Minispiel zurück in die Auswahl
+  if (G.mode == 'arcade') {
+    toTitle();
+    openArcade();
+    return;
+  }
   return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
 }
 

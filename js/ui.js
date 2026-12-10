@@ -382,6 +382,8 @@ function drawPlay() {
   drawHUD();
   drawSectorHUD(); // Lebensbalken des Mini-Bosses
   drawBonusHUD(); // Bonus-Etappe: Titel, Zeitbalken, Bonus-Konto, Abrechnung (js/bonus.js)
+  drawSchool(); // Flugschule: Aufgabe und Ziele (js/school.js)
+  drawNotes(); // Abzeichen, Aufträge, Einsteiger (js/meta.js)
   if (G.boss) drawBossBar(G.boss); // Boss-Energie über dem Boss
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
@@ -616,14 +618,23 @@ function drawPause() {
   ctx.fillRect(0, 0, W, H);
   const it = OPT ? OPTION_ITEMS() : PAUSE_ITEMS();
   panel(W / 2 - 190, H / 2 - 150, 380, 120 + it.length * 32);
+  // Unter dem Pausenmenü: Aufträge dieses Laufs und übrige Continues (js/meta.js)
+  if (!OPT && G && G.tasks && G.tasks.length) {
+    const ty = H / 2 - 150 + 120 + it.length * 32 + 16;
+    panel(W / 2 - 190, ty, 380, 120);
+    drawTasks(W / 2 - 170, ty + 26, 340);
+  }
   txt(OPT ? 'OPTIONEN' : 'PAUSE', W / 2, H / 2 - 104, 24, '#fff');
-  if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 78, 12, '#93a8b2', undefined, 600);
+  if (NET && NET.role == 'host' && !NET.on)
+    // Raum offen (Einladung oder Abbruch): Code zeigen, damit Pilot 2 (wieder) beitreten kann
+    txt(TM.msg && !NET.peer.open ? TM.msg : 'Raumcode ' + NET.code, W / 2, H / 2 - 78, 12, '#ffd25e', undefined, 600);
+  else if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 78, 12, '#93a8b2', undefined, 600);
   hot(0, 0, W, H); // Spiel darunter nicht anklickbar
   menuList(it, OPT || PM, H / 2 - 40, '#c6ff5e', W / 2 - 170, 340);
 }
 /** Sieg und Game Over: Klick wirkt wie Bestätigen (erst nach 1 s, beim Online-Gast entscheidet der Gastgeber). */
 function endScreenClick(age) {
-  if (age > 1 && !(NET && NET.role == 'guest')) hot(0, 0, W, H, { click: endScreenOk });
+  if (age > 1 && !TAGIN && !(NET && NET.role == 'guest')) hot(0, 0, W, H, { click: endScreenOk });
 }
 /** Steuerungsübersicht. */
 function drawHelp() {
@@ -812,7 +823,8 @@ function drawTitle() {
   const bl = ((tt * 2) | 0) % 2 == 0,
     mx = lx0 - 16,
     my = 300;
-  if (TM.mode == 'menu') {
+  if (TM.mode == 'menu' && XMENU && !OPT) drawExtras(mx, my); // Extras, Hangar, Bestenliste (js/meta.js)
+  else if (TM.mode == 'menu') {
     const it = OPT ? OPTION_ITEMS() : TITLE_ITEMS();
     txt(OPT ? 'OPTIONEN' : 'HAUPTMENÜ', lx0, my - 34, 8, '#6f8794', 'left');
     menuList(it, OPT || MENU, my, '#c6ff5e', mx, 380);
@@ -849,10 +861,11 @@ function drawTitle() {
     }
   }
   if (TM.msg) wrap(TM.msg, lx0, 560, 380, 17, 13, '#ffd25e');
-  if (best && !TM.msg) txt('BESTER TEAMSCORE ' + best, lx0, 580, 8, '#ffd25e', 'left');
+  const top = Math.max(best, hsBest());
+  if (top && !TM.msg) txt('BESTER TEAMSCORE ' + top, lx0, 580, 8, '#ffd25e', 'left');
   if (!AC) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
   // Unten rechts: Versionsnummer (öffnet die Änderungshistorie) und Creator-Zeile
-  if (TM.mode == 'menu' && !OPT && !CHLOG) {
+  if (TM.mode == 'menu' && !OPT && !CHLOG && !XMENU) {
     const vx = W - 150,
       vy = H - 58,
       over = mouseIn(vx, vy, 140, 26);
@@ -1007,26 +1020,32 @@ function drawOver() {
     undefined,
     600
   );
-  if (G.newBest) txt('NEUER BESTWERT', W / 2, 428, 12, '#ffd25e');
+  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 428, 12, '#ffd25e');
+  else if (G.newBest) txt('NEUER BESTWERT', W / 2, 428, 12, '#ffd25e');
   ctx.globalAlpha = fadeIn(age, 3);
-  txt(
-    NET
-      ? NET.role == 'host'
-        ? G.canCont
-          ? 'Feuer: ab dem Boss weiter · Esc: Verbindung trennen'
-          : 'Feuer: neue Runde · Esc: Verbindung trennen'
-        : 'Warte auf den Gastgeber · Esc: verlassen'
-      : G.canCont
-        ? 'Feuer: ab dem Boss weiter (ohne Bestwert) · Esc: zum Titel'
-        : 'Leertaste, Enter oder Start: zum Titel',
-    W / 2,
-    500,
-    15,
-    '#e8f1f4',
-    undefined,
-    600
-  );
+  // Continues (js/meta.js): Punkte fallen auf 0, der Lauf geht ab Sektorbeginn oder Bosswarnung weiter
+  const cont = 'Feuer: Continue (' + G.conts + ' übrig)';
+  if (!TAGIN)
+    txt(
+      NET
+        ? NET.role == 'host'
+          ? G.canCont
+            ? cont + ' · Esc: Verbindung trennen'
+            : 'Feuer: neue Runde · Esc: Verbindung trennen'
+          : 'Warte auf den Gastgeber · Esc: verlassen'
+        : G.canCont
+          ? cont + ' · Esc: aufgeben'
+          : 'Leertaste, Enter oder Start: zum Titel',
+      W / 2,
+      500,
+      15,
+      '#e8f1f4',
+      undefined,
+      600
+    );
+  if (G.canCont && !TAGIN) txt('Ein Continue setzt die Punkte auf 0', W / 2, 526, 12, '#93a8b2', undefined, 500);
   ctx.globalAlpha = 1;
+  if (TAGIN && age > 2.5) drawTagInput(480);
   fadeFromBlack(age, 1.5);
 }
 /** Lichtstrahl für den Sieg-Bildschirm: schmaler Keil, an der Spitze links hell, nach rechts weich auslaufend. */
@@ -1087,8 +1106,10 @@ function drawWin() {
   panel(W / 2 - 150, 392, 300, 120);
   txt('TEAMSCORE ' + G.final, W / 2, 426, 16, '#fff');
   G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 456 + i * 24, 12, p.c));
+  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 504, 12, '#ffd25e');
   ctx.globalAlpha = fadeIn(age, 2.8);
-  txt(
+  if (TAGIN) drawTagInput(520);
+  else txt(
     NET && NET.role == 'guest' ? 'Warte auf den Gastgeber' : 'Feuer: weiterfliegen (schwerer) · Esc: Titel',
     W / 2,
     560,
