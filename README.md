@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.34
+- Finale more intense: a short sequence now plays before the Swarm Heart (silence, an ever faster heartbeat, veins growing into view, the huge shadow of the heart closing in, roars). The reactor then slides down on its claws in three heavy jolts, the core ignites, title card. Own finale music in three parts that gets faster and harder with each phase (150, 164, 176 BPM). Phase changes with flash and shockwave, long death throes: convulsing heartbeats, explosions all over the heart, cardiac arrest, a blinding final blast
+
 ### 0.4.33
 - Mini-bosses are much tougher in co-op: triple health with two pilots, the old way only deals a third of the damage and the energy link no longer hurts them; the co-op move now decides the fight (solo unchanged)
 

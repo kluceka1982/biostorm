@@ -187,8 +187,11 @@ function mkBoss() {
   if (k == 'levi') mkLevi(b);
   if (k == 'bastion') mkBastion(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
-  addShake(5);
-  sfx('bossRoar');
+  // Bosse mit eigenem Auftritt (BOSS_EXT[k].ownIntro) brüllen und beben erst, wenn ihr Auftritt es will
+  if (!(BOSS_EXT[k] && BOSS_EXT[k].ownIntro)) {
+    addShake(5);
+    sfx('bossRoar');
+  }
   return b;
 }
 
@@ -202,6 +205,10 @@ function updBoss(dt) {
   for (const p of b.parts) p.flash = Math.max(0, p.flash - dt);
   if (b.dying) return updBossDeath(b, dt);
 
+  // Eigener Auftritt (Haken BOSS_EXT[k].intro, z. B. Schwarmherz in js/heart.js): true = der Boss steuert
+  // Bewegung und Restzeit des Auftritts selbst, sonst der allgemeine Ablauf darunter
+  const ext = BOSS_EXT[b.k];
+  if (b.intro > 0 && ext && ext.intro && ext.intro(b, dt)) return;
   // Einschweben zur Ruheposition (jeder Boss hat seine eigene Höhe)
   b.y += (BOSS_CFG[b.k].restY - b.y) * Math.min(1, dt * 0.8);
   if (b.intro > 0) {
@@ -229,6 +236,10 @@ function updBoss(dt) {
 
 /** Todessequenz: Kettenexplosionen, dann große Explosion, Credits und Bonus. */
 function updBossDeath(b, dt) {
+  // Eigener Abgang (Haken BOSS_EXT[k].death): true = der Boss übernimmt dieses Bild ganz, sonst läuft der
+  // allgemeine Ablauf (Zusatzeffekte des Bosses dürfen trotzdem im Haken passieren, dann false zurückgeben)
+  const ext = BOSS_EXT[b.k];
+  if (ext && ext.death && ext.death(b, dt)) return;
   b.dieT -= dt;
   b.beam = null;
   addShake(3);

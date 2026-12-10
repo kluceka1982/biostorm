@@ -421,31 +421,66 @@ const SONGS = {
     ]
   },
 
-  /* Finale (Schwarmherz, Phil 2026-12-10: eigenes Boss-Thema). F-Moll wie der Kern, 132 BPM. Beginnt schwer im
-     halben Takt mit Herzschlag und Chor, wird dann treibend mit Sechzehntel-Bass; der Höhepunkt rückt einen
-     Halbton hoch (Gb-Moll) und lässt Glocken über dem Chor läuten. Das Herzpochen bleibt durchgehend hörbar. */
-  final: {
-    bpm: 132,
+  /* Finale (Schwarmherz): eigenes Boss-Thema in drei Teilen, einer je Phase (Phil, 2026-12-10: bedrohlicher,
+     schneller, passend zu den Phasen). Jede Phase ist schneller und einen Halbton höher als die vorige,
+     darunter laufen durchgehend Herzschlag, verzerrter Bass-Drone (dist) und Blechbläser-Schläge (stab).
+     js/heart.js wechselt das Stück beim Phasenwechsel (setSong blendet über). */
+
+  /* Phase 1, Kühlung: 150 BPM, F-Moll mit phrygischer kleiner Sekunde (Gb), schwer und lauernd. */
+  final1: {
+    bpm: 150,
     lead: 'sawtooth',
-    cut: 2200,
-    order: [0, 1, 2, 1, 3],
+    cut: 1800,
+    order: [0, 1, 2, 1],
     parts: [
-      { ch: 'Fm Fm Db C', play: 'drone heart kickHalf choir clank riser' },
+      { ch: 'Fm Fm Gb Fm', play: 'drone dist heart kickHalf choir riser' },
       {
-        ch: 'Fm Db Bbm C Fm Db Gb C',
-        play: 'kick snare hat16 heart bass16 pad choir lead',
+        ch: 'Fm Fm Db C Fm Fm Gb C',
+        play: 'kick snare hat16 heart bass16 dist stab choir lead',
         mel:
-          'F5 - - - C6 - Ab5 - | Db6 - - - C6 - Ab5 - | Bb5 - - - Db6 - F6 - | E6 - - - C6 - - - |' +
-          'F5 - Ab5 - C6 - F6 - | F6 - Eb6 - Db6 - C6 - | Db6 - - - Bb5 - Gb5 - | E5 - - - G5 - C6 -'
+          'F4 - - - Gb4 - F4 - | C5 - - - B4 - C5 - | Db5 - - - C5 - Ab4 - | G4 - - - E4 - - - |' +
+          'F4 - Ab4 - C5 - F5 - | E5 - - - C5 - Ab4 - | Gb5 - - - F5 - Db5 - | C5 - - - - - - -'
       },
+      { ch: 'Db Bbm Gb C', play: 'kick snare hat16 heart bass16 stab choir bell' }
+    ]
+  },
+
+  /* Phase 2, Zerrissen: 164 BPM, Fis-Moll, Doppel-Kick in Achteln, Arpeggio und verminderte Akkorde. */
+  final2: {
+    bpm: 164,
+    lead: 'sawtooth',
+    cut: 2600,
+    order: [0, 1, 1, 2],
+    parts: [
+      { ch: 'Gbm Gbm G Gbm', play: 'kick8 heart bass16 dist stab hat16 riser' },
       {
-        ch: 'Gbm D E Db Gbm D E F',
-        play: 'kick snare hat16 heart bass16 arp16 choir bell lead',
+        ch: 'Gbm D Bm Db Gbm D G Db',
+        play: 'kick8 snare hat16 heart bass16 arp16 stab choir lead',
         mel:
-          'Gb5 - - - A5 - Db6 - | D6 - - - - - A5 - | E6 - D6 - Db6 - B5 - | Db6 - - - - - . . |' +
-          'Gb6 - - - E6 - D6 - | D6 - Db6 - A5 - Gb5 - | B5 - Db6 - E6 - Gb6 - | F6 - - - - - - -'
+          'Gb5 - A5 - Gb5 - Db6 - | D6 - - - A5 - Gb5 - | B5 - D6 - B5 - Gb5 - | F5 - - - Db5 - - - |' +
+          'Gb5 - A5 - Db6 - Gb6 - | Gb6 - F6 - D6 - A5 - | G5 - B5 - D6 - G6 - | F6 - - - Db6 - F6 -'
       },
-      { ch: 'Fm Fm Db C', play: 'kickHalf snareHalf heart tom pad choir bell riser' }
+      { ch: 'Ddim Db Ddim Db', play: 'kick8 snare hat16 bass16 dist choir bell tom' }
+    ]
+  },
+
+  /* Phase 3, das nackte Herz: 176 BPM, G-Moll, alles auf einmal; der Mittelteil fällt kurz in ein dunkles Loch
+     aus Chor und Glocken, bevor es wieder losrast. */
+  final3: {
+    bpm: 176,
+    lead: 'sawtooth',
+    cut: 3000,
+    order: [0, 1, 2, 1],
+    parts: [
+      { ch: 'Gm Ab Gm Ab', play: 'kick8 snare hat16 heart bass16 dist stab choir riser' },
+      {
+        ch: 'Gm Eb Cm D Gm Eb Ab D',
+        play: 'kick8 snare hat16 heart bass16 arp16 dist stab choir bell lead',
+        mel:
+          'G5 - Bb5 - D6 - G6 - | G6 - F6 - Eb6 - D6 - | Eb6 - - - C6 - G5 - | F#6 - - - D6 - A5 - |' +
+          'G5 - D6 - G6 - Bb6 - | Bb6 - A6 - G6 - Eb6 - | Ab6 - - - G6 - Eb6 - | F#6 - - - - - - -'
+      },
+      { ch: 'Ab Ab Gm Gm', play: 'kick8 heart dist choir bell tom riser' }
     ]
   },
 
@@ -789,7 +824,9 @@ const MIX = {
   anvil: 0.07,
   ember: 0.05,
   gpulse: 0.45,
-  stretch: 0.03
+  stretch: 0.03,
+  dist: 0.06,
+  stab: 0.045
 };
 
 /** MIX mit allen Lautstärken mal k (für Teile, die ausblenden). */
@@ -873,6 +910,7 @@ function playStep(name, i, t) {
   };
   if (on('kick') && st % 4 == 0) kick();
   if (on('kickHalf') && (st == 0 || st == 10)) kick();
+  if (on('kick8') && (st % 2 == 0 || st == 15)) kick(); // Doppel-Kick: alle Achtel, Auftakt vor der Eins
   if (on('snare') && (st == 4 || st == 12)) snare();
   if (on('snareHalf') && st == 8) snare();
   if (on('hat') && st % 4 == 2) noise(t, 0.04, MX.hat, 'highpass', 7000, drumG);
@@ -924,6 +962,17 @@ function playStep(name, i, t) {
   if (on('stretch') && st == 0)
     for (const n of iv)
       tone(mtof(root + 12 + n), t, barLen * 1.05, 'sawtooth', MX.stretch, padF, mtof(root + 11 + n), barLen * 0.3);
+
+  // Finale: verzerrter Bass-Drone, zwei leicht verstimmte Sägezähne eine Oktave unter dem Bass,
+  // die am Taktende ein Stück nach unten knurren
+  if (on('dist') && st == 0) {
+    const f = mtof(bass - 12);
+    tone(f, t, barLen * 1.02, 'sawtooth', MX.dist, bassF, f * 0.94);
+    tone(f * 1.012, t, barLen * 1.02, 'sawtooth', MX.dist * 0.8, bassF, f * 0.95);
+  }
+  // Blechbläser-Schläge: Quint-Oktav-Akkord, kurz und hart, synkopiert auf 1, 1+, 2+ und 3+
+  if (on('stab') && (st == 0 || st == 3 || st == 6 || st == 10))
+    for (const n of [0, 7, 12]) tone(mtof(root + n), t, dur * 1.3, 'sawtooth', MX.stab, padF, 0, 0.004);
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];

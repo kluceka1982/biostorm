@@ -72,7 +72,20 @@ BOSS_CFG.heart = {
   vinePull: 48, // Zug zum Herz (px/s)
   vineSlow: 0.35, // gefesselt bleibt nur dieser Anteil der eigenen Bewegung
   agonyAt: 0.15, // Todeskampf unter diesem Anteil
-  squeeze: 150 // so weit rücken die Fleischwände bis zum Ende je Seite ein (Logik-Pixel)
+  squeeze: 150, // so weit rücken die Fleischwände bis zum Ende je Seite ein (Logik-Pixel)
+
+  // Auftritt, Phasenwechsel und Abgang (ab v0.4.33, Phil: dramatischer, nicht einfach auftauchen)
+  introT: 5.2, // eigener Auftritt (s): der Reaktor rutscht in drei Rucken an seinen Klauen herab ...
+  introY0: -330, // ... von hier (oberhalb des Bildschirms) ...
+  introStops: [
+    [0.4, -150], // [ab Sekunde, Zielhöhe]: erster Ruck, noch fast unsichtbar
+    [1.6, -20], // zweiter Ruck, die Unterseite wird sichtbar
+    [2.8, 140] // letzter Ruck auf die Ruhehöhe (restY), schwerer Aufschlag
+  ],
+  introFall: 1500, // Fallbeschleunigung eines Rucks (Logik-Pixel/s²)
+  ignite: 3.5, // ab hier (s) zündet der Kern, eine Sekunde später brüllt er los
+  dieT: 5.6, // Todeskampf nach dem letzten Treffer (s) ...
+  flat: 1.6 // ... davon am Ende so lange Herzstillstand (kein Schlag mehr, nur noch Explosionen)
 };
 
 /** Ventile am Reaktor relativ zur Mitte: links, unten, rechts (alle von unten erreichbar). */
@@ -126,6 +139,13 @@ function heartMk(b) {
   b.beat = 1.2; // Zeit bis zum nächsten Herzschlag (Phase 1)
   b.pulse = 0; // 1 direkt nach einem Schlag, klingt ab (Zeichnen)
   b.vines = [];
+  // Eigener Auftritt (BOSS_EXT.heart.intro): startet weit oben, Kern noch dunkel
+  b.y = C.introY0;
+  b.intro = C.introT;
+  b.vy = 0; // Fallgeschwindigkeit während eines Rucks
+  b.ignite = 0; // 0 = Kern dunkel, 1 = gezündet (Zeichnen)
+  b.waveT = 9; // Alter der letzten Druckwelle (s); groß = keine
+  b.flashW = 0; // weißer Blitz über dem Bild (1 = voll), klingt ab
   b.parts = [0, 1, 2].map(i => ({
     k: 'hose',
     ax: W / 2 + (i - 1) * 300, // Aufhängung an der Decke (oberhalb des Bildschirms)
@@ -142,15 +162,147 @@ function heartMk(b) {
   b.hp = b.max = b.parts.reduce((a, p) => a + p.max, 0);
 }
 
-/** Phase 1 pro Bild: pendeln, Herzschlag mit Sporenring, Angriffe; ohne Schläuche überhitzen und zerbrechen. */
-function heartUpd1(b, dt) {
-  const C = BOSS_CFG.heart;
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.45);
+/** Ventile (Schlauchenden) folgen dem Reaktor mit leichtem Eigenwackeln. */
+function heartHoses(b) {
   for (const h of b.parts) {
     const [ox, oy] = HEART_VALVES[h.i];
     h.x = b.x + ox + Math.sin(b.t * 2 + h.i) * 4;
     h.y = b.y + oy + Math.cos(b.t * 1.6 + h.i) * 4;
   }
+}
+
+/* ---------- Auftritt, Phasenwechsel, Abgang (ab v0.4.33) ---------- */
+
+/**
+ * Eigener Auftritt (Haken BOSS_EXT.heart.intro, aus updBoss): Der Reaktor rutscht in drei Rucken an seinen
+ * Klauen herab, jeder Ruck endet mit einem Aufschlag (Knarzen, Staub von der Decke), der letzte schwer.
+ * Danach zündet der Kern flackernd, ein Schlag, eine Druckwelle, Gebrüll. Gibt immer true zurück:
+ * Bewegung und Restzeit des Auftritts steuert dieser Haken ganz selbst.
+ */
+function heartIntro(b, dt) {
+  const C = BOSS_CFG.heart,
+    t0 = C.introT - b.intro, // Sekunden seit Auftrittsbeginn vor diesem Bild ...
+    t1 = t0 + dt, // ... und danach
+    at = s => t0 < s && s <= t1; // fällt Zeitpunkt s in dieses Bild?
+  b.intro -= dt;
+  heartFxTick(b, dt);
+  b.pulse = Math.max(0, (b.pulse || 0) - dt * 2.5);
+
+  // Zielhöhe des laufenden Rucks; zu Beginn jedes Rucks knarzen die Klauen
+  let ty = C.introY0;
+  for (const [s, y] of C.introStops) {
+    if (t1 >= s) ty = y;
+    if (at(s)) sfx('creak');
+  }
+  // Fallen bis zur Zielhöhe, dort hart abbremsen mit kleinem Rückprall
+  if (b.y < ty) {
+    b.vy += C.introFall * dt;
+    b.y += b.vy * dt;
+  }
+  if (b.y >= ty && b.vy > 0) {
+    const last = ty == C.introStops[C.introStops.length - 1][1];
+    b.y = ty;
+    b.vy = b.vy > 300 ? -b.vy * 0.12 : 0; // Rückprall, beim zweiten Mal Ruhe
+    if (b.vy < 0) heartThud(b, last);
+  }
+  b.x = W / 2 + C.sway * Math.sin(b.t * 0.45) * Math.min(1, t1 / C.introT); // Pendeln setzt langsam ein
+  heartHoses(b);
+
+  // Kern zündet: flackert hoch, dann Schlag, Druckwelle und Gebrüll
+  b.ignite = clamp((t1 - C.ignite) / 1, 0, 1);
+  if (at(C.ignite)) sfx('charge');
+  if (at(C.ignite + 1)) {
+    b.pulse = 1;
+    b.waveT = 0;
+    b.waveX = b.x;
+    b.waveY = heartBall(b).y;
+    addShake(3);
+    sfx('heartbeat');
+    sfx('bossRoar');
+    // Namenszug im Kinostil wie bei allen Bossen (gemeinsamer Baustein in js/bossshow.js)
+    if (typeof bossShowTitle == 'function') bossShowTitle(b);
+    else b.cardAt = b.t;
+  }
+  if (b.intro <= 0) b.ignite = 1;
+  return true;
+}
+
+/** Aufschlag am Ende eines Rucks: Staub von der Decke und unter dem Reaktor; der letzte ist schwer. */
+function heartThud(b, last) {
+  sfx(last ? 'boomBig' : 'anvil');
+  if (last) addShake(4);
+  for (let j = 0; j < (last ? 6 : 3); j++) {
+    explode(R(60, W - 60), R(0, 30), 6, '#6b3a4a', 0); // Brocken lösen sich von der Decke
+    if (last) explode(b.x + R(-90, 90), b.y + R(40, 90), 8, '#8a5a6a', 0);
+  }
+}
+
+/** Druckwelle und weißer Blitz altern (Auftritt, Phasenwechsel, Abgang). */
+function heartFxTick(b, dt) {
+  b.waveT = (b.waveT ?? 9) + dt;
+  b.flashW = Math.max(0, (b.flashW || 0) - dt * 2.2);
+}
+
+/** Phasenwechsel und Tod: weißer Blitz und Druckwelle ab (x, y). */
+function heartBlast(b, x, y) {
+  b.flashW = 1;
+  b.waveT = 0;
+  b.waveX = x;
+  b.waveY = y;
+}
+
+/** Zeichnet Druckwelle (nur Grafik "Modern") und weißen Blitz über dem Boss. */
+function heartFxDraw(b) {
+  if (b.waveT < 0.9) gxWave(lx(b.waveX), lx(b.waveY), b.waveT / 0.9, 170, 1);
+  if (b.flashW > 0) gxRect(0, 0, LW, LH, '#fff', b.flashW * 0.55);
+}
+
+/**
+ * Todeskampf (Haken BOSS_EXT.heart.death, aus updBossDeath): Das Herz krampft in immer schnelleren,
+ * unregelmäßigen Schlägen, Explosionen breiten sich über den ganzen Umriss aus, dann Stillstand,
+ * Stille, und zum Schluss ein greller Blitz. Gibt false zurück: der allgemeine Ablauf (Kettenexplosionen,
+ * Belohnung) läuft weiter, dieser Haken legt nur das Eigene obendrauf.
+ */
+function heartDeath(b, dt) {
+  if (b.ph != 3) return false;
+  const C = BOSS_CFG.heart,
+    prog = 1 - clamp(b.dieT / (b.dieMax || C.dieT), 0, 1); // 0 = Beginn, 1 = Ende
+  heartFxTick(b, dt);
+  b.pulse = Math.max(0, (b.pulse || 0) - dt * 3);
+  if (b.dieT > C.flat) {
+    // Krampfende Schläge: immer schneller und unregelmäßiger
+    b.dieBeat = (b.dieBeat ?? 0.4) - dt;
+    if (b.dieBeat <= 0) {
+      b.dieBeat = 0.6 - prog * 0.42 + R(0, 0.16) * prog;
+      b.pulse = 1;
+      sfx('heartbeat');
+    }
+  } else if (!b.flatS) {
+    // Herzstillstand: letzter Seufzer, ab jetzt kein Schlag mehr
+    b.flatS = 1;
+    sfx('powerdown');
+  }
+  // Explosionen wandern über den ganzen Herzumriss (zusätzlich zu den allgemeinen nahe der Mitte)
+  if (Math.random() < dt * (5 + prog * 14)) {
+    const a = R(0, TAU),
+      r = Math.sqrt(Math.random()) * 0.9; // gleichmäßig über die Fläche verteilt
+    explode(b.x + Math.cos(a) * r * C.heartRx, b.y + Math.sin(a) * r * C.heartRy, 12, pick(['#ff5c8a', '#ffb02e', '#ff3b30']), 0);
+  }
+  // Kurz vor dem Ende: greller Blitz und Druckwelle, die große Explosion folgt im allgemeinen Ablauf
+  if (b.dieT < 0.35 && !b.blastS) {
+    b.blastS = 1;
+    heartBlast(b, b.x, b.y);
+    sfx('boomBig');
+    if (typeof bossShowFinale == 'function') bossShowFinale(b); // gemeinsamer Schlussknall (js/bossshow.js)
+  }
+  return false;
+}
+
+/** Phase 1 pro Bild: pendeln, Herzschlag mit Sporenring, Angriffe; ohne Schläuche überhitzen und zerbrechen. */
+function heartUpd1(b, dt) {
+  const C = BOSS_CFG.heart;
+  b.x = W / 2 + C.sway * Math.sin(b.t * 0.45);
+  heartHoses(b);
   const al = b.parts.filter(h => h.alive).length;
   b.heat = 1 - al / 3;
   b.hp = b.parts.reduce((a, p) => a + (p.alive ? p.hp : 0), 0);
@@ -222,6 +374,8 @@ function heartSplit(b) {
   addShake(6);
   sfx('split');
   pfxNet('burst', b.x, b.y, 2, '#ff6a3d');
+  heartBlast(b, b.x, b.y);
+  setSong('final2'); // Phase 2: schnellerer, härterer Teil des Finale-Themas (js/audio.js)
 }
 
 /* ---------- Phase 2: zwei Hälften ---------- */
@@ -349,6 +503,8 @@ function heartEmerge(b) {
   b.wall = 0; // Fleischwände links und rechts (bossWall in js/boss.js)
   addShake(6);
   sfx('bossRoar');
+  heartBlast(b, W / 2, H * 0.3);
+  setSong('final3'); // Phase 3: der schnellste, wildeste Teil
 }
 
 /** Phase 3 pro Bild: Auftritt, Herzschlag (Kammer auf/zu, Druckwelle), Ranken, Todeskampf, Wände. */
@@ -527,6 +683,9 @@ function heartHit3(b, bl) {
       if (G.ms && G.ms.bh == b.bh3) badgeGet('heartstop');
       b.vines = [];
       bossDie(b, bl.o);
+      // Längerer, eigener Todeskampf (heartDeath); die Musik verstummt, nur noch das sterbende Herz
+      b.dieT = b.dieMax = C.dieT;
+      setSong('none');
     }
     return 1;
   }
@@ -555,12 +714,17 @@ function heartDraw1(b) {
     hc = b.heat,
     cx = lx(o.x + j),
     cy = lx(o.y),
-    col = hc > 0.6 ? '#ff3b30' : hc > 0.3 ? '#ffb02e' : '#7fd8ff';
-  gxCircle(cx, cy, 9 + hc * 4 + b.pulse * 2 + Math.sin(tt * 10), col);
-  gxRect(cx - 1, cy - 1, 3, 3, '#fff');
-  // Der Kern strahlt bei jedem Schlag auf; je heißer, desto stärker flimmert die Luft darüber
-  gxGlow(cx, cy, 36 + hc * 30 + b.pulse * 16, col, 0.5 + hc * 0.3 + b.pulse * 0.25);
-  gxGlow(cx, cy - 20, 80, '#ff3b6b', 0.08 + b.pulse * 0.12); // Fleisch glimmt im Takt
+    col = hc > 0.6 ? '#ff3b30' : hc > 0.3 ? '#ffb02e' : '#7fd8ff',
+    // Beim Auftritt zündet der Kern flackernd (b.ignite 0 → 1): bis dahin nur ein dunkles Fenster
+    ig = b.ignite ?? 1,
+    on = ig >= 1 || Math.random() < ig * ig;
+  if (on) {
+    gxCircle(cx, cy, 9 + hc * 4 + b.pulse * 2 + Math.sin(tt * 10), col);
+    gxRect(cx - 1, cy - 1, 3, 3, '#fff');
+    // Der Kern strahlt bei jedem Schlag auf; je heißer, desto stärker flimmert die Luft darüber
+    gxGlow(cx, cy, 36 + hc * 30 + b.pulse * 16, col, (0.5 + hc * 0.3 + b.pulse * 0.25) * Math.max(0.4, ig));
+  } else gxCircle(cx, cy, 9, '#2a0a14');
+  gxGlow(cx, cy - 20, 80, '#ff3b6b', (0.08 + b.pulse * 0.12) * ig); // Fleisch glimmt im Takt
   if (hc > 0.05) gxHeat(cx, cy - 10, 50 + hc * 40, 0.4 + hc * 1.6);
   for (const h of b.parts)
     if (h.alive) {
@@ -609,16 +773,19 @@ function heartDraw3(b) {
   const C = BOSS_CFG.heart,
     im = b.open ? SP.heartBigOpen : SP.heartBig,
     // Systole: das Herz zieht sich beim Schlag kurz zusammen und dehnt sich danach wieder
-    k = 1 - b.pulse * 0.035,
+    // Todeskampf: dieK fällt von 1 auf 0; das Herz zuckt, schrumpft zusammen und wird dunkel
+    dieK = b.dying ? clamp(b.dieT / (b.dieMax || C.dieT), 0, 1) : 1,
+    jit = b.dying ? (1.3 - dieK) * 3 : 0,
+    k = (1 - b.pulse * 0.035) * (0.72 + 0.28 * dieK),
     w = im.w * k,
     h = im.h * k,
-    X = lx(b.x) - w / 2,
-    Y = lx(b.y) - h / 2,
+    X = lx(b.x) - w / 2 + R(-jit, jit),
+    Y = lx(b.y) - h / 2 + R(-jit, jit),
     red = b.agony ? 0.08 + b.pulse * 0.1 : b.pulse * 0.05;
   // Rotes Pulsieren über dem ganzen Bild (im Todeskampf stärker), darunter dunkle Ränder
   if (red > 0.005) gxRect(0, 0, LW, LH, '#ff2846', red);
   // Grundton dunkel und bedrohlich; bei jedem Schlag schießt kurz Blut hinein und es leuchtet auf
-  const lit = Math.round(150 + b.pulse * 105),
+  const lit = Math.round((150 + b.pulse * 105) * (0.4 + 0.6 * dieK)),
     tint = 'rgb(' + lit + ',' + Math.round(lit * 0.82) + ',' + Math.round(lit * 0.86) + ')';
   gxImg(im.sh, X + 14, Y + 16, { w, h });
   gxImg(im.img, X, Y, { w, h, tint });
@@ -630,8 +797,8 @@ function heartDraw3(b) {
     // Offene Kammer glüht; kurz vor dem Schließen flackert sie rot
     const closing = b.bp > C.openTo - 0.14,
       col = closing && ((tt * 16) | 0) % 2 ? '#ff3b30' : '#ffb02e';
-    gxGlow(cx, cy, 40, col, 0.75);
-    gxHeat(cx, cy - 6, 40, 1.2);
+    gxGlow(cx, cy, 40, col, 0.75 * dieK);
+    gxHeat(cx, cy - 6, 40, 1.2 * dieK);
   } else gxGlow(cx, cy, 22, '#ff3b6b', 0.25 + b.pulse * 0.4); // Licht sickert durch die Membran
   // Leuchtpusteln und Adern glimmen im Takt (nur über Glühen, das Sprite bleibt gleich)
   gxGlow(lx(b.x), lx(b.y) - 10, 150, '#ff3b6b', b.pulse * 0.08);
@@ -659,9 +826,13 @@ function heartDraw3(b) {
 
 BOSS_EXT.heart = {
   mk: heartMk,
+  ownIntro: 1, // eigener Auftritt: kein allgemeines Einschweben, Gebrüll und Mode-7-Drehung (js/boss.js, render.js)
+  intro: heartIntro,
+  death: heartDeath,
 
   /** Pro Bild: Puls abklingen lassen und an die Phase weitergeben. */
   upd(b, dt) {
+    heartFxTick(b, dt);
     b.pulse = Math.max(0, (b.pulse || 0) - dt * 2.5);
     if (b.ph == 1) heartUpd1(b, dt);
     else if (b.ph == 2) heartUpd2(b, dt);
@@ -684,6 +855,7 @@ BOSS_EXT.heart = {
     if (b.ph == 1) heartDraw1(b);
     else if (b.ph == 2) heartDraw2(b);
     else heartDraw3(b);
+    heartFxDraw(b);
   },
 
   /** Ziele für Raketen und den Balance-Bot: in Phase 3 Kammer und Ranken, die einen Partner halten. */
@@ -722,12 +894,13 @@ SEC_EXT.push({
 
 /**
  * Stimmung im Kern vor dem Finale (ab v0.4.10): Ab 60 % der Wellen pulsiert der Bildrand rot im Herzschlag,
- * der schneller und stärker wird, je näher das Schwarmherz ist. In der Bosswarnung pocht es hörbar.
- * Reine Darstellung aus synchronem Zustand (G.wt, G.phase), daher bei Gastgeber und Gast gleich.
+ * der schneller und stärker wird, je näher das Schwarmherz ist. Das Bild leitet sich aus synchronem Zustand
+ * (G.wt, G.phase) ab, daher bei Gastgeber und Gast gleich; den Klang spielt nur der Gastgeber (update-Haken),
+ * sein sfx geht als Ereignis an den Gast.
  */
-const HEART_AMB = { t: 0, last: 0 };
+const HEART_AMB = { t: 0, last: 0, heard: 0 };
 
-/** Stärke der Anflug-Stimmung (0 bis 1). */
+/** Stärke der Anflug-Stimmung (0 bis 1); während der Warnphase übernimmt die Sequenz (unten). */
 function heartApproach() {
   if (!G || PAL.th != 'hive' || G.mode == 'school') return 0;
   if (G.phase == 'warn') return 1;
@@ -735,19 +908,179 @@ function heartApproach() {
   return clamp((G.wt / G.len - 0.6) / 0.4, 0, 1);
 }
 
+/* ---------- Sequenz vor dem Endboss (ab v0.4.33) ----------
+   Phil: "Vor dem letzten Boss sollte es eine kurze Sequenz geben, damit er nicht einfach so auftaucht."
+   Die Warnphase im Kern dauert LV.warnT (9 s) statt 3 s, die Musik schweigt. Es wird dunkel, ein Herzschlag
+   wird lauter und schneller, Adern wachsen von oben ins Bild und pumpen Licht, hinter allem schiebt sich der
+   riesige Schatten des Herzens heran. Gebrüll aus der Tiefe, dann der Name. Danach der Auftritt (heartIntro).
+   Alles leitet sich aus der Restzeit G.warnT ab (synchron), Klänge spielt nur der Gastgeber. */
+
+const HEART_SEQ = {
+  roar: 4.2, // erstes Gebrüll aus der Tiefe (s seit Beginn)
+  creak: 5.6, // Metall ächzt: der Reaktor hängt schon über dem Bild
+  rage: 7.6, // zweites, wütendes Gebrüll
+  last: -1, // Gastgeber: Sequenzzeit beim letzten update (zum Erkennen überschrittener Zeitpunkte)
+  beats: [] // Zeitpunkte der Herzschläge, siehe heartSeqBeats()
+};
+
+/** Herzschläge der Sequenz: zuerst langsam (1,3 s), jeder folgende 12 % schneller, bis 0,42 s. */
+function heartSeqBeats() {
+  const out = [];
+  for (let t = 0.3, gap = 1.3; t < (LV[3].warnT || 9) - 0.2; t += gap, gap = Math.max(0.42, gap * 0.88)) out.push(t);
+  return out;
+}
+HEART_SEQ.beats = heartSeqBeats();
+
+/** Sekunden seit Beginn der Sequenz, oder -1, wenn gerade keine läuft. */
+function heartSeqT() {
+  if (!G || G.phase != 'warn' || !PAL.warnT || PAL.bk != 'heart') return -1;
+  return PAL.warnT - G.warnT;
+}
+
+/** Stärke des Herzschlags zur Sequenzzeit T (1 direkt beim Schlag, mit schwächerem Nachschlag). */
+function heartSeqPulse(T) {
+  let p = 0;
+  for (const bt of HEART_SEQ.beats) {
+    if (bt > T) break;
+    const d = T - bt;
+    p = Math.max(Math.exp(-d * 7), d > 0.2 ? 0.55 * Math.exp(-(d - 0.2) * 9) : 0);
+  }
+  return p;
+}
+
+/** Zeitpunkt des letzten Herzschlags vor T (für die Lichtwelle in den Adern), -9 wenn noch keiner. */
+function heartSeqLastBeat(T) {
+  let last = -9;
+  for (const bt of HEART_SEQ.beats) if (bt <= T) last = bt;
+  return last;
+}
+
+/** Gastgeber pro Bild: Klänge der Sequenz und des Anflug-Pulses auslösen. */
+function heartSeqSound(dt) {
+  // Anflug: der gezeichnete Puls (above) hat einen Takt beendet → Schlag hörbar machen
+  if (HEART_AMB.t < HEART_AMB.heard && G.phase == 'waves' && heartApproach() > 0.6) sfx('heartbeat');
+  HEART_AMB.heard = HEART_AMB.t;
+
+  const T = heartSeqT();
+  if (T < 0) {
+    HEART_SEQ.last = -1;
+    return;
+  }
+  // Seit dem letzten Bild überschrittene Zeitpunkte (beim Neustart der Warnphase, z. B. Continue, von vorn)
+  const T0 = HEART_SEQ.last < 0 || HEART_SEQ.last > T ? T - dt : HEART_SEQ.last,
+    crossed = s => T0 < s && s <= T;
+  HEART_SEQ.last = T;
+  for (const bt of HEART_SEQ.beats) if (crossed(bt)) sfx('heartbeat');
+  if (crossed(HEART_SEQ.creak)) sfx('creak');
+  if (crossed(HEART_SEQ.roar) || crossed(HEART_SEQ.rage)) {
+    sfx(crossed(HEART_SEQ.rage) ? 'bossRage' : 'bossRoar');
+    addShake(3);
+  }
+}
+
+/** Unter den Hindernissen (Welt): Adern, die von oben ins Bild wachsen und im Takt Licht pumpen. */
+function heartSeqBelow(T) {
+  const p = heartSeqPulse(T),
+    beatAge = T - heartSeqLastBeat(T);
+
+  // Adern: sieben Stränge von oben, versetzt startend; eine Lichtwelle läuft nach jedem Schlag hinab
+  for (let i = 0; i < 7; i++) {
+    const start = 0.4 + ((i * 3) % 7) * 0.35,
+      grow = clamp((T - start) / 3.5, 0, 1),
+      len = grow * (90 + ((i * 37) % 5) * 28),
+      x0 = (LW * (i + 0.5)) / 7 + Math.sin(i * 2.1) * 14;
+    if (len < 2) continue;
+    const N = 12,
+      pt = j => [x0 + Math.sin(j * 0.7 + i + tt * 1.3) * 7 * (j / N), (len * j) / N];
+    for (let j = 0; j < N; j++) {
+      const [ax, ay] = pt(j),
+        [bx, by] = pt(j + 1);
+      gxLine(ax, ay, bx, by, 3.2 - (j / N) * 1.8, '#3a0a18', 0.95);
+      gxLine(ax, ay, bx, by, 1, '#ff3b6b', 0.25 + p * 0.5);
+    }
+    // Lichtwelle: wandert in 0,6 s vom Ansatz zur Spitze
+    const wave = beatAge / 0.6;
+    if (wave < 1) {
+      const [wx, wy] = pt(wave * N);
+      gxGlow(wx, wy, 10, '#ff6a7a', 0.8 * (1 - wave));
+    }
+    const [tx, ty] = pt(N);
+    gxGlow(tx, ty, 6 + p * 5, '#ff3b6b', 0.35 + p * 0.4); // Spitze glimmt
+  }
+}
+
+/**
+ * Über allem: Dunkelheit (oben dichter, die Piloten unten bleiben gut sichtbar), darin der riesige Schatten
+ * des Herzens (liegt über der Dunkelheit, sonst verschluckt sie ihn), und rotes Pochen.
+ */
+function heartSeqAbove(T) {
+  const p = heartSeqPulse(T),
+    dark = clamp(T / 2.5, 0, 1),
+    rise = 0.4 + 0.6 * (T / PAL.warnT); // das Pochen wird zum Ende stärker
+  heartDarkness(dark);
+  // Schatten: riesig, fast schwarz, schiebt sich langsam herab; am Ende weicht er dem Auftritt
+  const sil = SP.heartBig,
+    sa = clamp((T - 3.2) / 2.2, 0, 1) * (1 - clamp((T - 8.2) / 0.8, 0, 1));
+  if (sa > 0) {
+    const sc = 1.75 + p * 0.03,
+      w = sil.w * sc,
+      h = sil.h * sc,
+      cy = 5 + T * 6, // Mitte in Spielpixeln, rutscht über die ganze Sequenz etwa 50 px herab
+      // dunkel getönt; bei jedem Schlag schießt kurz Blut hinein und der Umriss wird deutlicher
+      v = Math.round(70 + p * 70),
+      lit = 'rgb(' + v + ',' + Math.round(v * 0.3) + ',' + Math.round(v * 0.4) + ')';
+    gxImg(sil.img, LW / 2 - w / 2, cy - h / 2, { w, h, tint: lit, a: sa * 0.8 });
+    // Die Kammer schimmert im Takt durch die Dunkelheit
+    gxGlow(LW / 2, cy + BOSS_CFG.heart.coreDy * 0.5 * sc, 40 + p * 20, '#ff3b6b', sa * (0.15 + p * 0.45));
+  }
+  if (p > 0.01) {
+    gxRect(0, 0, LW, LH, '#ff2846', p * 0.09 * rise);
+    const a = p * 0.3 * rise;
+    for (const s of [0, 1])
+      gxGradRect('h', s ? LW - 90 : 0, 0, 90, LH, s ? [[0, 'rgba(255,40,70,0)'], [1, '#ff2846']] : [[0, '#ff2846'], [1, 'rgba(255,40,70,0)']], a);
+  }
+}
+
+/** Dunkler Verlauf über dem Bild mit Stärke k (0 bis 1): oben fast schwarz, unten nur leicht abgedunkelt. */
+function heartDarkness(k) {
+  if (k > 0.01) gxGradRect('v', 0, 0, LW, LH, [[0, 'rgba(0,0,0,0.78)'], [0.6, 'rgba(0,0,0,0.4)'], [1, 'rgba(0,0,0,0.15)']], k);
+}
+
+/**
+ * Text der Sequenz (2D-Ebene, aus drawHUD in js/ui.js): anfangs blinkt WARNUNG, sonst nur Stimmung.
+ * Den Namenszug im Kinostil (Phil) zeigt der gemeinsame Baustein bossShowTitle (js/bossshow.js) nach dem
+ * Gebrüll im Auftritt, siehe heartIntro.
+ */
+function heartSeqHud() {
+  const T = heartSeqT();
+  if (T >= 0 && T < 2.6 && ((tt * 3) | 0) % 2 == 0) txt('WARNUNG', W / 2, H / 2 - 10, 30, '#ff3b30');
+}
+
 SEC_EXT.push({
-  /** Über allem: roter Puls an den Rändern im Takt eines Herzens, das schneller schlägt. */
+  /** Gastgeber pro Bild: Klänge von Anflug und Sequenz. */
+  update(dt) {
+    if (PAL.th == 'hive') heartSeqSound(dt);
+  },
+
+  /** Unter den Hindernissen: Schatten und Adern der Sequenz. */
+  below() {
+    const T = heartSeqT();
+    if (T >= 0) heartSeqBelow(T);
+  },
+
+  /** Über allem: Sequenz, dann die abklingende Dunkelheit des Auftritts, sonst der Anflug-Puls am Rand. */
   above() {
+    const T = heartSeqT();
+    if (T >= 0) return heartSeqAbove(T);
+    const b = G && G.boss;
+    if (b && b.k == 'heart' && b.intro > 0) return heartDarkness(clamp(b.intro / BOSS_CFG.heart.introT - 0.3, 0, 1) * 1.5);
     const k = heartApproach();
     if (k <= 0) return;
     const period = 2.2 - k * 1.1,
       now = tt;
     HEART_AMB.t += Math.min(0.1, now - HEART_AMB.last || 0) / period;
     HEART_AMB.last = now;
-    if (HEART_AMB.t >= 1) {
-      HEART_AMB.t %= 1;
-      if (G.phase == 'warn' || k > 0.6) sfx('heartbeat');
-    }
+    if (HEART_AMB.t >= 1) HEART_AMB.t %= 1; // Takt beendet: den Schlag spielt heartSeqSound (Gastgeber)
     // Doppelschlag: kräftiger Puls und kurz danach ein schwächerer
     const c = HEART_AMB.t,
       beat = Math.max(0, 1 - c * 6) + Math.max(0, 0.6 - Math.abs(c - 0.22) * 6);

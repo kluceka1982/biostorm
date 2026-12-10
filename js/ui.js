@@ -502,7 +502,8 @@ function drawPlay() {
     txt(PAL.name, W / 2, H / 2 + 6, 16, PAL.rim);
     ctx.globalAlpha = 1;
   }
-  if (G.phase == 'warn' && ((tt * 3) | 0) % 2 == 0) {
+  if (G.phase == 'warn' && PAL.warnT && typeof heartSeqHud == 'function') heartSeqHud(); // Sequenz vor dem Endboss
+  else if (G.phase == 'warn' && ((tt * 3) | 0) % 2 == 0) {
     txt('WARNUNG', W / 2, H / 2 - 10, 36, '#ff3b30');
     txt(PAL.boss + ' nähert sich', W / 2, H / 2 + 22, 16, '#ffc2cf', undefined, 600);
   }

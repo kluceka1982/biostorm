@@ -330,6 +330,7 @@ function update(dt) {
     if (G.warnT <= 0) {
       G.phase = 'boss';
       G.boss = mkBoss();
+      if (PAL.warnT) setSong(PAL.bossSong || 'boss'); // nach der Sequenz setzt das Boss-Thema ein
       updBoss(0);
     }
   } else if (G.phase == 'boss') {
@@ -508,8 +509,9 @@ const HIT_CORE = 6;
 /** Wellen vorbei: Bosswarnung, Boss-Musik und Checkpoint für "Weiter ab dem Boss" anlegen. */
 function startWarn() {
   G.phase = 'warn';
-  G.warnT = 3;
-  setSong(PAL.bossSong || 'boss'); // Finale hat ein eigenes Thema (LV.bossSong)
+  G.warnT = PAL.warnT || 3; // Finale: längere Warnphase mit eigener Sequenz (LV.warnT, js/heart.js)
+  // Mit langer Sequenz bleibt die Musik still (nur Herzschlag), das Boss-Thema setzt erst beim Auftritt ein
+  setSong(PAL.warnT ? 'none' : PAL.bossSong || 'boss'); // Finale hat ein eigenes Thema (LV.bossSong)
   sfx('warn');
   CKPT = mkCheckpoint(1); // Continue nach Game Over im Bosskampf: ab der Bosswarnung (js/meta.js)
 }

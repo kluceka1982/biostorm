@@ -315,7 +315,7 @@ window.BIOSTORM_ASSETS = {
     timeslow: 'sfx/timeslow.wav',
     type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final=Schwarmherz (Finale), shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -328,7 +328,9 @@ window.BIOSTORM_ASSETS = {
     lv7: 'music/lv7.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',
-    final: 'music/final.wav',
+    final1: 'music/final1.wav',
+    final2: 'music/final2.wav',
+    final3: 'music/final3.wav',
     bonus: 'music/bonus.wav',
     shop: 'music/shop.wav',
     over: 'music/over.wav',

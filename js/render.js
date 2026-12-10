@@ -645,7 +645,11 @@ function drawWorld() {
   G.en.forEach(drawEnemy);
   drawBonusWorld(false); // Minispiel: ferne Objekte, Ringe und Schatten am Boden (js/bonus.js)
   // Boss erscheint zu Beginn drehend aus der Tiefe (js/mode7.js)
-  if (G.boss) m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
+  // (Bosse mit eigenem Auftritt, BOSS_EXT[k].ownIntro, zeichnen sich ohne die Drehung)
+  if (G.boss) {
+    if (BOSS_EXT[G.boss.k] && BOSS_EXT[G.boss.k].ownIntro) drawBoss(G.boss);
+    else m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
+  }
   // Rauch und Trümmer liegen unter den Schüssen, damit die Kugeln lesbar bleiben
   pfxDraw(true);
   // Gegnerische Kugeln mit rotem Schein

@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.33';
+const VERSION = '0.4.34';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.34',
+    date: '2026-12-10',
+    notes: [
+      'Finale eindringlicher: Vor dem Schwarmherz läuft eine kurze Sequenz (Stille, ein immer schnellerer Herzschlag, Adern wachsen ins Bild, der riesige Schatten des Herzens schiebt sich heran, Gebrüll). Der Reaktor rutscht danach in drei schweren Rucken an seinen Klauen herab, der Kern zündet, Namenszug. Eigene Finale-Musik in drei Teilen, die mit jeder Phase schneller und härter wird (150, 164, 176 BPM). Phasenwechsel mit Blitz und Druckwelle, langer Todeskampf: krampfende Herzschläge, Explosionen über das ganze Herz, Stillstand, greller Schlussknall'
+    ]
+  },
   {
     v: '0.4.33',
     date: '2026-12-10',
@@ -651,7 +658,8 @@ const LV = [
     th: 'hive',
     layer: 3,
     song: 'lv2',
-    bossSong: 'final', // eigenes Boss-Thema fürs Finale (Phil, 2026-12-10); sonst gemeinsames 'boss'
+    bossSong: 'final1', // eigenes Boss-Thema fürs Finale, je Phase ein Teil (js/heart.js); sonst gemeinsames 'boss'
+    warnT: 9, // Warnphase in Sekunden (sonst 3): Zeit für die Sequenz vor dem Endboss (js/heart.js)
     step: 2,
     bonus: [], // nach dem letzten Boss direkt der Abspann (Phil, 2026-12-10)
     rim: '#ff9a7a',
