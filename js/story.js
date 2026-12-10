@@ -6,7 +6,8 @@
    (eine letzte Spore treibt ins All, "ENDE?"). Der Twist läuft als eigene Folge erst nach den Credits
    (Phil, 2026-12-10): Sieg → Epilog → Abspann → Twist → Sieg-Bildschirm.
 
-   Musik (Phil, 2026-12-10): Jedes Bild ist genau so lang wie seine Takte (bars) im zugehörigen Stück,
+   Musik (Phil, 2026-12-10): Zwischen den Abschnitten liegen stille, schwarze Pausen (gap), damit die Stücke
+   ausklingen können. Jedes Bild ist genau so lang wie seine Takte (bars) im zugehörigen Stück,
    damit Musik und Bilder zusammen laufen. Vorspann 'prolog' (bedrohlich), beim Start 'prologLaunch' als Anlauf
    ins Spiel; Epilog 'epilog' (feierlich, dann fröhlich); Twist 'epilogEnd' (düster, blendet aus).
    Ein Bild mit eigenem song wechselt das Stück, so bleibt es auch beim Weiterblättern passend.
@@ -25,46 +26,56 @@
  * Bildtafeln des Vorspanns und des Epilogs. Texte deutsch, englisch in I18N (js/i18n.js).
  * scene = Name der Zeichenfunktion in STORY_SCENES, end = nach dem Text erscheint groß "ENDE?",
  * bars = Länge in Takten des laufenden Stücks (bestimmt die Dauer), song = mit diesem Bild beginnt ein anderes Stück.
+ * gap = stille, schwarze Pause in Sekunden zwischen den Abschnitten (Phil: Übergänge brauchen Luft), song 'none' = Stille.
  */
 const STORY_PRO = [
+  { gap: 2, song: 'none' }, // Stille vor dem ersten Bild
   {
     scene: 'system',
-    bars: 2,
+    song: 'prolog',
+    bars: 3,
     text: 'Jahr 2186. Am Rand der Kolonien liegt das Kerberos-System: Bergbau, Funkstille, ewige Nacht.'
   },
-  { scene: 'freighter', bars: 2, text: 'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.' },
-  { scene: 'fall', bars: 2, text: 'Nach vierzig Tagen verstummt das System. Der Schwarm wächst, und er hat Hunger.' },
+  { scene: 'freighter', bars: 3, text: 'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.' },
+  { scene: 'fall', bars: 3, text: 'Nach vierzig Tagen verstummt das System. Der Schwarm wächst, und er hat Hunger.' },
   {
     scene: 'hangar',
-    bars: 2,
+    bars: 3,
     text: 'Die Flotte ist fort. Übrig sind zwei Abfangjäger der Grenzwache, Rufnamen Wolf und Rabe.'
   },
+  { gap: 2.5, song: 'none' }, // Atem holen vor dem Start
   {
     scene: 'launch',
     song: 'prologLaunch',
     bars: 4,
     text: 'Ihr Ziel: das Schwarmherz im Kern. Zwei Piloten. Ein Schwarm. Das letzte Gefecht.'
-  }
+  },
+  { gap: 2, song: 'none' } // kurz Stille, dann beginnt der erste Sektor
 ];
 const STORY_EPI = [
-  { scene: 'heartdeath', bars: 3, text: 'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.' },
-  { scene: 'wither', bars: 2, text: 'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.' },
-  { scene: 'home', bars: 3, text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' }
+  { gap: 2.5, song: 'none' }, // nach dem Endboss erst einmal Ruhe
+  { scene: 'heartdeath', song: 'epilog', bars: 3, text: 'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.' },
+  { scene: 'wither', bars: 3, text: 'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.' },
+  { scene: 'home', bars: 4, text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' },
+  { gap: 3, song: 'none' } // ausklingen lassen, dann die Credits
 ];
-/** Der Twist nach den Credits: ein einziges Bild, drei Takte des düsteren Stücks. */
+/** Der Twist nach den Credits: Stille, ein einziges Bild (vier Takte des düsteren Stücks), wieder Stille. */
 const STORY_TWIST = [
+  { gap: 3, song: 'none' },
   {
     scene: 'spore',
-    bars: 3,
+    song: 'epilogEnd',
+    bars: 4,
     text: 'Doch weit draußen, zwischen den Sternen, treibt eine einzelne Spore durch die Dunkelheit ...',
     end: true
-  }
+  },
+  { gap: 2.5, song: 'none' }
 ];
-/** Die Folgen mit ihrem Stück zu Beginn. */
+/** Die Folgen (jede beginnt mit einer stillen Pause, die Stücke stehen an den Bildern). */
 const STORY_SETS = {
-  pro: { panels: STORY_PRO, song: 'prolog' },
-  epi: { panels: STORY_EPI, song: 'epilog' },
-  twist: { panels: STORY_TWIST, song: 'epilogEnd' }
+  pro: { panels: STORY_PRO, song: 'none' },
+  epi: { panels: STORY_EPI, song: 'none' },
+  twist: { panels: STORY_TWIST, song: 'none' }
 };
 
 /* ---------- Zeitablauf ---------- */
@@ -110,6 +121,7 @@ function storySongAt(k, i) {
  * Falls ein langer Text (z. B. in einer anderen Sprache) mehr Zeit braucht, bekommt er sie.
  */
 function storyLen(p, k = STORY.k, i = STORY.i) {
+  if (p.gap) return p.gap;
   const song = SONGS[storySongAt(k, i)],
     music = p.bars && song ? (p.bars * 240) / song.bpm : 0;
   return Math.max(music, storyTextEnd(p) + STORY_HOLD + (p.end ? STORY_END_HOLD : 0));
@@ -131,7 +143,7 @@ function startStory(k, then) {
   Object.assign(STORY, { k, i: 0, t: 0, then, vk: '', tk: '', typed: 0 });
   state = 'story';
   paused = false;
-  setSong(STORY_SETS[k].song);
+  setSong(storySongAt(k, 0));
   storyMirror();
 }
 
@@ -165,7 +177,8 @@ function storyAct(a) {
   if (state != 'story' || !STORY.k || STORY.t < STORY_INPUT_AFTER) return;
   if (a == 'skip') return storyEnd();
   const p = STORY_SETS[STORY.k].panels[STORY.i];
-  if (STORY.t < storyTextEnd(p)) STORY.t = storyTextEnd(p);
+  if (p.gap) storyNextPanel(); // Pause lässt sich wegdrücken
+  else if (STORY.t < storyTextEnd(p)) STORY.t = storyTextEnd(p);
   else storyNextPanel();
 }
 
@@ -510,7 +523,7 @@ const STORY_SCENES = {
 
   /** E3 · Heimflug: Über dem Horizont des Gasriesen geht die Sonne auf, die zwei Schiffe fliegen ihr entgegen. */
   home(t) {
-    const rise = clamp(t / 7, 0, 1);
+    const rise = clamp(t / 10, 0, 1);
     storyStars(t, 0, 2, 0, 1 - rise * 0.7);
     // Sonne steigt hinter dem Horizont auf
     gxRadial(300, 210 - rise * 40, 140, [
@@ -530,7 +543,7 @@ const STORY_SCENES = {
       [-12, 0],
       [12, 1]
     ].forEach(([dx, i]) => {
-      const u = clamp(t / 9, 0, 1),
+      const u = clamp(t / 12, 0, 1),
         k = 1 - u * 0.6,
         s = SP['ship' + i][2],
         x = 230 + dx * k + u * 70 - (s.w * k) / 2,
@@ -636,6 +649,11 @@ function drawStory() {
     p = set.panels[Math.min(v.i, set.panels.length - 1)],
     len = storyLen(p, v.k, v.i),
     t = v.t;
+  // Stille Pause: nur Schwarz (Klick blättert trotzdem weiter)
+  if (p.gap) {
+    hot(0, 0, W, H, { click: () => storySend('next') });
+    return;
+  }
   // Bild ein- und ausblenden
   storyA = Math.min(clamp(t / STORY_FADE, 0, 1), clamp((len - t) / STORY_FADE, 0, 1));
   gxGroup({ a: storyA });
@@ -663,9 +681,12 @@ function drawStory() {
     }
   }
   // Oben: Bild x von y als Punkte links, Bedienhilfe rechts
-  set.panels.forEach((_, j) => {
+  // Pausen zählen nicht als Bild
+  let dot = 0;
+  set.panels.forEach((q, j) => {
+    if (q.gap) return;
     ctx.fillStyle = j == v.i ? '#c6ff5e' : j < v.i ? '#56647a' : '#1d2430';
-    ctx.fillRect(24 + j * 16, 20, 10, 10);
+    ctx.fillRect(24 + dot++ * 16, 20, 10, 10);
   });
   txt('Taste: weiter · Esc: überspringen', W - 24, 30, 12, '#56647a', 'right', 500);
   // Klick blättert weiter (beim Gast über den Gastgeber)

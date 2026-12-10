@@ -14,6 +14,11 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.26: Pausen in der Story
+  'Story mit mehr Luft: stille, schwarze Pausen vor und nach jedem Abschnitt (Vorspann, Start, Epilog, Twist), damit die Musik ausklingen kann':
+    'Story with more room to breathe: silent black pauses before and after each section (prologue, launch, epilogue, twist) so the music can ring out',
+  'Vorspann-Bilder jetzt je drei Takte lang, der letzte Takt atmet jeweils nur mit Dröhnen und Hall aus; der Epilog holt vor der Heimkehr-Melodie kurz Luft, der Twist läuft länger und blendet langsamer aus':
+    'Prologue panels now last three bars each, the last bar of each just breathes with drones and reverb; the epilogue pauses briefly before the homecoming melody, and the twist runs longer and fades out more slowly',
   // v0.4.25: Story-Musik und geteiltes Ende
   'Vorspann-Musik bedrohlicher und im Takt der Bilder: jedes Bild dauert genau zwei Takte, beim Start der Schiffe ein treibender Anlauf, der direkt in die Musik des ersten Sektors führt':
     'Prologue music more menacing and in time with the panels: each panel lasts exactly two bars, and as the ships launch a driving build-up leads straight into the music of the first sector',

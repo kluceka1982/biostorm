@@ -637,26 +637,30 @@ const SONGS = {
     ]
   },
 
-  /* Story-Vorspann (js/story.js), Bilder 1–4: bedrohlich, d-Phrygisch (Es-Dur-Akkord über d), 68 BPM.
-     Je Bild genau zwei Takte (die Bilder richten ihre Länge danach): erst nur Dröhnen, Wind und Funk,
-     dann ein Herzschlag, beim Fall der Station Chor und eine dunkle Melodie, im Hangar baut sich alles auf. */
+  /* Story-Vorspann (js/story.js), Bilder 1–4: bedrohlich, d-Phrygisch (Es-Dur-Akkord über d), 76 BPM.
+     Je Bild genau drei Takte (die Bilder richten ihre Länge danach), der dritte Takt atmet jeweils aus
+     (nur Dröhnen und Hall). Erst Wind und Funk, dann ein Herzschlag, beim Fall der Station Chor und eine
+     dunkle Melodie, im Hangar baut sich alles bis zu einem Anlauf auf; danach folgt eine stille Pause. */
   prolog: {
-    bpm: 68,
+    bpm: 76,
     lead: 'sawtooth',
     cut: 1100,
     parts: [
       // Bild 1 · Kerberos-System: leer und kalt
       { ch: 'Dm Eb', play: 'drone wind radio sonar' },
+      { ch: 'Dm', play: 'drone wind' },
       // Bild 2 · Frachter: unter der Stille beginnt etwas zu schlagen
       { ch: 'Dm Eb', play: 'drone pad heart radio glass' },
-      // Bild 3 · Das System verstummt: Chor, schwere Schläge, fallende Melodie
+      { ch: 'Dm', play: 'drone heart' },
+      // Bild 3 · Das System verstummt: Chor, schwere Schläge, fallende Melodie, dann nur noch der Chor
       {
         ch: 'Bb A',
         play: 'drone pad choir heart kickHalf bass lead',
         mel: 'F5 - - - E5 - D5 - | C#5 - - - - - . . '
       },
-      // Bild 4 · Hangar: Spannung steigt, Sechzehntel-Bass, Wirbel und ein Anlauf in den Start
-      { ch: 'Gm A', play: 'pad choir kick snareHalf tom bass16 arp16 riser' }
+      { ch: 'A', play: 'drone choir' },
+      // Bild 4 · Hangar: Spannung steigt, Sechzehntel-Bass, Wirbel und ein Anlauf, der in die Stille läuft
+      { ch: 'Gm A A', play: 'pad choir kick snareHalf tom bass16 arp16 riser' }
     ]
   },
 
@@ -676,13 +680,15 @@ const SONGS = {
     ]
   },
 
-  /* Story-Epilog (js/story.js), Bilder 1–3: erst feierlich (d-Moll), dann warm und heimkehrend in F-Dur, 76 BPM. */
+  /* Story-Epilog (js/story.js), Bilder 1–3 (3 + 3 + 4 Takte): erst feierlich (d-Moll), dann warm und
+     heimkehrend in F-Dur, 76 BPM; danach eine stille Pause, bevor die Credits beginnen. */
   epilog: {
     bpm: 76,
     lead: 'triangle',
     cut: 1800,
     parts: [
       { ch: 'Dm Bb F C', play: 'drone pad bell choir wind' },
+      { ch: 'Dm', play: 'drone choir' }, // kurz Luft holen vor der Heimkehr-Melodie
       {
         ch: 'F C Dm Bb F C Bb C',
         play: 'kickHalf hatSoft bass pad arpSlow lead',
@@ -693,15 +699,15 @@ const SONGS = {
     ]
   },
 
-  /* Story-Epilog, Bild 4 (der Twist mit der Spore): düster, 60 BPM, Herzschlag im Takt der pulsierenden Spore,
-     spielt nur einmal und blendet in den letzten zwei Takten bis zur Stille aus. */
+  /* Story-Twist nach den Credits (die Spore): düster, 60 BPM, Herzschlag im Takt der pulsierenden Spore,
+     vier Takte, spielt nur einmal und blendet in den letzten zwei Takten bis zur Stille aus. */
   epilogEnd: {
     bpm: 60,
     lead: 'sine',
     cut: 900,
     once: true,
     parts: [
-      { ch: 'Dm', play: 'drone pad heart glass sonar', mel: 'A4 - - - - - Bb4 - ' },
+      { ch: 'Dm Dm', play: 'drone pad heart glass sonar', mel: 'A4 - - - - - Bb4 - | A4 - - - - - - - ' },
       { ch: 'Bbdim A', play: 'drone pad heart glass wind lead', mel: 'A4 - - - - - - - | . . . . . . . . ', fade: true }
     ]
   },

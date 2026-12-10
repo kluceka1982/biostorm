@@ -44,6 +44,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.26
+- Story with more room to breathe: silent black pauses before and after each section (prologue, launch, epilogue, twist) so the music can ring out
+- Prologue panels now last three bars each, the last bar of each just breathes with drones and reverb; the epilogue pauses briefly before the homecoming melody, and the twist runs longer and fades out more slowly
+
 ### 0.4.25
 - Prologue music more menacing and in time with the panels: each panel lasts exactly two bars, and as the ships launch a driving build-up leads straight into the music of the first sector
 - Story ending split: heart, nests and flight home come before the credits, the spore with "THE END?" as a scene after the credits
