@@ -281,6 +281,7 @@ const I18N = {
     'Thank you for playing, and thank you for reading.',
   'Abspann: Abschlusstext von Bread überarbeitet, ausführlicher und auf Deutsch und Englisch':
     'End credits: reworked closing note from Bread, longer and in English and German',
+  'Abspann: vorbeiziehende Gegner größer dargestellt': 'End credits: drifting enemies shown larger',
   'Abspann: alle Gegner der drei Biome ziehen langsam vorbei':
     'End credits: all enemies of the three biomes slowly drift past',
   // 0.5.0: Tastenbelegung, Pulsbombe, Kombo, Rettungskapsel, Checkpoint

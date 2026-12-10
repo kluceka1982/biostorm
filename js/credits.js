@@ -91,6 +91,8 @@ const CRED_PARADE_KINDS = [
     { k: 'en_maw' }
   ]
 ];
+/** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
+const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */
 const CRED_PARADE_LIFE = 11;
 
@@ -348,11 +350,14 @@ function credDrawParade(t) {
     if (age < 0 || age > CRED_PARADE_LIFE) continue;
     const S = p.frame != null ? SP[p.k] && SP[p.k][p.frame] : SP[p.k];
     if (!S) continue; // Sprite fehlt (z. B. älterer Stand): einfach auslassen
-    // Spur: links zwischen 70 und 230, rechts zwischen 730 und 890 (Logik-Koordinaten), dazu leichtes Pendeln
-    const lane = p.side ? W - 70 - p.seed * 160 : 70 + p.seed * 160,
+    // Spur: links zwischen 80 und 230, rechts zwischen 730 und 880 (Logik-Koordinaten), dazu leichtes Pendeln
+    const lane = p.side ? W - 80 - p.seed * 150 : 80 + p.seed * 150,
       x = lane + Math.sin(age * 0.7 + p.seed * 6) * 22 + drift,
-      y = -50 + (age / CRED_PARADE_LIFE) * (H + 100);
-    gxGroup({ a: alpha });
+      y = -80 + (age / CRED_PARADE_LIFE) * (H + 160); // startet und endet wegen der Größe weiter außerhalb
+    // Gruppe um den Gegner herum vergrößern (Drehpunkt = Gegnermitte in Spielpixeln)
+    const px = lx(x),
+      py = lx(y);
+    gxGroup({ x: px, y: py, px, py, scale: CRED_PARADE_SCALE, a: alpha });
     // Wurm: drei Segmente hängen versetzt hinter (über) dem Kopf
     if (p.worm && SP[p.worm])
       for (let j = 3; j >= 1; j--) spr(SP[p.worm], x + Math.sin(age * 2 - j * 0.8) * 8, y - j * 16, { sh: 5 });
