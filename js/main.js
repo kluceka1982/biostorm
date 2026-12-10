@@ -266,6 +266,12 @@ function update(dt) {
     updShop();
     return;
   }
+  // Sternenkarte zwischen Bonus-Etappe und Händler (js/starmap.js)
+  if (state == 'map') {
+    if (pauseLogic()) return;
+    updMap(dt);
+    return;
+  }
   if (pauseLogic()) return;
   if (DEBUG) debugPlayKeys();
   dropInCheck(); // Pilot 2 drückt Feuer und fliegt mit (js/meta.js)
@@ -521,7 +527,10 @@ function continueFromCheckpoint() {
 
 /** Testmodus an? Nur zum Ausprobieren, z. B. direkt zu Sektor 3 oder zum Boss springen. */
 const DEBUG = /debug/i.test(location.hash);
-/** Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Sektor 1, 2, 3, 4. Gibt true zurück, wenn gestartet. */
+/**
+ * Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Brutnest, Tiefenschlund, Kerberos, Kern;
+ * 5 Frostschweif, 6 Schiffsfriedhof (Index in LV). Gibt true zurück, wenn gestartet.
+ */
 function debugTitleKeys() {
   // C: Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
   if (pr(['KeyC'])) {
@@ -530,10 +539,10 @@ function debugTitleKeys() {
     winGame();
     return true;
   }
-  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0'].findIndex(c => pressed.has(c));
-  if (k < 0) return false;
-  newGame(1);
-  G.level = k;
+  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit5', 'Digit6'].findIndex(c => pressed.has(c));
+  if (k < 0 || !LV[k]) return false;
+  newGame(1, '', false);
+  setSector(k);
   startLevel();
   return true;
 }
@@ -552,7 +561,7 @@ function debugPlayKeys() {
   if (pr(['Digit7']) && G.phase == 'waves') startWarn();
   // L: nächster Bauabschnitt aus dem Bauplan sofort (js/terrain.js)
   if (pr(['KeyL']) && G.phase == 'waves') {
-    const plan = BAU[G.level % BAU.length];
+    const plan = BAU[secIdx()] || [];
     if (G.bi < plan.length) buildPart(plan[G.bi++]);
   }
   if (pr(['Digit8'])) {
@@ -642,10 +651,11 @@ function frame(now) {
     else if (state == 'title') drawTitle();
     else if (state == 'play') drawPlay();
     else if (state == 'shop') drawShop();
+    else if (state == 'map') drawMap();
     else if (state == 'credits') drawCredits();
     else if (state == 'win') drawWin();
     else drawOver();
-    if (paused && (state == 'play' || state == 'shop')) drawPause();
+    if (paused && (state == 'play' || state == 'shop' || state == 'map')) drawPause();
     if (HELP) drawHelp();
     if (KM) drawKeymap();
     drawIntroFade(dt);

@@ -12,7 +12,7 @@ const META_KEY = 'biostorm-meta';
 const SAVE_KEY = 'biostorm-save';
 
 /** Leerer Spielstand: hs Bestenlisten je Modus, bonus Bestenliste je Minispiel, badges Abzeichen mit Datum,
-    bosses besiegte Bossarten, hangar Lackierung und Startwaffe je Pilot, tag zuletzt eingegebenes Kürzel,
+    bosses besiegte Bossarten, secs gesäuberte Sektoren (Index in LV, Abzeichen Atlas), hangar Lackierung und Startwaffe je Pilot, tag zuletzt eingegebenes Kürzel,
     tut Flugschule abgeschlossen. */
 function metaDefault() {
   return {
@@ -20,6 +20,7 @@ function metaDefault() {
     bonus: {},
     badges: {},
     bosses: {},
+    secs: {},
     hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'] },
     tag: 'AAA',
     tut: 0
@@ -100,7 +101,8 @@ function metaRunEnd(win) {
     entry = {
       s: G.final,
       n: META.tag,
-      lv: Math.min(G.level, LV.length - 1) + 1,
+      lv: Math.min(G.level, runStages() - 1) + 1,
+      r: (G.route || []).slice(0, runStages()).join(''), // geflogener Weg (Sektor-Indizes), für die Bestenliste
       w: win ? 1 : 0,
       c: G.contUsed || 0,
       d: todayStr()
@@ -230,6 +232,10 @@ const BADGES = [
   { id: 'nh_levi', n: 'Unberührt: Leviathan', d: 'Den Leviathan ohne Treffer besiegen' },
   { id: 'nh_bastion', n: 'Unberührt: Bastion-7', d: 'Bastion-7 ohne Treffer besiegen' },
   { id: 'nh_heart', n: 'Unberührt: Schwarmherz', d: 'Das Schwarmherz ohne Treffer besiegen' },
+  { id: 'nh_cryo', n: 'Unberührt: Kryokoloss', d: 'Den Kryokoloss ohne Treffer besiegen' },
+  { id: 'nh_admiral', n: 'Unberührt: Totenadmiral', d: 'Den Totenadmiral ohne Treffer besiegen' },
+  { id: 'atlas', n: 'Sternenatlas', d: 'Jeden Sektor der Sternenkarte einmal säubern' },
+  { id: 'dare', n: 'Wagemut', d: 'Einen Sektor mit Extra von der Sternenkarte in Gold säubern' },
   { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },
   { id: 'ball', n: 'Rundreise', d: 'Jedes Bonus-Minispiel einmal spielen' },
   { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
@@ -392,11 +398,19 @@ function metaBossDown(b) {
 }
 /** Sektor gewertet (aus rateSector): Medaillen, nur eine Waffe, ohne Bombe, zweiter Durchgang. */
 function metaSectorRated(r) {
+  // Sternenkarte (js/starmap.js): gesäuberte Sektoren für den Atlas, Gold mit Extra für Wagemut
+  if (G.mode != 'rush') {
+    META.secs = META.secs || {};
+    META.secs[secIdx()] = 1;
+    metaSave();
+    if (LV.every((L, k) => META.secs[k])) badgeGet('atlas');
+    if (r.medal == 2 && G.xtra) badgeGet('dare');
+  }
   if (r.medal >= 1) taskProgress('silver', 1);
   if (r.medal == 2) {
     badgeGet('gold');
     G.golds = (G.golds || 0) + 1;
-    if (G.golds >= LV.length && G.mode != 'rush') badgeGet('gold4');
+    if (G.golds >= STAGES && G.mode != 'rush') badgeGet('gold4');
   }
   const ws = Object.keys(G.ms.ws);
   if (ws.length == 1 && ws[0] == 'lance') badgeGet('lance');
@@ -420,6 +434,9 @@ const PAINTS = [
   { n: 'Tiefseeviolett', tint: '#d8c8ff', acc: '#b08aff', need: 'nh_levi' },
   { n: 'Kerberos-Stahl', tint: '#c8dcff', acc: '#7fd8ff', need: 'nh_bastion' },
   { n: 'Schwarmrot', tint: '#ffc0c0', acc: '#ff3b6b', need: 'nh_heart' },
+  { n: 'Frostweiß', tint: '#e8f8ff', acc: '#bfefff', need: 'nh_cryo' },
+  { n: 'Wrackrost', tint: '#e0c8a8', acc: '#ffcf6a', need: 'nh_admiral' },
+  { n: 'Kartograph', tint: '#c8f0ff', acc: '#ffd25e', need: 'atlas' },
   { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
   { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },
   { n: 'Gold', tint: '#ffe8a0', acc: '#ffd25e', need: 'gold4' }
@@ -428,11 +445,11 @@ const PAINTS = [
 const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };
 /** Spielmodi aus dem Menü "Extras" und ihre Bedingung. */
 const MODES = {
-  rush: { need: () => Object.keys(BOSS_NEED).every(k => META.bosses[k]), hint: 'Alle vier Bosse einmal besiegen' },
+  rush: { need: () => Object.keys(BOSS_NEED).every(k => META.bosses[k]), hint: 'Alle sechs Bosse einmal besiegen' },
   arcade: { need: () => Object.keys(META.bonus).length > 0, hint: 'Erst eine Bonus-Etappe im Spiel erreichen' }
 };
 /** Bossarten, die man für die Bossjagd einmal besiegt haben muss. */
-const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1 };
+const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1, cryo: 1, admiral: 1 };
 const modeOpen = id => MODES[id].need() || (DEBUG && /unlock/i.test(location.hash));
 
 /** Ist Lackierung j freigeschaltet? */
@@ -477,7 +494,7 @@ const CONTINUES = 3;
  */
 function saveRun() {
   if (!G || G.noRank || (G.mode && G.mode != 'rush') || (NET && NET.role == 'guest')) return;
-  const keep = ['n', 'mode', 'cash', 'loop', 'tasks', 'conts', 'contUsed', 'golds', 'disc', 'bonusUsed'];
+  const keep = ['n', 'mode', 'cash', 'loop', 'tasks', 'conts', 'contUsed', 'golds', 'disc', 'bonusUsed', 'route', 'xtraNext'];
   const s = { v: VERSION, level: G.level - 1, players: G.players, d: todayStr() };
   for (const k of keep) s[k] = G[k];
   try {
@@ -529,7 +546,7 @@ function mkCheckpoint(boss) {
 /** Startkasse der Bossjagd: genug für zwei, drei Upgrades beim ersten Händler
     (v0.4.1: 2000 statt 1500, passend zu den teureren Händlerpreisen; der Bot stand sonst mit Kanone 2 vor dem Kern). */
 const RUSH_CASH = 2000;
-/** Bossjagd: alle vier Bosse nacheinander, dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
+/** Bossjagd: alle sechs Bosse nacheinander (RUSH_ROUTE), dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
 function startRush(n) {
   newGame(n, 'rush', false);
   G.cash = RUSH_CASH;
@@ -539,7 +556,7 @@ function startRush(n) {
 /** Bonus-Arcade: ein Minispiel einzeln spielen, danach zurück ins Menü (Bestenliste je Minispiel). */
 function startArcade(id, n) {
   newGame(n, 'arcade');
-  G.level = Math.max(0, LV.findIndex(L => (L.bonus || []).includes(id)));
+  setSector(Math.max(0, LV.findIndex(L => (L.bonus || []).includes(id)))); // js/starmap.js
   startLevel();
   startBonus(id);
 }
@@ -717,6 +734,13 @@ function drawView() {
         ? (e.w ? '★ ' : '') + tr('Sektor') + ' ' + e.lv + (e.c ? ' · ' + e.c + ' ' + tr('Continues') : '')
         : (e.m >= 0 ? tr(MEDAL[e.m].n) + ' · ' : '') + e.p + 'P';
       txt(info, px + 390, y, 13, '#93a8b2', 'left', 600);
+      // Geflogener Weg über die Sternenkarte: ein Punkt je Sektor in dessen Farbe (ab v0.4.1)
+      String(e.r || '')
+        .split('')
+        .forEach((k, q) => {
+          ctx.fillStyle = (LV[+k] || LV[0]).rim;
+          ctx.fillRect(px + 110 + q * 9, y + 5, 6, 4);
+        });
       txt(e.d, px + pw - 40, y, 12, '#4a5a68', 'right', 500);
     });
     txt('Links/rechts wechselt die Liste · Esc schließt', W / 2, py + ph - 18, 12, '#6f8794', undefined, 500);

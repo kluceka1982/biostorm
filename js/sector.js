@@ -9,6 +9,37 @@
    Alles, was der Gast sehen muss, liegt im Spielzustand G (G.ob Hindernisse, G.gl Schleimbatzen, G.pd Pfützen,
    G.wk Wracks, G.ink Tintenwolken, G.ev laufendes Ereignis). Bezüge zwischen Objekten stehen als Nummern darin, nie als Objekte. */
 
+/* ---------- Erweiterungen: weitere Sektoren in eigenen Dateien ---------- */
+
+/**
+ * Sektoren ab v0.4.1 (Frostschweif in js/frost.js, Schiffsfriedhof in js/grave.js) stehen in eigenen Dateien,
+ * damit diese hier nicht weiter wächst. Jede Datei hängt ein Objekt an SEC_EXT, alle Einträge sind freiwillig:
+ *   spawn(k, o, side, big)  Welle der Art k erzeugen, true = erledigt
+ *   upd(e, dt)              Gegner e bewegen, true = erledigt
+ *   hit(e, bl)              Spielerschuss bl gegen e, true = Schuss verbraucht (abgeprallt oder verrechnet)
+ *   draw(e)                 Gegner e zeichnen, true = erledigt
+ *   kill(e, by)             Zusatzwirkung beim Abschuss
+ *   startEvent(th)          Ereignis des Sektors starten, true = erledigt (G.ev.ext = 1, dann updEvent(ev, dt))
+ *   mini(th)                Mini-Boss erzeugen, true = erledigt
+ *   post(p, dt)             nach der Bewegung von Pilot p (z. B. bremsen)
+ *   updEvent(ev, dt)        laufendes Ereignis mit ev.ext fortführen
+ *   update(dt) reset() below() above()   wie sectorUpdate, sectorReset, drawSectorBelow, drawSectorAbove
+ */
+const SEC_EXT = [];
+/** Ruft fn der Erweiterungen der Reihe nach auf, bis eine etwas zurückgibt (sonst false). */
+function secExt(fn, ...a) {
+  for (const m of SEC_EXT)
+    if (m[fn]) {
+      const r = m[fn](...a);
+      if (r) return r;
+    }
+  return false;
+}
+/** Ruft fn bei allen Erweiterungen auf (für Haken ohne Ergebnis). */
+function secAll(fn, ...a) {
+  for (const m of SEC_EXT) if (m[fn]) m[fn](...a);
+}
+
 /* ---------- Werte der neuen Gegner ---------- */
 
 /**
@@ -56,7 +87,7 @@ const ELITE_OK = new Set(['spore', 'jelly', 'barn', 'split', 'brood', 'spitter',
 function sectorElite(i0) {
   for (let i = i0; i < G.en.length; i++) {
     const e = G.en[i];
-    if (!ELITE_OK.has(e.k) || Math.random() > ELITE_CHANCE) continue;
+    if (!ELITE_OK.has(e.k) || Math.random() > ELITE_CHANCE * starXtraElite()) continue; // Extra Elite-Jagd (js/starmap.js)
     e.elite = 1;
     e.hp *= 3;
     e.val *= 3;
@@ -162,7 +193,7 @@ function sectorSpawn(k, o) {
       spawnMini();
       return true;
   }
-  return false;
+  return secExt('spawn', k, o, side, big); // weitere Sektoren (js/frost.js, js/grave.js)
 }
 
 /* ---------- Hindernisse (G.ob): blockieren, sind zerstörbar oder schädlich ---------- */
@@ -190,7 +221,7 @@ function spawnObstacles(k, o) {
     // Phil: Hindernisse waren zu klein und unbedeutend, darum Felsen und Träger deutlich größer (große mit eigenem Sprite)
     if (k == 'crates') G.ob.push({ k: 'crate', x, y, r: 16, hp: 6 * bal().hp, flash: 0, th });
     else if (th == 'mech') G.ob.push({ k: 'block', x, y, w: R(80, 150), h: R(34, 56), th });
-    else G.ob.push({ k: 'rock', x, y, r: R(28, 50), th, sd: (Math.random() * 1000) | 0 });
+    else G.ob.push({ k: 'rock', x, y, r: R(28, 50), th, sd: (Math.random() * 1000) | 0 }); // auch Eis und Rumpfplatten
   }
 }
 
@@ -222,6 +253,9 @@ function obPush(b, x, y, r) {
   }
   return null;
 }
+
+/** Leuchtfarbe der zerstörbaren Kapseln je Sektor-Thema (Lichthof und Explosion). */
+const CRATE_COL = { mech: '#ffb02e', deep: '#7ff0e0', bio: '#c6ff5e', hive: '#c6ff5e', ice: '#bfefff', grave: '#ffcf6a' };
 
 /** Laserschranke: Höhe der beiden Sender und ob der Strahl gerade schadet. */
 const laserOn = b => b.ph == 'on' && b.hp[0] > 0 && b.hp[1] > 0;
@@ -307,7 +341,7 @@ function obHitShot(bl) {
       sfx('hit');
       if (b.hp <= 0) {
         b.dead = 1;
-        explode(b.x, b.y, 16, b.th == 'mech' ? '#ffb02e' : b.th == 'deep' ? '#7ff0e0' : '#b85a6f', 0);
+        explode(b.x, b.y, 16, CRATE_COL[b.th] || '#b85a6f', 0);
         sfx('boom');
         if (bl.o) bl.o.score += 150;
         G.pk.push({ k: 'c', v: 15, x: b.x, y: b.y, vy: 40, vx: R(-20, 20), t: 0 });
@@ -328,6 +362,7 @@ function obHitShot(bl) {
  * Kern: Trümmerfeld (treibende Trümmer, dazwischen zerstörbare Wucherungen).
  */
 function startEvent() {
+  if (secExt('startEvent', PAL.th)) return; // weitere Sektoren (js/frost.js, js/grave.js)
   const th = PAL.th,
     k = { mech: 'alarm', bio: 'field', deep: 'storm' }[th] || 'debris';
   G.ev = { k, t: 0, n: 0, next: 0, dur: 14, gust: 0, gw: 0, bolts: [] };
@@ -382,6 +417,7 @@ function updBolts(list, dt, top) {
 function updEvent(dt) {
   const ev = G.ev;
   if (!ev) return;
+  if (ev.ext) return secExt('updEvent', ev, dt); // Ereignis eines weiteren Sektors
   ev.t += dt;
   ev.next -= dt;
   if (ev.k == 'storm') updStorm(ev, dt);
@@ -423,7 +459,9 @@ function updEvent(dt) {
  */
 function spawnMini() {
   const th = PAL.th;
-  if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
+  if (secExt('mini', th)) {
+    // weitere Sektoren (js/frost.js, js/grave.js) haben ihren Mini-Boss schon erzeugt
+  } else if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
   else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
   else if (th == 'mech') {
     const id = Math.random();
@@ -945,7 +983,7 @@ function sectorUpdEnemy(e, dt) {
       } else if (e.pt > 0.8) ((e.ph = 'move'), (e.pt = 0));
       return true;
   }
-  return false;
+  return secExt('upd', e, dt); // weitere Sektoren
 }
 
 /** Bewegt den Panzerzug und lässt seine Wagen schießen (einmal pro Frame). */
@@ -1017,7 +1055,7 @@ function sectorHit(e, bl) {
     case 'nerve':
       return false;
   }
-  return false;
+  return secExt('hit', e, bl); // weitere Sektoren (z. B. Spiegelkristalle werfen Schüsse zurück)
 }
 
 /* ---------- Abschüsse ---------- */
@@ -1036,6 +1074,7 @@ function sectorKill(e, by) {
   }
   if (e.k == 'parasite' && e.att >= 0) e.att = -1;
   if (e.k == 'bloat') gasBurst(e, by);
+  secAll('kill', e, by); // weitere Sektoren
   if (e.mini) miniDown();
 }
 
@@ -1074,6 +1113,7 @@ function sectorPost(dt) {
     }
     // Sturmfront: Böe schiebt seitlich (zwischen den Wänden gehalten wie bei der normalen Bewegung)
     if (G.ev && G.ev.gust) p.x = clamp(p.x + G.ev.gust * STORM_PUSH * dt, 14, W - 14);
+    secAll('post', p, dt); // weitere Sektoren (Frostnetze bremsen …)
     for (const m of G.en)
       if (m.k == 'maw' && m.ph == 'suck' && !m.dead) {
         const a = Math.atan2(m.y - p.y, m.x - p.x);
@@ -1146,6 +1186,7 @@ function sectorUpdate(dt) {
     if (w.t > 7 || w.y > H + 20) w.dead = 1;
   }
   for (const k of ['gl', 'pd', 'wk', 'ink']) G[k] = G[k].filter(o => !o.dead);
+  secAll('update', dt); // weitere Sektoren
 }
 
 /** Lebensdauer einer Tintenwolke in Sekunden und ihr Radius in Logik-Pixeln. */
@@ -1155,6 +1196,7 @@ const INK_LIFE = 4.5,
 /** Leere Listen für einen neuen Sektor. */
 function sectorReset() {
   Object.assign(G, { ob: [], gl: [], pd: [], wk: [], ink: [], ev: null, train: null });
+  secAll('reset'); // weitere Sektoren legen hier ihre Listen an
   terReset(); // Bauteile des Levelbaus (js/terrain.js)
 }
 
@@ -1177,6 +1219,7 @@ function drawSectorBelow() {
     const a = Math.min(1, (7 - w.t) / 2);
     gxImg(SP.wreck.img, lx(w.x) - SP.wreck.w / 2, lx(w.y) - SP.wreck.h / 2, { a });
   }
+  secAll('below'); // weitere Sektoren (unter den Hindernissen)
   for (const b of G.ob) drawObstacle(b);
   for (const e of G.en) if (e.k == 'vine') drawVine(e);
   // Schleimbatzen im Bogen, Ziel als Punktkreis
@@ -1197,7 +1240,7 @@ function drawObstacle(b) {
   if (b.k == 'laser') {
     const l = wallX(0, b.y) / 2,
       r = wallX(1, b.y) / 2,
-      deep = PAL.th == 'deep', // im Tiefenschlund: Blitzschranke zwischen zwei Leitkristallen
+      deep = PAL.th == 'deep' || PAL.th == 'ice', // Tiefenschlund und Frostschweif: Blitzschranke zwischen Kristallen
       col = deep ? '#8fe8ff' : '#ff3b30';
     for (const s of [0, 1]) {
       const ex = s ? r : l;
@@ -1243,13 +1286,13 @@ function drawObstacle(b) {
     return;
   }
   // Große Felsen (ab Radius 36) haben eigene, feinere Sprites (js/terrain.js)
-  const rk = { hive: 'H', deep: 'D' }[b.th] || 'B',
+  const rk = { hive: 'H', deep: 'D', ice: 'I', grave: 'G' }[b.th] || 'B',
     s = b.k == 'crate' ? SP['crate' + b.th] : SP[(b.r >= 36 ? 'rockXL' : 'rock') + rk],
     d = (b.r / 2) * 2.1;
   gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });
   gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });
   if (b.flash > 0) gxImg(s.wh, x - d / 2, y - d / 2, { w: d, h: d, a: 0.65 });
-  if (b.k == 'crate') gxGlow(x, y, 10, { mech: '#ffb02e', deep: '#7ff0e0' }[b.th] || '#c6ff5e', 0.25);
+  if (b.k == 'crate') gxGlow(x, y, 10, CRATE_COL[b.th] || '#c6ff5e', 0.25);
 }
 
 /** Ranke: Wurzel an der Wand, Vorwarnung als Leuchten, ausgewachsen als pulsierender Strang. */
@@ -1406,6 +1449,7 @@ function drawSectorEnemy(e) {
       spr(e.ph == 'suck' ? SP.en_mawOpen : S, e.x, e.y, { sh: 8, fl });
       return true;
   }
+  if (secExt('draw', e)) return true; // weitere Sektoren
   if (S) {
     spr(S, e.x, e.y, { sh: 5, fl });
     return true;
@@ -1419,6 +1463,7 @@ function drawSectorAbove() {
   if (G.ev && G.ev.k == 'alarm') gxRect(0, 0, LW, LH, '#ff1a1a', 0.08 + 0.06 * Math.sin(tt * 6));
   if (G.ev && G.ev.k == 'storm') drawStorm(G.ev);
   drawInk();
+  secAll('above'); // weitere Sektoren
 }
 
 /**

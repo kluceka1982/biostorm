@@ -399,7 +399,7 @@ function drawPlay() {
     const y = G.rate ? H / 2 - 110 : H / 2 - 10;
     txt('SEKTOR GESÄUBERT', W / 2, y, 24, PAL.acc);
     txt(
-      G.level >= LV.length - 1 && !G.loop
+      lastStage() && !G.loop
         ? 'Der Schwarm wankt …'
         : (PAL.bonus || []).length
           ? 'Bonus-Etappe voraus'
@@ -448,7 +448,7 @@ function drawRating(r, y) {
 /** Händler-Bildschirm. */
 function drawShop() {
   const S = G.shop;
-  PAL = LV[G.level % LV.length];
+  PAL = curSec();
   drawBG();
   gxRect(0, 0, LW, LH, '#000000a0');
   // Händler Quoll schwebt leicht auf und ab, seine Augen glimmen
@@ -460,7 +460,7 @@ function drawShop() {
   txt('QUOLL · WAFFENHÄNDLER', 142, 52, 12, '#b99cff', 'left');
   wrap(S.msg, 142, 78, 312, 20, 15, S.mc);
   txt(
-    'Sektor ' + (G.level + 1) + ': ' + LV[G.level % LV.length].name + '   ·   Kasse ◆ ' + G.cash,
+    'Sektor ' + (G.level + 1) + ': ' + curSec().name + '   ·   Kasse ◆ ' + G.cash,
     W / 2,
     162,
     14,
@@ -991,7 +991,7 @@ function fadeFromBlack(age, dur) {
 function drawOver() {
   const age = screenAge();
   endScreenClick(age);
-  scene(LV.length - 1, 150, '#3a000a66'); // Kulisse des letzten Sektors (Befallener Kern)
+  scene(3, 150, '#3a000a66'); // Kulisse des Finales (Befallener Kern, LV[3])
   drawFog('120,20,30', 0.22);
   // Langsam fallende Glut
   for (let k = 0; k < 14; k++) {
@@ -1018,7 +1018,7 @@ function drawOver() {
   txt('TEAMSCORE ' + G.final, W / 2, 302, 16, '#fff');
   G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 338 + i * 28, 12, p.c));
   txt(
-    'Erreicht: Sektor ' + (G.level + 1) + ' · ' + LV[G.level % LV.length].name,
+    'Erreicht: Sektor ' + (G.level + 1) + ' · ' + curSec().name,
     W / 2,
     404,
     14,

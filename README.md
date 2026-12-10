@@ -18,27 +18,34 @@ in a browser (a double-click is enough).
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
 - Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
-- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
+- Testing: open `index.html#debug`, then 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
 
 ## Game
 
-- Four sectors: Brood Nest (bio), The Abyss (gas giant), Kerberos Station (mech), Infested Core (hive)
+- Six sectors on a star map: after every sector the pilots pick the next one, so each run takes its own path of four sectors to the core: Brood Nest (bio) → The Abyss (gas giant) or Comet Tail (ice) → Kerberos Station (mech) or Graveyard Fleet (wrecks in the dark) → Infested Core (hive). Some map nodes carry an extra (more elites, denser swarms, faster fire, fewer capsules) for 10 % more credits
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
-- After each boss a 60-second bonus stage: one of five co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
+- After each boss a 60-second bonus stage: one of seven co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Replay value: local high scores (per mode and per bonus mini-game), 20 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
-  Mother Core, Leviathan, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
+  Mother Core, Leviathan, Cryo Colossus, Bastion-7, Dead Admiral and Swarm Heart. Co-op helps, solo stays winnable.
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.4
+- Star map: after every sector you choose the next one (online both pilots vote), so every run takes its own way to the core; some nodes carry an extra for 10 % more credits
+- New sector Comet Tail (alternative to The Abyss): shard drones, frost spinners whose webs slow you down, mirror crystals that throw shots back, comet chunks that split; event ice storm, mini-boss glacier crab, boss Cryo Colossus (only heat thaws its ice armour: link shot or charge shot), bonus stage Aurora ride
+- New sector Graveyard Fleet (alternative to Kerberos Station): salvage drones with searchlights, dead turrets that power up, drifting mines, boarding pods; event blackout, mini-boss tow cruiser with a grappling hook, boss Dead Admiral (fight in the dark: one pilot carries a searchlight, weak points only show and take damage in its light), bonus stage Salvage
+- New badges (star atlas, daring, both new bosses untouched), three new paint jobs, boss rush now has all six bosses, high scores show the route you flew
+- Both sectors measured with tools/balance.mjs against the sectors on the same layer
 
 ### 0.4.3
 - Graphics and music prepared for the upcoming sectors Comet Tail and Graveyard Fleet (not playable yet): enemies, mini-bosses, the bosses Cryo Colossus and Dead Admiral, obstacles, debris, backgrounds and wall textures

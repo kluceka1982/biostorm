@@ -268,7 +268,7 @@ function drawPlayer(p) {
   }
 }
 /** Sprite-Variante je Thema: B Bio, M Mech. */
-const skin = () => (PAL.th == 'mech' ? 'M' : 'B');
+const skin = () => (PAL.th == 'mech' || PAL.th == 'grave' ? 'M' : 'B'); // Grundgegner: Metall im Wrackfeld
 /** Zeichnet einen Gegner je nach Typ. */
 function drawEnemy(e) {
   if (e.hid) return;
@@ -397,6 +397,7 @@ function drawBoss(b) {
   if (b.k == 'mother') drawMother(b);
   else if (b.k == 'levi') drawLevi(b);
   else if (b.k == 'bastion') drawBastion(b);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // weitere Bosse (js/frost.js, js/grave.js)
   else drawHeart(b);
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
   if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);

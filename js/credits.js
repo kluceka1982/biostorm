@@ -1,7 +1,7 @@
 /* Biostorm · Abspann nach dem Sieg: Die Credits laufen, im Hintergrund fliegen beide Spielerschiffe
    über den Mode-7-Boden und wechseln mehrmals im Sturzflug die Richtung (wie nach einem Boss).
    Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt den Sektor.
-   Dazu ziehen alle Gegner der vier Biome langsam an den Rändern vorbei (Gegner-Parade).
+   Dazu ziehen alle Gegner der sechs Biome langsam an den Rändern vorbei (Gegner-Parade).
    Reihenfolge: vier Credit-Zeilen, Phils persönlicher Text (Satz für Satz, mit viel Zeit zum Lesen),
    zum Schluss das BIOSTORM-Logo mit "Thanks for playing" und ein großer Sturzflug. Danach der Sieg-Bildschirm.
 
@@ -20,13 +20,14 @@
  *   sub   optional 'tech': darunter die Liste der verwendeten Technologien (CRED_TECH).
  */
 const CRED_CARDS = [
-  // Kulissen der Reihe nach: Brutnest, Tiefenschlund, Kerberos, Kern, wieder Tiefenschlund (ruhig für den
-  // langen Text), zum Schluss zurück ins Brutnest. Jedes Biom kommt mindestens einmal vor (Gegner-Parade).
+  // Kulissen der Reihe nach: Brutnest, Tiefenschlund, Kerberos, Kern, Schiffsfriedhof (dunkel und ruhig für den
+  // langen Text), zum Schluss zurück ins Brutnest. Der Frostschweif hat keine eigene Karte: seine Gegner ziehen
+  // mit denen des Schiffsfriedhofs am langen Text vorbei (CRED_PARADE_ON).
   { kind: 'line', text: 'A game by chleb and claude', col: '#e8f1f4', theme: 0, len: 7.2, turn: 1.9 },
   { kind: 'line', text: 'Dedicated to my friends', col: '#ffd9a8', theme: 1, len: 7.2, turn: -2.6 },
   { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 10, turn: 2.2, sub: 'tech' },
   { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 3, len: 7.2, turn: -1.7 },
-  { kind: 'note', theme: 1, len: 32, turn: 2.0 },
+  { kind: 'note', theme: 5, len: 32, turn: 2.0 },
   { kind: 'end', theme: 0, len: 9, turn: null }
 ];
 /**
@@ -60,7 +61,7 @@ const CRED_TECH = [
 const CRED_NOTE_STEP = 2.8;
 
 /**
- * Gegner-Parade: alle Gegner der vier Biome ziehen während des Abspanns langsam an den Rändern vorbei
+ * Gegner-Parade: alle Gegner der sechs Biome ziehen während des Abspanns langsam an den Rändern vorbei
  * (rein dekorativ, keine Treffer). Je Biom die Sprite-Namen aus SP; worm = Wurm mit Segmenten dahinter,
  * frame = Bild aus einem Bildstreifen (Raketen/Pfeile: Bild 4 zeigt nach unten).
  * Jedes Biom zieht vorbei, während der Boden seinen Sektor zeigt (Karten mit passendem theme).
@@ -112,8 +113,14 @@ const CRED_PARADE_KINDS = [
     { k: 'en_nerve' },
     { k: 'en_cell' },
     { k: 'en_maw' }
-  ]
+  ],
+  // Frostschweif (läuft am langen Text mit, siehe CRED_PARADE_ON)
+  [{ k: 'en_shard' }, { k: 'en_spinner' }, { k: 'en_mirror' }, { k: 'en_comet' }, { k: 'en_crab' }],
+  // Schiffsfriedhof
+  [{ k: 'en_salv' }, { k: 'en_dturretOn' }, { k: 'en_dmine' }, { k: 'en_boarder' }, { k: 'en_tow' }]
 ];
+/** Biome ohne eigene Karte ziehen während der Karten eines anderen Bioms vorbei (Index in LV → Index in LV). */
+const CRED_PARADE_ON = { 4: 5 };
 /** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
 const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */
@@ -139,16 +146,20 @@ const CRED_END = CRED_START[CRED_CARDS.length - 1] + CRED_CARDS[CRED_CARDS.lengt
  */
 const CRED_PARADE = (() => {
   const list = [];
-  CRED_PARADE_KINDS.forEach((kinds, theme) => {
+  CRED_PARADE_KINDS.forEach((kinds, biome) => {
     // Zeitfenster dieses Bioms: jeweils von kurz nach Kartenbeginn bis zum Beginn der Kurve
-    const spans = [];
+    const theme = CRED_PARADE_ON[biome] ?? biome,
+      spans = [];
     CRED_CARDS.forEach((card, i) => {
       if (card.theme == theme) spans.push([CRED_START[i] + 0.3, CRED_START[i] + card.len - CRED_TURN - 1]);
     });
     const total = spans.reduce((sum, [a, b]) => sum + (b - a), 0);
+    // Teilen sich zwei Biome dieselben Karten, wechseln sich ihre Gegner ab (versetzt um eine halbe Lücke)
+    const share = Object.values(CRED_PARADE_ON).includes(theme) || CRED_PARADE_ON[biome] != null,
+      shift = share && CRED_PARADE_ON[biome] != null ? 0.25 : share ? -0.25 : 0;
     kinds.forEach((kind, n) => {
       // Position n auf der aneinandergereihten Zeitachse in eine echte Startzeit umrechnen
-      let at = ((n + 0.5) / kinds.length) * total,
+      let at = ((n + 0.5 + shift) / kinds.length) * total,
         t0 = spans[0][0];
       for (const [a, b] of spans) {
         if (at <= b - a) {

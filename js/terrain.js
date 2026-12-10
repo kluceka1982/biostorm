@@ -69,6 +69,20 @@ const BAU = [
     },
     { t: 62, k: 'gate' },
     { t: 103, k: 'slalom', len: 900, step: 330, depth: 0.5 }
+  ],
+  // Sektor 5 · Frostschweif: Eisschlucht mit Frostschranke, Eisbrocken-Inseln, Spaltwand aus Eis (Schranken frieren nach)
+  [
+    { t: 10, k: 'pinch', len: 780, gap: 320, wig: 140, turns: 1.5, items: [{ at: 460, k: 'gate' }] },
+    { t: 34, k: 'isles', len: 0, n: 5 },
+    { t: 58, k: 'spine', len: 820, hw: 54, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+    { t: 102, k: 'slalom', len: 900, step: 320, depth: 0.48, items: [] }
+  ],
+  // Sektor 6 · Schiffsfriedhof: Zickzack durch Rumpfteile, Wrackgasse mit Gittertor, Doppelgang zwischen zwei Rümpfen
+  [
+    { t: 8, k: 'slalom', len: 800, step: 300, depth: 0.46 },
+    { t: 33, k: 'pinch', len: 820, gap: 330, wig: 110, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+    { t: 62, k: 'gate' },
+    { t: 100, k: 'spine', len: 840, hw: 58, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] }
   ]
 ];
 
@@ -88,6 +102,9 @@ const GATE_HP = { full: 50, lane: 32, core: 18, solo: 0.7 };
 /** Membranen im Brutnest wachsen nach: so viele Sekunden ohne Treffer, dann so viel Anteil je Sekunde. */
 const GATE_REGROW_WAIT = 1.4,
   GATE_REGROW_RATE = 0.12;
+
+/** Harte Architektur (Stahl, Wrackplatten): gestufte Kanten und spitze Enden statt runder, organischer Formen. */
+const terHard = () => PAL.th == 'mech' || PAL.th == 'grave';
 
 /** Leere Listen für einen neuen Sektor (aus sectorReset). */
 function terReset() {
@@ -123,7 +140,7 @@ function terPart(t, d, s) {
       f = (u - i * t.step) / t.step;
     if (i >= Math.floor(t.len / t.step) || (i + t.s0) % 2 != s || f > 0.7) return 0;
     // Stahl: Flanken als Rampe, dazwischen flaches Plateau; organisch: runde Zunge
-    const k = PAL.th == 'mech' ? terSmooth(Math.min(f, 0.7 - f) / 0.23) : Math.sin((Math.PI * f) / 0.7) ** 0.6;
+    const k = terHard() ? terSmooth(Math.min(f, 0.7 - f) / 0.23) : Math.sin((Math.PI * f) / 0.7) ** 0.6;
     return t.depth * W * k;
   }
   return 0;
@@ -134,7 +151,7 @@ function terPart(t, d, s) {
  * fn(d) liefert den ungestuften Wert.
  */
 function terStepped(fn, d) {
-  if (PAL.th != 'mech') return fn(d);
+  if (!terHard()) return fn(d);
   const sg = 40,
     b = Math.floor(d / sg),
     f = d - b * sg,
@@ -164,7 +181,7 @@ function spineHalf(t, d) {
     k = Math.min(k, Math.abs(u - t.win[0]) / SPINE_WIN_EDGE, Math.abs(u - t.win[1]) / SPINE_WIN_EDGE);
   }
   // Wurzel macht die Spitzen rund (organisch), linear wirken sie wie abgeschrägter Stahl
-  return t.hw * (PAL.th == 'mech' ? k : Math.sqrt(Math.max(0, k)));
+  return t.hw * (terHard() ? k : Math.sqrt(Math.max(0, k)));
 }
 
 /** Spaltwand an Strecke d: [linke Kante, rechte Kante] in Logik-Pixeln, oder null. */
@@ -187,7 +204,7 @@ const terSpineAt = y => terSpine(SC - y);
 function updTerrain() {
   if (!G.tr) terReset();
   if (G.phase == 'waves') {
-    const plan = BAU[G.level % BAU.length];
+    const plan = BAU[secIdx()] || [];
     while (G.bi < plan.length && plan[G.bi].t <= G.wt) buildPart(plan[G.bi++]);
   }
   // Ein Bauteil ist weg, wenn sein oberes Ende unten aus dem Bild ist
@@ -231,7 +248,7 @@ function addGate(y, lane) {
   G.ob.push(g);
 }
 
-/** Tiefenschlund: n große Felsinseln, gestaffelt über dem Bild, treiben langsam seitwärts. */
+/** Tiefenschlund und Frostschweif: n große Felsinseln bzw. Eisbrocken, gestaffelt über dem Bild, treiben seitwärts. */
 function addIsles(n) {
   for (let i = 0; i < n; i++)
     G.ob.push({
@@ -240,7 +257,7 @@ function addIsles(n) {
       y: -60 - i * R(110, 150),
       r: R(40, 56),
       vx: R(18, 34) * pick([-1, 1]),
-      th: 'deep',
+      th: PAL.th == 'ice' ? 'ice' : 'deep', // Frostschweif: treibende Eisbrocken
       sd: (Math.random() * 1000) | 0
     });
 }
@@ -302,10 +319,11 @@ function updGate(b, dt) {
   b.idle += dt;
   for (const c of b.cores || []) c.flash = Math.max(0, c.flash - dt);
   const was = b.grow;
-  b.grow = b.th == 'bio' && b.idle > GATE_REGROW_WAIT && b.hp < b.max ? 1 : 0;
+  // Frostschweif: Eisschranken frieren genauso wieder zu
+  b.grow = (b.th == 'bio' || b.th == 'ice') && b.idle > GATE_REGROW_WAIT && b.hp < b.max ? 1 : 0;
   if (b.grow) {
     b.hp = Math.min(b.max, b.hp + b.max * GATE_REGROW_RATE * dt);
-    if (!was) sfx('regrow');
+    if (!was) sfx(b.th == 'ice' ? 'freeze' : 'regrow');
   }
 }
 
@@ -336,7 +354,7 @@ function gateShot(b, bl) {
 function gateBreak(b, o) {
   b.dead = 1;
   const [l, r] = gateSpan(b),
-    col = { bio: '#b85a6f', deep: '#7ff0e0', mech: '#ffb02e' }[b.th] || '#bda2e0',
+    col = { bio: '#b85a6f', deep: '#7ff0e0', mech: '#ffb02e', ice: '#bfefff', grave: '#ffcf6a' }[b.th] || '#bda2e0',
     n = Math.max(2, Math.round((r - l) / 120));
   for (let i = 0; i < n; i++) explode(l + ((i + 0.5) / n) * (r - l), b.y, 14, col, 0);
   sfx('boomBig');
@@ -369,8 +387,8 @@ function drawGate(b) {
       if (dmg > 0.6) gxLine(cx, cy, cx + 4, cy - 2, 1, '#06070a', 0.9);
     }
   }
-  // Brutnest: Membran glüht grün, solange sie nachwächst
-  if (b.grow) gxGlowLine(x0, lx(b.y), x1, lx(b.y), 6, '#9cff6a', 0.25 + 0.15 * Math.sin(tt * 8));
+  // Brutnest: Membran glüht grün, solange sie nachwächst (Frostschweif: Eis glimmt hellblau beim Zufrieren)
+  if (b.grow) gxGlowLine(x0, lx(b.y), x1, lx(b.y), 6, b.th == 'ice' ? '#bfefff' : '#9cff6a', 0.25 + 0.15 * Math.sin(tt * 8));
   // Kern: Nervenkerne pulsieren hell (Schwachstelle zeigt sich durch Leuchten, nicht durch Text)
   for (const c of b.cores || []) {
     if (c.hp <= 0) continue;

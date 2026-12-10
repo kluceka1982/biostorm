@@ -99,7 +99,7 @@ function hostLost(conn) {
   NET.conn = null;
   NET.rk = {};
   NET.lost = REJOIN_T;
-  if (state == 'play' || state == 'shop') {
+  if (state == 'play' || state == 'shop' || state == 'map') {
     paused = true;
     PM.cur = 0;
   }
@@ -227,6 +227,7 @@ function onData(raw) {
     for (const k of 'udlrfb') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b, d.s);
+  if (NET.role == 'host' && d.t == 'map' && state == 'map') mapMouse(1, d.j | 0, d.v); // Sternenkarte (js/starmap.js)
   // Hangar-Wahl des Gastes für Pilot 2: Lackierung immer, Startwaffe nur ganz am Anfang des Laufs
   if (NET.role == 'host' && d.t == 'hello' && G && G.players[1] && d.h) {
     const p = G.players[1];
@@ -241,7 +242,7 @@ function onData(raw) {
     G = d.G;
     if (G) {
       (G.pb || []).forEach(b => (b.o = G.players[b.o]));
-      PAL = LV[G.level % LV.length];
+      PAL = curSec();
     }
     setSong(d.mu);
     for (const e of d.ev) {
@@ -271,7 +272,7 @@ function guestTick(dt) {
     if (pr(BIND.glob.fs)) toggleFS();
   }
   if (NET.retry > 0) guestRejoinTick(dt);
-  if (state == 'play' || state == 'shop') pauseLogic();
+  if (state == 'play' || state == 'shop' || state == 'map') pauseLogic();
   else if (state != 'title' && MI().back) return netFail('Spiel verlassen.');
   if (state == 'title') SC += 40 * dt;
 }

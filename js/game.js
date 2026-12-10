@@ -23,7 +23,7 @@ const rawW = (d, s) => {
     Im Tiefenschlund sind die "Wände" Wolkenbänke: schmaler, damit das offene Wolkenmeer weit wirkt. */
 function wallF(d, s) {
   if (PAL.th == 'deep') return rawW(d, s) * 0.7 - 4;
-  if (PAL.th != 'mech') return rawW(d, s);
+  if (PAL.th != 'mech' && PAL.th != 'grave') return rawW(d, s); // Wrackfeld gestuft wie die Station
   const sg = 120,
     b = Math.floor(d / sg),
     f = d - b * sg,
@@ -88,6 +88,10 @@ function mkP(i, n) {
  */
 function newGame(n, mode = '', start = true) {
   G = { n, mode, level: 0, cash: 0, players: [], conts: CONTINUES, contUsed: 0, note: [] };
+  // Geflogener Weg (Sektor-Indizes je Ebene): normal ab Brutnest, die Sternenkarte trägt die Wahl ein;
+  // die Bossjagd fliegt alle Sektoren in fester Reihenfolge (js/starmap.js)
+  G.route = mode == 'rush' ? RUSH_ROUTE.filter(k => LV[k]) : [0];
+  G.xtra = ''; // Extra des laufenden Sektors von der Sternenkarte (STAR_XTRA)
   for (let i = 0; i < n; i++) {
     const p = mkP(i, n);
     metaPilot(p);
@@ -99,8 +103,14 @@ function newGame(n, mode = '', start = true) {
 }
 /** Startet Sektor L: Thema, Musik, Wellen zurücksetzen. */
 function startLevel() {
-  const L = G.level;
-  PAL = LV[L % LV.length];
+  PAL = curSec();
+  // Extra von der Sternenkarte übernehmen (js/starmap.js); ein Continue im selben Sektor behält es.
+  // Kasse merken für die Extra-Prämie am Sektorende.
+  if (G.xtraNext != null) {
+    G.xtra = G.xtraNext;
+    G.xtraNext = null;
+  }
+  G.cash0 = G.cash;
   Object.assign(G, {
     t: 0,
     D: 1 + lvStep() * 0.4, // nur noch für die Bosse (v0.3.13: 0,4 statt 0,3 je Stufe für eine spürbare Steigerung)
@@ -292,10 +302,10 @@ function mkE(k, extra = {}) {
  * Bosse nutzen weiter G.D und ebs() (js/boss.js), damit ihre Taktik-Abstimmung unverändert bleibt.
  */
 const BAL = [
-  { hp: 1.0, fire: 1.35, shot: 135, cap: 20, drop: 0.8, count: 1.0, echo: 0.2 }, // Brutnest
-  { hp: 1.35, fire: 1.75, shot: 150, cap: 26, drop: 0.75, count: 1.15, echo: 0.4 }, // Tiefenschlund
-  { hp: 1.75, fire: 2.15, shot: 165, cap: 32, drop: 0.7, count: 1.3, echo: 0.6 }, // Station Kerberos
-  { hp: 2.3, fire: 2.6, shot: 180, cap: 40, drop: 0.7, count: 1.5, echo: 0.8 } // Befallener Kern
+  { hp: 1.0, fire: 1.35, shot: 135, cap: 20, drop: 0.8, count: 1.0, echo: 0.2 }, // Ebene 0 · Brutnest
+  { hp: 1.35, fire: 1.75, shot: 150, cap: 26, drop: 0.75, count: 1.15, echo: 0.4 }, // Ebene 1 · Tiefenschlund oder Frostschweif
+  { hp: 1.75, fire: 2.15, shot: 165, cap: 32, drop: 0.7, count: 1.3, echo: 0.6 }, // Ebene 2 · Station Kerberos oder Schiffsfriedhof
+  { hp: 2.3, fire: 2.6, shot: 180, cap: 40, drop: 0.7, count: 1.5, echo: 0.8 } // Ebene 3 · Befallener Kern
 ];
 /** Wellenarten, die nie doppelt kommen: Mini-Boss, Ereignis und Hindernisse. */
 const NO_ECHO = new Set(['mini', 'event', 'rocks', 'crates', 'laser', 'vine']);
@@ -314,12 +324,12 @@ const DROP_POOL = ['P', 'E', 'E', 'E', 'R', 'R', 'B'];
  * Bosse (G.D, Trefferpunkte) und einige Wellenwerte rechnen damit statt mit der reinen Sektornummer.
  */
 function lvStep() {
-  return LV[G.level % LV.length].step + Math.floor(G.level / LV.length) * 3;
+  return curSec().step + Math.floor(G.level / runStages()) * 3;
 }
 /** Balance-Werte des aktuellen Sektors; nach dem Sieg (zweite Runde) wird jede Runde etwas härter. */
 function bal() {
-  const b = BAL[G.level % BAL.length],
-    round = Math.floor(G.level / BAL.length);
+  const b = starXtraBal(BAL[stageOf() % BAL.length]), // Extra von der Sternenkarte (js/starmap.js)
+    round = Math.floor(G.level / runStages());
   if (!round) return b;
   return {
     hp: b.hp * (1 + 0.3 * round),
@@ -391,6 +401,33 @@ const WAVES = [
     '86 event', '88 split twin', '92 host twin', '95 darts twin big', '99 hybrid', '101 nerve m', '104 parasite twin',
     '107 jelly twin', '110 laser', '113 worm cross', '116 host m', '118 split m', '121 parasite m', '124 darts twin',
     '127 nerve r', '130 split twin', '134 spores m'
+  ],
+  // Sektor 5 · Frostschweif (Wahl auf Ebene 1 statt Tiefenschlund): Splitterdrohnen stürzen, Frostspinner werfen
+  // Netze, Spiegelkristalle werfen Schüsse zurück, Kometenbrocken zerfallen; Eisbrocken (rocks), Eiskapseln (crates),
+  // Frostschranken (laser). Mini-Boss Gletscherkrabbe, danach Ereignis Eissturm.
+  [
+    '2 shard m', '5 spores twin', '8 rocks', '11 spinner l', '14 comet', '17 darts m', '20 shard twin', '23 mirror m',
+    '26 worm cross', '29 crates', '32 spinner r', '35 comet big', '38 shard m', '41 laser', '44 mirror twin',
+    '47 jelly m', '50 shard twin', '53 comet', '57 spinner m', '60 split m', '63 rocks big', '67 shard m big',
+    // Atempause, dann Mini-Boss
+    '80 mini',
+    '86 event', '89 shard twin', '92 mirror m', '95 comet big', '98 spinner twin', '101 darts twin', '104 laser',
+    '107 shard m big', '110 mirror l', '113 comet', '116 split twin', '119 spinner m', '122 shard twin', '125 comet big',
+    '128 mirror r', '131 darts m big', '134 shard twin'
+  ],
+  // Sektor 6 · Schiffsfriedhof (Wahl auf Ebene 2 statt Kerberos): Bergungsdrohnen suchen mit Scheinwerfern, tote
+  // Geschütze fahren hoch, Treibminen zünden, Enterkapseln stürzen; Rumpfstücke (rocks), Bergungscontainer (crates),
+  // Laserschranken (laser). Mini-Boss Abschleppkreuzer, danach Ereignis Stromausfall.
+  [
+    '2 salv m', '5 darts twin', '8 rocks', '11 dturret m', '14 dmine', '17 boarder l', '20 salv twin', '23 jelly m',
+    '26 laser', '29 dturret twin', '32 boarder r', '35 crates', '37 dmine big', '40 salv m', '43 split m',
+    '46 boarder twin', '49 rocks big', '52 dturret m', '55 darts m big', '58 salv twin', '61 dmine', '64 boarder m',
+    '68 turret m',
+    // Atempause, dann Mini-Boss
+    '78 mini',
+    '84 event', '87 dturret twin', '90 boarder twin', '94 dmine big', '97 darts twin', '100 laser', '103 salv twin',
+    '106 boarder m', '109 split twin', '112 dturret m', '115 dmine', '118 jelly twin', '121 boarder twin',
+    '124 salv m', '127 dturret twin', '130 darts m big', '133 boarder r'
   ]
 ];
 
@@ -402,7 +439,7 @@ function parseWave(line) {
 
 /** Skript des aktuellen Sektors, nach Zeit sortiert. */
 function waveScript() {
-  return WAVES[G.level % WAVES.length].map(parseWave).sort((a, b) => a.t - b.t);
+  return (WAVES[secIdx()] || WAVES[0]).map(parseWave).sort((a, b) => a.t - b.t);
 }
 
 /** Waagerechte Position für Option l / m / r (mit etwas Zufall), sonst frei zufällig zwischen lo und hi. */
@@ -636,6 +673,8 @@ function comboBreak() {
   G.comboT = 0;
 }
 
+/** Farbe der Abschuss-Explosion je Sektor-Thema (sonst organisches Rot). */
+const KILL_COL = { mech: '#ffb02e', deep: '#9a7aff', ice: '#bfefff', grave: '#ffcf6a' };
 /**
  * Gegner zerstört: Punkte und Credits (mit Kombo), Explosion, eventuell ein Pickup.
  * Punkte zählen voll mit dem Multiplikator, Credits mit einem Viertel davon (x8 = 2,75-fach), damit die Kasse nicht explodiert.
@@ -643,7 +682,7 @@ function comboBreak() {
 function killE(e, by) {
   e.dead = 1;
   const big = e.r > 18;
-  explode(e.x, e.y, big ? 30 : 14, PAL.th == 'mech' ? '#ffb02e' : PAL.th == 'deep' ? '#9a7aff' : '#b85a6f', big);
+  explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big);
   sfx('boom', big);
   comboHit(e.x, e.y);
   const m = comboMult();

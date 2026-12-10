@@ -828,7 +828,7 @@ function layer(th, n) {
     // far/mid 480 x 640, fg 480 x 960 Spielpixel
     const W = LW,
       H = n == 'fg' ? 960 : 640,
-      gen = n == 'fg' ? (u, v, x, y) => fgLayer(th, u, v, x, y, W, H) : BG_GEN[th][n];
+      gen = n == 'fg' ? (u, v, x, y) => fgLayer(th, u, v, x, y, W, H) : (BG_GEN[th] || BG_GEN.mech)[n]; // Rückfall für neue Themen
     LGEN[k] = mkLayerHi(W, H, (u, v, x, y) => gen(u, v, x, y, W, H));
   }
   return LGEN[k];

@@ -14,6 +14,17 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.4: Sternenkarte und neue Sektoren spielbar
+  'Sternenkarte: Nach jedem Sektor wählt ihr den nächsten (online stimmen beide ab), so nimmt jeder Lauf seinen eigenen Weg zum Kern; manche Kartenpunkte haben ein Extra für 10 % mehr Credits':
+    'Star map: after every sector you choose the next one (online both pilots vote), so every run takes its own way to the core; some nodes carry an extra for 10 % more credits',
+  'Neuer Sektor Frostschweif (statt Tiefenschlund): Splitterdrohnen, Frostspinner mit bremsenden Netzen, Spiegelkristalle werfen Schüsse zurück, Kometenbrocken zerfallen; Ereignis Eissturm, Mini-Boss Gletscherkrabbe, Boss Kryokoloss (nur Hitze taut den Eispanzer: Verbundschuss oder Ladeschuss), Bonus-Etappe Polarlicht-Ritt':
+    'New sector Comet Tail (instead of The Abyss): shard drones, frost spinners whose webs slow you down, mirror crystals that throw shots back, comet chunks that split; event ice storm, mini-boss glacier crab, boss Cryo Colossus (only heat thaws its ice armour: link shot or charge shot), bonus stage Aurora ride',
+  'Neuer Sektor Schiffsfriedhof (statt Kerberos): Bergungsdrohnen mit Suchscheinwerfern, tote Geschütze fahren hoch, Treibminen, Enterkapseln; Ereignis Stromausfall, Mini-Boss Abschleppkreuzer mit Haken, Boss Totenadmiral (Kampf im Dunkeln: ein Pilot trägt den Scheinwerfer, Schwachstellen zeigen sich nur in seinem Licht), Bonus-Etappe Bergung':
+    'New sector Graveyard Fleet (instead of Kerberos): salvage drones with searchlights, dead turrets that power up, drifting mines, boarding pods; event blackout, mini-boss tow cruiser with a grappling hook, boss Dead Admiral (fight in the dark: one pilot carries the searchlight, weak points only show in its light), bonus stage Salvage',
+  'Neue Abzeichen (Sternenatlas, Wagemut, beide neuen Bosse ohne Treffer), drei neue Lackierungen, Bossjagd mit allen sechs Bossen, Bestenliste zeigt den geflogenen Weg':
+    'New badges (star atlas, daring, both new bosses untouched), three new paint jobs, boss rush with all six bosses, high scores show the route you flew',
+  'Beide Sektoren mit tools/balance.mjs an die Sektoren derselben Ebene angeglichen':
+    'Both sectors balanced with tools/balance.mjs against the sectors on the same layer',
   // v0.4.3: Grafik und Musik der neuen Sektoren
   'Grafik und Musik für die kommenden Sektoren Frostschweif und Schiffsfriedhof vorbereitet (noch nicht spielbar): Gegner, Mini-Bosse, Bosse Kryokoloss und Totenadmiral, Hindernisse, Trümmer, Hintergründe und Wandtexturen':
     'Graphics and music prepared for the upcoming sectors Comet Tail and Graveyard Fleet (not playable yet): enemies, mini-bosses, the bosses Cryo Colossus and Dead Admiral, obstacles, debris, backgrounds and wall textures',
@@ -451,6 +462,47 @@ const I18N = {
   Sturmfront: 'Storm front',
   'Station Kerberos': 'Kerberos Station',
   'Befallener Kern': 'Infested Core',
+  // v0.4.1: Sternenkarte und neue Sektoren
+  Frostschweif: 'Comet Tail',
+  Schiffsfriedhof: 'Graveyard Fleet',
+  Kryokoloss: 'Cryo Colossus',
+  Totenadmiral: 'Dead Admiral',
+  STERNENKARTE: 'STAR MAP',
+  'Wählt euren Weg zum Kern': 'Choose your way to the core',
+  'Kurs gesetzt': 'Course set',
+  'Links/Rechts wählen · Feuer stimmt ab · uneinig: der Zufall entscheidet':
+    'Left/right to choose · fire to vote · if you disagree, chance decides',
+  'Links/Rechts oder Maus wählen · Feuer oder Klick bestätigt': 'Left/right or mouse to choose · fire or click to confirm',
+  'Elite-Jagd': 'Elite hunt',
+  'Dreimal so viele Elite-Gegner': 'Three times as many elite enemies',
+  Schwarmzug: 'Swarm surge',
+  'Dichtere Formationen': 'Denser formations',
+  Kreuzfeuer: 'Crossfire',
+  'Gegner schießen schneller': 'Enemies fire faster',
+  Dürre: 'Drought',
+  'Weniger Kapseln': 'Fewer capsules',
+  'Unberührt: Kryokoloss': 'Untouched: Cryo Colossus',
+  'Den Kryokoloss ohne Treffer besiegen': 'Beat the Cryo Colossus without getting hit',
+  'Unberührt: Totenadmiral': 'Untouched: Dead Admiral',
+  'Den Totenadmiral ohne Treffer besiegen': 'Beat the Dead Admiral without getting hit',
+  Sternenatlas: 'Star atlas',
+  'Jeden Sektor der Sternenkarte einmal säubern': 'Clear every sector on the star map once',
+  Wagemut: 'Daring',
+  'Einen Sektor mit Extra von der Sternenkarte in Gold säubern': 'Clear a sector with a star map extra in gold',
+  Frostweiß: 'Frost white',
+  Wrackrost: 'Wreck rust',
+  Kartograph: 'Cartographer',
+  'Alle sechs Bosse einmal besiegen': 'Beat all six bosses once',
+  // v0.4.4: Ereignisse und Bonus-Etappen der neuen Sektoren
+  Eissturm: 'Ice storm',
+  Stromausfall: 'Blackout',
+  'Polarlicht-Ritt': 'Aurora ride',
+  'Fliege im Polarlicht · Weiche den Splittern aus': 'Fly inside the aurora · Dodge the shards',
+  'Fliegt im Polarlicht · Zusammen im selben Band zählt doppelt': 'Fly inside the aurora · Together in one band counts double',
+  Bergung: 'Salvage',
+  'Schwebe über den Rettungskapseln · Weiche den Minen aus': 'Hover over the escape pods · Dodge the mines',
+  'Schwebt über den Rettungskapseln · Zusammen geht es doppelt so schnell':
+    'Hover over the escape pods · Together it goes twice as fast',
   Mutterkern: 'Mother Core',
   Schwarmherz: 'Swarm Heart',
   // Händler
@@ -693,6 +745,9 @@ const I18N_PAT = [
   [/^Knopf (\d+)$/, m => 'Button ' + m[1]],
   [/^Vorher belegt bei (P\d )?(.+)$/, m => 'Taken from ' + (m[1] || '') + tr(m[2])],
   [/^(.+) nähert sich$/, m => tr(m[1]) + ' approaches'],
+  [/^Boss: (.+)$/, m => 'Boss: ' + tr(m[1])],
+  [/^(.+) · \+10 % Credits$/, m => tr(m[1]) + ' · +10 % credits'],
+  [/^Extra-Prämie \+(\d+) Credits$/, m => `Extra bonus +${m[1]} credits`],
   [/^Sektor (\d+): (.+?)   ·   Kasse ◆ (\d+)$/, m => `Sector ${m[1]}: ${tr(m[2])}   ·   Credits ◆ ${m[3]}`],
   [/^Erreicht: Sektor (\d+) · (.+)$/, m => `Reached: sector ${m[1]} · ${tr(m[2])}`],
   [/^BESTER TEAMSCORE (.+)$/, m => 'BEST TEAM SCORE ' + m[1]],

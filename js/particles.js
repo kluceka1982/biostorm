@@ -45,14 +45,18 @@ const PFX_MAT = {
   bio: { debris: 'debrisB', smoke: '#7f9172', spark: '#c6ff5e', drop: '#9cff6a' },
   deep: { debris: 'debrisB', smoke: '#6f6a9c', spark: '#8fe8ff', drop: '#b08aff' }, // Tiefenschlund: Wolkenwesen
   mech: { debris: 'debrisM', smoke: '#8a909c', spark: '#ffc24a', drop: null },
-  hive: { debris: 'debrisH', smoke: '#977a72', spark: '#ff9a7a', drop: '#ff3b6b' }
+  hive: { debris: 'debrisH', smoke: '#977a72', spark: '#ff9a7a', drop: '#ff3b6b' },
+  ice: { debris: 'debrisI', smoke: '#9fb8c8', spark: '#dff6ff', drop: '#bfefff' }, // Frostschweif: Eissplitter, Reif
+  grave: { debris: 'debrisG', smoke: '#6e6a62', spark: '#ffcf6a', drop: null } // Schiffsfriedhof: Rost und Funken
 };
 /** Material des aktuellen Sektors (oder ein fest gewähltes: 'B' Bio, 'M' Metall, 'H' Kruste). */
 function pfxMat(m) {
   if (m == 'M') return PFX_MAT.mech;
   if (m == 'B') return PFX_MAT.bio;
   if (m == 'H') return PFX_MAT.hive;
-  return PFX_MAT[PAL.th] || PFX_MAT.mech;
+  const m0 = PFX_MAT[PAL.th] || PFX_MAT.mech;
+  // Trümmer-Sprites der neuen Sektoren kommen aus js/sectorart.js; fehlen sie, nimm Metalltrümmer
+  return SP[m0.debris] ? m0 : { ...m0, debris: 'debrisM' };
 }
 
 /* ---------- 2. Grafiken (austauschbar über assets/manifest.js) ---------- */

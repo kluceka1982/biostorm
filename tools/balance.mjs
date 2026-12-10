@@ -3,12 +3,14 @@
 // Aufruf (braucht Node.js und Playwright mit Chromium, wie tools/export.mjs):
 //   node tools/balance.mjs                    ganzer Lauf solo, 4 Wiederholungen
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
-//   node tools/balance.mjs boss 2             nur der Boss von Sektor 3 (0 = Brutnest … 3 = Kern), solo und koop
-//   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 3, solo und koop
-//   node tools/balance.mjs rush [--coop]      Bossjagd: alle vier Bosse am Stück mit Startkasse
+//   node tools/balance.mjs boss 2             nur der Boss von Sektor 2 (Index in LV: 0 Brutnest, 1 Tiefenschlund,
+//                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof), solo und koop
+//   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
+//   node tools/balance.mjs rush [--coop]      Bossjagd: alle sechs Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
+//           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
 //
 // So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
 // Danach ruft der Bot update(1/60) in einer Schleife im Browser auf und setzt die Eingaben IN[i] selbst.
@@ -36,6 +38,7 @@ const level = mode == 'run' || mode == 'rush' ? -1 : +(args[1] || 0);
 const runs = +opt('runs', 4);
 const skill = opt('skill', 'avg');
 const loadout = opt('loadout', '') ? opt('loadout').split(',').map(Number) : null;
+const route = opt('route', '') ? opt('route').split(',').map(Number) : null;
 // Ganzer Lauf: solo oder --coop; Boss und Mini-Boss: immer beides zum Vergleich
 const crews = mode == 'run' || mode == 'rush' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
 
@@ -62,11 +65,11 @@ function playInBrowser(cfg) {
   const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
 
   if (cfg.mode == 'rush') startRush(cfg.n);
-  else newGame(cfg.n);
+  else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {
-    G.level = cfg.level;
+    setSector(cfg.level); // Ebene und Weg passend zum Sektor (js/starmap.js)
     startLevel();
-    const lo = cfg.loadout || LOADOUT[cfg.level];
+    const lo = cfg.loadout || LOADOUT[LV[cfg.level].layer]; // Ausrüstung nach Ebene, nicht nach Sektor
     G.players.forEach(p => {
       p.power = lo[0];
       p.side = lo[1];
@@ -129,7 +132,12 @@ function playInBrowser(cfg) {
     const b = G.boss;
     if (b && !b.dying) {
       const t = bossTargets(b);
-      if (t.length) {
+      if (b.k == 'cryo' && twoActive()) tx = b.x + (p.i ? 32 : -32); // dicht beieinander für den Verbundschuss
+      else if (b.k == 'admiral') {
+        // Totenadmiral: beide unter dieselbe Schwachstelle (der Bot kennt ihre Plätze, Menschen suchen mit dem Licht)
+        const w = b.weak.slice().sort((a, c) => Math.abs(a.x - b.x) - Math.abs(c.x - b.x))[0];
+        tx = w.x + (twoActive() ? (p.i == b.lamp ? 0 : p.i ? 24 : -24) : 0);
+      } else if (t.length) {
         t.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
         tx = t[p.i % t.length].x;
       } else tx = b.x + (p.i ? 120 : -120);
@@ -243,6 +251,10 @@ function playInBrowser(cfg) {
     const o = IN[i];
     for (const k of 'udlrfb') o[k] = o['p' + k] = false;
     o.f = true;
+    // Kryokoloss (js/frost.js): Panzer taut nur durch Hitze. Allein feuert der Bot in Stößen (1,1 s Pause, dann
+    // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
+    const bz = G.boss;
+    if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
     if (!alive(p)) return;
     if (frame % decideEvery == 0) {
       const [tx, ty] = goal(p),
@@ -306,6 +318,19 @@ function playInBrowser(cfg) {
     });
   }
 
+  /* --- Sternenkarte: Weg aus --route, sonst zufällig; beide Piloten stimmen gleich ab --- */
+  function starmap() {
+    const M = G.map;
+    if (M.go) return;
+    const want = cfg.route ? M.opts.indexOf(cfg.route[M.stage]) : -1,
+      j = want >= 0 ? want : Math.floor(Math.random() * M.opts.length);
+    G.players.forEach((p, i) => {
+      if (M.vote[i] != -1) return;
+      M.cur[i] = j;
+      mapVote(i);
+    });
+  }
+
   /* --- Hauptschleife: höchstens eine Stunde Spielzeit --- */
   let total = 0,
     result = 'Zeit abgelaufen',
@@ -318,6 +343,7 @@ function playInBrowser(cfg) {
       for (const e of G.en) prevPos.set(e, [e.x, e.y]);
     }
     if (state == 'shop') shop();
+    if (state == 'map' && G.map.t > 0.5) starmap();
     update(dt);
     total += dt;
     clock = total;
@@ -343,7 +369,7 @@ function playInBrowser(cfg) {
     if (cfg.mode == 'boss' && G.phase == 'clear') return { result: 'geschafft', total, sectors, taskDone };
     if (cfg.mode == 'mini' && G.wi > miniIndex && !miniAlive()) return { result: 'geschafft', total, sectors, taskDone };
     // Sektorwechsel und Ende des ganzen Laufs
-    if (state == 'shop' && last == 'play' && cur) {
+    if ((state == 'map' || state == 'shop') && last == 'play' && cur) {
       cur.cash = G.cash;
       cur.power = G.players.map(p => p.power).join('/');
     }
@@ -383,7 +409,7 @@ for (const n of crews) {
     });
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route }));
     await page.close();
   }
 
@@ -400,8 +426,10 @@ for (const n of crews) {
   }
   console.log(`  Spielzeit Ø ${(avg(results.map(r => r.total)) / 60).toFixed(1)} Min. (mit Bonus-Etappen, ohne Händler-Bedienung)`);
   console.log('  Sektor              Wellen  Mini  Boss  Treffer  Tode  Kapsel-Cr  Kasse  Kanonen-Kapseln  Kugeln Ø  Kanone');
-  for (let s = 0; s < 4; s++) {
-    const list = results.map(r => r.sectors[s]).filter(Boolean);
+  // Zeilen je Sektor (nach Name, weil die Läufe über die Sternenkarte verschiedene Wege nehmen können)
+  const names = [...new Set(results.flatMap(r => r.sectors.map(x => x.name)))];
+  for (const name of names) {
+    const list = results.flatMap(r => r.sectors.filter(x => x.name == name));
     if (!list.length) continue;
     const a = key => avg(list.map(x => x[key] || 0));
     const line = [

@@ -189,7 +189,7 @@ function finishBonus(bo) {
   metaBonusEnd(bo); // Bestenliste je Minispiel, Abzeichen (js/meta.js)
 }
 
-/** Nach der Bonus-Etappe (oder ohne eine): letzter Sektor → Abspann, sonst Händler. */
+/** Nach der Bonus-Etappe (oder ohne eine): letzter Sektor → Abspann, sonst Sternenkarte (Bossjagd: Händler). */
 function afterSector() {
   // Bonus-Arcade: nach dem Minispiel zurück in die Auswahl
   if (G.mode == 'arcade') {
@@ -197,7 +197,8 @@ function afterSector() {
     openArcade();
     return;
   }
-  return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
+  if (lastStage() && !G.loop) return winGame();
+  return G.mode == 'rush' ? openShop() : openMap(); // js/starmap.js
 }
 
 /* ---------- Zeichnen (Welt) ---------- */
@@ -735,7 +736,7 @@ const BONUS_GAMES = {
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
-      const set = SP[PAL.th == 'mech' || PAL.th == 'deep' ? 'debrisM' : PAL.th == 'hive' ? 'debrisH' : 'debrisB'];
+      const set = SP[PAL.th == 'deep' ? 'debrisM' : pfxMat().debris]; // Trümmer im Material des Sektors (js/particles.js)
       if (!front) {
         // Bergungsnetz
         const net = bonusNet();

@@ -63,6 +63,13 @@ const BOSS_CFG = {
   heart: { restY: 170, sway: 100, hoseHp: 55, halfHp: 130, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
 };
 
+/**
+ * Bosse weiterer Sektoren in eigenen Dateien (Kryokoloss in js/frost.js, Totenadmiral in js/grave.js).
+ * BOSS_EXT[bk] = { mk(b), upd(b, dt), hit(b, bl), draw(b), targets(b, list)?, touch(b, p, hit)?, partDown(b, p)? };
+ * ihre Werte stehen wie hier in BOSS_CFG[bk].
+ */
+const BOSS_EXT = {};
+
 /* ---------- 2. Gemeinsame Helfer ---------- */
 
 /**
@@ -127,6 +134,7 @@ function bossTargets(b) {
   if (b.k == 'levi' && b.open > 0) t.push({ x: b.x, y: b.y + BOSS_CFG.levi.mouthDy });
   if (b.k == 'bastion' && !b.shield) t.push(b);
   if (b.halves) b.halves.forEach(h => h.alive && t.push(h));
+  if (BOSS_EXT[b.k] && BOSS_EXT[b.k].targets) BOSS_EXT[b.k].targets(b, t);
   return t;
 }
 
@@ -174,6 +182,7 @@ function mkBoss() {
   if (k == 'levi') mkLevi(b);
   if (k == 'bastion') mkBastion(b);
   if (k == 'heart') mkHeart(b);
+  if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
   addShake(5);
   sfx('bossRoar');
   return b;
@@ -199,6 +208,7 @@ function updBoss(dt) {
   if (b.k == 'mother') updMother(b, dt);
   else if (b.k == 'levi') updLevi(b, dt);
   else if (b.k == 'bastion') updBastion(b, dt);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt);
   else updHeart(b, dt);
 
   // Doppelspirale aus der Mitte (wird vom Schwarmherz ausgelöst)
@@ -963,6 +973,7 @@ function bossHit(b, bl) {
   if (b.k == 'mother') return hitMother(b, bl);
   if (b.k == 'levi') return hitLevi(b, bl);
   if (b.k == 'bastion') return hitBastion(b, bl);
+  if (BOSS_EXT[b.k]) return BOSS_EXT[b.k].hit(b, bl);
   return hitHeart(b, bl);
 }
 
@@ -976,11 +987,13 @@ function destroyPart(b, p, by) {
   if (by) by.score += 500; // Gasblasen-Treffer haben nicht immer einen Schützen
   if (p.k == 'pylon') p.re = BOSS_CFG.bastion.pylonRespawn * b.tw;
   if (p.k == 'gill') p.re = BOSS_CFG.levi.regrow * b.tw;
+  if (BOSS_EXT[b.k] && BOSS_EXT[b.k].partDown) BOSS_EXT[b.k].partDown(b, p, by);
 }
 
 /** Schaden, wenn ein Spieler den Boss berührt (Körper bzw. die beiden Hälften). */
 function bossTouch(b, p) {
   const hit = (x, y, r) => (x - p.x) ** 2 + (y - p.y) ** 2 < (r + 9) ** 2;
   if (b.halves) return b.halves.some(h => h.alive && hit(h.x, h.y, BOSS_CFG.heart.halfR - 4));
+  if (BOSS_EXT[b.k] && BOSS_EXT[b.k].touch) return BOSS_EXT[b.k].touch(b, p, hit);
   return hit(b.x, b.y, b.k == 'bastion' ? 72 : b.r - 6);
 }

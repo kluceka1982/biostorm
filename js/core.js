@@ -1,11 +1,22 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.3';
+const VERSION = '0.4.4';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.4',
+    date: '2026-12-10',
+    notes: [
+      'Sternenkarte: Nach jedem Sektor wählt ihr den nächsten (online stimmen beide ab), so nimmt jeder Lauf seinen eigenen Weg zum Kern; manche Kartenpunkte haben ein Extra für 10 % mehr Credits',
+      'Neuer Sektor Frostschweif (statt Tiefenschlund): Splitterdrohnen, Frostspinner mit bremsenden Netzen, Spiegelkristalle werfen Schüsse zurück, Kometenbrocken zerfallen; Ereignis Eissturm, Mini-Boss Gletscherkrabbe, Boss Kryokoloss (nur Hitze taut den Eispanzer: Verbundschuss oder Ladeschuss), Bonus-Etappe Polarlicht-Ritt',
+      'Neuer Sektor Schiffsfriedhof (statt Kerberos): Bergungsdrohnen mit Suchscheinwerfern, tote Geschütze fahren hoch, Treibminen, Enterkapseln; Ereignis Stromausfall, Mini-Boss Abschleppkreuzer mit Haken, Boss Totenadmiral (Kampf im Dunkeln: ein Pilot trägt den Scheinwerfer, Schwachstellen zeigen sich nur in seinem Licht), Bonus-Etappe Bergung',
+      'Neue Abzeichen (Sternenatlas, Wagemut, beide neuen Bosse ohne Treffer), drei neue Lackierungen, Bossjagd mit allen sechs Bossen, Bestenliste zeigt den geflogenen Weg',
+      'Beide Sektoren mit tools/balance.mjs an die Sektoren derselben Ebene angeglichen'
+    ]
+  },
   {
     v: '0.4.3',
     date: '2026-12-10',
@@ -348,7 +359,10 @@ function shade(c, k) {
 }
 
 /**
- * Die vier Sektoren in Spielreihenfolge: Name, Boss, Thema (bio/deep/mech/hive) und Farben.
+ * Alle Sektoren: Name, Boss, Thema (bio/deep/mech/hive/ice/grave) und Farben. Der Index ist die feste Nummer
+ * des Sektors (Wellen WAVES, Bauplan BAU und Speicherstände hängen daran), die Spielreihenfolge ergibt sich
+ * aus der Sternenkarte (js/starmap.js): Jeder Lauf fliegt je Ebene (layer) genau einen Sektor.
+ * layer  Ebene auf der Sternenkarte: 0 Start (Brutnest), 1 und 2 zur Wahl, 3 Finale (Befallener Kern)
  * song   Musikstück des Sektors (Name in SONGS, js/audio.js, und in assets/manifest.js)
  * boss   Bossname für die Anzeige, bk Bossart (js/boss.js)
  * step   Schwierigkeitsstufe für Bosse und einige Wellenwerte (lvStep in js/game.js); der Tiefenschlund
@@ -363,6 +377,7 @@ const LV = [
     boss: 'Mutterkern',
     bk: 'mother',
     th: 'bio',
+    layer: 0,
     song: 'lv0',
     step: 0,
     bonus: ['spores', 'debris'],
@@ -376,6 +391,7 @@ const LV = [
     boss: 'Leviathan',
     bk: 'levi',
     th: 'deep',
+    layer: 1,
     song: 'lv3',
     step: 0.5,
     bonus: ['rings', 'gallery'],
@@ -389,6 +405,7 @@ const LV = [
     boss: 'Bastion-7',
     bk: 'bastion',
     th: 'mech',
+    layer: 2,
     song: 'lv1',
     step: 1,
     bonus: ['locks', 'gallery', 'debris'],
@@ -402,6 +419,7 @@ const LV = [
     boss: 'Schwarmherz',
     bk: 'heart',
     th: 'hive',
+    layer: 3,
     song: 'lv2',
     step: 2,
     bonus: [], // nach dem letzten Boss direkt der Abspann (Phil, 2026-12-10)
@@ -409,8 +427,41 @@ const LV = [
     acc: '#ff3b6b',
     eb: '#c6ff5e',
     space: ['#050203', '#180a0d']
+  },
+  // Ab v0.4.1: zwei Sektoren zur Wahl auf der Sternenkarte (Phil, 2026-12-10)
+  {
+    name: 'Frostschweif',
+    boss: 'Kryokoloss',
+    bk: 'cryo',
+    th: 'ice',
+    layer: 1, // Alternative zum Tiefenschlund
+    song: 'lv4',
+    step: 0.5,
+    bonus: ['aurora'],
+    rim: '#bfefff',
+    acc: '#7fc8ff',
+    eb: '#ff7a4a',
+    space: ['#02050a', '#0a1a2a']
+  },
+  {
+    name: 'Schiffsfriedhof',
+    boss: 'Totenadmiral',
+    bk: 'admiral',
+    th: 'grave',
+    layer: 2, // Alternative zu Station Kerberos
+    song: 'lv5',
+    step: 1,
+    bonus: ['salvage'],
+    rim: '#d8c89a',
+    acc: '#ffcf6a',
+    eb: '#7affc0',
+    space: ['#030303', '#121010']
   }
 ];
+/** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
+const STAGES = 4;
+/** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
+const RUSH_ROUTE = [0, 1, 4, 2, 5, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),
