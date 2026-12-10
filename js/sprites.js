@@ -26,7 +26,13 @@ const RAMP = {
   crust: ['#140904', '#3a1c0b', '#663416', '#955422', '#c27c36', '#e8ad62'],
   // Tiefenschlund: Türkis der Leuchtorgane und Sturm-Violett der Wolkenwesen
   teal: ['#02090c', '#062024', '#0b3a40', '#15625f', '#2a9a8c', '#7fe6d2'],
-  storm: ['#07060f', '#15112a', '#272046', '#3d3468', '#61559a', '#9c90d0']
+  storm: ['#07060f', '#15112a', '#272046', '#3d3468', '#61559a', '#9c90d0'],
+  // Frostschweif: blaues Kerneis (ice) und fast weißer Raureif (frost)
+  ice: ['#08101e', '#142a48', '#24507a', '#3f84b0', '#7cc0e2', '#d4f2ff'],
+  frost: ['#1a2436', '#33465f', '#566d8a', '#8aa3bd', '#c0d4e6', '#f2faff'],
+  // Schiffsfriedhof: kalter, grünstichiger Rumpfstahl (hull) und verbrannter Lack (scorch)
+  hull: ['#05070a', '#0e1317', '#1b2328', '#2d393e', '#4a5a5c', '#7d8c88'],
+  scorch: ['#0b0605', '#1e100b', '#3a1f14', '#5c3420', '#86522f', '#b47c4c']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};

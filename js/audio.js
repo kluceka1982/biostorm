@@ -445,6 +445,62 @@ const SONGS = {
     ]
   },
 
+  /* Sektor · Frostschweif: kalt, gläsern und weit. Gläserne Glockentöne im Dreierrhythmus gegen den Takt,
+     Halbzeit-Trommeln, schwebende Flächen und ein klarer Dreieck-Lead in Fis-Moll. */
+  lv4: {
+    bpm: 100,
+    lead: 'triangle',
+    cut: 2200,
+    parts: [
+      { ch: 'F#m F#m D E', play: 'drone pad glass wind' },
+      {
+        ch: 'F#m D A E F#m D Bm C#',
+        play: 'kickHalf hatSoft bass pad glass arp lead',
+        mel:
+          'C#6 - - - A5 - B5 - | C#6 - - - - - . . | D6 - - - C#6 - A5 - | B5 - - - G#5 - - - |' +
+          'F#5 - A5 - C#6 - E6 - | D6 - - - A5 - - - | B5 - D6 - C#6 - B5 - | C#6 - - - G#5 - - -'
+      },
+      { ch: 'D E C#m F#m', play: 'drone pad choir glass bell tom riser' }
+    ]
+  },
+
+  /* Sektor · Schiffsfriedhof: dunkel und leer. Knarzender Stahl, Funkrauschen mit Morsepiepen, ein Sonar-Ping,
+     langsame Halbzeit-Schläge und eine gespenstische, sparsame Melodie in B-Moll. */
+  lv5: {
+    bpm: 80,
+    lead: 'triangle',
+    cut: 1100,
+    parts: [
+      { ch: 'Bbm Bbm Gb F', play: 'drone creak radio wind' },
+      {
+        ch: 'Bbm Gb Ebm F Bbm Gb Db F',
+        play: 'kickHalf snareHalf drone bass creak radio sonar pad lead',
+        mel:
+          'F5 - - - - - Db5 - | C5 - - - - - . . | Eb5 - - - Gb5 - F5 - | F5 - - - - - . . |' +
+          'Bb5 - - - Ab5 - F5 - | Gb5 - - - - - Db5 - | Eb5 - - - Db5 - C5 - | C5 - - - - - - -'
+      },
+      { ch: 'Gb F Ebm F', play: 'heart drone choir creak radio bell riser' }
+    ]
+  },
+
+  /* Sternenkarte: Weite und Aufbruch, E-Dur. Ruhige Flächen, Glocken und langsames Arpeggio, dazu eine
+     offene Melodie; der zweite Teil bringt Chor und gläserne Töne, ohne Schlagzeug, damit man in Ruhe wählt. */
+  map: {
+    bpm: 76,
+    lead: 'triangle',
+    cut: 1800,
+    parts: [
+      {
+        ch: 'E B C#m A E B A B',
+        play: 'drone pad bell arpSlow wind lead',
+        mel:
+          'B4 - - - E5 - F#5 - | G#5 - - - - - . . | E5 - - - C#5 - E5 - | F#5 - - - - - . . |' +
+          'G#5 - - - B5 - - - | F#5 - - - D#5 - - - | E5 - C#5 - A4 - C#5 - | B4 - - - - - - -'
+      },
+      { ch: 'A B G#m C#m', play: 'drone pad choir glass bell' }
+    ]
+  },
+
   /* Händler Quoll: entspannt, ein wenig zwielichtig. Wandernder Bass, Glocken, leise Hi-Hats. */
   shop: {
     bpm: 90,
@@ -579,7 +635,11 @@ const MIX = {
   clank: 0.1,
   wind: 0.05,
   riser: 0.1,
-  lead: 0.045
+  lead: 0.045,
+  glass: 0.03,
+  creak: 0.05,
+  radio: 0.035,
+  sonar: 0.05
 };
 
 /**
@@ -668,6 +728,22 @@ function playStep(name, i, t) {
     tone(1870, t, 0.06, 'square', MIX.clank * 0.25, drumG, 1200);
     tone(311, t, 0.05, 'square', MIX.clank * 0.3, drumG);
   }
+
+  /* --- Klangfarben der neuen Sektoren --- */
+  // Glas (Frostschweif): helle Glockentöne alle drei Sechzehntel, läuft dadurch gegen den Takt
+  if (on('glass') && st % 3 == 0) bell(mtof(root + 24 + iv[(st / 3 + barNo) % 3] + (st > 8 ? 12 : 0)), t, dur * 5, MIX.glass, bellG);
+  // Knarzen (Schiffsfriedhof): tiefer Stahl, der sich langsam verbiegt, alle zwei Takte
+  if (on('creak') && barNo % 2 == 0 && st == 6) {
+    tone(mtof(bass + 12) * 1.03, t, barLen * 0.55, 'sawtooth', MIX.creak, padF, mtof(bass + 10));
+    tone(mtof(bass + 19), t + dur, barLen * 0.4, 'square', MIX.creak * 0.3, padF, mtof(bass + 18));
+  }
+  // Funk: kurzes Rauschen und ein paar Morsepieper, je Takt ein anderes Muster
+  if (on('radio')) {
+    if (st == 13 && barNo % 2) noise(t, dur * 2, MIX.radio * 2, 'bandpass', 1800, padF);
+    if (hash(barNo, st) > 0.82 && st % 2 == 0) tone(1250, t, dur * (hash(st, barNo) > 0.5 ? 1.6 : 0.6), 'sine', MIX.radio, bellG);
+  }
+  // Sonar: ein hoher, lang verhallender Ping zu Beginn jedes vierten Takts
+  if (on('sonar') && st == 0 && barNo % 4 == 0) bell(mtof(root + 31), t, barLen * 1.5, MIX.sonar, bellG);
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
@@ -972,6 +1048,55 @@ const SFX = {
     noise(t, 0.9, 0.25, 'bandpass', 800, o);
   },
 
+  /* --- Frostschweif und Schiffsfriedhof --- */
+  freeze: (t, o, rev) => {
+    // Etwas gefriert: Zischen, darüber schnell aufsteigende Kristalltöne
+    noise(t, 0.45, 0.22, 'highpass', 5000, o);
+    for (let j = 0; j < 6; j++) tone(1800 + j * 420, t + j * 0.045, 0.12, 'triangle', 0.05, rev);
+  },
+  thaw: (t, o, rev) => {
+    // Eis taut: brutzelndes Zischen, fallender Ton, zwei Tropfen
+    noise(t, 0.7, 0.28, 'bandpass', 3000, o);
+    tone(1400, t, 0.6, 'sine', 0.06, o, 300);
+    tone(900, t + 0.35, 0.06, 'sine', 0.1, rev, 1500);
+    tone(1100, t + 0.52, 0.06, 'sine', 0.08, rev, 1700);
+  },
+  crack: (t, o, rev) => {
+    // Eis bricht: harter Knacks, hoher Splitterton, kurzer Nachhall
+    noise(t, 0.05, 0.9, 'highpass', 3000, o);
+    tone(3200, t, 0.12, 'square', 0.05, o, 800);
+    noise(t + 0.02, 0.35, 0.3, 'bandpass', 1200, rev);
+  },
+  searchlight: (t, o, rev) => {
+    // Suchscheinwerfer an: Schalterklick, dann tiefes Brummen und ein feiner, heller Ton
+    noise(t, 0.02, 0.6, 'highpass', 4000, o);
+    tone(100, t + 0.02, 0.7, 'sawtooth', 0.08, o, 120);
+    tone(2400, t + 0.02, 0.5, 'sine', 0.03, rev, 3000);
+  },
+  powerdown: (t, o) => {
+    // Stromausfall: alles fährt herunter, ein fallendes Heulen und ein dumpfes Ausklingen
+    tone(800, t, 1, 'sawtooth', 0.1, o, 40);
+    tone(400, t, 0.8, 'square', 0.04, o, 30);
+    noise(t, 0.3, 0.2, 'lowpass', 500, o);
+  },
+  creak: (t, o, rev) => {
+    // Stahl ächzt: tiefes, gleitendes Knarren mit metallischem Oberton
+    tone(70, t, 0.9, 'sawtooth', 0.12, o, 55);
+    tone(140, t, 0.9, 'square', 0.04, o, 95);
+    noise(t, 0.9, 0.15, 'bandpass', 400, rev);
+  },
+  mapSelect: (t, o, rev) => {
+    // Knoten auf der Sternenkarte angewählt: leiser Klick mit kurzem Glockenschimmer
+    tone(1320, t, 0.05, 'sine', 0.12, o);
+    bell(mtof(88), t + 0.02, 0.4, 0.06, rev);
+  },
+  mapConfirm: (t, o, rev) => {
+    // Kurs gesetzt: aufsteigender Dur-Akkord und ein Rauschen wie beim Sprung
+    [64, 68, 71, 76].forEach((n, j) => tone(mtof(n + 12), t + j * 0.07, 0.4, 'triangle', 0.08, o));
+    sweep(t + 0.2, 0.6, 0.2, 400, 4000, rev);
+    bell(mtof(88), t + 0.3, 1.2, 0.1, rev);
+  },
+
   /* --- Bosse (gemeinsam für alle drei) --- */
   phase: (t, o, rev) => {
     // Boss wechselt die Phase: dumpfes Dröhnen, darüber ein schriller Gleitton
@@ -1088,7 +1213,16 @@ const SFX_TRIM = {
   bossDie: 0.7,
   wake: 2.2,
   glow: 1.0, // leiser Untergrund, der Ping soll herausstechen
-  ping: 1.0
+  ping: 1.0,
+  // Frostschweif, Schiffsfriedhof, Sternenkarte (gemessen wie oben)
+  freeze: 10.5,
+  thaw: 6.0,
+  crack: 8.6,
+  searchlight: 8.1,
+  powerdown: 5.8,
+  creak: 4.7,
+  mapSelect: 8.0, // Menüklick, etwas leiser
+  mapConfirm: 0.8
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

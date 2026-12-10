@@ -104,7 +104,47 @@ window.BIOSTORM_ASSETS = {
     smoke: { file: 'sprites/fx_smoke.png', frames: 6 },
     debrisB: { file: 'sprites/fx_debris_bio.png', frames: 4 },
     debrisM: { file: 'sprites/fx_debris_mech.png', frames: 4 },
-    debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 }
+    debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 },
+    // Frostschweif (js/sectorart.js): Gegner, Gletscherkrabbe, Kryokoloss, Hindernisse, Trümmer
+    en_shard: { file: 'sprites/enemy_splinterdrone_ice.png', frames: 1 },
+    en_spinner: { file: 'sprites/enemy_frostspinner_ice.png', frames: 1 },
+    en_mirror: { file: 'sprites/enemy_mirrorcrystal_ice.png', frames: 1 },
+    en_comet: { file: 'sprites/enemy_cometchunk_ice.png', frames: 1 },
+    en_crab: { file: 'sprites/miniboss_glaciercrab_ice.png', frames: 1 },
+    en_crabOpen: { file: 'sprites/miniboss_glaciercrab_open_ice.png', frames: 1 },
+    cryoBody: { file: 'sprites/boss_cryocolossus_body.png', frames: 1 },
+    cryoShell: { file: 'sprites/boss_cryocolossus_shell.png', frames: 1 },
+    cryoShellThaw: { file: 'sprites/boss_cryocolossus_shell_thaw.png', frames: 1 },
+    cryoCore: { file: 'sprites/boss_cryocolossus_core.png', frames: 1 },
+    rockI: { file: 'sprites/obstacle_ice_ice.png', frames: 1 },
+    rockXLI: { file: 'sprites/obstacle_ice_big_ice.png', frames: 1 },
+    crateice: { file: 'sprites/obstacle_frozencargo_ice.png', frames: 1 },
+    gateice: { file: 'sprites/obstacle_gate_ice.png', frames: 1 },
+    debrisI: { file: 'sprites/fx_debris_ice.png', frames: 4 },
+    // Schiffsfriedhof (js/sectorart.js): Gegner, Abschleppkreuzer, Totenadmiral, Hindernisse, Trümmer
+    en_salv: { file: 'sprites/enemy_salvagedrone_grave.png', frames: 1 },
+    en_dturret: { file: 'sprites/enemy_deadturret_grave.png', frames: 1 },
+    en_dturretOn: { file: 'sprites/enemy_deadturret_on_grave.png', frames: 1 },
+    en_dmine: { file: 'sprites/enemy_driftmine_grave.png', frames: 1 },
+    en_boarder: { file: 'sprites/enemy_boardingpod_grave.png', frames: 1 },
+    en_tow: { file: 'sprites/miniboss_towcruiser_grave.png', frames: 1 },
+    en_towHook: { file: 'sprites/miniboss_towcruiser_hook_grave.png', frames: 1 },
+    admBody: { file: 'sprites/boss_deadadmiral_body.png', frames: 1 },
+    admBridge: { file: 'sprites/boss_deadadmiral_bridge.png', frames: 1 },
+    admWeak: { file: 'sprites/boss_deadadmiral_weakpoint.png', frames: 1 },
+    admTurret: { file: 'sprites/boss_deadadmiral_turret.png', frames: 1 },
+    rockG: { file: 'sprites/obstacle_hull_grave.png', frames: 1 },
+    rockXLG: { file: 'sprites/obstacle_hull_big_grave.png', frames: 1 },
+    crategrave: { file: 'sprites/obstacle_container_grave.png', frames: 1 },
+    gategrave: { file: 'sprites/obstacle_gate_grave.png', frames: 1 },
+    debrisG: { file: 'sprites/fx_debris_grave.png', frames: 4 },
+    // Sternenkarte: Sektor-Symbole der Knoten
+    map_bio: { file: 'sprites/map_sector_bio.png', frames: 1 },
+    map_deep: { file: 'sprites/map_sector_deep.png', frames: 1 },
+    map_ice: { file: 'sprites/map_sector_ice.png', frames: 1 },
+    map_mech: { file: 'sprites/map_sector_mech.png', frames: 1 },
+    map_grave: { file: 'sprites/map_sector_grave.png', frames: 1 },
+    map_hive: { file: 'sprites/map_sector_hive.png', frames: 1 }
   },
   // Hintergrund-Ebenen: 960 x 1280 (fg 960 x 1920) = 480 x 640 Spielpixel in doppelter Pixeldichte.
   // far = Boden (Mode-7, nahtlos in beide Richtungen), mid = schwebende Teile, fg = Ränder vor den Schiffen.
@@ -120,14 +160,24 @@ window.BIOSTORM_ASSETS = {
     mech_fg: 'backgrounds/mech_fg.png',
     hive_far: 'backgrounds/hive_far.png',
     hive_mid: 'backgrounds/hive_mid.png',
-    hive_fg: 'backgrounds/hive_fg.png'
+    hive_fg: 'backgrounds/hive_fg.png',
+    ice_far: 'backgrounds/ice_far.png',
+    ice_mid: 'backgrounds/ice_mid.png',
+    ice_fg: 'backgrounds/ice_fg.png',
+    grave_far: 'backgrounds/grave_far.png',
+    grave_mid: 'backgrounds/grave_mid.png',
+    grave_fg: 'backgrounds/grave_fg.png',
+    // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
+    map_far: 'backgrounds/map_far.png'
   },
   // Wand-Texturen: nahtlos kachelbar, 128x192 (64x96 Spielpixel, doppelte Pixeldichte). Licht und Kanten rechnet das Spiel darüber.
   textures: {
     bio: 'textures/wall_bio.png',
     deep: 'textures/wall_deep.png',
     mech: 'textures/wall_mech.png',
-    hive: 'textures/wall_hive.png'
+    hive: 'textures/wall_hive.png',
+    ice: 'textures/wall_ice.png',
+    grave: 'textures/wall_grave.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -182,15 +232,26 @@ window.BIOSTORM_ASSETS = {
     bossRage: 'sfx/bossRage.wav',
     wake: 'sfx/wake.wav',
     glow: 'sfx/glow.wav',
-    ping: 'sfx/ping.wav'
+    ping: 'sfx/ping.wav',
+    freeze: 'sfx/freeze.wav',
+    thaw: 'sfx/thaw.wav',
+    crack: 'sfx/crack.wav',
+    searchlight: 'sfx/searchlight.wav',
+    powerdown: 'sfx/powerdown.wav',
+    creak: 'sfx/creak.wav',
+    mapSelect: 'sfx/mapSelect.wav',
+    mapConfirm: 'sfx/mapConfirm.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, map=Sternenkarte, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
     lv1: 'music/lv1.wav',
     lv2: 'music/lv2.wav',
     lv3: 'music/lv3.wav',
+    lv4: 'music/lv4.wav',
+    lv5: 'music/lv5.wav',
+    map: 'music/map.wav',
     boss: 'music/boss.wav',
     bonus: 'music/bonus.wav',
     shop: 'music/shop.wav',

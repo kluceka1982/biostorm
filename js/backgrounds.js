@@ -70,7 +70,12 @@ const BG_LIT = {
   red: rgbOf('#ff3b48'),
   redHot: rgbOf('#ffd0c8'),
   coral: rgbOf('#ff9a7a'),
-  coralHot: rgbOf('#fff0e4')
+  coralHot: rgbOf('#fff0e4'),
+  // Frostschweif: kaltes Eisleuchten; Schiffsfriedhof: fahles Geistergrün der toten Anzeigen
+  ice: rgbOf('#8fe8ff'),
+  iceHot: rgbOf('#f0fdff'),
+  ghost: rgbOf('#7fffd0'),
+  ghostHot: rgbOf('#e8fff4')
 };
 
 /**
@@ -555,6 +560,163 @@ function hiveMid(u, v, x, y, W, H) {
   return null;
 }
 
+/* ---------- Frostschweif (Eisschweif eines Kometen) ---------- */
+
+/**
+ * Boden des Frostschweifs: der Kometenkern von oben. Weich verwehte Eisflächen (verzerrtes Rauschen wie im
+ * Tiefenschlund), große Schollen mit Presseisrücken an den Rändern, feine Risse, in denen Eis von unten
+ * leuchtet, Felder aus dunklem Kometenstaub und einzelne Glitzerpunkte. Bewusst dunkel gehalten, damit
+ * Gegner und Schüsse davor gut zu sehen sind.
+ */
+function iceFar(u, v, x, y, W, H) {
+  if (hash(Math.floor(u * 2) + 500, Math.floor(v * 2)) > 0.9988) return [...BG_LIT.iceHot];
+  // Verwehungen: Rauschen, dessen Leseposition von einem zweiten Rauschen verschoben wird (weich, fließend)
+  const wx = (bgFbm(u, v, 160, 2, W, H, 85) - 0.5) * 60,
+    wy = (bgFbm(u, v, 160, 2, W, H, 86) - 0.5) * 120,
+    drift = (a, b) => bgFbm(a + wx, b + wy, 80, 4, W, H, 87),
+    n = drift(u, v),
+    light = (n - drift(u - 1.5, v - 1.5)) * 6;
+  // Große Schollen: an ihren Rändern Presseisrücken (heller Grat, dunkle Furche dahinter)
+  const c = bgCell(u, v, 80, W, H, 81),
+    e = c.d2 - c.d1;
+  if (e < 1) return rampPick(RGB.ice, 0.03, x, y, 0, 1);
+  if (e < 2.2) return rampPick(RGB.frost, c.dx + c.dy < 0 ? 0.35 : 0.15, x, y, 0, 2);
+  // Feine Risse: dunkle Linie, in manchen Schollen leuchtet der Riss eisblau
+  const crack = bgRidge(u, v, 40, 2, W, H, 88);
+  if (crack > 0.985 && hash(c.id, 84) > 0.6) return rampPick(RGB.ice, 0.7, x, y, 3, 4);
+  if (crack > 0.978) return rampPick(RGB.ice, 0.02, x, y, 0, 1);
+  const val = 0.06 + n * 0.34 + light * 0.4,
+    zone = bgFbm(u, v, 160, 3, W, H, 82) + (bgFbm(u, v, 10, 1, W, H, 83) - 0.5) * 0.1;
+  // Kometenstaub: dunkle, bläulich-graue Felder
+  if (zone > 0.6) return rampPick(RGB.metal, val, x, y, 0, 3);
+  // Helle Schneewehen auf den Kuppen, sonst blaues Kerneis
+  if (n > 0.62) return rampPick(RGB.frost, val - 0.15, x, y, 0, 3);
+  return rampPick(RGB.ice, val, x, y, 0, 3);
+}
+
+/**
+ * Prüft, ob bei (u, v) ein schwebender Eiskristall liegt (Sechseck-Pyramide, etwa jede fünfte Zelle).
+ * Liefert null oder { t: 0 Rand bis 1 Spitze, lit: Licht der Facette von oben links }.
+ */
+function iceCrystal(u, v, W, H) {
+  const c = bgCell(u, v, 48, W, H, 91);
+  if (hash(c.id, 92) < 0.8) return null;
+  const r = 3 + hash(c.id, 93) * 5,
+    a0 = hash(c.id, 94) * TAU,
+    f = artFacet(c.dx, c.dy * 0.8, 6, r, a0);
+  if (f <= 0) return null;
+  // Facette bestimmen: Winkelsektor um den Mittelpunkt; ihre Normale entscheidet über das Licht
+  const sec = Math.floor((((Math.atan2(c.dy * 0.8, c.dx) - a0) / TAU) * 6 + 60) % 6),
+    na = a0 + (sec + 0.5) * (TAU / 6);
+  return { t: f / r, lit: (-Math.cos(na) - Math.sin(na)) * 0.5 };
+}
+
+/** Schwebende Ebene des Frostschweifs: Eiskristalle mit Schatten, Gasstreifen des Schweifs, Schneeflocken. */
+function iceMid(u, v, x, y, W, H) {
+  const k = iceCrystal(u, v, W, H);
+  if (k) {
+    if (k.t > 0.85) return [...BG_LIT.iceHot, 255];
+    return [...rampPick(RGB.frost, 0.3 + k.lit * 0.5 + k.t * 0.15, x, y, 1, 5), 255];
+  }
+  if (iceCrystal(u - 5, v - 7, W, H)) return [0, 0, 0, 110];
+  // Schweifstreifen: lange, dünne, halbdurchsichtige Gasbahnen in Flugrichtung
+  const s = pn(u / 12, v / 80, W / 12, H / 80);
+  if (s > 0.82) return [...rampPick(RGB.frost, 0.3 + (s - 0.82) * 2.5, x, y, 1, 4), 45];
+  if (hash(Math.floor(u), Math.floor(v) + 1200) > 0.9975) return [...RGB.frost[4], 200];
+  return null;
+}
+
+/* ---------- Schiffsfriedhof (Wrackfeld einer toten Flotte) ---------- */
+
+/** Wie stark der Rumpf bei (u, v) weggerissen ist (> 0.6 = Loch ins All). */
+const bgGraveHole = (u, v, W, H) => bgFbm(u, v, 160, 3, W, H, 101) + (bgFbm(u, v, 20, 2, W, H, 102) - 0.5) * 0.25;
+
+/**
+ * Boden des Schiffsfriedhofs: Rumpfplatten eines riesigen Wracks in kaltem, fast schwarzem Stahl, fast alle
+ * Lichter tot (nur selten glimmt Bernstein). Große Löcher geben den Blick ins leere All frei, ihre Ränder
+ * sind verbrannt, an manchen sprühen noch Funken.
+ */
+function graveFar(u, v, x, y, W, H) {
+  const m = bgGraveHole(u, v, W, H);
+  if (m > 0.56) {
+    // Leeres All mit wenigen Sternen
+    const st = hash(Math.floor(u * 2) + 700, Math.floor(v * 2));
+    if (st > 0.9975) return rgbOf('#9aaac0');
+    if (st > 0.994) return rgbOf('#3d4859');
+    return rampPick(RGB.hull, 0, x, y, 0, 0);
+  }
+  if (m > 0.53) {
+    if (hash(Math.floor(u * 2) + 800, Math.floor(v * 2)) > 0.985) return [...BG_LIT.amberHot];
+    return rampPick(RGB.scorch, 0.1 + (0.56 - m) * 8, x, y, 0, 3);
+  }
+  // Rumpf deutlich dunkler als Gegner und Boss (die ja auch aus Wrackstahl sind), zum Lochrand hin verrußt
+  const col = bgPlate(u, v, x, y, W, H, RGB.hull, [RGB.scorch[2], BG_LIT.amber]),
+    soot = m > 0.46 ? ((m - 0.46) / 0.07) * 0.5 : 0;
+  return bgMix(col, [0, 0, 0], 0.4 + soot);
+}
+
+/**
+ * Prüft, ob bei (u, v) ein treibendes Wrackteil liegt: Rumpfplatte mit abgerissener Ecke oder Stück eines
+ * Gitterträgers. Liefert null oder { val, lamp }.
+ */
+function graveDebris(u, v, W, H) {
+  const c = bgCell(u, v, 64, W, H, 111);
+  if (hash(c.id, 112) < 0.68) return null;
+  const [p, q] = rot(c.dx, c.dy, hash(c.id, 113) * TAU),
+    kind = hash(c.id, 114);
+  if (kind < 0.55) {
+    // Platte mit Fase und abgerissener Ecke, selten ein Notlicht
+    const w = 5 + hash(c.id, 115) * 7,
+      hh = 3 + hash(c.id, 116) * 4;
+    if (Math.abs(p) >= w || Math.abs(q) >= hh || p + q > w * 0.85) return null;
+    if (kind < 0.1 && Math.hypot(p + w - 2, q) < 0.9) return { val: 1, lamp: true };
+    const bevel = q < -hh + 0.8 || p < -w + 0.8 ? 0.22 : q > hh - 0.8 || p > w - 0.8 ? -0.12 : 0;
+    return { val: 0.28 + bevel + (Math.abs(p % 4) < 0.4 ? -0.08 : 0) };
+  }
+  // Trägerstück: zwei Gurte, Querstreben alle 4 Pixel
+  const L = 10 + hash(c.id, 117) * 12;
+  if (Math.abs(p) >= L || Math.abs(q) >= 1.8) return null;
+  if (Math.abs(q) > 1.1) return { val: q < 0 ? 0.42 : 0.2 };
+  return Math.abs((((p + L) % 4) + 4) % 4 - 2) < 0.5 ? { val: 0.3 } : null;
+}
+
+/** Schwebende Ebene des Schiffsfriedhofs: treibende Wrackteile mit Schatten, kalter Staubschleier. */
+function graveMid(u, v, x, y, W, H) {
+  const d = graveDebris(u, v, W, H);
+  if (d) return d.lamp ? [...BG_LIT.amber, 255] : [...rampPick(RGB.hull, d.val + 0.08, x, y, 0, 5), 255];
+  if (graveDebris(u - 5, v - 7, W, H)) return [0, 0, 0, 130];
+  const m = bgFbm(u, v, 160, 3, W, H, 118);
+  if (m > 0.66) return [...rampPick(RGB.hull, (m - 0.66) * 3, x, y, 1, 3), 80];
+  return null;
+}
+
+/* ---------- Sternenkarte ---------- */
+
+/**
+ * Hintergrund der Sternenkarte: tiefes All mit violetten und türkisen Nebeln und Sternen in drei Größen.
+ * Kachelt wie die übrigen Ebenen, wird aber flach (nicht als Mode-7-Boden) gezeichnet.
+ */
+function mapFar(u, v, x, y, W, H) {
+  const st = hash(Math.floor(u * 2) + 900, Math.floor(v * 2));
+  if (st > 0.999) return [...BG_LIT.cyanHot];
+  if (st > 0.9975) return rgbOf('#9c90d0');
+  if (st > 0.995) return rgbOf('#3d3468');
+  // Heller Stern mit Kreuz-Schein (wenige)
+  const c = bgCell(u, v, 80, W, H, 123);
+  if (hash(c.id, 124) > 0.7) {
+    const lit = bgLamp(c.d1, 0.9, BG_LIT.cyan, BG_LIT.cyanHot, RGB.storm[0], x, y);
+    if (lit) return lit;
+    if ((Math.abs(c.dx) < 0.4 && Math.abs(c.dy) < 4) || (Math.abs(c.dy) < 0.4 && Math.abs(c.dx) < 4)) return rgbOf('#61559a');
+  }
+  const n1 = bgFbm(u, v, 160, 4, W, H, 121),
+    n2 = bgFbm(u, v, 80, 3, W, H, 122);
+  // Türkiser Nebel nur dort, wo er heller wäre als der violette (sonst entsteht ein dunkler Saum)
+  const sv = Math.max(0, n1 - 0.42) * 1.5,
+    tv = (n2 - 0.5) * 2;
+  if (tv > sv) return rampPick(RGB.teal, tv, x, y, 0, 3);
+  return rampPick(RGB.storm, sv, x, y, 0, 3);
+}
+
 /* ---------- Vordergrund: Ranken und Streben an den Rändern (über den Schiffen) ---------- */
 
 /**
@@ -565,6 +727,8 @@ function fgLayer(th, u, v, x, y, W, H) {
   const right = u >= W / 2,
     edge = right ? W - u : u; // Abstand zum Rand
   if (edge > 26) return null;
+  if (th == 'ice') return fgIce(edge, right, u, v, x, y);
+  if (th == 'grave') return fgGrave(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -601,6 +765,46 @@ function fgLayer(th, u, v, x, y, W, H) {
   return [...rampPick(ramp, 0.1 + groove + (yy % 40 < 1 ? 0.15 : 0), x, y, 0, 2), 255];
 }
 
+/**
+ * Vordergrund des Frostschweifs: Eisnadeln, die schräg vom Rand hereinwachsen, auf einem dünnen Eissaum.
+ * Obere Facette hell, untere dunkel, Kante in Eisblau. edge = Abstand zum Rand in Spielpixeln.
+ */
+function fgIce(edge, right, u, v, x, y) {
+  const rim = BG_LIT.ice,
+    k = Math.floor(v / 24), // eine mögliche Nadel je 24 Pixel
+    on = hash(k, right ? 91 : 92) > 0.45,
+    len = 8 + hash(k, right ? 93 : 94) * 18,
+    y0 = k * 24 + 12 + (hash(k, 95) - 0.5) * 8 - edge * 0.35, // Nadel neigt sich leicht nach oben
+    half = 5 * (1 - edge / len),
+    dy = v - y0;
+  if (edge < 2.5 + Math.sin(v * 0.07) * 1.5) return [...rampPick(RGB.ice, 0.25, x, y, 0, 3), 255];
+  if (!on || edge > len || Math.abs(dy) > half) return null;
+  if (Math.abs(dy) > half - 0.6) return [...rim.map(c => c * 0.8), 255];
+  // Obere Facette zum Licht, untere im Schatten; Grat in der Mitte hell
+  if (Math.abs(dy) < 0.5) return [...rampPick(RGB.frost, 0.75, x, y, 2, 5), 255];
+  return [...rampPick(dy < 0 ? RGB.frost : RGB.ice, dy < 0 ? 0.45 : 0.3, x, y, 0, 4), 255];
+}
+
+/**
+ * Vordergrund des Schiffsfriedhofs: Spanten eines aufgerissenen Rumpfs ragen vom Rand herein, leicht gebogen,
+ * mit gezackten Enden; selten glimmt am Ende ein Notlicht.
+ */
+function fgGrave(edge, right, u, v, x, y) {
+  const k = Math.floor(v / 40),
+    on = hash(k, right ? 101 : 102) > 0.3,
+    len = 10 + hash(k, right ? 103 : 104) * 16,
+    // Spant biegt sich zum Ende hin nach unten
+    y0 = k * 40 + 20 + edge * edge * 0.02,
+    dy = Math.abs(v - y0),
+    jag = len - (hash(Math.floor(v), k) * 3); // gezacktes Ende
+  // Außenhaut am Rand
+  if (edge < 3) return [...rampPick(RGB.hull, 0.3 + (v % 12 < 1 ? -0.2 : 0), x, y, 0, 3), 255];
+  if (!on || edge > jag || dy > 2.6) return null;
+  if (edge > jag - 1.2 && hash(k, 105) > 0.75) return [...BG_LIT.amber, 255];
+  if (dy > 2) return [...rampPick(RGB.scorch, 0.3, x, y, 0, 3), 255];
+  return [...rampPick(RGB.hull, v < y0 ? 0.55 : 0.25, x, y, 0, 4), 255];
+}
+
 /* ---------- Ebenen-Verwaltung ---------- */
 
 /** Ebenen: Datei aus assets/backgrounds/ (LFILE) oder eingebaut erzeugt (LGEN). */
@@ -611,7 +815,10 @@ const BG_GEN = {
   bio: { far: bioFar, mid: bioMid },
   deep: { far: deepFar, mid: deepMid },
   mech: { far: mechFar, mid: mechMid },
-  hive: { far: hiveFar, mid: hiveMid }
+  hive: { far: hiveFar, mid: hiveMid },
+  ice: { far: iceFar, mid: iceMid },
+  grave: { far: graveFar, mid: graveMid },
+  map: { far: mapFar } // Sternenkarte
 };
 /** Liefert die Hintergrund-Ebene th/n: aus assets/ geladen (LFILE), sonst einmal erzeugt (LGEN). */
 function layer(th, n) {
@@ -701,9 +908,40 @@ function wallDeep(u, v, x, y) {
   return rampPick(RGB.storm, 0.18 + h * 0.32 + light * 0.5 + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.1, x, y, 0, 5);
 }
 
+/**
+ * Wand im Frostschweif: Eiskristalle mit flachen Facetten (jede Zelle eine schräge Fläche mit eigenem Ton),
+ * dunkle Fugen, helle Kante zum Licht hin, vereinzelt eingeschlossene Leuchtbläschen.
+ */
+function wallIce(u, v, x, y) {
+  const W = WALL_TW,
+    H = WALL_TH,
+    c = bgCell(u, v, 16, W, H, 131),
+    cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 131),
+    e = c.d2 - c.d1;
+  if (e < 0.8) return rampPick(RGB.ice, 0.06, x, y, 0, 2);
+  // Kante zum Licht: hier wechselt beim Schritt nach oben links die Zelle
+  if (cl.id != c.id && e < 2) return rampPick(RGB.frost, 0.7, x, y, 2, 5);
+  if (hash(c.id, 134) > 0.88 && c.d1 < 0.9) return c.d1 < 0.45 ? BG_LIT.iceHot : BG_LIT.ice;
+  // Facette: Neigung je Zelle in eine zufällige Richtung, daraus der Helligkeitsverlauf
+  const a = hash(c.id, 132) * TAU,
+    g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16;
+  return rampPick(hash(c.id, 135) > 0.78 ? RGB.frost : RGB.ice, 0.18 + hash(c.id, 133) * 0.32 + g * 0.5, x, y, 0, 4);
+}
+
+/**
+ * Wand im Schiffsfriedhof: kalte Rumpfplatten (wie Kerberos, aber im dunklen Wrackstahl), über die sich
+ * Brandspuren ziehen; wo es am heißesten war, ist die Platte aufgerissen und dahinter ist es schwarz.
+ */
+function wallGrave(u, v, x, y) {
+  const burn = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.3;
+  if (burn > 0.76) return rampPick(RGB.hull, 0, x, y, 0, 0);
+  if (burn > 0.69) return rampPick(RGB.scorch, 0.1 + (0.76 - burn) * 4, x, y, 0, 3);
+  return wallMech(u, v, x, y, burn > 0.6 ? RGB.scorch : RGB.hull);
+}
+
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
-  const gen = { bio: wallBio, hive: wallHive, deep: wallDeep }[th] || wallMech;
+  const gen = { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave }[th] || wallMech;
   return mkLayerHi(WALL_TW, WALL_TH, (u, v, x, y) => gen(u, v, x, y));
 }
 

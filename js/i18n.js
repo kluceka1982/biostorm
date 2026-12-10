@@ -14,6 +14,13 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.3: Grafik und Musik der neuen Sektoren
+  'Grafik und Musik für die kommenden Sektoren Frostschweif und Schiffsfriedhof vorbereitet (noch nicht spielbar): Gegner, Mini-Bosse, Bosse Kryokoloss und Totenadmiral, Hindernisse, Trümmer, Hintergründe und Wandtexturen':
+    'Graphics and music prepared for the upcoming sectors Comet Tail and Graveyard Fleet (not playable yet): enemies, mini-bosses, the bosses Cryo Colossus and Dead Admiral, obstacles, debris, backgrounds and wall textures',
+  'Eigene Musikstücke für beide Sektoren und für die Sternenkarte, dazu Klänge für Eis, Wracks und die Karte':
+    'Own music for both sectors and for the star map, plus sounds for ice, wrecks and the map',
+  'Sektor-Symbole und Sternenhimmel für die kommende Sternenkarte':
+    'Sector icons and a starfield for the upcoming star map',
   // v0.4.1: Aufträge und Bossjagd abgestimmt
   'Aufträge neu abgestimmt: schwerere Ziele (400 Abschüsse, zwei Sektoren ohne Bombe, drei Waffenkapseln, 3000 Credits in der Kasse), dafür höhere Belohnungen von 200 bis 300 Credits':
     'Contracts rebalanced: harder goals (400 kills, two sectors without a bomb, three weapon capsules, 3000 credits in the bank) with bigger rewards of 200 to 300 credits',

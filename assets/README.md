@@ -13,8 +13,10 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | `sprites/` | ships, enemies, bosses, pickups, trader | same as the existing file, see below |
 | `sprites/obstacle_gate_*` | barrier segments per sector (tiled side by side across the passage), `obstacle_gate_core_hive` = glowing nerve core | 16 × 16 (core 12 × 12) |
 | `sprites/obstacle_*_big_*` | big rocks (radius 36 and up) | 48 × 48 |
+| `sprites/*_ice`, `sprites/*_grave`, `boss_cryocolossus_*`, `boss_deadadmiral_*` | upcoming sectors Comet Tail (`ice`) and Graveyard Fleet (`grave`): enemies, mini-bosses, boss parts, obstacles, debris. `enemy_deadturret_on_grave` = the same turret powered up | same as the existing file |
+| `sprites/map_sector_*` | sector icons for the star map nodes (bio, deep, ice, mech, grave, hive) | 32 × 32 |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
-| `backgrounds/` | layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
+| `backgrounds/` | `map_far` = star map background (flat, 960 × 1280). Layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
 | `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |
 
 - **Resolution:** the game world is 480 × 320 world pixels and is scaled up. Each world pixel has 2 × 2 real pixels,
@@ -30,7 +32,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents |
 |---|---|
 | `sfx/` | sound effects, short, no silence at the start |
-| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `boss`, `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
+| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `lv4` (Comet Tail), `lv5` (Graveyard Fleet), `map` (star map), `boss`, `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
 
 - **Formats:** WAV, MP3 or OGG. For anything other than WAV, change the extension in `manifest.js`.
 - **Music** loops, so the end should flow seamlessly into the start. MP3 or OGG saves a lot of space.
@@ -38,6 +40,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
   (peaks just below 0 dB), because the browser cannot play a file louder than 100 %. The built-in effects are
   balanced via `SFX_TRIM` in `js/audio.js`; music sits at about −17 dB RMS.
 - **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
+- **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm` (star map).
 - **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).
 - **Effects in code:** `SOUND.play('name')` (list the names with `SOUND.names()` in the browser console). Add new effects
   as a recipe in `SFX` in `js/audio.js`, list them in the manifest here and generate them with `node tools/export.mjs sfx/`.

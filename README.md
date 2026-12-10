@@ -40,6 +40,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.3
+- Graphics and music prepared for the upcoming sectors Comet Tail and Graveyard Fleet (not playable yet): enemies, mini-bosses, the bosses Cryo Colossus and Dead Admiral, obstacles, debris, backgrounds and wall textures
+- Own music for both sectors and for the star map, plus sounds for ice, wrecks and the map
+- Sector icons and a starfield for the upcoming star map
+
 ### 0.4.2
 - Contracts rebalanced: harder goals (400 kills, two sectors without a bomb, three weapon capsules, 3000 credits in the bank) with bigger rewards of 200 to 300 credits
 - Combo contract x5 instead of x6, elite contract four instead of five enemies
