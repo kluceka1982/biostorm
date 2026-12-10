@@ -399,6 +399,8 @@ const I18N = {
   'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann': 'New badges Double strike and Sworn crew, paint job Tandem',
   'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
     'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
+  'Online hosten und beitreten haben unten einen Zurück-Eintrag wie die anderen Untermenüs (Maus, Esc oder B/○); beim Hosten bricht jetzt auch B/○ ab':
+    'Host game and join game have a Back entry at the bottom like the other submenus (mouse, Esc or B/○); B/○ now also cancels hosting',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe
   Spielen: 'Play',
   Mehr: 'More',

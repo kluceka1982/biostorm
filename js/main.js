@@ -278,7 +278,7 @@ function update(dt) {
     } else if (TM.mode == 'join') {
       if (pr(['Escape']) || (PADS[0] && PADS[0].pbk)) TM.mode = 'menu';
       else if (pr(['Enter', 'NumpadEnter']) && TM.code.length == 5) joinGame(TM.code);
-    } else if (pr(['Escape'])) netFail('');
+    } else if (pr(['Escape']) || (PADS[0] && PADS[0].pbk)) netFail(''); // Raum offen oder Verbinden: Esc bzw. B/○ bricht ab
     return;
   }
   if (state == 'credits') return updCredits(dt);

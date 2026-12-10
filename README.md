@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.18
+- Host game and join game have a Back entry at the bottom like the other submenus (mouse, Esc or B/○); B/○ now also cancels hosting
+
 ### 0.4.17
 - Mini-boss co-op moves: with two pilots every mini-boss has a weakness that needs teamwork (hit the brood sacs together, steer the lead manta into the energy link, use the glacier crab as bait, brake both wheels of the fire roller, squeeze the armoured train, tug of war on the hook, feed the event warden and strike from the other side, make the acid spitter choke); the old way still works but slower, solo players get a stand-in
 - New badges Double strike and Sworn crew, paint job Tandem

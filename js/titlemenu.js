@@ -282,6 +282,7 @@ function drawHintBar(x, y, back = true, okLabel = 'Start') {
  * Code als fünf Kästchen; Klick auf die Hinweiszeile bricht ab (wie Esc).
  */
 function drawOnlineBox(x, y, w) {
+  if (!mouseIn(x, y + 192 + 20, w, 28)) ONLINE_BACK.cur = -1; // Hervorhebung nur, solange die Maus darauf steht
   const age = menuFly('online:' + TM.mode),
     e = flyEase(age, 0),
     h = 170,
@@ -334,5 +335,12 @@ function drawOnlineBox(x, y, w) {
   }
   ctx.globalAlpha = 1;
   hot(x, by + 120, w, 32, { click: cancel });
-  return by + h;
+  // Zurück-Eintrag unter der Tafel wie in den anderen Untermenüs (Maus, Esc oder B/○ wirken gleich)
+  const back = [{ ic: 'back', n: 'Zurück', a: cancel }];
+  return groupList(back, ONLINE_BACK, 'online:' + TM.mode, x, by + h + 40, w);
 }
+/**
+ * Auswahl des Zurück-Eintrags im Online-Bildschirm: -1 = nicht hervorgehoben (Enter verbindet dort,
+ * also soll Zurück nicht wie gewählt aussehen), 0 = mit der Maus überfahren.
+ */
+const ONLINE_BACK = { cur: -1 };
