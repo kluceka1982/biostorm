@@ -136,7 +136,7 @@ function sidePilot(p, i) {
 /** Sektor-Fortschritt bzw. Boss-Energie und die gemeinsame Kasse. */
 function sideInfo() {
   const b = G.boss,
-    pct = b ? clamp(b.hp / b.max, 0, 1) : Math.min(1, G.t / G.len),
+    pct = b ? clamp(b.hp / b.max, 0, 1) : Math.min(1, G.wt / G.len), // Skriptzeit: steht beim Mini-Boss still
     col = b ? '#ff3b6b' : PAL.rim,
     name = tr(b ? PAL.boss : 'SEKTOR ' + (G.level + 1)).toUpperCase();
   return (
@@ -174,6 +174,7 @@ function drawPlay() {
   }
   ctx.globalAlpha = 1;
   drawHUD();
+  drawSectorHUD(); // Lebensbalken des Mini-Bosses
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
     txt('SEKTOR ' + (G.level + 1), W / 2, H / 2 - 30, 32, '#fff');

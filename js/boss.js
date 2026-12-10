@@ -215,6 +215,12 @@ function updBossDeath(b, dt) {
   const bonus = G.players.filter(p => !p.out).length * (200 + G.level * 60);
   G.cash += bonus;
   fText(W / 2, H / 2 + 60, '+' + bonus + ' Bonus', '#ffe9a8');
+  // Zeitbonus: wer den Boss unter 150 s besiegt, bekommt 10 Credits je gesparter Sekunde (auf 10 gerundet)
+  const fast = Math.max(0, Math.round(150 - (b.killT || 150)) * 10);
+  if (fast) {
+    G.cash += fast;
+    fText(W / 2, H / 2 + 84, 'Zeitbonus +' + fast, '#9cf0ff');
+  }
   G.boss = null;
   G.phase = 'clear';
   G.clearT = 3.5;
@@ -224,6 +230,7 @@ function updBossDeath(b, dt) {
 function bossDie(b, by) {
   b.dying = true;
   b.dieT = 2.8;
+  b.killT = b.t; // Kampfdauer für den Zeitbonus
   if (by) by.score += 5000;
   G.eb.length = 0;
   b.beam = null;

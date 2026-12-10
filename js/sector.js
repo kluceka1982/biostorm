@@ -1,0 +1,1183 @@
+/* Biostorm · Sektoren mit eigener Handschrift (Etappe 2 des Gameplay-Upgrades):
+   je Sektor vier eigene Gegnerarten, Hindernisse (blockierend, zerstörbar, Laserschranken),
+   ein Level-Ereignis, ein Mini-Boss zur Sektormitte und seltene Elite-Gegner.
+
+   Anbindung an den Rest des Spiels (kleine Haken, damit die Dateien getrennt bleiben):
+   - game.js: spawnWave() ruft sectorSpawn() für neue Arten, updEnemies() ruft sectorUpdEnemy(), killE() ruft sectorKill()
+   - main.js: sectorPre()/sectorPost() um updPlayers(), sectorUpdate() nach updEnemies(), sectorHit() bei Treffern
+   - render.js: drawSectorBelow(), drawSectorEnemy(), drawSectorAbove()
+   Alles, was der Gast sehen muss, liegt im Spielzustand G (G.ob Hindernisse, G.gl Schleimbatzen, G.pd Pfützen,
+   G.wk Wracks, G.ev laufendes Ereignis). Bezüge zwischen Objekten stehen als Nummern darin, nie als Objekte. */
+
+/* ---------- Werte der neuen Gegner ---------- */
+
+/**
+ * Grundwerte wie in ENEMY (js/game.js). armor: Treffer prallen unter Bedingungen ab (sectorHit).
+ * Brutnest: brood larva spitter beetle · Kerberos: turret miner mine adrone shieldm ·
+ * Kern: host husk hybrid parasite nerve cell · Mini-Bosse: mother train coupling maw.
+ */
+Object.assign(ENEMY, {
+  vine: { r: 9, hp: 4, val: 10, pts: 250, drop: 0.05 },
+  brood: { r: 14, hp: 6, val: 12, pts: 250, drop: 0.05 },
+  larva: { r: 7, hp: 1, val: 1, pts: 30, drop: 0, fixedHp: true },
+  spitter: { r: 15, hp: 7, val: 12, pts: 300, drop: 0.08 },
+  beetle: { r: 16, hp: 6, val: 15, pts: 350, drop: 0.08 },
+  turret: { r: 13, hp: 6, val: 12, pts: 250, drop: 0.05 },
+  miner: { r: 16, hp: 8, val: 18, pts: 400, drop: 0.12 },
+  mine: { r: 7, hp: 1, val: 1, pts: 40, drop: 0, fixedHp: true },
+  adrone: { r: 14, hp: 5, val: 15, pts: 400, drop: 0.08 },
+  shieldm: { r: 15, hp: 8, val: 20, pts: 450, drop: 0.12 },
+  host: { r: 12, hp: 5, val: 12, pts: 300, drop: 0.05 },
+  husk: { r: 11, hp: 4, val: 4, pts: 120, drop: 0 },
+  hybrid: { r: 16, hp: 8, val: 18, pts: 400, drop: 0.08 },
+  parasite: { r: 8, hp: 2, val: 6, pts: 200, drop: 0.03 },
+  nerve: { r: 13, hp: 6, val: 30, pts: 600, drop: 0.3 },
+  cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
+  mother: { r: 38, hp: 45, val: 120, pts: 3000, drop: 1 },
+  train: { r: 30, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
+  coupling: { r: 10, hp: 12, val: 40, pts: 800, drop: 0.5 },
+  maw: { r: 36, hp: 50, val: 120, pts: 3000, drop: 1 }
+});
+
+/** Chance, dass ein normaler Gegner als Elite (golden, dreifache Energie, sicheres Pickup) erscheint. */
+const ELITE_CHANCE = 0.06;
+/** Arten, die Elite werden können (keine Schwärme, keine Mini-Bosse). */
+const ELITE_OK = new Set(['spore', 'jelly', 'barn', 'split', 'brood', 'spitter', 'beetle', 'turret', 'miner', 'adrone', 'shieldm', 'host', 'hybrid']);
+
+/** Macht frisch erzeugte Gegner ab Index i0 mit kleiner Chance zu Elite-Gegnern. */
+function sectorElite(i0) {
+  for (let i = i0; i < G.en.length; i++) {
+    const e = G.en[i];
+    if (!ELITE_OK.has(e.k) || Math.random() > ELITE_CHANCE) continue;
+    e.elite = 1;
+    e.hp *= 3;
+    e.val *= 3;
+    e.pts *= 2;
+  }
+}
+
+/* ---------- Spawnen ---------- */
+
+/**
+ * x-Position an der linken (s = 0) oder rechten (s = 1) Wand auf Höhe y.
+ * Mindestens 16 px vom Bildrand, damit Wandgegner auch in Wandlücken sichtbar und treffbar bleiben.
+ */
+const wallX = (s, y) => (s ? W - Math.max(16, wallR(y) - 2) : Math.max(16, wallL(y) - 2));
+
+/** Spawnt eine Welle einer neuen Art k (Optionen o wie in WAVES, js/game.js). Gibt false zurück, wenn k unbekannt ist. */
+function sectorSpawn(k, o) {
+  const side = o.has('r') ? 1 : o.has('l') ? 0 : Math.random() < 0.5 ? 0 : 1,
+    big = o.has('big') ? 1 : 0;
+  switch (k) {
+    case 'brood':
+      // Brutsäcke kleben an der Wand und platzen nach 6 s
+      for (let i = 0; i < 1 + big; i++) G.en.push(mkE('brood', { side: i ? 1 - side : side, y: -20 - i * 90, x: 0, t: 0 }));
+      return true;
+    case 'spitter':
+      for (let i = 0; i < 1 + big; i++)
+        G.en.push(mkE('spitter', { x: wavePos(o), y: -30 - i * 50, ty: R(90, 170), t: 0, fireT: 2, tel: 0 }));
+      return true;
+    case 'vine':
+      // Ranke: Wurzel an der Wand, wächst nach 1 s Vorwarnung quer übers Feld
+      G.en.push(mkE('vine', { side, y: R(160, 260), x: 0, t: 0, len: 0 }));
+      return true;
+    case 'beetle':
+      for (let i = 0; i < 1 + big; i++)
+        G.en.push(mkE('beetle', { x: wavePos(o, 200, W - 200), y: -30 - i * 60, st: 0, t: 0, vx: 0, vy: 0 }));
+      return true;
+    case 'turret':
+      // Geschütztürme stehen auf dem Boden und ziehen mit dem Bild nach unten
+      for (let i = 0; i < 2 + big; i++)
+        G.en.push(mkE('turret', { x: wavePos(o, 200, W - 200) + (i - 1) * 70, y: -20 - i * 30, ang: Math.PI / 2, fireT: R(1.5, 2.5), aim: 0 }));
+      return true;
+    case 'miner': {
+      const dir = side ? -1 : 1;
+      G.en.push(mkE('miner', { x: dir > 0 ? -30 : W + 30, y: R(100, 190), dir, drop: 0.6 }));
+      return true;
+    }
+    case 'adrone':
+      for (let i = 0; i < 1 + big; i++) G.en.push(mkE('adrone', { x: wavePos(o), y: -30, a: R(0, TAU), t: 0, open: 0, fireT: 2 }));
+      return true;
+    case 'shieldm':
+      G.en.push(mkE('shieldm', { x: wavePos(o), y: -30, ty: R(80, 140), t: 0 }));
+      return true;
+    case 'host':
+      for (let i = 0; i < 2 + big; i++) G.en.push(mkE('host', { x: wavePos(o) + (i - 0.5) * 60, y: -20 - i * 30, t: 0, eat: 0 }));
+      return true;
+    case 'hybrid':
+      G.en.push(mkE('hybrid', { side, y: -30, x: 0, tis: 6 * bal().hp, fireT: 2 }));
+      return true;
+    case 'parasite':
+      for (let i = 0; i < 3 + big; i++) G.en.push(mkE('parasite', { x: wavePos(o) + R(-60, 60), y: -20 - i * 40, st: 0, t: 0, att: -1 }));
+      return true;
+    case 'nerve': {
+      const id = Math.random();
+      G.en.push(mkE('nerve', { x: wavePos(o), y: -40, ty: R(110, 170), id }));
+      // Sechs Wachzellen kreisen um den Knoten und fangen Schüsse ab
+      for (let j = 0; j < 6; j++) G.en.push(mkE('cell', { x: -99, y: -99, a: (j / 6) * TAU, nid: id }));
+      return true;
+    }
+    case 'rocks':
+    case 'crates':
+    case 'laser':
+      spawnObstacles(k, o);
+      return true;
+    case 'event':
+      startEvent();
+      return true;
+    case 'mini':
+      spawnMini();
+      return true;
+  }
+  return false;
+}
+
+/* ---------- Hindernisse (G.ob): blockieren, sind zerstörbar oder schädlich ---------- */
+
+/**
+ * Hindernisarten:
+ * rock  unzerstörbar, rund, schiebt Schiffe weg, schluckt Schüsse (Brutnest Gewebeknoten, Kern Trümmer)
+ * block unzerstörbar, eckig (Kerberos Stahlträger und Kisten), sonst wie rock
+ * crate zerstörbar, gibt Credits und manchmal ein Pickup frei
+ * laser Laserschranke zwischen zwei Sendern an den Wänden: aus, Vorwarnung, an (schadet); Sender zerstörbar
+ * door  Schott (Ereignis Alarm): fährt von der Seite ins Feld und wieder zurück
+ */
+function spawnObstacles(k, o) {
+  const th = PAL.th;
+  if (k == 'laser') {
+    G.ob.push({ k: 'laser', y: -10, t: R(0, 1), hp: [10, 10], ph: 'off' });
+    return;
+  }
+  const n = o.has('big') ? 4 : 2;
+  for (let i = 0; i < n; i++) {
+    const x = wavePos(o.has('l') || o.has('r') || o.has('m') ? o : new Set([pick(['l', 'm', 'r'])])) + R(-80, 80),
+      y = -40 - i * R(70, 110);
+    if (k == 'crates') G.ob.push({ k: 'crate', x, y, r: 16, hp: 6 * bal().hp, flash: 0, th });
+    else if (th == 'mech') G.ob.push({ k: 'block', x, y, w: R(50, 90), h: R(26, 40), th });
+    else G.ob.push({ k: 'rock', x, y, r: R(20, 34), th, sd: (Math.random() * 1000) | 0 });
+  }
+}
+
+/** Wie weit reicht ein Hindernis nach oben und unten (für das Aufräumen am Bildrand)? */
+const obHalf = b => (b.k == 'block' || b.k == 'door' ? b.h / 2 : b.r || 10);
+
+/** Liegt Punkt (x, y) mit Radius r in Hindernis b? Gibt den Schiebevektor zurück (oder null). */
+function obPush(b, x, y, r) {
+  if (b.k == 'rock' || b.k == 'crate') {
+    const dx = x - b.x,
+      dy = y - b.y,
+      d = Math.hypot(dx, dy),
+      need = b.r + r;
+    if (d >= need) return null;
+    const k = d > 0.01 ? (need - d) / d : 1;
+    return [dx * k, d > 0.01 ? dy * k : need];
+  }
+  if (b.k == 'block' || b.k == 'door') {
+    const hw = b.w / 2 + r,
+      hh = b.h / 2 + r,
+      dx = x - b.x,
+      dy = y - b.y;
+    if (Math.abs(dx) >= hw || Math.abs(dy) >= hh) return null;
+    // Auf dem kürzesten Weg hinausschieben
+    const px = hw - Math.abs(dx),
+      py = hh - Math.abs(dy);
+    return px < py ? [Math.sign(dx || 1) * px, 0] : [0, Math.sign(dy || 1) * py];
+  }
+  return null;
+}
+
+/** Laserschranke: Höhe der beiden Sender und ob der Strahl gerade schadet. */
+const laserOn = b => b.ph == 'on' && b.hp[0] > 0 && b.hp[1] > 0;
+
+/** Hindernisse bewegen, Laser schalten, Schiffe wegschieben, Laser-Treffer. */
+function updObstacles(dt) {
+  for (const b of G.ob) {
+    b.flash = Math.max(0, (b.flash || 0) - dt);
+    if (b.k == 'door') {
+      // Schott: fährt in 1 s ein, bleibt, fährt wieder heraus; die Lücke bleibt immer frei
+      b.t += dt;
+      const inK = clamp(b.t, 0, 1) * clamp(b.life - b.t, 0, 1);
+      b.x = b.side ? W - b.w / 2 + (1 - inK) * b.w : b.w / 2 - (1 - inK) * b.w;
+      b.y += G.sv * 0.5 * dt;
+      if (b.t > b.life) b.dead = 1;
+      continue;
+    }
+    b.y += G.sv * dt;
+    if (b.k == 'laser') {
+      // Takt: 1,6 s aus, 0,6 s Vorwarnung, 1,2 s an
+      b.t += dt;
+      const c = b.t % 3.4;
+      b.ph = c < 1.6 ? 'off' : c < 2.2 ? 'warn' : 'on';
+      if (b.ph == 'warn' && c - dt < 1.6) sfx('charge');
+    }
+    if (b.y - obHalf(b) > H + 20) b.dead = 1;
+  }
+  for (const p of G.players) {
+    if (!alive(p)) continue;
+    for (const b of G.ob) {
+      if (b.k == 'laser') {
+        if (laserOn(b) && Math.abs(p.y - b.y) < 7) hurt(p, 30);
+        continue;
+      }
+      // Blockierende Hindernisse schieben nur, sie schaden nicht
+      const v = obPush(b, p.x, p.y, 10);
+      if (!v) continue;
+      p.x = clamp(p.x + v[0], 14, W - 14);
+      p.y = clamp(p.y + v[1], 64, H - 24);
+    }
+  }
+  G.ob = G.ob.filter(b => !b.dead);
+}
+
+/** Spielerschuss gegen Hindernisse. Gibt true zurück, wenn der Schuss verbraucht ist. */
+function obHitShot(bl) {
+  for (const b of G.ob) {
+    if (b.k == 'laser') {
+      // Sender an den Wänden treffen
+      for (const s of [0, 1]) {
+        if (b.hp[s] <= 0) continue;
+        if (Math.hypot(bl.x - wallX(s, b.y), bl.y - b.y) > 14) continue;
+        b.hp[s] -= bl.d;
+        sfx('hit');
+        if (b.hp[s] <= 0) {
+          explode(wallX(s, b.y), b.y, 18, '#ff5a2a', 0);
+          sfx('boom');
+          if (bl.o) bl.o.score += 300;
+        }
+        return true;
+      }
+      continue;
+    }
+    if (!obPush(b, bl.x, bl.y, 2)) continue;
+    if (b.k == 'crate') {
+      b.hp -= bl.d;
+      b.flash = 0.06;
+      sfx('hit');
+      if (b.hp <= 0) {
+        b.dead = 1;
+        explode(b.x, b.y, 16, b.th == 'mech' ? '#ffb02e' : '#b85a6f', 0);
+        sfx('boom');
+        if (bl.o) bl.o.score += 150;
+        G.pk.push({ k: 'c', v: 15, x: b.x, y: b.y, vy: 40, vx: R(-20, 20), t: 0 });
+        if (Math.random() < 0.25 * bal().drop) G.pk.push({ k: pick(['P', 'E', 'R', 'B']), x: b.x, y: b.y, vy: 50, vx: 0, t: 0 });
+      }
+    } else clink(bl); // Felsen, Träger und Schotten schlucken den Schuss
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Ereignisse (je Sektor eines, Eintrag "event" im Wellenskript) ---------- */
+
+/**
+ * Brutnest: Gewebefeld (viele Sporenkapseln zwischen Gewebeknoten, 12 s).
+ * Kerberos: Alarm (rotes Licht, Schotten fahren abwechselnd von links und rechts ins Feld).
+ * Kern: Trümmerfeld (treibende Trümmer, dazwischen zerstörbare Wucherungen).
+ */
+function startEvent() {
+  const th = PAL.th;
+  G.ev = { k: th == 'mech' ? 'alarm' : th == 'bio' ? 'field' : 'debris', t: 0, n: 0, next: 0, dur: 14 };
+  fText(W / 2, H / 2 - 60, { alarm: 'ALARM!', field: 'Gewebefeld', debris: 'Trümmerfeld' }[G.ev.k], '#ff6a5a');
+  sfx(th == 'mech' ? 'alarm' : 'warn');
+}
+
+/** Laufendes Ereignis fortführen: in festen Abständen Hindernisse nachlegen. */
+function updEvent(dt) {
+  const ev = G.ev;
+  if (!ev) return;
+  ev.t += dt;
+  ev.next -= dt;
+  if (ev.t > ev.dur) {
+    G.ev = null;
+    return;
+  }
+  if (ev.next > 0) return;
+  ev.n++;
+  if (ev.k == 'alarm') {
+    // Schott von abwechselnden Seiten, deckt 55 % der Breite ab
+    ev.next = 2.6;
+    G.ob.push({ k: 'door', side: ev.n % 2, x: 0, y: -30, w: W * 0.55, h: 34, t: 0, life: 4.5, th: 'mech' });
+  } else if (ev.k == 'field') {
+    ev.next = 1.6;
+    G.ob.push({ k: 'rock', x: R(160, W - 160), y: -40, r: R(18, 30), th: 'bio', sd: (Math.random() * 1000) | 0 });
+    G.ob.push({ k: 'crate', x: R(160, W - 160), y: -90, r: 16, hp: 5 * bal().hp, flash: 0, th: 'bio' });
+  } else {
+    ev.next = 1.3;
+    const big = Math.random() < 0.5;
+    G.ob.push({ k: big ? 'rock' : 'crate', x: R(140, W - 140), y: -40, r: big ? R(24, 36) : 16, hp: 5 * bal().hp, flash: 0, th: 'hive', sd: (Math.random() * 1000) | 0 });
+  }
+}
+
+/* ---------- Mini-Bosse (Eintrag "mini", zur Sektormitte; das Wellenskript wartet, bis er besiegt ist) ---------- */
+
+/**
+ * Brutnest: Brutmutter. Gepanzert, öffnet alle 5 s für 1,8 s ihr Maul und spuckt Larven: nur dann verwundbar.
+ * Kerberos: Panzerzug. Vier Wagen fahren oben hin und her, nur die drei glühenden Kupplungen sind verwundbar.
+ * Kern: Säurespeier. Saugt beim Einatmen die Schiffe an (Maul offen = verwundbar), dann speit er einen Fächer.
+ */
+function spawnMini() {
+  const th = PAL.th;
+  if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
+  else if (th == 'mech') {
+    const id = Math.random();
+    // Zug: vier Wagen in Reihe, Kupplungen dazwischen; alle hängen an derselben Fahrposition (G.trainX)
+    G.train = { x: -200, dir: 1, y: 110, id, fireT: 2 };
+    for (let j = 0; j < 4; j++) G.en.push(mkE('train', { x: 0, y: 110, j, tid: id }));
+    for (let j = 0; j < 3; j++) G.en.push(mkE('coupling', { x: 0, y: 110, j, tid: id, mini: 1 }));
+  } else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
+  for (const e of G.en) if (e.mini && !e.max) e.max = e.hp;
+  setSong('boss');
+  sfx('bossRoar');
+  fText(W / 2, H / 2 - 40, 'Mini-Boss!', '#ff6a5a');
+}
+
+/** Läuft gerade ein Mini-Boss? (Dann pausiert das Wellenskript.) */
+const miniAlive = () => G.en.some(e => e.mini && !e.dead);
+
+/** Mini-Boss besiegt: Sektormusik zurück, Zug-Wagen explodieren. */
+function miniDown() {
+  if (miniAlive()) return;
+  setSong('lv' + (G.level % 3));
+  sfx('clear');
+  for (const e of G.en)
+    if (e.k == 'train' && !e.dead) {
+      e.dead = 1;
+      explode(e.x, e.y, 30, '#ffb02e', 1);
+    }
+  G.train = null;
+  addShake(4);
+}
+
+/* ---------- Verhalten der neuen Gegner (pro Frame, aus updEnemies) ---------- */
+
+/** Gegner e eines neuen Typs bewegen. Gibt true zurück, wenn e hier behandelt wurde. Betäubte Gegner stehen still. */
+function sectorUpdEnemy(e, dt) {
+  if (e.stun > 0) {
+    e.stun -= dt;
+    // Betäubt treiben sie langsam mit dem Bild (Würmer nicht: deren Lage folgt aus ihrer Zeit)
+    if (e.k != 'seg') e.y += G.sv * 0.3 * dt;
+    return true;
+  }
+  const D = bal().fire;
+  switch (e.k) {
+    case 'brood':
+      e.t += dt;
+      e.y += G.sv * dt;
+      e.x = wallX(e.side, e.y);
+      // Nach 6 s platzt der Sack und gibt fünf Larven frei (ohne Belohnung)
+      if (e.t > 6 && e.y > 0) {
+        e.dead = 1;
+        explode(e.x, e.y, 16, '#b85a6f', 0);
+        sfx('split');
+        for (let j = 0; j < 5; j++) G.en.push(mkE('larva', { x: e.x + (e.side ? -10 : 10), y: e.y, vx: (e.side ? -1 : 1) * R(40, 120), vy: R(-40, 60), t: 0 }));
+      }
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    case 'larva': {
+      e.t += dt;
+      const p = target(e.x, e.y),
+        a = Math.atan2(p.y - e.y, p.x - e.x);
+      // Langsam lenken: Larven sind leicht abzuschießen, aber hartnäckig
+      e.vx += (Math.cos(a) * 75 - e.vx) * Math.min(1, dt * 1.5);
+      e.vy += (Math.sin(a) * 75 - e.vy) * Math.min(1, dt * 1.5);
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (e.t > 12) e.dead = 1;
+      return true;
+    }
+    case 'spitter': {
+      e.t += dt;
+      e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
+      e.x = clamp(e.x + Math.sin(e.t * 0.7) * 30 * dt, 60, W - 60);
+      if (e.t > 14) e.y += 120 * dt;
+      e.fireT -= dt;
+      if (e.tel > 0) {
+        // Vorwarnung: bläht sich auf, Zielbogen ist zu sehen
+        e.tel -= dt;
+        if (e.tel <= 0) {
+          G.gl.push({ x0: e.x, y0: e.y + 10, tx: e.tx, ty: e.tyy, t: 0, T: 1.1 });
+          sfx('eshot');
+        }
+      } else if (e.fireT <= 0 && e.t < 14 && e.y > 40) {
+        e.fireT = 3.2 / D + 0.8;
+        const p = target(e.x, e.y);
+        e.tel = 0.7;
+        e.tx = p.x;
+        e.tyy = p.y;
+      }
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'vine': {
+      // Ranke: 1 s Vorwarnung, 0,5 s wachsen, 1,6 s stehen, 0,6 s zurück, dann bleibt nur die Wurzel
+      e.t += dt;
+      e.y += G.sv * dt;
+      e.x = wallX(e.side, e.y);
+      const full = (W - wallL(e.y) - wallR(e.y)) * 0.62,
+        t = e.t % 4.5;
+      e.len = t < 1 ? 0 : t < 1.5 ? full * (t - 1) * 2 : t < 3.1 ? full : t < 3.7 ? full * (1 - (t - 3.1) / 0.6) : 0;
+      e.warn = t < 1;
+      if (t >= 1 && t - dt < 1) sfx('regrow');
+      if (e.len > 4)
+        for (const p of G.players) {
+          if (!alive(p) || Math.abs(p.y - e.y) > 9) continue;
+          const reach = e.side ? e.x - e.len : e.x + e.len;
+          if (e.side ? p.x > reach : p.x < reach) hurt(p, 20);
+        }
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    }
+    case 'beetle': {
+      e.t += dt;
+      if (e.st == 0) {
+        // Anmarsch und Zielen: scharrt 0,8 s, sobald er tief genug ist
+        e.y += 60 * dt;
+        if (e.y > 120) ((e.st = 1), (e.t = 0));
+      } else if (e.st == 1) {
+        if (e.t > 0.8) {
+          const p = target(e.x, e.y),
+            a = Math.atan2(p.y - e.y, p.x - e.x);
+          e.vx = Math.cos(a) * 330;
+          e.vy = Math.sin(a) * 330;
+          e.st = 2;
+          e.t = 0;
+          sfx('charge');
+        }
+      } else if (e.st == 2) {
+        // Rammen in gerader Linie, bis Wand, Rand oder 0,9 s erreicht
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.t > 0.9 || e.x < wallL(e.y) + 20 || e.x > W - wallR(e.y) - 20 || e.y > H - 30) {
+          e.st = 3;
+          e.t = 0;
+          sfx('scrape');
+        }
+      } else {
+        // Auf dem Rücken: 2,2 s verwundbar, dann rappelt er sich auf und zielt erneut
+        e.y += G.sv * 0.5 * dt;
+        if (e.t > 2.2) ((e.st = 1), (e.t = 0));
+      }
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'turret': {
+      e.y += G.sv * dt;
+      const p = target(e.x, e.y);
+      if (e.aim > 0) {
+        // Zielstrahl steht still, 0,8 s später kommt der Schuss genau dorthin
+        e.aim -= dt;
+        if (e.aim <= 0 && waveMayFire(e)) eShot(e.x, e.y, e.ang, bal().shot + 90);
+      } else {
+        e.ang = Math.atan2(p.y - e.y, p.x - e.x);
+        e.fireT -= dt;
+        if (e.fireT <= 0 && e.y > 30 && e.y < H * 0.55) {
+          e.fireT = 3 / D + 1;
+          e.aim = 0.8;
+          sfx('lock');
+        }
+      }
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    }
+    case 'miner':
+      e.x += e.dir * 140 * dt;
+      e.drop -= dt;
+      if (e.drop <= 0 && e.x > 80 && e.x < W - 80) {
+        e.drop = 0.55;
+        G.en.push(mkE('mine', { x: e.x, y: e.y + 12, t: 0 }));
+      }
+      if (e.x < -60 || e.x > W + 60) e.dead = 1;
+      return true;
+    case 'mine':
+      // Mine blinkt immer schneller und zerfällt nach 4 s in einen langsamen Ring
+      e.t += dt;
+      e.y += G.sv * 0.6 * dt;
+      if (e.t > 4) {
+        e.dead = 1;
+        explode(e.x, e.y, 10, '#ff5a2a', 0);
+        waveRing(e, 6);
+      }
+      if (e.y > H + 20) e.dead = 1;
+      return true;
+    case 'adrone': {
+      // Kreist um den nächsten Piloten (Radius 170) und schaut ihn an; alle 4 s wechselt er offen die Seite
+      e.t += dt;
+      const p = target(e.x, e.y);
+      if (e.open > 0) {
+        e.open -= dt;
+        e.a += 1.8 * dt;
+      } else {
+        e.a += 0.35 * dt;
+        if (e.t > 4) ((e.t = 0), (e.open = 1.4), sfx('open'));
+      }
+      const tx = p.x + Math.cos(e.a) * 170,
+        ty = Math.min(H * 0.55, p.y + Math.sin(e.a) * 170 * 0.6 - 60);
+      const k = Math.min(1, dt * (e.open > 0 ? 3 : 1.5));
+      e.vx = (tx - e.x) * k;
+      e.vy = (ty - e.y) * k;
+      e.x += e.vx;
+      e.y += e.vy;
+      // Blickrichtung: auf den Piloten, beim Seitenwechsel in Flugrichtung (Triebwerk zeigt dann zum Piloten)
+      e.face = e.open > 0 ? Math.atan2(e.vy, e.vx) : Math.atan2(p.y - e.y, p.x - e.x);
+      e.fireT -= dt;
+      if (e.fireT <= 0 && !e.open) ((e.fireT = 2.6 / D + 0.6), waveAim(e, 0));
+      // Nach 20 s zieht er ab
+      e.life = (e.life || 0) + dt;
+      if (e.life > 20) e.y += 200 * dt;
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'shieldm':
+      e.t += dt;
+      e.y += (e.ty - e.y) * Math.min(1, dt);
+      e.x = clamp(e.x + Math.sin(e.t * 0.5) * 40 * dt, 80, W - 80);
+      if (e.t > 18) e.y += 100 * dt;
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    case 'host': {
+      // Wirt kriecht zum nächsten Wrack; 1,5 s daran = Wrack steht als Hülle wieder auf
+      e.t += dt;
+      let wk = null,
+        bd = 1e9;
+      for (const w of G.wk) {
+        const d = (w.x - e.x) ** 2 + (w.y - e.y) ** 2;
+        if (d < bd) ((bd = d), (wk = w));
+      }
+      if (wk) {
+        const a = Math.atan2(wk.y - e.y, wk.x - e.x);
+        e.x += Math.cos(a) * 70 * dt;
+        e.y += Math.sin(a) * 70 * dt;
+        e.tw = [wk.x, wk.y];
+        if (bd < 400) {
+          e.eat += dt;
+          if (e.eat > 1.5) {
+            wk.dead = 1;
+            e.eat = 0;
+            G.en.push(mkE('husk', { x: wk.x, y: wk.y, t: 0, fireT: 2 }));
+            sfx('regrow');
+          }
+        }
+      } else {
+        e.tw = null;
+        e.y += 50 * dt;
+        e.x += Math.sin(e.t * 2) * 30 * dt;
+      }
+      if (e.y > H + 30 || e.t > 25) e.dead = 1;
+      return true;
+    }
+    case 'husk':
+      e.t += dt;
+      e.y += 35 * dt;
+      e.fireT -= dt;
+      if (e.fireT <= 0) ((e.fireT = 3 / D + 1), waveAim(e, 0));
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    case 'hybrid':
+      e.y += G.sv * dt;
+      e.x = wallX(e.side, e.y);
+      // Gewebe heilt die Panzerung, solange es lebt
+      if (e.tis > 0) {
+        e.hp = Math.min(ENEMY.hybrid.hp * bal().hp * (e.elite ? 3 : 1), e.hp + dt * 0.8);
+      }
+      e.fireT -= dt;
+      if (e.fireT <= 0 && e.y > 30 && e.y < H - 160) ((e.fireT = 3 / D + 1), waveAim(e, 0.22, 3));
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    case 'parasite': {
+      e.t += dt;
+      if (e.att >= 0) {
+        // Festgeklammert: sitzt unten am Schiff; schnelle Richtungswechsel schütteln ihn ab (sectorPost)
+        const p = G.players[e.att];
+        if (!p || !alive(p) || e.t > 8) {
+          e.att = -1;
+          e.st = 3;
+          e.t = 0;
+          return true;
+        }
+        e.x = p.x;
+        e.y = p.y + 8;
+        return true;
+      }
+      if (e.st == 0) {
+        e.y += 60 * dt;
+        const p = target(e.x, e.y);
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 160 && p.y > e.y) ((e.st = 1), (e.t = 0), (e.jx = p.x), (e.jy = p.y));
+      } else if (e.st == 1) {
+        // Duckt sich 0,6 s (Vorwarnung), dann Sprung auf die gemerkte Stelle
+        if (e.t > 0.6) ((e.st = 2), (e.t = 0));
+      } else if (e.st == 2) {
+        const a = Math.atan2(e.jy - e.y, e.jx - e.x);
+        e.x += Math.cos(a) * 380 * dt;
+        e.y += Math.sin(a) * 380 * dt;
+        for (const p of G.players)
+          if (alive(p) && p.inv <= 0 && Math.hypot(p.x - e.x, p.y - e.y) < 18) {
+            e.att = p.i;
+            e.t = 0;
+            fText(p.x, p.y - 24, 'Parasit!', '#cdb8ff');
+            sfx('hurt');
+          }
+        if (e.att < 0 && (Math.hypot(e.jx - e.x, e.jy - e.y) < 10 || e.t > 0.8)) ((e.st = 3), (e.t = 0));
+      } else {
+        // Abgefallen oder daneben: treibt benommen nach unten
+        e.y += 80 * dt;
+      }
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    }
+    case 'nerve':
+      e.y += (e.ty - e.y) * Math.min(1, dt * 0.8);
+      e.life = (e.life || 0) + dt;
+      if (e.life > 16) e.y += 120 * dt;
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    case 'cell': {
+      const n = G.en.find(o => o.k == 'nerve' && o.id == e.nid && !o.dead);
+      if (!n) {
+        e.y += 90 * dt;
+        if (e.y > H + 20) e.dead = 1;
+        return true;
+      }
+      e.a += 1.4 * dt;
+      e.x = n.x + Math.cos(e.a) * 34;
+      e.y = n.y + Math.sin(e.a) * 34;
+      return true;
+    }
+    case 'mother':
+      e.t += dt;
+      e.y += (e.ty - e.y) * Math.min(1, dt);
+      e.x = W / 2 + Math.sin(e.t * 0.4) * 180;
+      e.open = Math.max(0, e.open - dt);
+      if (e.t % 5 < dt) {
+        e.open = 1.8;
+        sfx('open');
+        for (let j = 0; j < 3; j++) G.en.push(mkE('larva', { x: e.x, y: e.y + 20, vx: R(-80, 80), vy: R(40, 90), t: 0 }));
+      }
+      if (e.t % 2.4 < dt && !e.open) waveAim(e, 0.3, 3);
+      return true;
+    case 'train': {
+      const T = G.train;
+      if (!T) return true;
+      e.x = T.x - e.j * 76;
+      e.y = T.y;
+      return true;
+    }
+    case 'coupling': {
+      const T = G.train;
+      if (!T) return true;
+      e.x = T.x - e.j * 76 - 38;
+      e.y = T.y;
+      return true;
+    }
+    case 'maw':
+      e.t += dt;
+      e.y += (e.ty - e.y) * Math.min(1, dt);
+      e.pt += dt;
+      if (e.ph == 'move') {
+        e.x = W / 2 + Math.sin(e.t * 0.6) * 220;
+        if (e.pt > 3) ((e.ph = 'suck'), (e.pt = 0), sfx('wake'));
+      } else if (e.ph == 'suck') {
+        // Einatmen (Maul offen, verwundbar): zieht die Schiffe an (in sectorPost)
+        if (e.pt > 2) {
+          e.ph = 'spit';
+          e.pt = 0;
+          waveAim(e, 0.2, 5);
+        }
+      } else if (e.pt > 0.8) ((e.ph = 'move'), (e.pt = 0));
+      return true;
+  }
+  return false;
+}
+
+/** Bewegt den Panzerzug und lässt seine Wagen schießen (einmal pro Frame). */
+function updTrain(dt) {
+  const T = G.train;
+  if (!T) return;
+  T.x += T.dir * 120 * dt;
+  // Wendet, sobald der ganze Zug (4 Wagen à 76) auf einer Seite hinausgefahren ist
+  if (T.dir > 0 && T.x - 3 * 76 > W - 60) T.dir = -1;
+  if (T.dir < 0 && T.x < 60) T.dir = 1;
+  T.fireT -= dt;
+  if (T.fireT <= 0) {
+    T.fireT = 1.6 / bal().fire;
+    const cars = G.en.filter(e => e.k == 'train' && !e.dead && e.x > 20 && e.x < W - 20);
+    if (cars.length) waveAim(pick(cars), 0, 1);
+  }
+}
+
+/* ---------- Treffer: Panzerung und Schilde (aus der Trefferschleife in main.js) ---------- */
+
+/**
+ * Prüft einen Spielerschuss bl gegen Gegner e, bevor normaler Schaden zählt.
+ * Gibt true zurück, wenn der Schuss abprallt oder hier schon verrechnet wurde.
+ */
+function sectorHit(e, bl) {
+  const bounce = () => {
+    clink(bl);
+    return true;
+  };
+  if (e.shielded) return bounce();
+  switch (e.k) {
+    case 'beetle':
+      // Panzer vorn (unten): Schüsse von unten prallen ab, außer er liegt auf dem Rücken
+      return e.st != 3 && bl.vy < 0 && bl.y > e.y - 4 ? bounce() : false;
+    case 'adrone': {
+      // Nur das Triebwerk hinten ist verwundbar: Schuss muss in Blickrichtung fliegen (von hinten kommen)
+      const dot = Math.cos(e.face) * bl.vx + Math.sin(e.face) * bl.vy;
+      return dot > 0 ? false : bounce();
+    }
+    case 'hybrid': {
+      if (e.tis <= 0) return false;
+      // Gewebe sitzt zur Feldmitte hin; erst wenn es zerstört ist, schadet man der Panzerung
+      const tx = e.x + (e.side ? -14 : 14);
+      if (Math.hypot(bl.x - tx, bl.y - e.y) < 12) {
+        e.tis -= bl.d;
+        e.flash = 0.06;
+        sfx('hit');
+        if (e.tis <= 0) {
+          explode(tx, e.y, 12, '#b85a6f', 0);
+          sfx('split');
+        }
+        return true;
+      }
+      return bounce();
+    }
+    case 'mother':
+      return e.open > 0 ? false : bounce();
+    case 'maw':
+      return e.ph == 'suck' ? false : bounce();
+    case 'train':
+      return bounce();
+    case 'nerve':
+      return false;
+  }
+  return false;
+}
+
+/* ---------- Abschüsse ---------- */
+
+/** Zusatzwirkung beim Abschuss: Wracks für den Wirt, Lähmung durch den Nervenknoten, Elite-Belohnung, Mini-Boss. */
+function sectorKill(e) {
+  if (e.elite) G.pk.push({ k: pick(['P', 'E', 'R', 'B']), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
+  // Im befallenen Kern bleiben Wracks liegen, die ein Wirt wieder aufrichten kann
+  if (PAL.th == 'hive' && ['dart', 'jelly', 'barn', 'split', 'spore', 'husk'].includes(e.k) && G.wk.length < 6)
+    G.wk.push({ x: e.x, y: e.y, t: 0 });
+  if (e.k == 'nerve') {
+    for (const o of G.en) if (!o.mini && o.k != 'train') o.stun = 2;
+    fText(e.x, e.y - 30, 'Gelähmt!', '#cdb8ff');
+    sfx('phase');
+  }
+  if (e.k == 'parasite' && e.att >= 0) e.att = -1;
+  if (e.mini) miniDown();
+}
+
+/* ---------- Pro Frame: vor und nach der Spielerbewegung, Welt-Elemente ---------- */
+
+/** Vor updPlayers: Positionen merken (für die Schleim-Bremse) und Richtungswechsel für den Parasiten. */
+function sectorPre() {
+  for (const p of G.players) {
+    p.ox = p.x;
+    p.oy = p.y;
+  }
+}
+
+/** Nach updPlayers: Schleimpfützen bremsen, Parasit drosselt die Feuerrate, Säurespeier saugt an. */
+function sectorPost(dt) {
+  for (const p of G.players) {
+    if (!alive(p)) continue;
+    if (G.pd.some(d => Math.hypot(d.x - p.x, d.y - p.y) < 38)) {
+      p.x = p.ox + (p.x - p.ox) * 0.45;
+      p.y = p.oy + (p.y - p.oy) * 0.45;
+    }
+    const par = G.en.find(e => e.k == 'parasite' && e.att == p.i && !e.dead);
+    if (par) {
+      // Feuer-Abklingzeit läuft nur noch mit 40 % (p.cool zählt in player.js herunter)
+      p.cool += dt * 0.6;
+      // Abschütteln: Wechsel der Flugrichtung zählen; fünf in kurzer Zeit werfen ihn ab
+      const s = Math.sign(p.x - p.ox);
+      if (s && s != par.ls) ((par.flips = (par.flips || 0) + 1), (par.ls = s));
+      par.flips = Math.max(0, (par.flips || 0) - dt * 1.2);
+      if (par.flips >= 5) {
+        par.att = -1;
+        par.st = 3;
+        par.t = 0;
+        fText(p.x, p.y - 24, 'Abgeschüttelt!', p.c);
+      }
+    }
+    for (const m of G.en)
+      if (m.k == 'maw' && m.ph == 'suck' && !m.dead) {
+        const a = Math.atan2(m.y - p.y, m.x - p.x);
+        p.x += Math.cos(a) * 55 * dt;
+        p.y += Math.sin(a) * 55 * dt;
+      }
+  }
+}
+
+/** Schilde des Schildträgers verteilen (bis zu 3 Gegner in 220 px), Rest der Welt-Elemente bewegen. */
+function sectorUpdate(dt) {
+  for (const e of G.en) e.shielded = 0;
+  for (const s of G.en) {
+    if (s.k != 'shieldm' || s.dead) continue;
+    s.links = [];
+    const near = G.en
+      .filter(o => o != s && !o.dead && !o.hid && !o.mini && o.k != 'shieldm' && Math.hypot(o.x - s.x, o.y - s.y) < 220)
+      .slice(0, 3);
+    for (const o of near) {
+      o.shielded = 1;
+      s.links.push([Math.round(o.x), Math.round(o.y)]);
+    }
+  }
+  updTrain(dt);
+  updObstacles(dt);
+  // Feste Hindernisse sind auch Deckung: Gegnerkugeln bleiben daran hängen
+  for (const b of G.eb)
+    for (const o of G.ob)
+      if (o.k != 'laser' && o.k != 'crate' && obPush(o, b.x, b.y, 2)) {
+        b.dead = 1;
+        break;
+      }
+  updEvent(dt);
+  // Schleimbatzen fliegen im Bogen und werden am Ziel zur Pfütze (3 s)
+  for (const g of G.gl) {
+    g.t += dt;
+    if (g.t >= g.T) {
+      g.dead = 1;
+      G.pd.push({ x: g.tx, y: g.ty, t: 0 });
+      sfx('split');
+    }
+  }
+  for (const d of G.pd) {
+    d.t += dt;
+    d.y += G.sv * dt;
+    if (d.t > 3) d.dead = 1;
+  }
+  for (const w of G.wk) {
+    w.t += dt;
+    w.y += G.sv * dt;
+    if (w.t > 7 || w.y > H + 20) w.dead = 1;
+  }
+  for (const k of ['gl', 'pd', 'wk']) G[k] = G[k].filter(o => !o.dead);
+}
+
+/** Leere Listen für einen neuen Sektor. */
+function sectorReset() {
+  Object.assign(G, { ob: [], gl: [], pd: [], wk: [], ev: null, train: null });
+}
+
+/** Wellenphase vorbei? Skript abgearbeitet, kein Mini-Boss mehr und 6 s Auslauf. */
+function wavesDone() {
+  return G.wi >= G.script.length && !miniAlive() && G.wt > G.len; // G.len: letzte Welle + 6 s (startLevel)
+}
+
+/* ---------- Zeichnen ---------- */
+
+/** Unter den Gegnern: Pfützen, Wracks, Hindernisse, Laserschranken, Ranken. */
+function drawSectorBelow() {
+  for (const d of G.pd) {
+    const a = Math.min(1, (3 - d.t) * 2);
+    gxCircle(lx(d.x), lx(d.y), 19, '#6fae3a', 0.35 * a);
+    gxCircle(lx(d.x) - 4, lx(d.y) - 2, 9, '#9cff6a', 0.25 * a);
+  }
+  for (const w of G.wk) {
+    const a = Math.min(1, (7 - w.t) / 2);
+    gxImg(SP.wreck.img, lx(w.x) - SP.wreck.w / 2, lx(w.y) - SP.wreck.h / 2, { a });
+  }
+  for (const b of G.ob) drawObstacle(b);
+  for (const e of G.en) if (e.k == 'vine') drawVine(e);
+  // Schleimbatzen im Bogen, Ziel als Punktkreis
+  for (const g of G.gl) {
+    const k = g.t / g.T,
+      x = g.x0 + (g.tx - g.x0) * k,
+      y = g.y0 + (g.ty - g.y0) * k - Math.sin(k * Math.PI) * 90;
+    gxCircle(lx(x), lx(y), 3, '#9cff6a');
+    gxGlow(lx(x), lx(y), 8, '#9cff6a', 0.5);
+    gxRing(lx(g.tx), lx(g.ty), 19, 19, '#9cff6a', 0.5);
+  }
+}
+
+/** Ein Hindernis zeichnen. */
+function drawObstacle(b) {
+  const x = lx(b.x),
+    y = lx(b.y);
+  if (b.k == 'laser') {
+    const l = wallX(0, b.y) / 2,
+      r = wallX(1, b.y) / 2;
+    for (const s of [0, 1]) {
+      const ex = s ? r : l;
+      if (b.hp[s] <= 0) {
+        gxRect(ex - 3, y - 3, 6, 6, '#2a1a14');
+        continue;
+      }
+      gxRect(ex - 4, y - 5, 8, 10, '#3d4859');
+      gxRect(ex - 2, y - 2, 4, 4, b.ph == 'off' ? '#5a1010' : '#ff3b30');
+      gxGlow(ex, y, 8, '#ff3b30', b.ph == 'off' ? 0.15 : 0.6);
+    }
+    if (b.hp[0] <= 0 || b.hp[1] <= 0) return;
+    if (b.ph == 'warn') {
+      // Vorwarnung: dünne, flackernde Linie
+      if (((tt * 20) | 0) % 2) gxLine(l + 4, y, r - 4, y, 0.5, '#ff6a5a', 0.8);
+    } else if (b.ph == 'on') {
+      gxLine(l + 4, y, r - 4, y, 3, '#ff3b30', 0.9);
+      gxLine(l + 4, y, r - 4, y, 1, '#ffffff', 1);
+      gxGlowLine(l + 4, y, r - 4, y, 6, '#ff3b30', 0.6);
+    }
+    return;
+  }
+  if (b.k == 'block' || b.k == 'door') {
+    const w = b.w / 2,
+      h = b.h / 2;
+    gxRect(x - w / 2 + 3, y - h / 2 + 4, w, h, '#000000', 0.4); // Schatten
+    gxRect(x - w / 2, y - h / 2, w, h, '#252d3a');
+    gxRect(x - w / 2, y - h / 2, w, 1, '#62718a');
+    gxRect(x - w / 2, y + h / 2 - 1, w, 1, '#141921');
+    // Warnstreifen und Nieten
+    for (let i = 2; i < w - 4; i += 6) gxRect(x - w / 2 + i, y - 1, 3, 2, '#b38a18');
+    gxRect(x - w / 2 + 2, y - h / 2 + 2, 1, 1, '#9aaac0');
+    gxRect(x + w / 2 - 3, y - h / 2 + 2, 1, 1, '#9aaac0');
+    return;
+  }
+  const s = b.k == 'crate' ? SP['crate' + b.th] : SP['rock' + (b.th == 'hive' ? 'H' : 'B')],
+    d = (b.r / 2) * 2.1;
+  gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });
+  gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });
+  if (b.flash > 0) gxImg(s.wh, x - d / 2, y - d / 2, { w: d, h: d, a: 0.65 });
+  if (b.k == 'crate') gxGlow(x, y, 10, b.th == 'mech' ? '#ffb02e' : '#c6ff5e', 0.25);
+}
+
+/** Ranke: Wurzel an der Wand, Vorwarnung als Leuchten, ausgewachsen als pulsierender Strang. */
+function drawVine(e) {
+  const x = lx(e.x),
+    y = lx(e.y),
+    dir = e.side ? -1 : 1;
+  if (e.warn && ((tt * 10) | 0) % 2) gxGlowLine(x, y, x + dir * 40, y, 4, '#ff3b6b', 0.5);
+  if (e.len > 4) {
+    const L = e.len / 2;
+    for (let i = 0; i < L; i += 1) {
+      const wy = y + Math.sin(i * 0.4 + tt * 6) * 1.2;
+      gxRect(snap(x + dir * i), snap(wy - 1), 1, 2.5, i % 7 < 2 ? '#e29a9f' : '#83304a');
+    }
+    gxGlow(x + dir * L, y, 6, '#ff3b6b', 0.5);
+  }
+}
+
+/** Zeichnet einen Gegner der neuen Arten (aus drawEnemy). Gibt false zurück, wenn die Art unbekannt ist. */
+function drawSectorEnemy(e) {
+  const fl = e.flash > 0,
+    S = SP['en_' + e.k],
+    x = lx(e.x),
+    y = lx(e.y);
+  switch (e.k) {
+    case 'vine':
+      // Wurzel als Knoten an der Wand
+      gxCircle(x, y, 6, '#521a2b');
+      gxCircle(x, y, 3, fl ? '#ffffff' : '#b85a6f');
+      return true;
+    case 'brood': {
+      const k = clamp(e.t / 6, 0, 1);
+      gxGlow(x, y, 10 + k * 8, k > 0.7 ? '#ff3b30' : '#b85a6f', 0.3 + k * 0.4 * (0.5 + 0.5 * Math.sin(tt * (4 + k * 16))));
+      spr(S, e.x, e.y, { fl, flip: e.side == 1 });
+      return true;
+    }
+    case 'spitter':
+      if (e.tel > 0) gxGlow(x, y + 4, 14, '#9cff6a', 0.7);
+      spr(S, e.x, e.y, { sh: 6, fl });
+      return true;
+    case 'beetle':
+      if (e.st == 1 && ((tt * 16) | 0) % 2) gxGlow(x, y + 6, 10, '#ffd25e', 0.6);
+      spr(e.st == 3 ? SP.en_beetleBelly : S, e.x, e.y, { sh: 6, fl });
+      return true;
+    case 'turret': {
+      spr(S, e.x, e.y, { fl });
+      const bx = x + Math.cos(e.ang) * 8,
+        by = y + Math.sin(e.ang) * 8;
+      gxLine(x, y, bx, by, 2, '#9aaac0');
+      if (e.aim > 0) gxLine(bx, by, x + Math.cos(e.ang) * 400, y + Math.sin(e.ang) * 400, 0.5, '#ff3b30', 0.5 + 0.5 * Math.sin(tt * 30));
+      gxGlow(x, y, 5, '#ff3b30', e.aim > 0 ? 0.8 : 0.3);
+      return true;
+    }
+    case 'mine': {
+      spr(S, e.x, e.y, { fl });
+      const blink = ((tt * (2 + e.t * 3)) | 0) % 2;
+      if (blink) gxGlow(x, y, 7, '#ff3b30', 0.8);
+      return true;
+    }
+    case 'adrone': {
+      spr(S, e.x, e.y, { sh: 6, fl });
+      // Triebwerk hinten (gegen die Blickrichtung), leuchtet beim Seitenwechsel hell
+      const rx = x - Math.cos(e.face || 0) * 7,
+        ry = y - Math.sin(e.face || 0) * 7;
+      gxCircle(rx, ry, 2, e.open > 0 ? '#ffffff' : '#ff9a3a');
+      gxGlow(rx, ry, e.open > 0 ? 12 : 6, '#ff9a3a', e.open > 0 ? 0.9 : 0.4);
+      gxRect(snap(x + Math.cos(e.face || 0) * 6), snap(y + Math.sin(e.face || 0) * 6), 1, 1, '#ff3b30');
+      return true;
+    }
+    case 'shieldm':
+      for (const [lx2, ly2] of e.links || []) gxLine(x, y, lx(lx2), lx(ly2), 0.5, '#7fd8ff', 0.5 + 0.3 * Math.sin(tt * 8));
+      spr(S, e.x, e.y, { sh: 6, fl });
+      gxGlow(x, y - 2, 10, '#7fd8ff', 0.5);
+      return true;
+    case 'host':
+      if (e.tw) gxLine(x, y, lx(e.tw[0]), lx(e.tw[1]), 0.5, '#9cff6a', 0.5);
+      spr(S, e.x, e.y, { sh: 4, fl });
+      return true;
+    case 'hybrid': {
+      spr(S, e.x, e.y, { fl, flip: e.side == 1 });
+      if (e.tis > 0) {
+        const tx = x + (e.side ? -7 : 7);
+        gxCircle(tx, y, 4 + Math.sin(tt * 5) * 0.7, '#b85a6f');
+        gxGlow(tx, y, 8, '#ff3b6b', 0.4);
+      }
+      return true;
+    }
+    case 'parasite':
+      if (e.st == 1) gxGlow(x, y, 9, '#cdb8ff', 0.8);
+      spr(S, e.x, e.y, { fl });
+      return true;
+    case 'nerve':
+      gxGlow(x, y, 16, '#cdb8ff', 0.5 + 0.3 * Math.sin(tt * 4));
+      spr(S, e.x, e.y, { fl });
+      return true;
+    case 'mother':
+      if (e.open > 0) gxGlow(x, y + 8, 18, '#ff3b30', 0.7);
+      spr(e.open > 0 ? SP.en_motherOpen : S, e.x, e.y, { sh: 8, fl });
+      return true;
+    case 'train':
+      spr(S, e.x, e.y, { sh: 6 });
+      gxGlow(x, y - 6, 6, '#ffb02e', 0.3);
+      return true;
+    case 'coupling':
+      gxRect(x - 6, y - 1, 12, 2, '#3d4859');
+      gxCircle(x, y, 4, fl ? '#ffffff' : '#ffb02e');
+      gxGlow(x, y, 9, '#ffb02e', 0.6 + 0.3 * Math.sin(tt * 6));
+      return true;
+    case 'maw':
+      if (e.ph == 'suck') {
+        // Sog sichtbar machen: Ringe ziehen sich zum Maul zusammen
+        for (let j = 0; j < 3; j++) {
+          const r = 60 - ((tt * 50 + j * 20) % 60);
+          gxRing(x, y + 6, r, r * 0.6, '#9cff6a', 0.4);
+        }
+        gxGlow(x, y + 6, 18, '#9cff6a', 0.6);
+      }
+      spr(e.ph == 'suck' ? SP.en_mawOpen : S, e.x, e.y, { sh: 8, fl });
+      return true;
+  }
+  if (S) {
+    spr(S, e.x, e.y, { sh: 5, fl });
+    return true;
+  }
+  return false;
+}
+
+/** Über allem: rotes Alarmlicht, Lebensbalken des Mini-Bosses. */
+function drawSectorAbove() {
+  if (G.ev && G.ev.k == 'alarm') gxRect(0, 0, LW, LH, '#ff1a1a', 0.08 + 0.06 * Math.sin(tt * 6));
+}
+
+/** Text-Ebene: Lebensbalken des Mini-Bosses oben im Spielfeld. */
+function drawSectorHUD() {
+  const list = G.en.filter(e => e.mini && !e.dead);
+  if (!list.length) return;
+  const hp = list.reduce((a, e) => a + Math.max(0, e.hp), 0),
+    max = list.reduce((a, e) => a + (e.max || e.hp), 0),
+    name = { bio: 'Brutmutter', mech: 'Panzerzug', hive: 'Säurespeier' }[PAL.th];
+  ctx.fillStyle = '#04060acc';
+  ctx.fillRect(W / 2 - 150, 8, 300, 26);
+  ctx.fillStyle = '#ff3b6b';
+  ctx.fillRect(W / 2 - 140, 26, 280 * clamp(hp / max, 0, 1), 4);
+  txt(name, W / 2, 22, 12, '#ffd0a0', undefined, 600);
+}
+
+/* ---------- Sprites der neuen Gegner und Hindernisse (in assets/manifest.js als austauschbare PNGs) ---------- */
+
+/** Abgerundetes Rechteck als Höhenform (wie box in js/sprites.js). */
+const secBox = (u, v, rx, ry, hh) => {
+  const q = 1 - Math.abs(u / rx) ** 4 - Math.abs(v / ry) ** 4;
+  return q > 0 ? Math.min(1, q * 3) * hh : 0;
+};
+
+/** Erzeugt alle Sprites dieser Datei (beim Laden, bevor assets.js die Dateien darüberlegt). */
+function buildSectorSprites() {
+  const vein = (u, v) => Math.abs(Math.sin(u * 9 + v * 4)) < 0.12;
+  // Brutnest
+  SP.en_brood = mkSpr(14, 16, (u, v) =>
+    Pt(ell(u, v, 0, 0.05, 0.9, 0.95, 6), vein(u, v) ? RAMP.red : RAMP.flesh, { t: v > 0.5 ? -1 : 0 })
+  );
+  SP.en_larva = mkSpr(7, 7, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.8, 3), RAMP.flesh, { t: 1 }));
+  SP.en_spitter = mkSpr(16, 14, (u, v) => {
+    if (ell(u, v, 0, 0.45, 0.35, 0.25, 1)) return { h: 1, c: '#1d3a2a' };
+    return Un(Pt(ell(u, v, 0, -0.05, 0.95, 0.85, 6), RAMP.chitin), Pt(ell(u, v, 0, -0.35, 0.4, 0.3, 8), RAMP.flesh));
+  });
+  SP.en_beetle = mkSpr(18, 20, (u, v) => {
+    // Panzer nach unten gerichtet, Mandibeln vorn (unten)
+    if (Math.abs(u) > 0.15 && Math.abs(u) < 0.45 && v > 0.65) return Pt(3, RAMP.bone);
+    return Pt(ell(u, v, 0, -0.05, 0.85, 0.78, 7), Math.abs(u) < 0.06 ? RAMP.bone : RAMP.chitin, { t: v > 0.3 ? 1 : 0 });
+  });
+  SP.en_beetleBelly = mkSpr(18, 20, (u, v) =>
+    Pt(ell(u, v, 0, 0, 0.8, 0.75, 4), Math.floor((v + 1) * 4) % 2 ? RAMP.flesh : RAMP.bone, { t: 1 })
+  );
+  // Kerberos
+  SP.en_turret = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.9, 0.9, 4), Math.hypot(u, v) < 0.4 ? RAMP.steel : RAMP.metal));
+  SP.en_miner = mkSpr(20, 12, (u, v) =>
+    Pt(secBox(u, v, 0.95, 0.8, 5), Math.abs(v) < 0.2 ? RAMP.hazard : RAMP.metal, { t: Math.abs(v) < 0.2 && Math.floor((u + 1) * 5) % 2 ? -2 : 0 })
+  );
+  SP.en_mine = mkSpr(8, 8, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 3), RAMP.metal));
+  SP.en_adrone = mkSpr(16, 16, (u, v) => Un(Pt(ell(u, v, 0, 0, 0.92, 0.92, 4), RAMP.steel), Pt(ell(u, v, 0, 0, 0.45, 0.45, 7), RAMP.metal)));
+  SP.en_shieldm = mkSpr(16, 16, (u, v) =>
+    Un(Pt(secBox(u, v, 0.9, 0.7, 4), RAMP.metal), Pt(ell(u, v, 0, -0.2, 0.5, 0.45, 7), RAMP.glass1))
+  );
+  // Befallener Kern
+  SP.en_host = mkSpr(14, 12, (u, v) =>
+    Pt(ell(u, v, 0, 0, 0.95, 0.8, 4), Math.abs(Math.sin(u * 12)) < 0.25 ? RAMP.flesh : RAMP.purple)
+  );
+  SP.en_husk = mkSpr(12, 12, (u, v) =>
+    Pt(secBox(u, v, 0.85, 0.85, 4), vein(u, v) ? RAMP.flesh : RAMP.rust, { t: -1 })
+  );
+  SP.en_hybrid = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.85, 0.9, 5), u < 0 ? RAMP.rust : RAMP.metal));
+  SP.en_parasite = mkSpr(9, 9, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.75, 3), RAMP.purple, { t: 1 }));
+  SP.en_nerve = mkSpr(14, 14, (u, v) => {
+    if (Math.hypot(u, v) < 0.3) return { h: 6, c: '#fff4c8' };
+    return Pt(ell(u, v, 0, 0, 0.9, 0.9, 5), RAMP.purple);
+  });
+  SP.en_cell = mkSpr(8, 8, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 3), RAMP.flesh));
+  // Mini-Bosse
+  // Brutmutter: fleischiger Leib unter einem Kranz aus Chitinplatten, drei Augen, Maul unten (offen: glühender Schlund)
+  const motherBody = (u, v, open) => {
+    if (open && ell(u, v, 0, 0.42, 0.38, 0.26, 1)) return { h: 1, c: v > 0.48 ? '#ff6a3a' : '#2a0505' };
+    // Augentrauben: fünf kleine Augen ungleichmäßig verteilt (wirkt fremdartig, nicht wie ein Gesicht)
+    for (const [ex, ey, er] of [[-0.42, 0.12, 0.08], [-0.25, 0.22, 0.06], [0.38, 0.1, 0.09], [0.22, 0.24, 0.05], [0.5, 0.25, 0.05]])
+      if (ell(u, v, ex, ey, er, er, 1)) return { h: 9, c: Math.hypot(u - ex, v - ey) < er * 0.4 ? '#fff4c8' : '#ff3b30' };
+    // Chitinkranz: breite Platten mit Fugen über der oberen Hälfte
+    const ang = Math.atan2(v + 0.2, u),
+      plate = v < 0.05 && Math.cos(ang * 9) > -0.55 ? Pt(ell(u, v, 0, -0.15, 0.98, 0.82, 15) - 2, RAMP.chitin) : null;
+    return Un(plate, Pt(ell(u, v, 0, 0.05, 0.92, 0.88, 11), vein(u, v) ? RAMP.red : RAMP.flesh, { t: v > 0.6 ? -1 : 0 }));
+  };
+  SP.en_mother = mkSpr(40, 36, (u, v) => motherBody(u, v, 0));
+  SP.en_motherOpen = mkSpr(40, 36, (u, v) => motherBody(u, v, 1));
+  SP.en_train = mkSpr(32, 20, (u, v) => {
+    if (Math.abs(v - 0.1) < 0.12 && Math.abs(u) < 0.7 && Math.floor((u + 1) * 6) % 2) return { h: 5, c: '#ffb02e' };
+    return Pt(secBox(u, v, 0.95, 0.85, 6), Math.abs(v) > 0.6 ? RAMP.steel : RAMP.metal);
+  });
+  // Säurespeier: violetter Schlauchleib mit Rostplatten, Zahnkranz um das Maul (offen: grüne Säure)
+  const mawBody = (u, v, open) => {
+    const mr = open ? 0.42 : 0.2,
+      md = Math.hypot(u / mr, (v - 0.25) / (mr * 0.8));
+    if (md < 1) return { h: 1, c: open ? (v > 0.3 ? '#9cff6a' : '#0c1a06') : '#1a0a1e' };
+    if (md < 1.35 && Math.cos(Math.atan2(v - 0.25, u) * 10) > 0.3) return Pt(6, RAMP.bone);
+    const plates = Math.floor((v + 1) * 3.5) % 2 && Math.abs(u) > 0.45;
+    return Pt(ell(u, v, 0, 0, 0.95, 0.9, 10), plates ? RAMP.rust : RAMP.purple, { t: plates ? 0 : Math.sin(u * 14) > 0.7 ? 1 : 0 });
+  };
+  SP.en_maw = mkSpr(40, 32, (u, v) => mawBody(u, v, 0));
+  SP.en_mawOpen = mkSpr(40, 32, (u, v) => mawBody(u, v, 1));
+  // Hindernisse und Wracks
+  SP.rockB = mkSpr(24, 24, (u, v) => Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 3, v * 4)), RAMP.chitin));
+  SP.rockH = mkSpr(24, 24, (u, v) =>
+    Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 7, v * 4)), vnoise(u * 3, v * 3 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
+  );
+  SP.cratebio = mkSpr(16, 16, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vein(u, v) ? RAMP.hazard : RAMP.chitin, { t: 1 }));
+  SP.cratemech = mkSpr(16, 16, (u, v) =>
+    Pt(secBox(u, v, 0.92, 0.92, 5), Math.abs(u) < 0.1 || Math.abs(v) < 0.1 ? RAMP.hazard : RAMP.steel2)
+  );
+  SP.cratehive = mkSpr(16, 16, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vnoise(u * 5, v * 5) > 0.5 ? RAMP.flesh : RAMP.purple));
+  SP.wreck = mkSpr(14, 10, (u, v) => Pt(secBox(u, v, 0.9, 0.7, 2) * (0.5 + vnoise(u * 6, v * 6)), RAMP.rust, { t: -1 }));
+}
+buildSectorSprites();

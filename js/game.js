@@ -105,6 +105,7 @@ function startLevel() {
     warnT: 0,
     sv: 60
   });
+  sectorReset(); // Hindernisse, Pfützen, Wracks, Ereignis (js/sector.js)
   // Wellenphase endet 6 s nach der letzten Welle (Fortschrittsbalken in der Seitenleiste)
   G.len = G.script[G.script.length - 1].t + 6;
   CKPT = null;
@@ -286,40 +287,50 @@ function bal() {
 /* ---------- Wellenskripte: feste Abfolge je Sektor mit leichten Zufallsvarianten ---------- */
 
 /**
- * Ein Eintrag je Welle: "Sekunde Art Optionen". Arten: worm spores jelly darts barn split.
+ * Ein Eintrag je Welle: "Sekunde Art Optionen". Arten: worm spores jelly darts barn split,
+ * dazu die Sektor-Arten, Hindernisse (rocks crates laser), event und mini aus js/sector.js.
  * Optionen: l / m / r = linke Seite, Mitte, rechte Seite (mit etwas Zufall), cross = Wurm quert das Feld,
  * twin = dieselbe Welle gespiegelt auf beiden Seiten (zu zweit gleichzeitig, solo 3 s versetzt),
  * big = eine Formation mehr als üblich.
  * Ablauf je Sektor: ruhiger Einstieg, Steigerung, kurze Atempause, Großwelle, Auslaufen, dann Boss.
  */
 const WAVES = [
-  // Sektor 1 · Brutnest: Würmer und Sporen lehren das Ausweichen, Pfeile und Teiler kommen später dazu
+  // Sektor 1 · Brutnest: Würmer und Sporen lehren das Ausweichen; Brutsäcke, Spucker, Ranken und Käfer bringen Druck,
+  // Gewebeknoten (rocks) blockieren den Weg. Mini-Boss Brutmutter zur Mitte, danach Ereignis Gewebefeld.
   [
-    '2 spores m', '7 worm l', '12 worm r', '17 spores twin', '22 barn', '26 darts m',
-    '31 worm cross', '35 spores l', '39 jelly m', '44 darts twin', '49 barn', '53 worm m',
-    '57 spores twin', '62 jelly l', '64 jelly r', '69 darts m big', '74 worm cross', '78 split m',
-    // Atempause bis 90, dann Großwelle
-    '90 worm twin', '92 spores m', '95 darts twin', '99 jelly m', '102 barn', '105 split l',
-    '110 worm cross', '113 spores twin', '118 darts m big', '122 jelly twin', '127 worm m', '131 split r'
+    '2 spores m', '6 rocks', '9 worm l', '13 brood l', '16 worm r', '20 spores twin', '24 spitter m', '27 barn',
+    '31 darts m', '34 rocks big', '37 beetle m', '41 worm cross', '44 vine', '47 jelly m', '51 crates', '53 darts twin',
+    '57 brood r', '60 spitter l', '63 beetle twin', '68 spores twin', '72 split m',
+    // Atempause, dann Mini-Boss (das Skript wartet, bis er besiegt ist)
+    '80 mini',
+    '86 worm twin', '89 event', '92 spores m', '96 darts twin', '99 vine', '102 jelly m', '105 spitter twin',
+    '109 beetle m', '112 split l', '116 worm cross', '119 brood twin', '122 darts m big', '126 jelly twin',
+    '129 spitter m', '133 split r'
   ],
-  // Sektor 2 · Station Kerberos: Raketen (Pfeile) und Geschütze (Wandkletterer) bestimmen das Bild
+  // Sektor 2 · Station Kerberos: Raketen, Geschütztürme, Minenleger, Panzerdrohnen und Schildträger;
+  // Stahlträger (rocks) und Laserschranken (laser). Mini-Boss Panzerzug, danach Ereignis Alarm mit Schotten.
   [
-    '2 darts m', '6 barn', '10 spores twin', '15 darts l', '18 darts r', '23 jelly m',
-    '28 worm cross', '32 barn', '35 darts twin', '40 split m', '45 spores twin', '49 jelly l',
-    '51 jelly r', '56 darts m big', '60 barn', '64 worm twin', '69 split l', '73 darts twin',
-    // Atempause bis 86, dann Großwelle
-    '86 jelly twin', '89 darts m big', '93 barn', '95 spores twin', '99 split r', '102 darts twin',
-    '107 worm cross', '110 jelly m', '114 darts twin big', '119 split twin', '124 barn', '127 spores m', '131 darts m'
+    '2 darts m', '5 rocks', '8 turret m', '12 barn', '15 darts l', '18 miner l', '22 spores twin', '25 laser',
+    '29 turret twin', '33 shieldm m', '34 darts m', '38 crates', '40 jelly m', '44 adrone m', '48 miner r', '51 laser',
+    '54 split m', '57 rocks big', '60 turret m', '63 shieldm l', '64 jelly r', '68 darts twin',
+    // Atempause, dann Mini-Boss
+    '78 mini',
+    '84 event', '86 turret twin', '90 darts m big', '94 adrone twin', '98 laser', '101 miner l', '104 split r',
+    '107 shieldm m', '108 darts twin', '112 worm cross', '115 turret twin', '118 adrone m', '121 jelly twin',
+    '124 miner r', '127 laser', '129 split twin', '133 darts m'
   ],
-  // Sektor 3 · Befallener Kern: alles gemischt und dichter, Teiler und Quallen in Paaren
+  // Sektor 3 · Befallener Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten zwischen allem Bekannten;
+  // Trümmer (rocks) und Wucherungen (crates). Mini-Boss Säurespeier, danach Ereignis Trümmerfeld.
   [
-    '2 worm twin', '6 spores m', '10 darts twin', '14 jelly m', '18 split l', '21 barn',
-    '25 worm cross', '28 darts m big', '32 spores twin', '36 jelly twin', '41 split r', '44 darts twin',
-    '48 worm m', '52 barn', '55 split twin', '60 spores twin', '63 darts m big', '68 jelly m',
-    '72 worm cross', '76 darts twin',
-    // Atempause bis 90, dann Großwelle
-    '90 split twin', '93 darts twin big', '97 jelly twin', '100 worm cross', '103 spores twin', '106 barn',
-    '109 darts m big', '113 split m', '116 jelly twin', '120 worm twin', '124 darts twin', '128 split twin', '132 spores m'
+    '2 worm twin', '5 rocks', '8 host m', '10 darts twin', '14 jelly m', '17 parasite m', '20 split l', '23 hybrid',
+    '26 worm cross', '29 nerve m', '32 darts m big', '35 crates', '37 host twin', '40 laser', '43 jelly twin',
+    '46 parasite twin', '50 hybrid', '53 split twin', '56 rocks big', '59 nerve l', '62 darts m big', '66 parasite m',
+    '70 worm cross',
+    // Atempause, dann Mini-Boss
+    '80 mini',
+    '86 event', '88 split twin', '92 host twin', '95 darts twin big', '99 hybrid', '101 nerve m', '104 parasite twin',
+    '107 jelly twin', '110 laser', '113 worm cross', '116 host m', '118 split m', '121 parasite m', '124 darts twin',
+    '127 nerve r', '130 split twin', '134 spores m'
   ]
 ];
 
@@ -347,6 +358,8 @@ const twoActive = () => G.players.filter(p => !p.out).length > 1;
 
 /** Arbeitet das Wellenskript ab (pro Frame in der Wellenphase) und spawnt verspätete Spiegelwellen. */
 function updWaves(dt) {
+  // Solange ein Mini-Boss lebt, wartet das Skript (js/sector.js)
+  if (miniAlive()) return;
   G.wt += dt;
   while (G.wi < G.script.length && G.script[G.wi].t <= G.wt) {
     const w = G.script[G.wi++];
@@ -365,7 +378,10 @@ function updWaves(dt) {
 /** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
 function spawnWave(k, o = new Set()) {
   const L = G.level,
-    big = o.has('big') ? 1 : 0;
+    big = o.has('big') ? 1 : 0,
+    i0 = G.en.length; // ab hier neu erzeugte Gegner können Elite werden
+  // Neue Arten, Hindernisse, Ereignis und Mini-Boss stehen in js/sector.js
+  if (sectorSpawn(k, o)) return sectorElite(i0);
   if (k == 'worm') {
     // Wurm: schlängelt von oben herab oder quert das breite Feld schräg von einer Seite zur anderen
     const n = 6 + ((Math.random() * 3) | 0) + big * 2,
@@ -432,12 +448,15 @@ function spawnWave(k, o = new Set()) {
   } else if (k == 'split') {
     G.en.push(mkE('split', { x: wavePos(o, 130, W - 130), y: -40, t: 0 }));
   }
+  sectorElite(i0);
 }
 /** Bewegt alle Gegner nach ihrem Muster und lässt sie schießen. */
 function updEnemies(dt) {
   const D = bal().fire; // Feuerrate der Wellen aus der Balance-Tabelle
   for (const e of G.en) {
     e.flash = Math.max(0, e.flash - dt);
+    // Neue Arten und betäubte Gegner (Nervenknoten) behandelt js/sector.js
+    if (sectorUpdEnemy(e, dt)) continue;
     switch (e.k) {
       case 'seg':
         e.t += dt;
@@ -567,4 +586,5 @@ function killE(e, by) {
       const a = (j / 5) * TAU + 0.3;
       G.en.push(mkE('mini', { x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 }));
     }
+  sectorKill(e); // Elite-Belohnung, Wracks, Lähmung, Mini-Boss (js/sector.js)
 }
