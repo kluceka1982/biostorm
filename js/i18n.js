@@ -148,6 +148,7 @@ const I18N = {
     'Trader much more expensive, extra weapons weaker, slightly fewer pickups',
   'Pickups deutlich besser sichtbar':
     'Pickups much easier to see',
+  'Abspann: Apostroph im persönlichen Text ergänzt': 'End credits: apostrophe added in the personal note',
   'Abspann: Schreibweise im persönlichen Text korrigiert': 'End credits: spelling fixed in the personal note',
   'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet':
     'End credits: a personal note from Bread, faded in sentence by sentence',

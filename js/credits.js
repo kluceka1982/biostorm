@@ -26,14 +26,14 @@ const CRED_CARDS = [
   { kind: 'end', theme: 0, len: 9, turn: null }
 ];
 /**
- * Phils persönlicher Text, wörtlich, Satz für Satz (mit Leerzeichen verbunden ergibt sich genau sein Original).
+ * Phils persönlicher Text, wörtlich, Satz für Satz (mit Leerzeichen verbunden ergibt sich genau sein Original, inkl. seiner Korrekturen realise und it's).
  * Jeder Satz blendet einzeln ein und bleibt dann stehen.
  */
 const CRED_NOTE = [
   'Gaming helped me survive mentally in my life.',
   'Claude helped me realise my ideas and learn how to create something little myself.',
   'I dreamt of that in the 80s as a child.',
-  'And now its real.',
+  'And now it\'s real.',
   'Thanks for reading.',
   '- Bread'
 ];

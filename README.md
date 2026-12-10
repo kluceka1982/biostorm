@@ -34,6 +34,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.9.2
+- End credits: apostrophe added in the personal note
+
 ### 0.9.1
 - End credits: spelling fixed in the personal note
 
