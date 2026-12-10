@@ -29,7 +29,8 @@ in a browser (a double-click is enough).
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
 - After each boss a 60-second bonus stage: one of nine co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
-- Replay value: local high scores (per mode and per bonus mini-game), 32 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Every mini-boss has a co-op move: two pilots who work together open it up faster (solo stays possible)
+- Replay value: local high scores (per mode and per bonus mini-game), 34 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
@@ -42,6 +43,10 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.17
+- Mini-boss co-op moves: with two pilots every mini-boss has a weakness that needs teamwork (hit the brood sacs together, steer the lead manta into the energy link, use the glacier crab as bait, brake both wheels of the fire roller, squeeze the armoured train, tug of war on the hook, feed the event warden and strike from the other side, make the acid spitter choke); the old way still works but slower, solo players get a stand-in
+- New badges Double strike and Sworn crew, paint job Tandem
 
 ### 0.4.16
 - Co-op manoeuvres in flight: every sector has two mechanics that need teamwork (e.g. hit membrane knots together, lightning through the energy link, crossed switches during the alarm, one lamp carrier in the blackout, the forge press, a counterweight at the black hole); solo players get a stand-in

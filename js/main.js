@@ -391,7 +391,7 @@ function update(dt) {
         }
         // Lanze und Ladeschuss schlagen durch, treffen aber jeden Gegner nur einmal (js/weapons.js)
         if (!shotStrikes(b, e)) continue;
-        e.hp -= b.d;
+        e.hp -= b.d * (e.dmgK || 1); // dmgK: Schadensfaktor nach einem Koop-Zug (js/coop.js)
         e.flash = 0.06;
         sfx('hit');
         pfxNet('hit', b.x, b.y);

@@ -144,6 +144,9 @@ function playInBrowser(cfg) {
       } else tx = b.x + (p.i ? 120 : -120);
       return [tx, H - 90];
     }
+    // Koop-Züge der Mini-Bosse (js/coop.js): der Bot spielt sie absichtlich, damit die Zeiten zu zweit stimmen
+    const mg = miniGoal(p);
+    if (mg) return mg;
     // Schranken mit Nervenkernen (Levelbau, js/terrain.js): unter den nächsten Kern fliegen, sonst prallt alles ab
     const gate = (G.ob || []).find(o => o.k == 'gate' && o.cores && o.y > 0 && o.y < p.y);
     if (gate) {
@@ -173,6 +176,50 @@ function playInBrowser(cfg) {
     }
     if (G.n == 2) tx += p.i ? 40 : -40; // zu zweit leicht versetzt
     return [tx, ty];
+  }
+
+  /**
+   * Ziel für den Koop-Zug des laufenden Mini-Bosses (js/coop.js), oder null. Zu zweit teilen sich die Bots die
+   * Rollen wie Menschen: je ein Brutsack/Rad/Zugende, Band unter den Rochen, Partner zum Gezogenen, auseinander
+   * vor dem Ereigniswächter, beide vors Maul des Säurespeiers. Allein nur dort, wo es einen Solo-Ersatz gibt.
+   */
+  function miniGoal(p) {
+    const duo = coopDuo(),
+      side = p.i ? 1 : -1,
+      m = G.en.find(e => e.mini && !e.dead && e.y > 0);
+    if (!m) return null;
+    const low = H - 110;
+    switch (m.k) {
+      case 'mother':
+        if (m.open > 0 || m.sacRest > 0) return null;
+        // Allein abwechselnd links und rechts (alle 0,4 s), zu zweit fest je ein Sack
+        return [m.x + COOP_MINI.mother.sacX * (duo ? side : (frame / 24) % 2 < 1 ? -1 : 1), low];
+      case 'manta':
+        if (!duo || m.rear > 0 || m.zapCd > 0) return null;
+        return [m.x + side * 45, m.y + 80];
+      case 'roller':
+        if (m.open > 0) return null;
+        return [m.x + (COOP_MINI.roller.wheelX + 12) * (duo ? side : -1), low];
+      case 'coupling': {
+        if (!duo || !G.train || G.train.squeeze > 0) return null;
+        const car = G.en.find(e => e.k == 'train' && !e.dead && e.j == (p.i ? 3 : 0));
+        return car ? [car.x, low] : null;
+      }
+      case 'tow': {
+        const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead);
+        if (!duo || !h || h.cp == p.i) return null;
+        const q = G.players[h.cp];
+        return [q.x + side * 40, q.y + 20];
+      }
+      case 'warden':
+        if (!duo || m.ph == 'open') return null;
+        return [m.x + side * 24, low];
+      case 'maw':
+        // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
+        if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;
+        return [m.x + side * 30, m.y + 90];
+    }
+    return null;
   }
 
   /** Gefahr an Punkt (x, y): Kugeln und Gegner in naher Zukunft, Hindernisse, Wände, Boss, Laserblick, Lichtbogen. */

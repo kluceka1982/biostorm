@@ -24,7 +24,8 @@ function metaDefault() {
     hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'] },
     tag: 'AAA',
     tut: 0,
-    fly: {} // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
+    fly: {}, // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
+    minico: {} // zu zweit mit Koop-Zug besiegte Mini-Bosse (js/coop.js), für das Abzeichen "Eingeschworen"
   };
 }
 /** Lädt den Spielstand und ergänzt fehlende Felder (ältere Stände bleiben gültig). */
@@ -249,6 +250,9 @@ const BADGES = [
   // Koop-Manöver im Flug (js/coopfly.js, ab v0.4.16): Zusammenspiel zu zweit
   { id: 'sidebyside', n: 'Seite an Seite', d: 'In einem Sektor beide Koop-Manöver zu zweit schaffen' },
   { id: 'flyall', n: 'Eingespielt', d: 'Jedes Koop-Manöver aller acht Sektoren einmal schaffen' },
+  // Koop-Züge der Mini-Bosse (js/coop.js, ab v0.4.17)
+  { id: 'mini_duo', n: 'Doppelschlag', d: 'Einen Mini-Boss zu zweit mit seinem Koop-Zug besiegen' },
+  { id: 'mini_all', n: 'Eingeschworen', d: 'Alle acht Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen' },
   { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
   { id: 'solo', n: 'Einzelkämpfer', d: 'Das Spiel allein durchspielen' },
   { id: 'iron', n: 'Eiserner Wille', d: 'Das Spiel ohne Continue durchspielen' },
@@ -457,7 +461,8 @@ const PAINTS = [
   { n: 'Herzblut', tint: '#ff9aa0', acc: '#ff2846', need: 'heartstop' },
   { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' },
   // Koop-Manöver im Flug (js/coopfly.js): alle 16 einmal geschafft
-  { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' }
+  { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' },
+  { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' }
 ];
 /** Startwaffen und das Abzeichen, das sie freischaltet. */
 const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };

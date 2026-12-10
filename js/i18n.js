@@ -61,6 +61,12 @@ const I18N = {
   Eingespielt: 'In sync',
   'Jedes Koop-Manöver aller acht Sektoren einmal schaffen': 'Pull off every co-op manoeuvre of all eight sectors once',
   Zwillingsstern: 'Twin star',
+  // Koop-Züge der Mini-Bosse (js/coop.js)
+  Doppelschlag: 'Double strike',
+  'Einen Mini-Boss zu zweit mit seinem Koop-Zug besiegen': 'Defeat a mini-boss together using its co-op move',
+  Eingeschworen: 'Sworn crew',
+  'Alle acht Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen': 'Defeat all eight mini-bosses together using their co-op moves',
+  Gespann: 'Tandem',
   Essenglut: 'Forge glow',
   Ereignishorizont: 'Event horizon',
   // v0.4.6: Sternenkarte neu gestaltet
@@ -388,6 +394,9 @@ const I18N = {
   'Koop-Manöver im Flug: Jeder Sektor hat zwei Mechaniken, die zu zweit Zusammenspiel verlangen (z. B. Membranknoten gleichzeitig treffen, Blitz durchs Energieband, gekreuzte Schalter beim Alarm, Lampenträger im Stromausfall, Schmiedepresse, Gegengewicht am Loch); allein gibt es einen Ersatz':
     'Co-op manoeuvres in flight: every sector has two mechanics that need teamwork (e.g. hit membrane knots together, lightning through the energy link, crossed switches during the alarm, one lamp carrier in the blackout, the forge press, a counterweight at the black hole); solo players get a stand-in',
   'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern': 'New badges Side by side and In sync, paint job Twin star',
+  'Koop-Züge der Mini-Bosse: Zu zweit hat jeder Mini-Boss eine Schwäche, die Zusammenspiel braucht (Brutsäcke gemeinsam treffen, Leitrochen durchs Energieband, Gletscherkrabbe als Köder, Bremsklötze der Feuerwalze, Panzerzug stauchen, Tauziehen am Haken, Ereigniswächter füttern und von der anderen Seite treffen, Säurespeier würgen lassen); der alte Weg bleibt langsamer offen, allein gibt es einen Ersatz':
+    'Mini-boss co-op moves: with two pilots every mini-boss has a weakness that needs teamwork (hit the brood sacs together, steer the lead manta into the energy link, use the glacier crab as bait, brake both wheels of the fire roller, squeeze the armoured train, tug of war on the hook, feed the event warden and strike from the other side, make the acid spitter choke); the old way still works but slower, solo players get a stand-in',
+  'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann': 'New badges Double strike and Sworn crew, paint job Tandem',
   'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
     'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe

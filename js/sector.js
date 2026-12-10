@@ -555,6 +555,7 @@ function gasBurst(e, by) {
 
 /** Gegner e eines neuen Typs bewegen. Gibt true zurück, wenn e hier behandelt wurde. Betäubte Gegner stehen still. */
 function sectorUpdEnemy(e, dt) {
+  if (coopUpd(e, dt)) return true; // Koop-Züge der Mini-Bosse (js/coop.js)
   if (e.stun > 0) {
     e.stun -= dt;
     // Betäubt treiben sie langsam mit dem Bild (Würmer nicht: deren Lage folgt aus ihrer Zeit)
@@ -997,7 +998,8 @@ function sectorUpdEnemy(e, dt) {
 function updTrain(dt) {
   const T = G.train;
   if (!T) return;
-  T.x += T.dir * 105 * dt; // 105 statt 120 px/s: die Kupplungen sollen sich verfolgen lassen
+  // Gestaucht (Koop-Zug, js/coop.js): Der Zug steht still
+  if (!coopTrainHold(T, dt)) T.x += T.dir * 105 * dt; // 105 statt 120 px/s: die Kupplungen sollen sich verfolgen lassen
   // Wendet, sobald die vorderste noch heile Kupplung nah an den Rand kommt. Vorher fuhr der ganze Zug aus dem
   // Bild, und der Mini-Boss dauerte im Bot-Test 50–150 s, weil die Kupplungen lange unerreichbar waren.
   // Der Zug fährt erst ein (T.x startet bei -200): gewendet wird nur in Fahrtrichtung.
@@ -1026,6 +1028,8 @@ function sectorHit(e, bl) {
     return true;
   };
   if (e.shielded) return bounce();
+  const co = coopHit(e, bl); // Koop-Züge der Mini-Bosse (js/coop.js): undefined = normale Regeln
+  if (co !== undefined) return co;
   switch (e.k) {
     case 'beetle':
       // Panzer vorn (unten): Schüsse von unten prallen ab, außer er liegt auf dem Rücken
@@ -1082,7 +1086,10 @@ function sectorKill(e, by) {
   if (e.k == 'parasite' && e.att >= 0) e.att = -1;
   if (e.k == 'bloat') gasBurst(e, by);
   secAll('kill', e, by); // weitere Sektoren
-  if (e.mini) miniDown();
+  if (e.mini) {
+    coopMiniDown(e); // Abzeichen für den Koop-Zug (js/coop.js)
+    miniDown();
+  }
 }
 
 /* ---------- Pro Frame: vor und nach der Spielerbewegung, Welt-Elemente ---------- */

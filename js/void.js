@@ -641,7 +641,7 @@ function updWarden(e, dt) {
     e.pt = 0;
     // Gefangene Schüsse fliegen als Fächer zum nächsten Piloten zurück (mindestens sechs)
     const n = clamp(e.cap, 6, WARDEN_MAX),
-      p = target(e.x, e.y),
+      p = coopWardenFeeder(e) || target(e.x, e.y), // zurück an den Fütterer (js/coop.js)
       a = Math.atan2(p.y - e.y, p.x - e.x);
     for (let j = 0; j < n; j++) eShot(e.x, e.y + 10, a + (j - (n - 1) / 2) * 0.11, ebs() * 0.9);
     e.cap = 0;
@@ -668,6 +668,7 @@ function wardenCatch(e) {
   if (e.ph == 'open') return;
   for (const b of G.pb) {
     if (b.dead || Math.hypot(b.x - e.x, b.y - e.y) > WARDEN_CATCH) continue;
+    if (!coopWardenCatches(e, b)) continue; // Koop-Zug: Feld deckt nur die Seite zum Fütterer (js/coop.js)
     b.dead = 1;
     if (b.k == 'C' && e.ph == 'shut') {
       wardenWarn(e);
