@@ -442,7 +442,10 @@ const PAINTS = [
   { n: 'Kartograph', tint: '#c8f0ff', acc: '#ffd25e', need: 'atlas' },
   { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
   { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },
-  { n: 'Gold', tint: '#ffe8a0', acc: '#ffd25e', need: 'gold4' }
+  { n: 'Gold', tint: '#ffe8a0', acc: '#ffd25e', need: 'gold4' },
+  // Finale (js/heart.js, Phil 2026-12-10: die neuen Abzeichen schalten Lackierungen frei)
+  { n: 'Herzblut', tint: '#ff9aa0', acc: '#ff2846', need: 'heartstop' },
+  { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' }
 ];
 /** Startwaffen und das Abzeichen, das sie freischaltet. */
 const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };

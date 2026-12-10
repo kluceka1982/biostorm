@@ -42,6 +42,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.12
+- The badges Cardiac arrest and Hand in hand unlock the paint jobs Heart blood and Arc light in the hangar
+- In the end credits the defeated Swarm Heart descends over the Core backdrop and beats one last time
+
 ### 0.4.11
 - New start test tools/starttest.mjs, run before every push: launches the game by double-click and over http like GitHub Pages, skips the intro, opens the main menu, starts a short flight and reports any script error
 

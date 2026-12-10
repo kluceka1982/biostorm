@@ -1,7 +1,8 @@
 /* Biostorm · Abspann nach dem Sieg: Die Credits laufen, im Hintergrund fliegen beide Spielerschiffe
    über den Mode-7-Boden und wechseln mehrmals im Sturzflug die Richtung (wie nach einem Boss).
    Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt den Sektor.
-   Dazu ziehen alle Gegner der sechs Biome langsam an den Rändern vorbei (Gegner-Parade).
+   Dazu ziehen alle Gegner der sechs Biome langsam an den Rändern vorbei (Gegner-Parade), und über der
+   Kern-Kulisse schlägt das besiegte Schwarmherz ein letztes Mal.
    Reihenfolge: vier Credit-Zeilen, Phils persönlicher Text (Satz für Satz, mit viel Zeit zum Lesen),
    zum Schluss das BIOSTORM-Logo mit "Thanks for playing" und ein großer Sturzflug. Danach der Sieg-Bildschirm.
 
@@ -400,6 +401,39 @@ function credDrawParade(t) {
   }
 }
 
+/**
+ * Der Endboss im Abspann (Phil, 2026-12-10): Auf der Karte über der Kern-Kulisse senkt sich das besiegte
+ * Schwarmherz (js/heartart.js) oben ins Bild, schlägt noch ein paar Mal schwach und immer dunkler, und zieht
+ * sich vor der Kurve wieder nach oben zurück. Rein aus der Abspann-Zeit abgeleitet (beim Gast genauso).
+ */
+const CRED_HEART_CARD = CRED_CARDS.findIndex(c => c.theme == 3);
+function credDrawHeart(t) {
+  const im = SP.heartBig;
+  if (CRED_HEART_CARD < 0 || !im) return;
+  const card = CRED_CARDS[CRED_HEART_CARD],
+    age = t - CRED_START[CRED_HEART_CARD];
+  if (age < 0 || age > card.len) return;
+  // Herab (erste 2 s), stehen, vor der Kurve wieder hinauf (letzte 2,5 s)
+  const down = credSmooth(clamp(age / 2, 0, 1)),
+    up = credSmooth(clamp((age - (card.len - 2.5)) / 2.5, 0, 1)),
+    y = -170 + (down - up) * 250,
+    // Herzschlag wird langsamer und schwächer, je länger die Karte läuft (es stirbt)
+    life = clamp(1 - age / card.len, 0, 1),
+    beat = (age * (0.9 + life * 0.5)) % 1,
+    pulse = Math.max(0, 1 - beat * 5) * life,
+    k = 0.8 * (1 - pulse * 0.03), // Abspann: etwas kleiner, damit der Text frei bleibt
+    w = im.w * k,
+    h = im.h * k,
+    X = lx(W / 2) - w / 2,
+    Y = lx(y) - h / 2,
+    lit = Math.round(70 + life * 50 + pulse * 60),
+    tint = 'rgb(' + lit + ',' + Math.round(lit * 0.8) + ',' + Math.round(lit * 0.85) + ')';
+  gxImg(im.sh, X + 10, Y + 12, { w, h });
+  gxImg(im.img, X, Y, { w, h, tint });
+  // Die Kammer glimmt nur noch schwach im Takt nach
+  gxGlow(lx(W / 2), lx(y + 42), 18 + pulse * 10, '#ff3b6b', 0.15 + pulse * 0.35);
+}
+
 /** Zeichnet beide Spielerschiffe (bei einem Spieler trotzdem beide: der Abspann gehört beiden Schiffen). */
 function credDrawShips(t) {
   for (let k = 0; k < 2; k++) {
@@ -545,6 +579,7 @@ function drawCredits() {
   // Welt: Boden des aktuellen Sektors, darüber die beiden Schiffe und der Blitz der Kurven
   credDrawFloor(cam, card.theme);
   credDrawParade(t);
+  credDrawHeart(t); // besiegter Endboss über der Kern-Kulisse
   credDrawShips(t);
   if (cam.flash > 0) gxRect(0, 0, LW, LH, '#ffffff', Math.min(1, cam.flash));
 

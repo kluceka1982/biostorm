@@ -33,6 +33,10 @@ const I18N = {
     'Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)',
   'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse':
     'Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events',
+  'Die Abzeichen Herzstillstand und Hand in Hand schalten die Lackierungen Herzblut und Lichtbogen im Hangar frei':
+    'The badges Cardiac arrest and Hand in hand unlock the paint jobs Heart blood and Arc light in the hangar',
+  'Im Abspann senkt sich über der Kern-Kulisse das besiegte Schwarmherz ins Bild und schlägt ein letztes Mal':
+    'In the end credits the defeated Swarm Heart descends over the Core backdrop and beats one last time',
   'Finale neu: Das Schwarmherz kämpft in drei Phasen. Erst der riesige, überwucherte Reaktor mit Knochenklauen (drei Kühlschläuche kappen, jeder Herzschlag stößt einen Sporenring aus), dann zwei Hälften, deren Lichtbogen regelmäßig übers Feld fegt':
     'New finale: the Swarm Heart fights in three phases. First the huge overgrown reactor held by bone claws (cut three coolant hoses, every heartbeat releases a ring of spores), then two halves whose arc regularly sweeps across the field',
   'Phase 3: Das nackte Herz senkt sich herab und füllt den oberen Bildschirm. Die Kammer ist nur zwischen zwei Schlägen offen, der Takt wird immer schneller; Fangranken fesseln einen Piloten, der Partner schießt ihn frei (solo lösen sie sich nach 2 s). Im Todeskampf rücken Fleischwände heran':
@@ -187,6 +191,8 @@ const I18N = {
   Tiefseeviolett: 'Deep-sea violet',
   'Kerberos-Stahl': 'Kerberos steel',
   Schwarmrot: 'Swarm red',
+  Herzblut: 'Heart blood',
+  Lichtbogen: 'Arc light',
   Glut: 'Ember',
   Schatten: 'Shadow',
   Gold: 'Gold',
