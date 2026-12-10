@@ -23,7 +23,8 @@ function metaDefault() {
     secs: {},
     hangar: { paint: [0, 0], wpn: ['plasma', 'plasma'] },
     tag: 'AAA',
-    tut: 0
+    tut: 0,
+    fly: {} // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
   };
 }
 /** Lädt den Spielstand und ergänzt fehlende Felder (ältere Stände bleiben gültig). */
@@ -245,6 +246,9 @@ const BADGES = [
   { id: 'dare', n: 'Wagemut', d: 'Einen Sektor mit Extra von der Sternenkarte in Gold säubern' },
   { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },
   { id: 'ball', n: 'Rundreise', d: 'Jedes Bonus-Minispiel einmal spielen' },
+  // Koop-Manöver im Flug (js/coopfly.js, ab v0.4.16): Zusammenspiel zu zweit
+  { id: 'sidebyside', n: 'Seite an Seite', d: 'In einem Sektor beide Koop-Manöver zu zweit schaffen' },
+  { id: 'flyall', n: 'Eingespielt', d: 'Jedes Koop-Manöver aller acht Sektoren einmal schaffen' },
   { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
   { id: 'solo', n: 'Einzelkämpfer', d: 'Das Spiel allein durchspielen' },
   { id: 'iron', n: 'Eiserner Wille', d: 'Das Spiel ohne Continue durchspielen' },
@@ -451,7 +455,9 @@ const PAINTS = [
   { n: 'Gold', tint: '#ffe8a0', acc: '#ffd25e', need: 'gold4' },
   // Finale (js/heart.js, Phil 2026-12-10: die neuen Abzeichen schalten Lackierungen frei)
   { n: 'Herzblut', tint: '#ff9aa0', acc: '#ff2846', need: 'heartstop' },
-  { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' }
+  { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' },
+  // Koop-Manöver im Flug (js/coopfly.js): alle 16 einmal geschafft
+  { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' }
 ];
 /** Startwaffen und das Abzeichen, das sie freischaltet. */
 const START_WPN = { plasma: null, lance: 'lance', needle: 'needle' };

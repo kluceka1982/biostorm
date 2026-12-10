@@ -220,7 +220,7 @@ function playInBrowser(cfg) {
       // Lavaflut der Glutschmiede (js/forge.js): über der Lava bleiben
       if (ev.k == 'lava' && y > H - lavaLevel(ev, x) - 40) d += 4e5;
     }
-    d += forgeVoidDanger(x, y);
+    d += forgeVoidDanger(x, y) + flyDanger(x, y); // Koop-Manöver: Presse, Sogzone (js/coopfly.js)
     const wl = wallL(y),
       wr = W - wallR(y);
     if (x - 24 < wl) d += (wl - x + 24) * 400;

@@ -55,6 +55,12 @@ const I18N = {
   'Eine Lavaflut ohne Treffer überstehen': 'Survive a lava flood without getting hit',
   Kurvenschütze: 'Trick shot',
   'Einen Gegner mit einem Schuss treffen, den die Schwerkraft stark gekrümmt hat': 'Hit an enemy with a shot that gravity bent sharply',
+  // Koop-Manöver im Flug (js/coopfly.js)
+  'Seite an Seite': 'Side by side',
+  'In einem Sektor beide Koop-Manöver zu zweit schaffen': 'Pull off both co-op manoeuvres of a sector together',
+  Eingespielt: 'In sync',
+  'Jedes Koop-Manöver aller acht Sektoren einmal schaffen': 'Pull off every co-op manoeuvre of all eight sectors once',
+  Zwillingsstern: 'Twin star',
   Essenglut: 'Forge glow',
   Ereignishorizont: 'Event horizon',
   // v0.4.6: Sternenkarte neu gestaltet
@@ -379,6 +385,9 @@ const I18N = {
   'Online hosten': 'Host online',
   'Hauptmenü neu gestaltet: Gruppen Spielen, Online und Mehr mit Pixel-Icons, Fortsetzen zeigt Sektor, Piloten und Continues, Tafel Pilotenakte mit Bestwert, Abzeichen, Bossen und Sektoren, Tastenhilfe für Tastatur oder Gamepad; Menüpunkte fliegen mit eigenem Klang ein, Optionen, Extras und Online-Bildschirm im selben Stil':
     'Main menu redesigned: Play, Online and More groups with pixel icons, Resume shows sector, pilots and continues, a pilot record panel with best score, badges, bosses and sectors, a button hint bar for keyboard or gamepad; menu entries fly in with their own sound, options, extras and the online screen share the new style',
+  'Koop-Manöver im Flug: Jeder Sektor hat zwei Mechaniken, die zu zweit Zusammenspiel verlangen (z. B. Membranknoten gleichzeitig treffen, Blitz durchs Energieband, gekreuzte Schalter beim Alarm, Lampenträger im Stromausfall, Schmiedepresse, Gegengewicht am Loch); allein gibt es einen Ersatz':
+    'Co-op manoeuvres in flight: every sector has two mechanics that need teamwork (e.g. hit membrane knots together, lightning through the energy link, crossed switches during the alarm, one lamp carrier in the blackout, the forge press, a counterweight at the black hole); solo players get a stand-in',
+  'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern': 'New badges Side by side and In sync, paint job Twin star',
   'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
     'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe

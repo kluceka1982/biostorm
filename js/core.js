@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.15';
+const VERSION = '0.4.16';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.16',
+    date: '2026-12-10',
+    notes: [
+      'Koop-Manöver im Flug: Jeder Sektor hat zwei Mechaniken, die zu zweit Zusammenspiel verlangen (z. B. Membranknoten gleichzeitig treffen, Blitz durchs Energieband, gekreuzte Schalter beim Alarm, Lampenträger im Stromausfall, Schmiedepresse, Gegengewicht am Loch); allein gibt es einen Ersatz',
+      'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern'
+    ]
+  },
   {
     v: '0.4.15',
     date: '2026-12-10',

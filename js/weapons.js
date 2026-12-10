@@ -51,7 +51,9 @@ const nextWpn = id => WPN_ORDER[(WPN_ORDER.indexOf(id) + 1) % WPN_ORDER.length];
 function addShot(p, x, y, a, o = {}) {
   const sp = o.sp || 640,
     bonus = o.main && G.link ? LINK_BONUS : 1, // Verbundschuss: Hauptwaffen beider Piloten +25 %
-    b = { x, y, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, d: (o.d || 1) * bonus, o: p, k: o.k || 'b' };
+    zap = o.main ? flyShotK(p) : 1, // Funkenladung neben einem Blitz (js/coopfly.js)
+    b = { x, y, vx: Math.sin(a) * sp, vy: -Math.cos(a) * sp, d: (o.d || 1) * bonus * zap, o: p, k: o.k || 'b' };
+  if (bonus > 1) b.lk = 1; // Verbundschuss: Hitze gegen Eisschranken (js/coopfly.js)
   if (o.pierce) b.pierce = o.pierce;
   if (o.r) b.r = o.r;
   if (o.main) {

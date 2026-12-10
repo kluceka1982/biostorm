@@ -33,8 +33,8 @@ function wallF(d, s) {
   return f < sg - 30 ? v0 : v0 + ((v1 - v0) * (f - (sg - 30))) / 30;
 }
 /** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). Engpässe und Slalom-Zähne aus js/terrain.js formen mit. */
-const wallL = y => WK * (Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)) + evSqueeze()) + bossWall(),
-  wallR = y => WK * (Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1)) + evSqueeze()) + bossWall(); // evSqueeze: Herzschlag (js/events.js), bossWall: Fleischwände im Finale (js/boss.js)
+const wallL = y => WK * (Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)) + evSqueeze(0)) + bossWall(),
+  wallR = y => WK * (Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1)) + evSqueeze(1)) + bossWall(); // evSqueeze: Herzschlag je Seite (js/events.js), bossWall: Fleischwände im Finale (js/boss.js)
 /** Checkpoint vor dem Boss (nur beim Gastgeber, nicht im Spielzustand G, damit er nicht übers Netz geht). */
 let CKPT = null;
 /** Sterne im Hintergrund mit drei Tiefen. */

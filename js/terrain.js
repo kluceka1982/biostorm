@@ -74,6 +74,7 @@ const BAU = [
   [
     { t: 10, k: 'pinch', len: 780, gap: 320, wig: 140, turns: 1.5, items: [{ at: 460, k: 'gate' }] },
     { t: 34, k: 'isles', len: 0, n: 5 },
+    { t: 46, k: 'gate' }, // Eiswall quer über das Feld: bricht schnell unter Hitze (Verbundschuss, js/coopfly.js)
     { t: 58, k: 'spine', len: 820, hw: 54, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
     { t: 102, k: 'slalom', len: 900, step: 320, depth: 0.48, items: [] }
   ],
@@ -266,6 +267,7 @@ function addGate(y, lane) {
       ch = GATE_HP.core * hpK;
     g.cores = fs.map(f => ({ f, hp: ch, max: ch, flash: 0 }));
   }
+  flyGateAdd(g); // Brutnest: Nervenknoten an den Enden der Membran (js/coopfly.js)
   G.ob.push(g);
 }
 
@@ -339,6 +341,7 @@ const gateCoreX = (b, c) => {
 function updGate(b, dt) {
   b.idle += dt;
   for (const c of b.cores || []) c.flash = Math.max(0, c.flash - dt);
+  flyGateUpd(b, dt); // Koop: Knotenleuchten, Hitze, nachwachsende Nervenkerne (js/coopfly.js)
   const was = b.grow;
   // Frostschweif: Eisschranken frieren genauso wieder zu
   b.grow = (b.th == 'bio' || b.th == 'ice') && b.idle > GATE_REGROW_WAIT && b.hp < b.max ? 1 : 0;
@@ -351,6 +354,7 @@ function updGate(b, dt) {
 /** Spielerschuss bl trifft Schranke b (der Schuss ist danach verbraucht). */
 function gateShot(b, bl) {
   b.idle = 0;
+  if (flyGateShot(b, bl)) return; // Koop: Knoten der Membran, Hitze gegen Eis (js/coopfly.js)
   if (b.cores) {
     // Nur die Nervenkerne nehmen Schaden, der Panzer dazwischen lässt Schüsse abprallen
     const c = b.cores.find(c => c.hp > 0 && Math.abs(bl.x - gateCoreX(b, c)) < 16);
@@ -361,6 +365,7 @@ function gateShot(b, bl) {
     if (c.hp <= 0) {
       explode(gateCoreX(b, c), b.y, 14, '#ff6ad5', 0);
       sfx('node');
+      flyCoreDown(b, c); // Koop: Nervenpaar (js/coopfly.js)
     }
     if (b.cores.every(c => c.hp <= 0)) gateBreak(b, bl.o);
     return;

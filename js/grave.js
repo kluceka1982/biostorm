@@ -410,7 +410,9 @@ SEC_EXT.push({
     const cones = [];
     for (const e of G.en) if (e.k == 'salv' && !e.dead) cones.push({ x: e.x, y: e.y, a: e.ang, half: SALV_HALF, len: SALV_LEN });
     if (boss && b.lampBeam) cones.push({ x: b.lampBeam.x, y: b.lampBeam.y, a: b.lampBeam.a, half: BOSS_CFG.admiral.beamHalf, len: BOSS_CFG.admiral.beamLen });
-    if (alpha > 0.02) drawDark(alpha, shipLights(), cones);
+    const lights = shipLights();
+    if (ev && ev.k == 'blackout') flyLampLight(lights, cones); // Koop: nur ein Schiff trägt die Lampe (js/coopfly.js)
+    if (alpha > 0.02) drawDark(alpha, lights, cones);
 
     // Lichter der Gegner bleiben im Dunkeln sichtbar
     for (const e of G.en) {

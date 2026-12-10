@@ -29,11 +29,12 @@ in a browser (a double-click is enough).
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
 - After each boss a 60-second bonus stage: one of nine co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
-- Replay value: local high scores (per mode and per bonus mini-game), 30 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Replay value: local high scores (per mode and per bonus mini-game), 32 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
+- Every sector also has two co-op manoeuvres in flight that reward teamwork: hit both knots of a membrane at once, catch lightning in the energy link, open the bulkhead for your partner with crossed switches, carry the only lamp in a blackout, hold a forge press up while your partner grabs the glowing ingot, anchor your partner near the black hole. The old way stays open but is slower, and solo pilots get a stand-in
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Leviathan, Cryo Colossus, Anvil Lord, Bastion-7, Dead Admiral, Horizon Eater and Swarm Heart. Co-op helps, solo stays winnable.
 - The finale boss, the Swarm Heart, fights in three phases with its own theme: an overgrown reactor, two halves joined by an arc, and the bare heart that only opens between beats while its tendrils grab a pilot
@@ -41,6 +42,10 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.16
+- Co-op manoeuvres in flight: every sector has two mechanics that need teamwork (e.g. hit membrane knots together, lightning through the energy link, crossed switches during the alarm, one lamp carrier in the blackout, the forge press, a counterweight at the black hole); solo players get a stand-in
+- New badges Side by side and In sync, paint job Twin star
 
 ### 0.4.15
 - Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen

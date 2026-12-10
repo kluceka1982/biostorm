@@ -316,6 +316,8 @@ function updObstacles(dt) {
 
 /** Spielerschuss gegen Hindernisse. Gibt true zurück, wenn der Schuss verbraucht ist. */
 function obHitShot(bl) {
+  // Ziele der Koop-Manöver: Schalter, Ventile, Pressen, Ranken, angehaltene Kugeln (js/coopfly.js)
+  if (flyShot(bl)) return true;
   // Spaltwand und vorgeschobene Wände aus dem Levelbau schlucken Schüsse (js/terrain.js)
   if (terBlocks(bl.x, bl.y)) {
     clink(bl);

@@ -58,8 +58,11 @@ const EV2 = {
   grave: { k: 'magnet', name: 'Magnetsturm', col: '#7fb8ff', sfx: 'magnet' }
 };
 
-/** Wandeinzug des Herzschlags (wallL/wallR in js/game.js addieren G.sq). Im Titel gibt es noch keinen Spielzustand G. */
-const evSqueeze = () => (G && G.sq) || 0;
+/**
+ * Wandeinzug des Herzschlags auf Seite s (wallL/wallR in js/game.js addieren ihn). Ein Schiff dicht an der Wand
+ * stemmt sie auf (flyBrace, js/coopfly.js). Im Titel gibt es noch keinen Spielzustand G.
+ */
+const evSqueeze = s => (G && G.sq ? G.sq * (1 - flyBrace(s)) : 0);
 
 /** Startet das zweite Ereignis des Sektors (Wellenskript-Eintrag "event2"). Läuft schon eins, entfällt es. */
 function startEvent2() {
