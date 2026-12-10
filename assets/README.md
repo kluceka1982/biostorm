@@ -45,6 +45,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
 - **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm`, `mapRadio` (star map; radio call on departure).
 - **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
+- **Ship:** `hurt` (shield hit), `shieldLow` (quiet warning pulse with low shields, local only), `alarm` (shield drops below 30), `scrape` (wall).
 - **Sector events:** `heartbeat` (Brood Nest), `vortex` (The Abyss), `breach` (Kerberos), `nerve` (Infested Core), `magnet` (Graveyard Fleet).
 - **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).
 - **Effects in code:** `SOUND.play('name')` (list the names with `SOUND.names()` in the browser console). Add new effects

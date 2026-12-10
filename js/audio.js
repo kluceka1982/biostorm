@@ -979,9 +979,10 @@ const sfxWarned = new Set();
 
 /**
  * Spielt Soundeffekt k (Datei aus assets/sfx, sonst Synthesizer). big = große
- * Variante (nur 'boom'). Online schickt der Gastgeber den Effekt an den Gast.
+ * Variante (nur 'boom'). Online schickt der Gastgeber den Effekt an den Gast,
+ * außer bei local = true (nur hier abspielen).
  */
-function sfx(k, big) {
+function sfx(k, big, local) {
   if (!SFX[k]) {
     if (!sfxWarned.has(k)) console.warn('Unbekannter Soundeffekt:', k, '· verfügbar:', SOUND.names().join(', '));
     sfxWarned.add(k);
@@ -991,7 +992,8 @@ function sfx(k, big) {
   if (last[k] && now - last[k] < (SFX_GAP[k] || 0)) return;
   last[k] = now;
 
-  if (NET && NET.on && NET.role == 'host') NET.ev.push(['s', k, big ? 1 : 0]);
+  // local = nur auf diesem Rechner (z. B. Warnton für das eigene Schiff, js/feedback.js), nicht an den Gast schicken
+  if (!local && NET && NET.on && NET.role == 'host') NET.ev.push(['s', k, big ? 1 : 0]);
 
   const key = k == 'boom' && big ? 'boomBig' : k,
     f = AF.sfx[key];
@@ -1017,7 +1019,22 @@ const SFX = {
   /* --- Spieler --- */
   shot: (t, o) => tone(1100, t, 0.05, 'square', 0.035, o, 500),
   homing: (t, o) => sweep(t, 0.18, 0.25, 900, 2600, o),
-  hurt: (t, o) => tone(220, t, 0.18, 'sawtooth', 0.18, o, 70),
+  hurt: (t, o) => {
+    // Schildtreffer (v0.4.22, knackiger): heller Knacks, metallisches Klingen des Schilds, kurzer Schlag im Rumpf
+    noise(t, 0.045, 0.7, 'highpass', 2600, o); // Knacks
+    tone(1700, t, 0.09, 'square', 0.1, o, 760); // Schild klirrt und fällt ab
+    tone(2550, t + 0.005, 0.06, 'triangle', 0.08, o, 1900); // Oberton
+    tone(190, t, 0.15, 'sine', 0.55, o, 55, 0.002); // Schlag im Rumpf
+    tone(240, t + 0.01, 0.11, 'sawtooth', 0.09, o, 90); // kurzes Knurren, damit er rau bleibt
+  },
+  shieldLow: (t, o) => {
+    // Schild knapp (v0.4.22): leiser, dumpfer Doppelpuls mit einem feinen Summen des flackernden Schilds;
+    // spielt nur lokal (js/feedback.js), höher und weicher als der Herzschlag des Brutnests
+    tone(96, t, 0.16, 'sine', 0.4, o, 70, 0.01);
+    tone(88, t + 0.19, 0.2, 'sine', 0.3, o, 64, 0.01);
+    tone(1320, t, 0.32, 'sine', 0.025, o, 1240, 0.04);
+    noise(t, 0.05, 0.06, 'lowpass', 300, o);
+  },
   scrape: (t, o) => noise(t, 0.12, 0.4, 'bandpass', 500, o),
   alarm: (t, o) => {
     // Schild kritisch: zwei schnelle, hohe Warntöne
@@ -1349,7 +1366,8 @@ const SFX = {
 const SFX_TRIM = {
   shot: 21.6,
   homing: 9.0,
-  hurt: 15.5,
+  hurt: 5.2, // v0.4.22 neu: etwas lauter als der alte Treffer, damit er heraussticht
+  shieldLow: -10.4, // v0.4.22: bewusst leise (etwa 10 dB unter dem Treffer), er wiederholt sich
   scrape: 18.0,
   alarm: 8.7,
   down: 7.5,

@@ -56,6 +56,14 @@ const FB_HIT_MIN = 8;
 /** Schildwert, unter dem die Warnung "Schild knapp" rumpelt (wie der Alarmton in hurt()). */
 const FB_LOW = 30;
 /** Dauer der Effekte in Sekunden: Aufblitzen des Schiffs, Schildring, roter Rand, Flackern der Seitenleiste. */
+/**
+ * Warnpuls bei wenig Schild: Abstand der leisen Pulse in Sekunden (unter FB_LOW), schneller ab FB_CRIT,
+ * und Stärke des roten Randschimmers, der mit jedem Puls kommt.
+ */
+const FB_LOW_BEAT = 1.15,
+  FB_CRIT = 15,
+  FB_CRIT_BEAT = 0.75,
+  FB_LOW_VIG = 0.2;
 const FB_FLASH_T = 0.32,
   FB_VIG_T = 0.45,
   FB_CARD_T = 0.4;
@@ -80,6 +88,7 @@ const FB = {
     { until: 0, k: 0 }
   ],
   scrapeT: [0, 0],
+  lowT: 0, // Zeit bis zum nächsten Warnpuls bei wenig Schild
   boss: ''
 };
 
@@ -256,6 +265,7 @@ function fbTick(dt) {
     }
     if (now.b < was.b) fbRumble(p.i, FB_RUMBLE_FX.bomb);
   }
+  fbLowShield(dt);
   // Boss: leichtes Grollen beim Auftritt, kräftiges Rumble für alle bei der Explosion
   const b = G.boss,
     bs = b ? (b.dying ? 'dying' : 'on') : G.phase == 'warn' ? 'warn' : '';
@@ -264,6 +274,25 @@ function fbTick(dt) {
     if (bs == 'dying') fbRumbleAll(FB_RUMBLE_FX.bossDie);
     FB.boss = bs;
   }
+}
+
+/**
+ * Warnpuls bei wenig Schild (v0.4.22, Phil): Solange ein eigenes Schiff 30 Schild oder weniger hat, kommt
+ * regelmäßig ein leiser, dumpfer Doppelpuls (sfx shieldLow, nur auf diesem Rechner) mit einem schwachen roten
+ * Randschimmer; unter 15 Schild schneller. Online zählt nur das eigene Schiff, lokal beide (der knappere zählt).
+ */
+function fbLowShield(dt) {
+  let low = 1e9;
+  for (const p of G.players) if (fbMine(p.i) && alive(p) && p.energy > 0) low = Math.min(low, p.energy);
+  if (low > FB_LOW || G.phase == 'clear') {
+    FB.lowT = 0.35; // erster Puls kommt kurz nach dem Absinken, nicht zugleich mit dem Treffer
+    return;
+  }
+  FB.lowT -= dt;
+  if (FB.lowT > 0) return;
+  FB.lowT = low <= FB_CRIT ? FB_CRIT_BEAT : FB_LOW_BEAT;
+  sfx('shieldLow', 0, true);
+  fbVignette(FB_LOW_VIG);
 }
 
 /* ---------- Zeichnen ---------- */

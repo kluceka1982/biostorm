@@ -14,6 +14,11 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.22: Treffersound und Warnpuls
+  'Knackigerer Schildtreffer-Sound: heller Knacks, klirrender Schild und ein kurzer Schlag im Rumpf':
+    'Punchier shield hit sound: a bright crack, a ringing shield and a short thump in the hull',
+  'Bei wenig Schild (30 oder weniger) kommt ein leiser Warnpuls mit schwachem rotem Randschimmer, unter 15 schneller; online nur für das eigene Schiff':
+    'With low shields (30 or less) a quiet warning pulse plays with a faint red edge glow, faster below 15; online only for your own ship',
   // v0.4.21: Treffer-Feedback und Rumble
   'Deutlicheres Treffer-Feedback: Das Schiff blinkt mehrmals auf, ein Schildring platzt mit Funken, der Bildrand pulsiert kurz rot (online nur beim eigenen Schiff) und der Schildbalken in der Seitenleiste flackert':
     'Clearer hit feedback: the ship flashes several times, a shield ring bursts with sparks, the screen edge pulses red briefly (online only for your own ship) and the shield bar in the side panel flickers',

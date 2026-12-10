@@ -241,6 +241,7 @@ window.BIOSTORM_ASSETS = {
     power: 'sfx/power.wav',
     hurt: 'sfx/hurt.wav',
     scrape: 'sfx/scrape.wav',
+    shieldLow: 'sfx/shieldLow.wav',
     buy: 'sfx/buy.wav',
     no: 'sfx/no.wav',
     tick: 'sfx/tick.wav',
