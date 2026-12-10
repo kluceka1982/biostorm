@@ -634,25 +634,60 @@ function menuList(items, menu, y0, col, x = W / 2 - 160, w = 320) {
     }
   });
 }
-/** Pausenmenü. */
+/** Zeitpunkt (tt), zu dem der Pausenbildschirm zuletzt gezeichnet wurde: Lücke = neu geöffnet, Einflug von vorn. */
+let PAUSE_SEEN = -1;
+/**
+ * Pausenbildschirm im Stil des Titelmenüs (js/titlemenu.js): links Überschrift und gegliederte Liste
+ * (Pause oder Optionen), rechts die Aufträge dieses Laufs als Tafel, unten die Tastenhilfe.
+ */
 function drawPause() {
-  ctx.fillStyle = 'rgba(0,0,0,.65)';
+  if (tt - PAUSE_SEEN > 0.25) MENU_FLY.key = ''; // Pause frisch geöffnet: Einträge fliegen wieder ein
+  PAUSE_SEEN = tt;
+  // Spiel abdunkeln, links stärker (wie im Titel), damit Text und Liste gut lesbar sind
+  ctx.fillStyle = 'rgba(3,5,8,.8)';
   ctx.fillRect(0, 0, W, H);
-  const it = OPT ? OPTION_ITEMS() : PAUSE_ITEMS();
-  panel(W / 2 - 190, H / 2 - 150, 380, 120 + it.length * 32);
-  // Unter dem Pausenmenü: Aufträge dieses Laufs und übrige Continues (js/meta.js)
-  if (!OPT && G && G.tasks && G.tasks.length) {
-    const ty = H / 2 - 150 + 120 + it.length * 32 + 16;
-    panel(W / 2 - 190, ty, 380, 120);
-    drawTasks(W / 2 - 170, ty + 26, 340);
-  }
-  txt(OPT ? 'OPTIONEN' : 'PAUSE', W / 2, H / 2 - 104, 24, '#fff');
+  const sh = ctx.createLinearGradient(0, 0, W * 0.55, 0);
+  sh.addColorStop(0, '#05070bf0');
+  sh.addColorStop(0.7, '#05070bb0');
+  sh.addColorStop(1, '#05070b00');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, W, H);
+  hot(0, 0, W, H); // Spiel darunter nicht anklickbar
+
+  // Überschrift mit Akzentlinie, darunter Sektor bzw. Online-Zustand
+  const lx0 = 64,
+    ly = 104;
+  txt(OPT ? 'OPTIONEN' : 'PAUSE', lx0, ly, 32, MENU_ACCENT, 'left');
+  ctx.fillStyle = MENU_ACCENT;
+  ctx.fillRect(lx0, ly + 16, 120, 3);
+  ctx.fillStyle = MENU_ACCENT + '44';
+  ctx.fillRect(lx0 + 124, ly + 16, 236, 1);
   if (NET && NET.role == 'host' && !NET.on)
     // Raum offen (Einladung oder Abbruch): Code zeigen, damit Pilot 2 (wieder) beitreten kann
-    txt(TM.msg && !NET.peer.open ? TM.msg : 'Raumcode ' + NET.code, W / 2, H / 2 - 78, 12, '#ffd25e', undefined, 600);
-  else if (NET) txt('Pausiert für beide Piloten', W / 2, H / 2 - 78, 12, '#93a8b2', undefined, 600);
-  hot(0, 0, W, H); // Spiel darunter nicht anklickbar
-  menuList(it, OPT || PM, H / 2 - 40, '#c6ff5e', W / 2 - 170, 340);
+    txt(TM.msg && !NET.peer.open ? TM.msg : 'Raumcode ' + NET.code, lx0, ly + 42, 15, '#ffd25e', 'left', 600);
+  else if (NET) txt('Pausiert für beide Piloten', lx0, ly + 42, 15, '#c9d4e2', 'left', 600);
+  else if (G && G.mode != 'school') txt(curSec().name, lx0, ly + 42, 15, '#c9d4e2', 'left', 600);
+
+  // Liste links: Pausenmenü oder Optionen (gleiche Einträge wie im Titel)
+  if (OPT) groupList(OPTION_ITEMS(), OPT, 'popt', 48, 196, 380);
+  else groupList(PAUSE_ITEMS(), PM, 'pause', 48, 206, 380);
+
+  // Rechts: Aufträge dieses Laufs (js/meta.js) als Tafel mit Akzentkante, nur im Pausenmenü selbst
+  if (!OPT && G && G.tasks && G.tasks.length) {
+    const x = W - 420,
+      y = 186,
+      w = 372,
+      h = 48 + G.tasks.length * 22,
+      e = flyEase(tt - MENU_FLY.t0, 4);
+    ctx.globalAlpha = e;
+    ctx.fillStyle = '#05070bcc';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = MENU_ACCENT;
+    ctx.fillRect(x, y, 2, h);
+    drawTasks(x + 16, y + 22, w - 32);
+    ctx.globalAlpha = 1;
+  }
+  drawHintBar(64, H - 22, true, 'Bestätigen');
 }
 /** Sieg und Game Over: Klick wirkt wie Bestätigen (erst nach 1 s, beim Online-Gast entscheidet der Gastgeber). */
 function endScreenClick(age) {

@@ -42,6 +42,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.15
+- Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen
+
 ### 0.4.14
 - Main menu redesigned: Play, Online and More groups with pixel icons, Resume shows sector, pilots and continues, a pilot record panel with best score, badges, bosses and sectors, a button hint bar for keyboard or gamepad; menu entries fly in with their own sound, options, extras and the online screen share the new style
 

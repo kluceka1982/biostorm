@@ -379,6 +379,8 @@ const I18N = {
   'Online hosten': 'Host online',
   'Hauptmenü neu gestaltet: Gruppen Spielen, Online und Mehr mit Pixel-Icons, Fortsetzen zeigt Sektor, Piloten und Continues, Tafel Pilotenakte mit Bestwert, Abzeichen, Bossen und Sektoren, Tastenhilfe für Tastatur oder Gamepad; Menüpunkte fliegen mit eigenem Klang ein, Optionen, Extras und Online-Bildschirm im selben Stil':
     'Main menu redesigned: Play, Online and More groups with pixel icons, Resume shows sector, pilots and continues, a pilot record panel with best score, badges, bosses and sectors, a button hint bar for keyboard or gamepad; menu entries fly in with their own sound, options, extras and the online screen share the new style',
+  'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
+    'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe
   Spielen: 'Play',
   Mehr: 'More',
@@ -400,6 +402,7 @@ const I18N = {
   Kreuz: 'D-pad',
   Wählen: 'Select',
   'Verbinde …': 'Connecting …',
+  Bestätigen: 'Confirm',
   'Online beitreten': 'Join online',
   Optionen: 'Options',
   OPTIONEN: 'OPTIONS',

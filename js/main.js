@@ -89,11 +89,13 @@ const OPTION_ITEMS = () => [
 ];
 /** Einträge des Pausenmenüs. */
 const PAUSE_ITEMS = () => [
-  { n: 'Weiterfliegen', a: () => setPause(false) },
+  // ic: Icons der gegliederten Liste im Pausenbildschirm (drawPause, js/ui.js)
+  { ic: 'play', n: 'Weiterfliegen', a: () => setPause(false) },
   // Solo-Lauf: Raum öffnen, damit ein Mitspieler online einsteigen kann (js/net.js)
-  ...(!NET && G && G.n == 1 && !G.mode.match(/school|arcade/) ? [{ n: 'Mitspieler einladen', a: inviteGuest }] : []),
-  { n: 'Optionen', a: () => (OPT = { cur: 0 }) },
+  ...(!NET && G && G.n == 1 && !G.mode.match(/school|arcade/) ? [{ ic: 'host', n: 'Mitspieler einladen', a: inviteGuest }] : []),
+  { ic: 'gear', n: 'Optionen', a: () => (OPT = { cur: 0 }) },
   {
+    ic: 'back',
     n: NET ? 'Verbindung trennen' : 'Zum Titel',
     a: () => (NET ? netFail('Verbindung getrennt.') : toTitle())
   }

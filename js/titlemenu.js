@@ -259,13 +259,14 @@ function keyCap(s, x, y, c) {
 /**
  * Tastenhilfe unten links: Wählen, Bestätigen, Zurück. Zeigt Gamepad-Knöpfe, sobald zuletzt
  * ein Gamepad benutzt wurde, sonst die Tasten, die in Menüs immer gelten (W/S, Leertaste, Esc).
+ * back = Zurück-Hinweis zeigen, okLabel = Beschriftung der Bestätigen-Taste.
  */
-function drawHintBar(x, y, back = true) {
+function drawHintBar(x, y, back = true, okLabel = 'Start') {
   const dim = '#8496a3',
     [ok, bk] = padGlyphs(),
     parts = PAD_LAST
-      ? [[['Kreuz'], 'Wählen', dim], [[ok], 'Start', MENU_ACCENT], ...(back ? [[[bk], 'Zurück', dim]] : [])]
-      : [[['W', 'S'], 'Wählen', dim], [['Leertaste'], 'Start', MENU_ACCENT], ...(back ? [[['Esc'], 'Zurück', dim]] : [])];
+      ? [[['Kreuz'], 'Wählen', dim], [[ok], okLabel, MENU_ACCENT], ...(back ? [[[bk], 'Zurück', dim]] : [])]
+      : [[['W', 'S'], 'Wählen', dim], [['Leertaste'], okLabel, MENU_ACCENT], ...(back ? [[['Esc'], 'Zurück', dim]] : [])];
   for (const [caps, label, c] of parts) {
     for (const s of caps) x = keyCap(s, x, y, c);
     txt(label, x, y, 12, dim, 'left', 500);

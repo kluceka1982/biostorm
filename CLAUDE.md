@@ -44,7 +44,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Tasten nie fest verdrahten: Spielaktionen über `BIND` aus `js/controls.js` (im Optionsmenü frei belegbar, gespeichert).
 - Balance an einer Stelle: Wellen-Gegner über `BAL` und `ENEMY` (js/game.js), Händlerpreise in `ITEMS` (js/shop.js), Hauptwaffen, Module, Verbundschuss und Sektor-Wertung (`WPN`, `RATE`) in js/weapons.js. Upgrades eher teuer und nicht übermächtig halten.
 - Balance-Änderungen mit `node tools/balance.mjs` nachmessen (ganzer Lauf, `rush`, `boss N`, `mini N`, dazu Erfüllungsquote der Aufträge; Bot-Zeiten × 1,5–2 ≈ Mensch). Bot wird kaum getroffen: Treffer/Tode nicht als Maß nehmen.
-- Titelmenü (ab v0.4.14, Phil): Gruppen mit Pixel-Icons, Pilotenakte, Tastenhilfe und Einflug; Bausteine in `js/titlemenu.js` (`groupList`, `MENU_ICONS`, `drawPilotFile`, `drawHintBar`, `drawOnlineBox`). Neue Einträge in `TITLE_ITEMS`/`OPTION_ITEMS`/`EXTRA_ITEMS` bekommen `grp` und `ic`.
+- Titelmenü (ab v0.4.14, Phil): Gruppen mit Pixel-Icons, Pilotenakte, Tastenhilfe und Einflug; Bausteine in `js/titlemenu.js` (`groupList`, `MENU_ICONS`, `drawPilotFile`, `drawHintBar`, `drawOnlineBox`). Neue Einträge in `TITLE_ITEMS`/`OPTION_ITEMS`/`EXTRA_ITEMS`/`PAUSE_ITEMS` bekommen `grp` und `ic`. Das Pausenmenü (`drawPause`, ab v0.4.15) nutzt dieselben Bausteine.
 - Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
 - Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 
