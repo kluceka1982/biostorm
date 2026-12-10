@@ -482,7 +482,7 @@ function spawnMini() {
   for (const e of G.en) if (e.mini && !e.max) e.max = e.hp;
   setSong('boss');
   sfx('bossRoar');
-  fText(W / 2, H / 2 - 40, 'Mini-Boss!', '#ff6a5a');
+  bossShowMiniSpawn(); // kleine Boss-Bühne: Randpuls, Landestoß, Namenszug (js/bossshow.js)
 }
 
 /** Läuft gerade ein Mini-Boss? (Dann pausiert das Wellenskript.) */
@@ -493,10 +493,12 @@ function miniDown() {
   if (miniAlive()) return;
   setSong(PAL.song);
   sfx('clear');
+  // Die Wagen des Panzerzugs zerbrechen nacheinander, von der Lok bis zum Schlusswagen (js/bossshow.js)
   for (const e of G.en)
     if (e.k == 'train' && !e.dead) {
       e.dead = 1;
-      explode(e.x, e.y, 30, '#ffb02e', 1);
+      explode(e.x, e.y, 20, '#ffb02e', 0);
+      bossShowMiniDie(e, e.j * 0.3);
     }
   G.train = null;
   addShake(4);
@@ -1089,6 +1091,7 @@ function sectorKill(e, by) {
   if (e.k == 'bloat') gasBurst(e, by);
   secAll('kill', e, by); // weitere Sektoren
   if (e.mini) {
+    bossShowMiniDie(e); // Nachbild mit Rissen und Schlussknall (js/bossshow.js)
     coopMiniDown(e); // Abzeichen für den Koop-Zug (js/coop.js)
     miniDown();
   }
@@ -1106,6 +1109,7 @@ function sectorPre() {
 
 /** Nach updPlayers: Schleimpfützen bremsen, Parasit drosselt die Feuerrate, Böen schieben, Säurespeier saugt an. */
 function sectorPost(dt) {
+  bossShowMiniTick(); // Mini-Boss: Landestoß zur rechten Zeit (js/bossshow.js)
   for (const p of G.players) {
     if (!alive(p)) continue;
     if (G.pd.some(d => Math.hypot(d.x - p.x, d.y - p.y) < 38)) {

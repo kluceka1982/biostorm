@@ -645,6 +645,7 @@ function drawWorld() {
     }
   }
   G.en.forEach(drawEnemy);
+  bossShowMiniGhosts(); // zerbrechende Mini-Bosse (js/bossshow.js)
   drawBonusWorld(false); // Minispiel: ferne Objekte, Ringe und Schatten am Boden (js/bonus.js)
   // Boss: Dreh aus der Tiefe (js/mode7.js), Erwachen, Herzschlag-Leuchten und Abgang (js/bossshow.js)
   if (G.boss) bossShowDrawBoss(G.boss);

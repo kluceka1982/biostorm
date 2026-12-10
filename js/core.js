@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.37';
+const VERSION = '0.4.38';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.38',
+    date: '2026-12-10',
+    notes: [
+      'Mini-Bosse mit kleiner Boss-Bühne: Beim Erscheinen pulsiert der Rand rot, nach der Ankunft folgen ein Landestoß mit Druckwelle und ein kleiner Namenszug (z. B. GLETSCHERKRABBE, Mini-Boss). Im Kampf werfen sie Bodenschatten, haben eine Aura in ihrer Farbe und der Rand wird etwas dunkler. Beim Abschuss zerbrechen sie kurz: Sie zucken, blinken, Risse brechen auf, dann der Knall je nach Art (platzen, versinken, zerspringen, schmelzen, in sich zusammenfallen); die Wagen des Panzerzugs zerbrechen nacheinander'
+    ]
+  },
   {
     v: '0.4.37',
     date: '2026-12-10',

@@ -26,6 +26,8 @@
    Einzelne Bausteine (bossShowLand, bossShowFinale) dürfen sie trotzdem aufrufen. Der Namenszug startet,
    sobald b.cardAt gesetzt ist (Boss-Zeit b.t; bossShowLand setzt ihn), ein eigener Auftritt setzt ihn selbst.
 
+   Abschnitt 6 enthält die kleine Bühne der Mini-Bosse (kurzer Auftritt, Schatten, Aura, Nachbild beim Abgang).
+
    Eingehängt in: boss.js (mkBoss, updBoss, updBossDeath, bossDie), render.js (drawWorld, reticle),
    ui.js (drawPlay: Namenszug), main.js (Zeitlupe), particles.js (pfxBossAmbient), feedback.js (Rumble).
    Globale Namen beginnen mit bossShow / BOSS_SHOW / BSHOW. */
@@ -440,6 +442,7 @@ function bossShowGhost() {
  */
 function bossShowBelow() {
   if (!G) return;
+  bossShowMiniBelow(); // Mini-Bosse: Schatten und Aura (Abschnitt 6)
   const C = BOSS_SHOW_CFG;
   // Anflug: der Schatten zieht von hinten (unten) nach vorn (oben) über das Feld
   if (G.phase == 'warn' && bossShowOf(PAL.bk).fly) {
@@ -622,6 +625,7 @@ function bossShowAbove() {
       if (!GX.modern) gxRing(w.x, w.y, w.size * age, w.size * age * 0.8, '#ffffff', 0.6 * (1 - age));
     }
   }
+  bossShowMiniAbove(); // Mini-Bosse: Randpuls und dunklerer Rand (Abschnitt 6)
   if (BSHOW.flash > 0) gxRect(0, 0, LW, LH, '#ffffff', Math.min(1, BSHOW.flash) * 0.75);
 }
 
@@ -636,6 +640,7 @@ function bossShowTick(dt) {
   if (BSHOW.wave && (BSHOW.wave.t += dt) > BSHOW.wave.life) BSHOW.wave = null;
   if (BSHOW.glow && (BSHOW.glow.t += dt) > 2.2) BSHOW.glow = null;
   if (G && G.phase != 'warn' && !G.boss) BSHOW.ghost = null;
+  bossShowMiniTickFx(dt); // Nachbilder der Mini-Bosse (Abschnitt 6)
 }
 
 /**
@@ -646,12 +651,18 @@ function bossShowCard() {
   const b = G && G.boss,
     C = BOSS_SHOW_CFG;
   if (!C.card || !b || b.dying || b.cardAt == null) return;
-  const t = b.t - b.cardAt - C.cardFrom;
-  if (t < 0 || t > C.cardLen) return;
-  const S = bossShowOf(b.k),
-    fade = Math.min(1, t * 4, (C.cardLen - t) * 2),
-    grow = m7Ease(Math.min(1, t * 1.5)),
-    y = H * 0.62;
+  const S = bossShowOf(b.k);
+  bossShowCardDraw(PAL.boss, S.sub, S.col, b.t - b.cardAt - C.cardFrom, C.cardLen, 32, H * 0.62);
+}
+
+/**
+ * Zeichnet einen Namenszug: name gesperrt in Größe size, darunter sub in Farbe col, zwei wachsende Linien.
+ * t = Sekunden seit Beginn, len = Dauer (die letzte halbe Sekunde blendet er aus), y = Höhe der Namenszeile.
+ */
+function bossShowCardDraw(nameDe, sub, col, t, len, size, y) {
+  if (t < 0 || t > len) return;
+  const fade = Math.min(1, t * 4, (len - t) * 2),
+    grow = m7Ease(Math.min(1, t * 1.5));
   ctx.save();
   ctx.globalAlpha = fade;
   // dunkles Band hinter der Schrift, damit sie über jedem Hintergrund lesbar bleibt
@@ -660,16 +671,16 @@ function bossShowCard() {
   band.addColorStop(0.5, '#000000b0');
   band.addColorStop(1, '#00000000');
   ctx.fillStyle = band;
-  ctx.fillRect(0, y - 46, W, 84);
-  const name = tr(PAL.boss).toUpperCase().split('').join(' ');
-  txt(name, W / 2, y, 32, '#ffffff');
+  ctx.fillRect(0, y - size * 1.45, W, size * 2.6);
+  const name = tr(nameDe).toUpperCase().split('').join(' ');
+  txt(name, W / 2, y, size, '#ffffff');
   const half = Math.min(W / 2 - 40, ctx.measureText(name).width / 2 + 16); // txt() hat die Schrift gesetzt
-  if (S.sub) txt(S.sub, W / 2, y + 28, 16, S.col);
+  if (sub) txt(sub, W / 2, y + size * 0.6 + 8, size >= 32 ? 16 : 12, col);
   // Zwei Linien wachsen links und rechts vom Namen nach außen
-  ctx.fillStyle = S.col;
+  ctx.fillStyle = col;
   const lw = Math.min(160, W / 2 - half - 16) * grow;
-  ctx.fillRect(W / 2 - half - lw, y - 12, lw, 2);
-  ctx.fillRect(W / 2 + half, y - 12, lw, 2);
+  ctx.fillRect(W / 2 - half - lw, y - size * 0.38, lw, 2);
+  ctx.fillRect(W / 2 + half, y - size * 0.38, lw, 2);
   ctx.restore();
 }
 
@@ -778,4 +789,238 @@ function bossShowAuraVoid(b, x, y, s) {
       cy = y + Math.sin(a) * r * 0.7;
     gxRect(Math.round(cx), Math.round(cy), 1, 1, i % 3 ? '#ffe8c0' : '#a57aff', 0.3 + p * 0.7);
   }
+}
+
+/* ---------- 6. Mini-Bosse: die kleine Bühne (Phil, 2026-12-10) ----------
+   Kürzer und dezenter als bei den Endbossen: roter Randpuls beim Erscheinen, Landestoß, kleiner Namenszug,
+   Bodenschatten und Aura im Kampf, und ein kurzer eigener Abgang. Mini-Bosse sind Gegner in G.en und
+   verschwinden beim Abschuss sofort; ihr Abgang läuft deshalb als rein optisches "Nachbild" (BSHOW.minis),
+   das Gastgeber und Gast über pfxNet('miniEnd') selbst abspielen.
+   Zustand des Auftritts: G.miniIn = { t0, k, landed } (Spielzeit beim Erscheinen, Art des Mini-Bosses).
+   Haken: sector.js (spawnMini, miniDown, sectorKill, sectorPost), render.js (drawWorld), ui.js (Namenszug). */
+
+/** Zeiten und Stärken der kleinen Bühne (Sekunden, Deckkraft). */
+const MINI_SHOW_CFG = {
+  pulse: 1.2, // so lange pulsiert der Bildrand rot, wenn der Mini-Boss erscheint
+  landAt: 1.3, // nach so vielen Sekunden ist er angekommen: Landestoß
+  cardFrom: 0.15, // Namenszug kurz nach der Landung ...
+  cardLen: 2.2, // ... und so lange
+  vignette: 0.24, // dunkler Bildrand im Kampf (Endbosse: 0,42)
+  shadowDx: 6, // Bodenschatten (Spielpixel), kleiner als bei den Endbossen
+  shadowDy: 13,
+  shadowScale: 0.9,
+  shadowAlpha: 0.32,
+  dieLen: 1.3, // Dauer des Abgangs (Kupplungen des Panzerzugs: dieLenSmall)
+  dieLenSmall: 0.45
+};
+
+/**
+ * Persönliche Werte je Mini-Boss (Schlüssel = Gegnerart k des Teils mit e.mini). name = Name im Namenszug
+ * (deutsch, Übersetzung in I18N), col = Leitfarbe, die = Todesart wie bei den Endbossen.
+ * Fehlt ein Eintrag (künftiger Mini-Boss), gelten Name "Mini-Boss", Sektorfarbe und 'burst'.
+ */
+const MINI_SHOW = {
+  mother: { name: 'Brutmutter', col: '#ff5c8a', die: 'burst' },
+  manta: { name: 'Leitrochen', col: '#9cf0ff', die: 'sink' },
+  coupling: { name: 'Panzerzug', col: '#ffb02e', die: 'meltdown' },
+  maw: { name: 'Säurespeier', col: '#9cff6a', die: 'burst' },
+  crab: { name: 'Gletscherkrabbe', col: '#bfefff', die: 'shatter' },
+  tow: { name: 'Abschleppkreuzer', col: '#7affc0', die: 'sink' },
+  roller: { name: 'Feuerwalze', col: '#ff8a2a', die: 'melt' },
+  warden: { name: 'Ereigniswächter', col: '#a57aff', die: 'implode' }
+};
+
+/** Eintrag der Mini-Boss-Art k mit Standardwerten. */
+function miniShowOf(k) {
+  const o = MINI_SHOW[k] || {};
+  return { name: o.name || 'Mini-Boss', col: o.col || PAL.rim || '#ff6a5a', die: o.die || 'burst' };
+}
+
+/** Teile, die zum Mini-Boss gehören (sein Körper, beim Panzerzug auch die Wagen). */
+const miniParts = () => G.en.filter(e => !e.dead && !e.hid && (e.mini || e.k == 'train'));
+
+/** Mitte des Mini-Bosses (beim Panzerzug die Zugmitte), oder null. */
+function miniCenter() {
+  const list = G.en.filter(e => !e.dead && (e.k == 'train' || e.mini));
+  const body = list.filter(e => e.k == 'train');
+  const use = body.length ? body : list;
+  if (!use.length) return null;
+  return { x: use.reduce((a, e) => a + e.x, 0) / use.length, y: use.reduce((a, e) => a + e.y, 0) / use.length };
+}
+
+/** Gastgeber: Mini-Boss ist gerade erschienen (aus spawnMini). */
+function bossShowMiniSpawn() {
+  const main = G.en.find(e => e.mini && !e.dead);
+  G.miniIn = { t0: G.t, k: main ? main.k : '', landed: 0 };
+}
+
+/** Gastgeber pro Bild (aus sectorPost): Landestoß zur rechten Zeit, Zustand aufräumen. */
+function bossShowMiniTick() {
+  const M = G.miniIn,
+    C = MINI_SHOW_CFG;
+  if (!M) return;
+  if (!M.landed && G.t - M.t0 >= C.landAt) {
+    M.landed = 1;
+    const c = miniCenter();
+    if (c) {
+      sfx('bossLand');
+      pfxNet('miniLand', c.x, c.y, M.k);
+    }
+  }
+  if (M.landed && !G.en.some(e => e.mini && !e.dead)) G.miniIn = null;
+}
+
+/** Landestoß (beide Seiten): Ring, Blitz, ein Kranz aus Staub, kleine Druckwelle. */
+function bossShowMiniLandFx(x, y, k) {
+  const S = miniShowOf(k),
+    M = pfxMat();
+  pfxFlash(x, y, 18, '#ffffff', 0.12);
+  pfxRing(x, y, 56, S.col, 0.5);
+  for (let i = pfxN(10); i-- > 0; ) {
+    const a = (i / 10) * TAU + R(-0.1, 0.1);
+    pfxAdd(PK.SMOKE, x + Math.cos(a) * 36, y + Math.sin(a) * 22, Math.cos(a) * 150, Math.sin(a) * 90, R(0.5, 0.9), {
+      c: M.smoke,
+      s: R(0.5, 0.8),
+      d: 1.6,
+      a: R(0.3, 0.5),
+      drift: PFX_CFG.scroll
+    });
+  }
+  pfxEmbers(x, y, 8, S.col, 40);
+  BSHOW.wave = { x: lx(x), y: lx(y), t: 0, size: 80, life: 0.55 };
+}
+
+/**
+ * Gastgeber: Teil e des Mini-Bosses ist zerstört (aus sectorKill und miniDown). Schickt ein Nachbild an
+ * beide Seiten; delay verzögert den Abgang (Wagen des Panzerzugs nacheinander).
+ */
+function bossShowMiniDie(e, delay = 0) {
+  // Flache Kopie ohne Verweise auf Piloten (o) und ohne Funktionen, damit sie übers Netz passt
+  const ghost = JSON.parse(JSON.stringify(e, (key, v) => (key == 'o' ? undefined : v)));
+  const k = G.miniIn ? G.miniIn.k : e.k;
+  pfxNet('miniEnd', ghost, k, Math.round(delay * 100) / 100);
+}
+
+/** Beide Seiten: Nachbild anlegen. k = Art des Mini-Bosses (Farbe, Todesart). */
+function bossShowMiniEndFx(ghost, k, delay) {
+  const C = MINI_SHOW_CFG,
+    small = (ghost.r || 20) < 30;
+  ghost.dead = 0;
+  ghost.flash = 0;
+  BSHOW.minis.push({ e: ghost, k, t: -(delay || 0), life: small ? C.dieLenSmall : C.dieLen, small });
+}
+
+PFX_NET.miniLand = bossShowMiniLandFx;
+PFX_NET.miniEnd = bossShowMiniEndFx;
+BSHOW.minis = [];
+
+/** Nachbilder altern lassen (aus bossShowTick): Explosionen werden dichter, am Ende der Knall. */
+function bossShowMiniTickFx(dt) {
+  for (const g of BSHOW.minis) {
+    g.t += dt;
+    if (g.t < 0) continue;
+    const S = miniShowOf(g.k),
+      a = g.t / g.life,
+      s = g.e.r || 20;
+    if (!g.small && Math.random() < dt * (4 + a * 16))
+      pfxExplosion(g.e.x + R(-s, s) * 0.8, g.e.y + R(-s, s) * 0.6, 10, pick([S.col, '#ffd25e', '#ffffff']), false);
+    if (g.t >= g.life && !g.done) {
+      g.done = 1;
+      bossShowMiniPop(g, S);
+    }
+  }
+  BSHOW.minis = BSHOW.minis.filter(g => !g.done);
+}
+
+/** Schlussknall eines Mini-Boss-Teils: je nach Todesart Splitter, Tropfen, Rauch oder Funken. */
+function bossShowMiniPop(g, S) {
+  const x = g.e.x,
+    y = g.e.y,
+    M = pfxMat(),
+    k = g.small ? 0.5 : 1;
+  pfxExplosion(x, y, g.small ? 20 : 45, S.col, true);
+  pfxFlash(x, y, 22 * k, '#ffffff', 0.12);
+  pfxRing(x, y, 90 * k, S.col, 0.6);
+  sfx('boom', true, true); // nur lokal: der Gast spielt sein eigenes Nachbild ab
+  if (g.small) return;
+  BSHOW.wave = { x: lx(x), y: lx(y), t: 0, size: 110, life: 0.6 };
+  if (S.die == 'shatter') pfxDebris(x, y, 10, M, 120, 320, 1.4);
+  else if (S.die == 'burst' || S.die == 'melt') pfxDrops(x, y, 24, S.die == 'melt' ? '#ffb02e' : M.drop || S.col, null, 0, 100, 300);
+  else if (S.die == 'implode') pfxEmbers(x, y, 18, '#ffe8c0', 80);
+  else if (S.die == 'sink') pfxSmoke(x, y, 8, M.smoke, 30, 1.4, 2);
+  else pfxSparks(x, y, 30, '#ffc24a', -Math.PI / 2, 1.3, 150, 400, 1);
+}
+
+/** Unter den Gegnern: Bodenschatten und Aura der lebenden Mini-Boss-Teile. */
+function bossShowMiniBelow() {
+  if (!G || !G.miniIn) return;
+  const C = MINI_SHOW_CFG,
+    S = miniShowOf(G.miniIn.k),
+    arrive = clamp((G.t - G.miniIn.t0) / C.landAt, 0, 1);
+  const c = miniCenter();
+  if (c && arrive >= 1) {
+    const beat = Math.pow(Math.max(0, Math.sin(tt * 3.4)), 4);
+    gxRadial(lx(c.x), lx(c.y), 50, [[0, S.col + '40'], [0.6, S.col + '12'], [1, S.col + '00']], 0.6 + beat * 0.4);
+    gxGlow(lx(c.x), lx(c.y), 50, S.col, 0.08 + beat * 0.12);
+  }
+  for (const e of miniParts()) {
+    if (e.k == 'coupling') continue; // die kleinen Kupplungen werfen keinen eigenen Schatten
+    bossShowCopy(e, () => drawEnemy(e), {
+      x: lx(e.x) + C.shadowDx,
+      y: lx(e.y) + C.shadowDy,
+      scale: C.shadowScale,
+      a: C.shadowAlpha * arrive,
+      col: '#000000'
+    });
+  }
+}
+
+/** Über der Welt: roter Randpuls beim Erscheinen und leicht dunklerer Rand, solange der Mini-Boss lebt. */
+function bossShowMiniAbove() {
+  if (!G || !G.miniIn || G.boss) return;
+  const C = MINI_SHOW_CFG,
+    t = G.t - G.miniIn.t0;
+  bossShowVignette('#000000', C.vignette * clamp(t / C.landAt, 0, 1));
+  if (t < C.pulse) bossShowVignette('#ff1a1a', 0.35 * Math.max(0, Math.sin((t / C.pulse) * Math.PI * 3)));
+}
+
+/** Nachbilder der Mini-Boss-Teile zeichnen: zucken, weiß aufblinken, Risse, zum Schluss Weißglut. */
+function bossShowMiniGhosts() {
+  for (const g of BSHOW.minis) {
+    if (g.t < 0) continue;
+    const e = g.e,
+      S = miniShowOf(g.k),
+      a = clamp(g.t / g.life, 0, 1),
+      j = g.small ? 0.5 : 0.5 + a * 1.5,
+      px = lx(e.x),
+      py = lx(e.y),
+      x = px + Math.round(R(-j, j)),
+      y = py + Math.round(R(-j, j) * 0.6);
+    let scale = 1,
+      rot = 0;
+    if (S.die == 'sink') {
+      scale = 1 - a * a * 0.35;
+      rot = a * a * 0.4;
+    } else if (S.die == 'implode') scale = 1 - a * a * 0.8;
+    else if (S.die == 'burst') scale = 1 + a * 0.12;
+    const draw = () => drawEnemy(e);
+    gxGroup({ x, y, px, py, rot, scale });
+    draw();
+    gxEndGroup();
+    const o = { x, y, rot, scale, add: true };
+    if ((tt * (4 + a * 12)) % 1 < 0.3) bossShowCopy(e, draw, { ...o, col: '#ffffff', a: 0.35 + a * 0.3 });
+    if (a > 0.6) bossShowCopy(e, draw, { ...o, col: '#ffffff', a: (a - 0.6) / 0.4 });
+    const s = lx(e.r || 20) * scale;
+    if (!g.small) bossShowCracks(e, x, y, s, a, { col: S.col, hot: '#ffffff' });
+    gxGlow(x, y, s * (1 + a), S.col, 0.2 + a * 0.4);
+  }
+}
+
+/** Kleiner Namenszug des Mini-Bosses (Overlay), kurz nach der Landung. */
+function bossShowMiniCard() {
+  const M = G && G.miniIn,
+    C = MINI_SHOW_CFG;
+  if (!BOSS_SHOW_CFG.card || !M || !M.landed || G.boss) return;
+  const S = miniShowOf(M.k);
+  bossShowCardDraw(S.name, 'Mini-Boss', S.col, G.t - M.t0 - C.landAt - C.cardFrom, C.cardLen, 24, H * 0.62);
 }

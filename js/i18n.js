@@ -476,6 +476,8 @@ const I18N = {
   'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern': 'New badges Side by side and In sync, paint job Twin star',
   'Koop-Züge der Mini-Bosse: Zu zweit hat jeder Mini-Boss eine Schwäche, die Zusammenspiel braucht (Brutsäcke gemeinsam treffen, Leitrochen durchs Energieband, Gletscherkrabbe als Köder, Bremsklötze der Feuerwalze, Panzerzug stauchen, Tauziehen am Haken, Ereigniswächter füttern und von der anderen Seite treffen, Säurespeier würgen lassen); der alte Weg bleibt langsamer offen, allein gibt es einen Ersatz':
     'Mini-boss co-op moves: with two pilots every mini-boss has a weakness that needs teamwork (hit the brood sacs together, steer the lead manta into the energy link, use the glacier crab as bait, brake both wheels of the fire roller, squeeze the armoured train, tug of war on the hook, feed the event warden and strike from the other side, make the acid spitter choke); the old way still works but slower, solo players get a stand-in',
+  'Mini-Bosse mit kleiner Boss-Bühne: Beim Erscheinen pulsiert der Rand rot, nach der Ankunft folgen ein Landestoß mit Druckwelle und ein kleiner Namenszug (z. B. GLETSCHERKRABBE, Mini-Boss). Im Kampf werfen sie Bodenschatten, haben eine Aura in ihrer Farbe und der Rand wird etwas dunkler. Beim Abschuss zerbrechen sie kurz: Sie zucken, blinken, Risse brechen auf, dann der Knall je nach Art (platzen, versinken, zerspringen, schmelzen, in sich zusammenfallen); die Wagen des Panzerzugs zerbrechen nacheinander':
+    'Mini-bosses get a small boss stage: when one appears the edges pulse red, on arrival it lands with a shockwave and a small title card shows its name (e.g. GLACIER CRAB, mini-boss). During the fight they cast a ground shadow, glow in their own color and the edges darken slightly. When destroyed they break apart briefly: they twitch, flash and crack open, then burst according to their kind (bursting, sinking, shattering, melting, collapsing); the armored train\'s cars break apart one after another',
   'Endbosse bedrohlicher, Auftritt und Abgang dramatischer: In der Bosswarnung wird es dunkel, der Rand pulsiert rot und der riesige Schatten des Bosses zieht über die Piloten hinweg. Nach dem Dreh aus der Tiefe landet er mit Druckwelle, erwacht leuchtend, und sein Name steht mit Beinamen groß im Bild. Im Kampf dunkler Bildrand, Bodenschatten und eine eigene Aura je Boss (Blitze, Suchscheinwerfer, Eisnebel, Geisterlicht, Glut, Lichtschlucker). Abgang je Boss verschieden (platzen, versinken, zerspringen, schmelzen, Kernschmelze, in sich zusammenfallen): Risse brechen auf, Explosionen immer dichter, Weißglut, Zeitlupe, dann Blitz und Druckwelle. Neue Klänge für Landung und Schlussknall':
     'Bosses more menacing, with dramatic entrances and exits: during the boss warning the light dims, the edges pulse red and the boss\'s huge shadow sweeps over the pilots. After spinning up from the depths it lands with a shockwave, awakens glowing, and its name and title appear large on screen. During the fight the edges darken, it casts a ground shadow and each boss has its own aura (lightning, searchlights, frost mist, ghost light, embers, a light-eating halo). Each boss dies differently (bursting, sinking, shattering, melting, meltdown, collapsing): cracks break open, explosions grow denser, it glows white, slow motion, then a flash and a shockwave. New sounds for the landing and the final blast',
   'Finale eindringlicher: Vor dem Schwarmherz läuft eine kurze Sequenz (Stille, ein immer schnellerer Herzschlag, Adern wachsen ins Bild, der riesige Schatten des Herzens schiebt sich heran, Gebrüll). Der Reaktor rutscht danach in drei schweren Rucken an seinen Klauen herab, der Kern zündet, Namenszug. Eigene Finale-Musik in drei Teilen, die mit jeder Phase schneller und härter wird (150, 164, 176 BPM). Phasenwechsel mit Blitz und Druckwelle, langer Todeskampf: krampfende Herzschläge, Explosionen über das ganze Herz, Stillstand, greller Schlussknall':
@@ -754,6 +756,16 @@ const I18N = {
   'Herr der Glut': 'Lord of the Embers',
   'Das Ende des Lichts': 'The End of Light',
   'Herz des Schwarms': 'Heart of the Swarm',
+  // Namenszug der Mini-Bosse (js/bossshow.js, MINI_SHOW)
+  'Mini-Boss': 'Mini-boss',
+  Brutmutter: 'Brood Mother',
+  Leitrochen: 'Storm Ray',
+  Panzerzug: 'Armored Train',
+  Säurespeier: 'Acid Maw',
+  Gletscherkrabbe: 'Glacier Crab',
+  Abschleppkreuzer: 'Tow Cruiser',
+  Feuerwalze: 'Fire Roller',
+  Ereigniswächter: 'Event Warden',
   // Händler
   'QUOLL · WAFFENHÄNDLER': 'QUOLL · ARMS DEALER',
   'ohne Schiff': 'no ship',

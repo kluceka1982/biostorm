@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.38
+- Mini-bosses get a small boss stage: when one appears the edges pulse red, on arrival it lands with a shockwave and a small title card shows its name (e.g. GLACIER CRAB, mini-boss). During the fight they cast a ground shadow, glow in their own color and the edges darken slightly. When destroyed they break apart briefly: they twitch, flash and crack open, then burst according to their kind (bursting, sinking, shattering, melting, collapsing); the armored train's cars break apart one after another
+
 ### 0.4.37
 - Mini-bosses bigger and more menacing: the brood mother has chitin legs and dangling tendrils, the storm ray a stinger tail and crackling wings, the armored train gun domes (engine and last car with a ram plow), the acid maw horns and acid-dripping tentacles, the glacier crab stilt legs and a crest of ice needles, the tow cruiser gun casemates, the fire roller rows of spikes and sickle blades, the event warden thorns and a ring of shards. Hit zones and co-op weak spots adjusted
 
