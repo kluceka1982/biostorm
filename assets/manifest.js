@@ -179,6 +179,10 @@ window.BIOSTORM_ASSETS = {
     rockXLV: { file: 'sprites/obstacle_debris_big_void.png', frames: 1 },
     cratevoid: { file: 'sprites/obstacle_stasispod_void.png', frames: 1 },
     gatevoid: { file: 'sprites/obstacle_gate_void.png', frames: 1 },
+    // Story-Bilder (js/storyart.js)
+    stStation: { file: 'sprites/story_station.png', frames: 1 },
+    stGiant: { file: 'sprites/story_gasgiant.png', frames: 1 },
+    stFreighter: { file: 'sprites/story_freighter.png', frames: 1 },
     debrisV: { file: 'sprites/fx_debris_void.png', frames: 4 },
     map_bio: { file: 'sprites/map_sector_bio.png', frames: 1 },
     map_deep: { file: 'sprites/map_sector_deep.png', frames: 1 },
@@ -308,9 +312,10 @@ window.BIOSTORM_ASSETS = {
     gravity: 'sfx/gravity.wav',
     warp: 'sfx/warp.wav',
     implode: 'sfx/implode.wav',
-    timeslow: 'sfx/timeslow.wav'
+    timeslow: 'sfx/timeslow.wav',
+    type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final=Schwarmherz (Finale), shop=Händler, over=Game Over, win=Sieg.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final=Schwarmherz (Finale), shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -328,6 +333,8 @@ window.BIOSTORM_ASSETS = {
     shop: 'music/shop.wav',
     over: 'music/over.wav',
     win: 'music/win.wav',
-    credits: 'music/credits.wav'
+    credits: 'music/credits.wav',
+    prolog: 'music/prolog.wav',
+    epilog: 'music/epilog.wav'
   }
 };

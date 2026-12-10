@@ -18,6 +18,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | `sprites/map_sector_*` | sector icons for the star map nodes (bio, deep, ice, forge, mech, grave, void, hive) | 32 × 32 |
 | `sprites/boss_schwarmherz_*` | finale boss Swarm Heart: `reactor` (phase 1, split down the middle for the two halves of phase 2), `heart` / `heart_open` (phase 3, chamber closed / open), `vine` (tendril segment), `vine_tip` (claw), `hose`, `valve` | 176 × 150, 256 × 144, 12 × 12, 18 × 18 (world pixels) |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
+| `sprites/story_*` | story panels (prologue and epilogue): `story_station` (Kerberos Station; window lights are drawn on top), `story_gasgiant` (the gas giant), `story_freighter` (ore freighter; the green glow of its cargo hatch is drawn on top) | 128 × 72, 200 × 200, 168 × 48 |
 | `sprites/ui_logo.png` | game logo (title screen, end credits, page header). The eye glow, blink and falling drips are drawn on top in the code and only line up if your file keeps the same size | 184 × 41 (368 × 82 at double density) |
 | `backgrounds/` | `map_far` = star map background (flat, 960 × 1280), `map_mid` = its drifting nebula layer on top (transparent). Layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
 | `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |
@@ -35,7 +36,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents |
 |---|---|
 | `sfx/` | sound effects, short, no silence at the start |
-| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `lv4` (Comet Tail), `lv5` (Graveyard Fleet), `lv6` (The Forge), `lv7` (The Maelstrom), `map` (star map), `boss`, `final` (Swarm Heart, finale boss), `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
+| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `lv4` (Comet Tail), `lv5` (Graveyard Fleet), `lv6` (The Forge), `lv7` (The Maelstrom), `map` (star map), `boss`, `final` (Swarm Heart, finale boss), `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits), `prolog` (story prologue), `epilog` (story epilogue) |
 
 - **Formats:** WAV, MP3 or OGG. For anything other than WAV, change the extension in `manifest.js`.
 - **Music** loops, so the end should flow seamlessly into the start. MP3 or OGG saves a lot of space.
@@ -45,6 +46,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
 - **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm`, `mapRadio` (star map; radio call on departure).
 - **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
+- **Story:** `type` (typewriter click of the story text).
 - **Ship:** `hurt` (shield hit), `shieldLow` (quiet warning pulse with low shields, local only), `alarm` (shield drops below 30), `scrape` (wall).
 - **Sector events:** `heartbeat` (Brood Nest), `vortex` (The Abyss), `breach` (Kerberos), `nerve` (Infested Core), `magnet` (Graveyard Fleet).
 - **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).

@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.23';
+const VERSION = '0.4.24';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.24',
+    date: '2026-12-10',
+    notes: [
+      'Story-Vorspann vor dem ersten Lauf: fünf Pixel-Bilder mit einer kleinen 80er-SciFi-Geschichte um das Kerberos-System und die zwei Abfangjäger Wolf und Rabe, Text wie auf der Schreibmaschine, eigene Musik',
+      'Story-Epilog nach dem Sieg, vor dem Abspann: vier Bilder vom Ende des Schwarms und dem Heimflug, mit einem Twist zum Schluss und eigener Musik',
+      'Taste oder Klick zeigt den Text ganz bzw. blättert weiter, Esc überspringt; online sehen beide die Story gleichzeitig und jeder darf für beide weiterblättern',
+      'Neu unter Extras: Story mit Vorspann und Epilog (Epilog nach dem ersten Sieg)'
+    ]
+  },
   {
     v: '0.4.23',
     date: '2026-12-10',

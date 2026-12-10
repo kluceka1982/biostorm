@@ -283,6 +283,7 @@ function update(dt) {
     } else if (pr(['Escape']) || (PADS[0] && PADS[0].pbk)) netFail(''); // Raum offen oder Verbinden: Esc bzw. B/○ bricht ab
     return;
   }
+  if (state == 'story') return updStory(dt); // Vorspann und Epilog (js/story.js)
   if (state == 'credits') return updCredits(dt);
   if (state == 'over' || state == 'win') {
     SC += 30 * dt;
@@ -567,7 +568,16 @@ const DEBUG = /debug/i.test(location.hash);
  * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität (Index in LV). Gibt true zurück, wenn gestartet.
  */
 function debugTitleKeys() {
-  // C: Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
+  // V: Vorspann ansehen, E: Epilog ansehen (js/story.js)
+  if (pr(['KeyV'])) {
+    startStory('pro', 'title');
+    return true;
+  }
+  if (pr(['KeyE'])) {
+    startStory('epi', 'title');
+    return true;
+  }
+  // C: Epilog und Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
   if (pr(['KeyC'])) {
     newGame(2);
     G.noRank = 1;
@@ -616,9 +626,12 @@ function debugPlayKeys() {
   }
 }
 
-/** Letzter Boss besiegt: erst der Abspann mit eigener Musik (js/credits.js), danach der Sieg-Bildschirm. */
+/**
+ * Letzter Boss besiegt: erst der Story-Epilog (js/story.js), dann der Abspann mit eigener Musik (js/credits.js),
+ * danach der Sieg-Bildschirm.
+ */
 function winGame() {
-  startCredits();
+  startStory('epi', 'credits');
   sfx('victory');
   const s = G.players.reduce((a, p) => a + p.score, 0);
   G.final = s;
@@ -689,6 +702,7 @@ function frame(now) {
     else if (state == 'play') drawPlay();
     else if (state == 'shop') drawShop();
     else if (state == 'map') drawMap();
+    else if (state == 'story') drawStory();
     else if (state == 'credits') drawCredits();
     else if (state == 'win') drawWin();
     else drawOver();

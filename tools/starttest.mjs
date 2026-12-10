@@ -73,6 +73,11 @@ async function check(browser, address) {
     await wait(1200);
   }
   await wait(4000);
+  // Beim allerersten Lauf kommt der Story-Vorspann (js/story.js): ihn mit Esc überspringen und dann kurz fliegen
+  if ((await page.evaluate(() => state)) == 'story') {
+    await page.keyboard.press('Escape');
+    await wait(4000);
+  }
   const playState = await page.evaluate(() => state);
   await page.close();
   if (titleState != 'title') errors.push('Hauptmenü nicht erreicht (Zustand "' + titleState + '")');

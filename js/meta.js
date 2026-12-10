@@ -25,6 +25,7 @@ function metaDefault() {
     tag: 'AAA',
     tut: 0,
     fly: {}, // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
+    story: 0, // Story-Vorspann schon einmal gesehen (js/story.js): danach nur noch über Extras
     minico: {} // zu zweit mit Koop-Zug besiegte Mini-Bosse (js/coop.js), für das Abzeichen "Eingeschworen"
   };
 }
@@ -601,6 +602,7 @@ const EXTRA_ITEMS = () => [
   { grp: 'Spielmodi', ic: 'star', n: 'Flugschule', a: () => startSchool(XPILOTS) },
   { grp: 'Spielmodi', ic: 'skull', n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
   { grp: 'Spielmodi', ic: 'coin', n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
+  ...STORY_ITEMS(), // Vorspann und Epilog (js/story.js)
   { grp: 'Erfolge', ic: 'cup', n: 'Bestenliste', a: () => (XVIEW = { kind: 'hs', tab: 0, scroll: 0 }) },
   { grp: 'Erfolge', ic: 'medal', n: 'Abzeichen', val: () => badgeCount() + '/' + BADGES.length, a: () => (XVIEW = { kind: 'badges', tab: 0, scroll: 0 }) },
   { grp: 'Erfolge', ic: 'wrench', n: 'Hangar', a: () => (XMENU = { cur: 0, items: HANGAR_ITEMS, title: 'HANGAR', back: openExtras }) },

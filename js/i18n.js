@@ -14,6 +14,43 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.24: Story-Vorspann und Epilog (js/story.js)
+  'Story-Vorspann vor dem ersten Lauf: fünf Pixel-Bilder mit einer kleinen 80er-SciFi-Geschichte um das Kerberos-System und die zwei Abfangjäger Wolf und Rabe, Text wie auf der Schreibmaschine, eigene Musik':
+    'Story prologue before the first run: five pixel panels with a small 80s sci-fi tale about the Kerberos system and the two interceptors Wolf and Raven, typewriter text, its own music',
+  'Story-Epilog nach dem Sieg, vor dem Abspann: vier Bilder vom Ende des Schwarms und dem Heimflug, mit einem Twist zum Schluss und eigener Musik':
+    'Story epilogue after victory, before the credits: four panels about the end of the swarm and the flight home, with a twist at the end and its own music',
+  'Taste oder Klick zeigt den Text ganz bzw. blättert weiter, Esc überspringt; online sehen beide die Story gleichzeitig und jeder darf für beide weiterblättern':
+    'A key or click shows the full text or turns the page, Esc skips; online both players see the story together and either can turn the page for both',
+  'Neu unter Extras: Story mit Vorspann und Epilog (Epilog nach dem ersten Sieg)':
+    'New under Extras: Story with prologue and epilogue (epilogue after the first win)',
+  'Jahr 2186. Am Rand der Kolonien liegt das Kerberos-System: Bergbau, Funkstille, ewige Nacht.':
+    'Year 2186. At the edge of the colonies lies the Kerberos system: mining, radio silence, endless night.',
+  'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.':
+    'An ore freighter brings something back from the deep. It does not sleep for long.',
+  'Nach vierzig Tagen verstummt das System. Der Schwarm wächst, und er hat Hunger.':
+    'Forty days later the system falls silent. The swarm grows, and it is hungry.',
+  'Die Flotte ist fort. Übrig sind zwei Abfangjäger der Grenzwache, Rufnamen Wolf und Rabe.':
+    'The fleet is gone. All that is left are two Border Guard interceptors, call signs Wolf and Raven.',
+  'Ihr Ziel: das Schwarmherz im Kern. Zwei Piloten. Ein Schwarm. Das letzte Gefecht.':
+    'Their target: the Swarm Heart in the Core. Two pilots. One swarm. The last stand.',
+  'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.':
+    'The Swarm Heart shatters. The swarm loses its voice.',
+  'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.':
+    'Across the system the nests wither. On Kerberos the lights come back on.',
+  '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“':
+    '“Wolf to Raven: setting course for home.” – “Raven here. First round is on me.”',
+  'Doch weit draußen, zwischen den Sternen, treibt eine einzelne Spore durch die Dunkelheit ...':
+    'But far out, between the stars, a single spore drifts through the dark ...',
+  'ENDE?':
+    'THE END?',
+  'RABE':
+    'RAVEN',
+  'Taste: weiter · Esc: überspringen':
+    'Key: next · Esc: skip',
+  'Vorspann':
+    'Prologue',
+  'Epilog':
+    'Epilogue',
   // v0.4.22: Treffersound und Warnpuls
   'Knackigerer Schildtreffer-Sound: heller Knacks, klirrender Schild und ein kurzer Schlag im Rumpf':
     'Punchier shield hit sound: a bright crack, a ringing shield and a short thump in the hull',

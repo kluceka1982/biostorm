@@ -249,13 +249,14 @@ function onData(raw) {
     NET.rk = d.k || {};
     for (const k of 'udlrfb') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
+  if (NET.role == 'host' && d.t == 'story') storyAct(d.a); // Gast blättert im Vorspann/Epilog (js/story.js)
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b, d.s);
   if (NET.role == 'host' && d.t == 'map' && state == 'map') mapMouse(1, d.j | 0, d.v); // Sternenkarte (js/starmap.js)
   // Hangar-Wahl des Gastes für Pilot 2: Lackierung immer, Startwaffe nur ganz am Anfang des Laufs
   if (NET.role == 'host' && d.t == 'hello' && G && G.players[1] && d.h) {
     const p = G.players[1];
     if (PAINTS[d.h.paint]) p.paint = d.h.paint | 0;
-    if (WPN[d.h.wpn] && !G.level && G.t < 3) p.wpn = d.h.wpn;
+    if (WPN[d.h.wpn] && !G.level && (G.t || 0) < 3) p.wpn = d.h.wpn; // G.t fehlt noch während des Vorspanns
   }
   if (NET.role == 'guest' && d.t == 's') {
     state = d.st;
@@ -296,6 +297,7 @@ function guestTick(dt) {
   }
   if (NET.retry > 0) guestRejoinTick(dt);
   if (state == 'play' || state == 'shop' || state == 'map') pauseLogic();
+  else if (state == 'story') storyGuestKeys(); // Esc überspringt hier die Story statt das Spiel zu verlassen
   else if (state != 'title' && MI().back) return netFail('Spiel verlassen.');
   if (state == 'title') SC += 40 * dt;
 }

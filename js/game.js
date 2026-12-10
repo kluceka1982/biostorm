@@ -100,7 +100,10 @@ function newGame(n, mode = '', start = true) {
   }
   G.tasks = mode == 'school' || mode == 'arcade' ? [] : pickTasks();
   TAGIN = null;
-  if (start) startLevel(); // Bossjagd und Fortsetzen beginnen stattdessen beim Händler
+  if (!start) return; // Bossjagd und Fortsetzen beginnen stattdessen beim Händler
+  // Allererster normaler Lauf: erst der Story-Vorspann (js/story.js), danach der erste Sektor
+  if (storyFirst(mode)) startStory('pro', 'level');
+  else startLevel();
 }
 /** Startet Sektor L: Thema, Musik, Wellen zurücksetzen. */
 function startLevel() {

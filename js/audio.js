@@ -636,6 +636,48 @@ const SONGS = {
     ]
   },
 
+  /* Story-Vorspann (js/story.js): dunkel und geheimnisvoll, a-Moll im Stil der 80er. Erst nur Flächen, Funkrauschen
+     und Sonar, dann ein langsamer Puls mit Arpeggio und einsamer Melodie, zum Schluss ein Anlauf zum Start. */
+  prolog: {
+    bpm: 84,
+    lead: 'sawtooth',
+    cut: 1500,
+    parts: [
+      { ch: 'Am F C G', play: 'drone pad radio sonar wind' },
+      {
+        ch: 'Am F C G Am F Dm E',
+        play: 'kickHalf hatSoft bass pad arp lead',
+        mel:
+          'A4 - - - C5 - E5 - | F5 - - - E5 - - - | C5 - - - D5 - E5 - | B4 - - - - - . . |' +
+          'A4 - - - C5 - E5 - | A5 - - - G5 - F5 - | F5 - - - E5 - D5 - | E5 - - - - - - -'
+      },
+      {
+        ch: 'F G Am Am',
+        play: 'kick snare hat bass pad choir arp16 lead riser',
+        mel: 'C6 - - - B5 - - - | B5 - - - D6 - - - | E6 - - - - - - - | . . . . . . . .'
+      }
+    ]
+  },
+
+  /* Story-Epilog (js/story.js): erst ernst (d-Moll), dann warm und heimkehrend in F-Dur, am Ende kippt es
+     ins Unheimliche zurück (Herzschlag, Glas, verminderter Akkord) – passend zur letzten Spore. */
+  epilog: {
+    bpm: 80,
+    lead: 'triangle',
+    cut: 1800,
+    parts: [
+      { ch: 'Dm Bb F C', play: 'drone pad bell choir wind' },
+      {
+        ch: 'F C Dm Bb F C Bb C',
+        play: 'kickHalf hatSoft bass pad arpSlow lead',
+        mel:
+          'C5 - F5 - A5 - - - | G5 - - - E5 - C5 - | D5 - - - F5 - A5 - | F5 - - - - - . . |' +
+          'C5 - F5 - A5 - C6 - | Bb5 - - - G5 - E5 - | D5 - F5 - Bb5 - - - | A5 - - - G5 - - -'
+      },
+      { ch: 'Dm Dm Bbdim A', play: 'drone heart glass radio pad' }
+    ]
+  },
+
   /* Game Over: langsam und traurig, fallende Melodie, kein Schlagzeug, nur Flächen, Glocken und Wind. */
   over: {
     bpm: 54,
@@ -972,7 +1014,8 @@ const SFX_GAP = {
   clink: 0.05,
   homing: 0.12,
   coin: 0.03,
-  alarm: 1.5
+  alarm: 1.5,
+  type: 0.03 // Story-Tippgeräusch höchstens etwa 30-mal pro Sekunde
 };
 /** Unbekannte Effektnamen, die schon gemeldet wurden (Warnung nur einmal). */
 const sfxWarned = new Set();
@@ -1078,6 +1121,11 @@ const SFX = {
 
   /* --- Menü, Händler, Ablauf --- */
   tick: (t, o) => tone(1500, t, 0.03, 'sine', 0.14, o),
+  type: (t, o) => {
+    // Schreibmaschine der Story (js/story.js): trockenes Klicken mit einem Hauch Ton, sehr kurz und leise
+    noise(t, 0.018, 0.5, 'highpass', 3200, o);
+    tone(1900 + Math.random() * 300, t, 0.012, 'square', 0.05, o);
+  },
   uiMove: (t, o) => {
     // Auswahl im Menü bewegt: weicher, kurzer Doppel-Blip (Quinte nach oben)
     tone(1320, t, 0.035, 'triangle', 0.1, o);
@@ -1383,6 +1431,7 @@ const SFX_TRIM = {
   pickShield: 6.1,
   pickRapid: 15.3,
   tick: 18.2,
+  type: 8, // v0.4.23: Tippgeräusch der Story, bewusst leise (spielt sehr oft)
   uiMove: 14,
   uiIn: 10,
   select: 6.1,
