@@ -350,6 +350,18 @@ const I18N = {
   BRONZE: 'BRONZE',
   SILBER: 'SILVER',
   GOLD: 'GOLD',
+  // Seitenleisten (js/ui.js, sidePilot)
+  LEBEN: 'LIVES',
+  BOMBEN: 'BOMBS',
+  KAPSEL: 'POD',
+  ZERSTÖRT: 'DESTROYED',
+  WAFFE: 'WEAPON',
+  LADUNG: 'CHARGE',
+  MODULE: 'MODULES',
+  FREI: 'EMPTY',
+  SCHNELLFEUER: 'RAPID FIRE',
+  VERBUND: 'LINK',
+  LÄDT: 'CHARGING',
   'Keine Medaille': 'No medal',
 };
 

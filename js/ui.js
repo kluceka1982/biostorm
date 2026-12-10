@@ -119,48 +119,107 @@ function drawHUD() {
 /* ---------- Seitenleisten (HTML neben dem Spielfeld) ---------- */
 const SIDE = { L: document.getElementById('sideL'), R: document.getElementById('sideR'), last: '' };
 
-/** Anzeige eines Piloten: Punkte, Energie, Leben. Leer, wenn es den Piloten nicht gibt. */
+/** Rundet einen Anteil 0..1 auf Prozent in 5er-Schritten (weniger DOM-Änderungen bei laufenden Balken). */
+const pct5 = v => Math.round(clamp(v, 0, 1) * 20) * 5;
+/** Balken mit Anteil v (0..1) in Farbe c; seg = in Segmente geteilt (Schild). */
+const sideMeter = (v, c, seg) =>
+  `<span class="meter${seg ? ' seg' : ''}" style="color:${c}"><i style="width:${pct5(v)}%"></i></span>`;
+/** Zeile mit Bezeichnung links und Wert rechts (die rechte Leiste spiegelt das, siehe css/style.css). */
+const sideRow = (lab, val, cls = '') => `<span class="row ${cls}"><span>${lab}</span><span>${val}</span></span>`;
+/** Stufen als kleine Kästchen: n von max gefüllt, der Rest gedimmt. */
+const pips = (n, max, ch = '■') => ch.repeat(Math.max(0, n)) + `<b class="off">${ch.repeat(Math.max(0, max - n))}</b>`;
+
+/**
+ * Status eines Piloten in der Seitenleiste: Punkte, Schild, Leben, Bomben, Hauptwaffe mit Stufe und Ladung,
+ * die drei Modul-Steckplätze und kurzzeitige Zustände (Schnellfeuer, Verbund, Reflektor, Schildgenerator).
+ * Leer, wenn es den Piloten nicht gibt.
+ */
 function sidePilot(p, i) {
   if (!p) return '<div class="blk"></div>';
-  const e = Math.max(0, Math.round(p.energy)),
-    lives = '▲'.repeat(Math.max(0, Math.min(p.lives, 6)));
   return (
     `<div class="blk p${i + 1}"><span class="lab">${tr('PILOT ' + (i + 1))}</span>` +
-    `<span class="val">${String(p.score).padStart(7, '0')}</span>` +
-    `<span class="meter" style="color:${e > 30 ? p.c : '#ff4646'}"><i style="width:${e}%"></i></span>` +
-    `<span class="lives">${p.out ? tr('AUS') : lives}</span>` +
-    `<span class="bombs" title="${tr('Pulsbomben')}">${'●'.repeat(p.bombs)}</span>` +
+    `<span class="val">${String(p.score).padStart(7, '0')}</span></div>` +
+    sideHull(p) +
     sideWeapon(p) +
+    sideModules(p) +
+    sideStatus(p)
+  );
+}
+
+/** Schild, Leben und Pulsbomben; zerstört oder ausgeschieden steht darunter der Zustand. */
+function sideHull(p) {
+  const e = Math.max(0, Math.round(p.energy)),
+    low = e <= 30 && !p.out;
+  let state = '';
+  if (p.out) {
+    // Ausgeschieden: zu zweit wartet die Rettungskapsel auf den Partner (Fortschritt der Bergung)
+    state = G.n > 1 ? sideRow(tr('KAPSEL'), pct5(p.rev / REVIVE_TIME) + '%', 'warn') : sideRow(tr('AUS'), '', 'warn');
+  } else if (p.dead > 0) state = sideRow(tr('ZERSTÖRT'), Math.ceil(p.dead) + 's', 'warn');
+  return (
+    `<div class="blk hull">` +
+    sideRow(tr('SCHILD'), p.out ? '—' : e, low ? 'warn' : '') +
+    sideMeter(p.out ? 0 : e / 100, low ? '#ff4646' : p.c, true) +
+    state +
+    sideRow(tr('LEBEN'), `<span style="color:${p.c}">${pips(Math.min(p.lives, 6), 0, '▲')}</span>`) +
+    sideRow(tr('BOMBEN'), `<span class="bombs">${pips(p.bombs, BOMB_MAX, '●')}</span>`) +
     `</div>`
   );
 }
 
-/** Hauptwaffe mit Stufe und eingebaute Module eines Piloten (js/weapons.js), klein unter den Bomben. */
+/** Hauptwaffe (js/weapons.js) in ihrer Farbe mit Power-Stufe und Ladebalken des Aufladeschusses. */
 function sideWeapon(p) {
   const w = WPN[p.wpn] || WPN.plasma,
-    mods = Object.keys(MODS)
-      .filter(k => p[k] > 0)
-      .map(k => tr(MODS[k]) + (p[k] > 1 ? ' ' + p[k] : ''));
+    full = p.chg >= 1;
   return (
-    `<span class="wpn" style="color:${w.c}">${tr(w.s)} ${p.power}</span>` +
-    `<span class="mods">${mods.join('<br>')}</span>`
+    `<div class="blk" style="color:${w.c}">` +
+    `<span class="lab dim">${tr('WAFFE')}</span>` +
+    sideRow(tr(w.s), `<span class="pips">${pips(p.power, 5)}</span>`) +
+    sideRow(tr('LADUNG'), full ? tr('BEREIT') : '', full ? 'ready' : 'dim') +
+    sideMeter(p.chg || 0, full ? '#ffffff' : w.c) +
+    `</div>`
   );
 }
 
-/** Sektor-Fortschritt bzw. Boss-Energie und die gemeinsame Kasse. */
+/** Die drei Modul-Steckplätze: eingebaute Module mit Stufe, freie Plätze gedimmt. */
+function sideModules(p) {
+  const mods = Object.keys(MODS).filter(k => p[k] > 0),
+    slots = [];
+  for (let j = 0; j < MOD_SLOTS; j++) {
+    const k = mods[j];
+    slots.push(
+      k
+        ? `<span class="slot on">▣ ${tr(MODS[k])}${p[k] > 1 ? ' ' + p[k] : ''}</span>`
+        : `<span class="slot">□ ${tr('FREI')}</span>`
+    );
+  }
+  return `<div class="blk mods"><span class="lab dim">${tr('MODULE')} ${mods.length}/${MOD_SLOTS}</span>${slots.join('')}</div>`;
+}
+
+/** Kurzzeitige Zustände, nur solange sie gelten: Schnellfeuer mit Restzeit, Verbund, Reflektor, Schildgenerator. */
+function sideStatus(p) {
+  let s = '';
+  if (alive(p)) {
+    if (p.rapid > 0) s += sideRow(tr('SCHNELLFEUER'), Math.ceil(p.rapid) + 's', 'gold') + sideMeter(p.rapid / 10, '#ffd25e');
+    if (G.link) s += sideRow(tr('VERBUND'), '+25%', 'link');
+    if (p.refl) s += sideRow(tr('REFLEKTOR'), p.reflT > 0 ? Math.ceil(p.reflT) + 's' : tr('BEREIT'), p.reflT > 0 ? 'dim' : 'ready');
+    if (p.regen && p.calm > REGEN_DELAY && p.energy < 100) s += sideRow(tr('SCHILD'), tr('LÄDT'), 'ready');
+  }
+  return `<div class="blk status">${s}</div>`;
+}
+
+/** Sektor mit Fortschritt (im Bosskampf der Bossname, dessen Energie steht über dem Boss), Kasse und Kombo. */
 function sideInfo() {
-  const b = G.boss,
-    pct = b ? clamp(b.hp / b.max, 0, 1) : Math.min(1, G.t / G.len),
-    col = b ? '#ff3b6b' : PAL.rim,
-    name = tr(b ? PAL.boss : 'SEKTOR ' + (G.level + 1)).toUpperCase();
+  const boss = G.phase == 'warn' || G.phase == 'boss';
   return (
-    `<div class="blk"><span class="lab" style="color:${col}">${name}</span>` +
-    `<span class="meter" style="color:${col}"><i style="width:${Math.round(pct * 100)}%"></i></span>` +
+    `<div class="blk info"><span class="lab" style="color:${PAL.rim}">${tr('SEKTOR ' + (G.level + 1)).toUpperCase()}</span>` +
+    `<span class="lab dim">${tr(PAL.name).toUpperCase()}</span>` +
+    (boss
+      ? `<span class="lab" style="color:#ff3b6b">${tr(PAL.boss).toUpperCase()}</span>`
+      : sideMeter(Math.min(1, G.t / G.len), PAL.rim)) +
     `<span class="lab cash">◆ ${G.cash}</span>` +
     // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
     (comboMult() > 1
-      ? `<span class="combo">${tr('KOMBO')} x${comboMult()}</span>` +
-        `<span class="meter" style="color:#ffd25e"><i style="width:${Math.round((G.comboT / COMBO_TIME) * 100)}%"></i></span>`
+      ? `<span class="combo">${tr('KOMBO')} x${comboMult()}</span>` + sideMeter(G.comboT / COMBO_TIME, '#ffd25e')
       : '') +
     `</div>`
   );
@@ -172,13 +231,64 @@ function updSide() {
   SIDE.L.classList.toggle('on', !!on);
   SIDE.R.classList.toggle('on', !!on);
   if (!on) return;
-  const l = sidePilot(G.players[0], 0) + sideInfo(),
-    r = G.n > 1 ? sidePilot(G.players[1], 1) + '<div class="blk"></div>' : '';
+  // Info zum Sektor unten links (nur im Flug; beim Händler zählen Waffe und Module)
+  const l = sidePilot(G.players[0], 0) + (state == 'play' ? sideInfo() : ''),
+    r = G.n > 1 ? sidePilot(G.players[1], 1) : '';
   if (l + r == SIDE.last) return;
   SIDE.last = l + r;
   SIDE.L.innerHTML = l;
   SIDE.R.innerHTML = r;
 }
+/* ---------- Boss-Energie direkt über dem Boss ---------- */
+
+/**
+ * Nachlaufender Wert der Boss-Energie für die weiße Schadensspur (nur Anzeige, deshalb nicht im Spielzustand G;
+ * läuft beim Gastgeber und beim Gast gleich aus dem übertragenen b.hp).
+ */
+const BOSSBAR = { trail: 1, k: '' };
+/** Breite der Leiste und Abstand über der Oberkante des Bosses (logische Pixel). */
+const BOSSBAR_W = 240,
+  BOSSBAR_GAP = 18;
+/** Oberkante des Bosses: Bastion-7 ist breiter gebaut als ihr Kern, das Schwarmherz teilt sich in zwei Hälften. */
+function bossTop(b) {
+  if (b.halves) return Math.min(...b.halves.map(h => h.y)) - BOSS_CFG.heart.halfR;
+  return b.y - (b.k == 'bastion' ? 80 : b.r);
+}
+/**
+ * Lebensanzeige über dem Boss: Name, segmentierte Leiste, weiße Spur des letzten Schadens, Marke für die
+ * Wutphase. Erscheint erst nach dem Auftritt und verschwindet beim Tod.
+ */
+function drawBossBar(b) {
+  if (b.intro > 0 || b.dying || !b.max) return;
+  const v = clamp(b.hp / b.max, 0, 1);
+  // Neuer Boss: Spur zurücksetzen; sonst läuft sie dem echten Wert langsam hinterher
+  if (BOSSBAR.k != b.k + G.level) {
+    BOSSBAR.k = b.k + G.level;
+    BOSSBAR.trail = v;
+  }
+  BOSSBAR.trail = v > BOSSBAR.trail ? v : Math.max(v, BOSSBAR.trail - 0.25 * (1 / 60));
+  const w = BOSSBAR_W,
+    x = clamp(b.halves ? W / 2 : b.x, w / 2 + 12, W - w / 2 - 12) - w / 2,
+    y = clamp(bossTop(b) - BOSSBAR_GAP, 54, H - 80), // unter der Statuszeile oben (js/ui.js drawHUD)
+    hit = b.flash > 0;
+  txt(PAL.boss.toUpperCase(), x, y - 8, 12, '#ffc2cf', 'left');
+  txt(Math.ceil(v * 100) + ' %', x + w, y - 8, 12, v < BOSS_CFG.rageAt ? '#ff3b30' : '#ffc2cf', 'right');
+  // Rahmenlose Leiste: dunkler Grund, weiße Schadensspur, rote Füllung, dunkle Fugen alle 10 %
+  ctx.fillStyle = '#04060acc';
+  ctx.fillRect(x - 2, y - 2, w + 4, 10);
+  ctx.fillStyle = '#ffffffb0';
+  ctx.fillRect(x, y, w * BOSSBAR.trail, 6);
+  ctx.fillStyle = hit ? '#ffffff' : '#ff3b6b';
+  ctx.fillRect(x, y, w * v, 6);
+  ctx.fillStyle = '#ff8fa6';
+  ctx.fillRect(x, y, w * v, 1);
+  ctx.fillStyle = '#04060a';
+  for (let j = 1; j < 10; j++) ctx.fillRect(x + (w * j) / 10 - 1, y, 2, 6);
+  // Marke, ab der der Boss wütend wird
+  ctx.fillStyle = '#ffd25e';
+  ctx.fillRect(x + w * BOSS_CFG.rageAt - 1, y - 3, 2, 12);
+}
+
 /** Overlay während des Spiels: HUD, Warnung, Sektor-Titel, schwebende Texte. */
 function drawPlay() {
   drawWorld();
@@ -188,6 +298,7 @@ function drawPlay() {
   }
   ctx.globalAlpha = 1;
   drawHUD();
+  if (G.boss) drawBossBar(G.boss);
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
     txt('SEKTOR ' + (G.level + 1), W / 2, H / 2 - 30, 32, '#fff');
