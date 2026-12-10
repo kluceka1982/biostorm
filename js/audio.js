@@ -483,6 +483,45 @@ const SONGS = {
     ]
   },
 
+  /* Sektor · Glutschmiede: schwer und heiß, E-Phrygisch. Ambossschläge auf 2 und 4, galoppierender Bass,
+     knisternde Glut, ein Chor wie aus der Esse und ein rauer Sägezahn-Lead. */
+  lv6: {
+    bpm: 108,
+    lead: 'sawtooth',
+    cut: 1500,
+    parts: [
+      { ch: 'Em F Em D', play: 'drone kickHalf anvil ember wind' },
+      {
+        ch: 'Em F Em D Em F G F',
+        play: 'kick snare bass16 anvil ember choir lead',
+        mel:
+          'E5 - - - F5 - E5 - | D5 - - - - - . . | B4 - - - E5 - G5 - | F#5 - - - - - . . |' +
+          'G5 - - - F5 - E5 - | F5 - - - A5 - - - | B5 - A5 - G5 - F5 - | E5 - - - - - - -'
+      },
+      { ch: 'C D Em Em', play: 'drone pad choir anvil tom riser' }
+    ]
+  },
+
+  /* Sektor · Singularität: tief und gedehnt, G-Moll. Ein Schwerkraft-Puls wie ein langsamer Herzschlag,
+     Flächen, deren Töne nach unten wegrutschen (Zeit dehnt sich), seltene gläserne Töne und ein leiser,
+     weiter Lead. */
+  lv7: {
+    bpm: 70,
+    lead: 'triangle',
+    cut: 1200,
+    parts: [
+      { ch: 'Gm Gm Eb D', play: 'drone gpulse stretch wind' },
+      {
+        ch: 'Gm Eb Cm D Gm Eb Ab D',
+        play: 'gpulse kickHalf drone bass stretch pad sonar lead',
+        mel:
+          'D5 - - - - - Bb4 - | G4 - - - - - . . | C5 - - - Eb5 - D5 - | D5 - - - - - . . |' +
+          'G5 - - - F5 - D5 - | Eb5 - - - - - Bb4 - | C5 - - - Eb5 - Ab4 - | A4 - - - - - - -'
+      },
+      { ch: 'Eb D Cm D', play: 'gpulse drone choir stretch glass riser' }
+    ]
+  },
+
   /* Sternenkarte: Weite und Aufbruch, E-Dur. Ruhige Flächen, Glocken und langsames Arpeggio, dazu eine
      offene Melodie; der zweite Teil bringt Chor und gläserne Töne, ohne Schlagzeug, damit man in Ruhe wählt. */
   map: {
@@ -639,7 +678,11 @@ const MIX = {
   glass: 0.03,
   creak: 0.05,
   radio: 0.035,
-  sonar: 0.05
+  sonar: 0.05,
+  anvil: 0.07,
+  ember: 0.05,
+  gpulse: 0.45,
+  stretch: 0.03
 };
 
 /**
@@ -665,8 +708,7 @@ function playStep(name, i, t) {
     if (on('pad'))
       for (const n of iv) chorus(mtof(root + n), t, barLen * 1.05, 'sawtooth', MIX.pad, padF, barLen * 0.35);
     if (on('choir'))
-      for (const n of iv)
-        chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MIX.choir, padF, barLen * 0.5);
+      for (const n of iv) chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MIX.choir, padF, barLen * 0.5);
     if (on('wind')) sweep(t, barLen, MIX.wind, 300 + (barNo % 3) * 150, 900 - (barNo % 2) * 300, padF);
     if (on('riser') && bar.last) sweep(t, barLen, MIX.riser, 400, 5000, musG);
   }
@@ -693,8 +735,7 @@ function playStep(name, i, t) {
   }
 
   /* --- Bass --- */
-  if (on('bass') && st % 2 == 0)
-    tone(mtof(bass + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', MIX.bass, bassF);
+  if (on('bass') && st % 2 == 0) tone(mtof(bass + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', MIX.bass, bassF);
   if (on('bass16')) {
     // Galopp: jede Sechzehntel, betonte Zählzeiten lauter, Oktavsprung am Ende jeder halben Note
     const acc = st % 4 == 0 ? 1.4 : 1;
@@ -731,7 +772,8 @@ function playStep(name, i, t) {
 
   /* --- Klangfarben der neuen Sektoren --- */
   // Glas (Frostschweif): helle Glockentöne alle drei Sechzehntel, läuft dadurch gegen den Takt
-  if (on('glass') && st % 3 == 0) bell(mtof(root + 24 + iv[(st / 3 + barNo) % 3] + (st > 8 ? 12 : 0)), t, dur * 5, MIX.glass, bellG);
+  if (on('glass') && st % 3 == 0)
+    bell(mtof(root + 24 + iv[(st / 3 + barNo) % 3] + (st > 8 ? 12 : 0)), t, dur * 5, MIX.glass, bellG);
   // Knarzen (Schiffsfriedhof): tiefer Stahl, der sich langsam verbiegt, alle zwei Takte
   if (on('creak') && barNo % 2 == 0 && st == 6) {
     tone(mtof(bass + 12) * 1.03, t, barLen * 0.55, 'sawtooth', MIX.creak, padF, mtof(bass + 10));
@@ -740,10 +782,31 @@ function playStep(name, i, t) {
   // Funk: kurzes Rauschen und ein paar Morsepieper, je Takt ein anderes Muster
   if (on('radio')) {
     if (st == 13 && barNo % 2) noise(t, dur * 2, MIX.radio * 2, 'bandpass', 1800, padF);
-    if (hash(barNo, st) > 0.82 && st % 2 == 0) tone(1250, t, dur * (hash(st, barNo) > 0.5 ? 1.6 : 0.6), 'sine', MIX.radio, bellG);
+    if (hash(barNo, st) > 0.82 && st % 2 == 0)
+      tone(1250, t, dur * (hash(st, barNo) > 0.5 ? 1.6 : 0.6), 'sine', MIX.radio, bellG);
   }
   // Sonar: ein hoher, lang verhallender Ping zu Beginn jedes vierten Takts
   if (on('sonar') && st == 0 && barNo % 4 == 0) bell(mtof(root + 31), t, barLen * 1.5, MIX.sonar, bellG);
+
+  // Amboss (Glutschmiede): harter Hammerschlag auf 2 und 4, unharmonische Obertöne wie bei Schmiedeeisen
+  if (on('anvil') && (st == 4 || st == 12)) {
+    noise(t, 0.04, MIX.anvil * 2, 'highpass', 3000, drumG);
+    tone(mtof(root + 36), t, 0.5, 'sine', MIX.anvil, bellG);
+    tone(mtof(root + 36) * 2.41, t, 0.3, 'sine', MIX.anvil * 0.5, bellG);
+    tone(mtof(root + 36) * 3.86, t, 0.15, 'square', MIX.anvil * 0.15, bellG);
+  }
+  // Glut: zufälliges Knistern (kurze, helle Rauschstöße), je Takt anderes Muster
+  if (on('ember') && hash(barNo * 7, st) > 0.7)
+    noise(t, 0.015, MIX.ember, 'highpass', 5000 + hash(st, barNo) * 3000, padF);
+  // Schwerkraft-Puls (Singularität): tiefer Sinus, der nach unten gezogen wird, auf 1 und 3, leiser Nachschlag
+  if (on('gpulse') && (st == 0 || st == 8))
+    tone(mtof(bass - 12) * 1.5, t, dur * 6, 'sine', MIX.gpulse, drumG, mtof(bass - 12) * 0.7);
+  if (on('gpulse') && st == 3)
+    tone(mtof(bass - 12), t, dur * 3, 'sine', MIX.gpulse * 0.35, drumG, mtof(bass - 12) * 0.8);
+  // Gedehnte Fläche: Akkordtöne rutschen über den ganzen Takt einen Halbton nach unten
+  if (on('stretch') && st == 0)
+    for (const n of iv)
+      tone(mtof(root + 12 + n), t, barLen * 1.05, 'sawtooth', MIX.stretch, padF, mtof(root + 11 + n), barLen * 0.3);
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
@@ -892,8 +955,7 @@ const sfxWarned = new Set();
  */
 function sfx(k, big) {
   if (!SFX[k]) {
-    if (!sfxWarned.has(k))
-      console.warn('Unbekannter Soundeffekt:', k, '· verfügbar:', SOUND.names().join(', '));
+    if (!sfxWarned.has(k)) console.warn('Unbekannter Soundeffekt:', k, '· verfügbar:', SOUND.names().join(', '));
     sfxWarned.add(k);
     return;
   }
@@ -959,8 +1021,7 @@ const SFX = {
   /* --- Pickups und Kasse --- */
   coin: (t, o) => tone(880, t, 0.07, 'sine', 0.12, o, 1760),
   power: (t, o) => [523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.06, 0.12, 'triangle', 0.15, o)),
-  pickPower: (t, o) =>
-    [392, 523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.05, 0.14, 'square', 0.07, o)),
+  pickPower: (t, o) => [392, 523, 659, 784, 1046].forEach((f, j) => tone(f, t + j * 0.05, 0.14, 'square', 0.07, o)),
   pickShield: (t, o) => {
     // Schild: weiches Aufladen nach oben
     tone(330, t, 0.35, 'sine', 0.2, o, 990);
@@ -1125,7 +1186,8 @@ const SFX = {
     // Abflug auf der Karte: Funkspruch mit Rauschen, knackendem Einsatz, gefilterten "Silben" und Sprungklang
     noise(t, 0.04, 0.6, 'highpass', 3000, o);
     noise(t, 1.1, 0.16, 'bandpass', 1800, o);
-    for (let j = 0; j < 5; j++) tone(380 + hash(j, 9) * 260, t + 0.12 + j * 0.13, 0.09, 'square', 0.035, o, 300 + hash(j, 8) * 200);
+    for (let j = 0; j < 5; j++)
+      tone(380 + hash(j, 9) * 260, t + 0.12 + j * 0.13, 0.09, 'square', 0.035, o, 300 + hash(j, 8) * 200);
     tone(1250, t + 0.82, 0.07, 'sine', 0.06, rev);
     tone(1250, t + 0.95, 0.07, 'sine', 0.06, rev);
     sweep(t + 0.5, 0.9, 0.2, 300, 3500, rev);
@@ -1135,6 +1197,51 @@ const SFX = {
     [64, 68, 71, 76].forEach((n, j) => tone(mtof(n + 12), t + j * 0.07, 0.4, 'triangle', 0.08, o));
     sweep(t + 0.2, 0.6, 0.2, 400, 4000, rev);
     bell(mtof(88), t + 0.3, 1.2, 0.1, rev);
+  },
+
+  // v0.4.8: Glutschmiede und Singularität
+  sizzle: (t, o, rev) => {
+    // Abschrecken: lautes Zischen von Dampf, der Ton des heißen Eisens fällt
+    noise(t, 0.9, 0.4, 'highpass', 3500, o);
+    noise(t + 0.1, 0.8, 0.2, 'bandpass', 1500, rev);
+    tone(900, t, 0.7, 'sine', 0.05, o, 200);
+  },
+  anvil: (t, o, rev) => {
+    // Hammerschlag: harter Anschlag, klirrende Obertöne, dumpfer Nachdruck
+    noise(t, 0.05, 0.9, 'highpass', 2500, o);
+    tone(880, t, 0.6, 'sine', 0.1, rev);
+    tone(880 * 2.41, t, 0.4, 'sine', 0.05, rev);
+    tone(90, t, 0.25, 'sine', 0.4, o, 45);
+  },
+  magma: (t, o) => {
+    // Lava brodelt: tiefe, unregelmäßige Blasen
+    for (let j = 0; j < 4; j++) tone(70 + hash(j, 3) * 50, t + j * 0.13, 0.12, 'sine', 0.25, o, 140 + hash(j, 4) * 60);
+    noise(t, 0.6, 0.18, 'lowpass', 400, o);
+  },
+  gravity: (t, o, rev) => {
+    // Schwerkraftwelle: sehr tiefes, anschwellendes Wummern mit pumpendem Unterton
+    tone(38, t, 1.4, 'sine', 0.5, o, 28, 0.4);
+    tone(76, t, 1.2, 'triangle', 0.12, o, 50, 0.3);
+    noise(t + 0.3, 1, 0.2, 'lowpass', 200, rev);
+  },
+  warp: (t, o, rev) => {
+    // Riftling springt: Riss im Raum, ein Ton zieht nach oben weg, kurzes Flirren
+    noise(t, 0.06, 0.5, 'highpass', 4000, o);
+    tone(200, t, 0.35, 'square', 0.06, o, 2400);
+    tone(2400, t + 0.3, 0.3, 'sine', 0.05, rev, 1800);
+  },
+  implode: (t, o, rev) => {
+    // Kollaps: Sog nach innen (fallendes Rauschen), Stille, dann ein harter Ringschlag
+    sweep(t, 0.5, 0.35, 4000, 200, o);
+    tone(400, t, 0.5, 'sawtooth', 0.08, o, 40);
+    noise(t + 0.55, 0.06, 0.9, 'lowpass', 900, o);
+    tone(60, t + 0.55, 0.6, 'sine', 0.4, o, 30);
+    bell(mtof(79), t + 0.55, 1, 0.06, rev);
+  },
+  timeslow: (t, o, rev) => {
+    // Zeitblase: ein Akkord, der langsam nach unten wegsackt, darüber verwaschenes Rauschen
+    [55, 58, 62].forEach(n => tone(mtof(n + 12), t, 1.2, 'triangle', 0.06, o, mtof(n)));
+    sweep(t, 1.2, 0.15, 2000, 300, rev);
   },
 
   /* --- Bosse (gemeinsam für alle drei) --- */
@@ -1263,12 +1370,21 @@ const SFX_TRIM = {
   creak: 4.7,
   mapSelect: 8.0, // Menüklick, etwas leiser
   mapConfirm: 0.8,
+  mapRadio: 7.5,
   // Ereignisse (v0.4.5, vorläufig nach Gehör gesetzt)
   heartbeat: 6,
   vortex: 6,
   breach: 5,
   nerve: 7,
-  magnet: 6
+  magnet: 6,
+  // Glutschmiede und Singularität (v0.4.8, gemessen wie oben; Schwerkraft und Kollaps sind tief und laut)
+  sizzle: 1.0,
+  anvil: 0.7,
+  magma: -1.4,
+  gravity: -15.0,
+  warp: 8.6,
+  implode: -11.5,
+  timeslow: 4.9
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

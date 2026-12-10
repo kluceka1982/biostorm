@@ -75,7 +75,12 @@ const BG_LIT = {
   ice: rgbOf('#8fe8ff'),
   iceHot: rgbOf('#f0fdff'),
   ghost: rgbOf('#7fffd0'),
-  ghostHot: rgbOf('#e8fff4')
+  ghostHot: rgbOf('#e8fff4'),
+  // Glutschmiede: Lava; Singularität: Äther-Violett und das Gelb verbogenen Sternenlichts
+  lava: rgbOf('#ff7a26'),
+  lavaHot: rgbOf('#fff1c4'),
+  aether: rgbOf('#a58ae6'),
+  aetherHot: rgbOf('#f0eaff')
 };
 
 /**
@@ -204,7 +209,7 @@ function bioFar(u, v, x, y, W, H) {
   const pu = Math.floor(u / 3),
     pv = Math.floor(v / 3);
   if (hash(pu + 300, pv) > 0.86 && h > 0.5) {
-    const d = Math.hypot(u - (pu + 0.5 + hash(pu, pv + 9) * 2) , v - (pv + 0.5 + hash(pu + 9, pv) * 2));
+    const d = Math.hypot(u - (pu + 0.5 + hash(pu, pv + 9) * 2), v - (pv + 0.5 + hash(pu + 9, pv) * 2));
     if (d < 0.55) return rampPick(ramp, 0.0, x, y, 0, 1);
     if (d < 0.95 && v > pv + 1.5) val += 0.12;
   }
@@ -292,7 +297,8 @@ function bioMid(u, v, x, y, W, H) {
 function deepFar(u, v, x, y, W, H) {
   const wx = (bgFbm(u, v, 160, 3, W, H, 61) - 0.5) * 90,
     wy = (bgFbm(u, v, 160, 3, W, H, 62) - 0.5) * 60,
-    cloud = (a, b) => bgFbm(a + wx, b + wy, 80, 4, W, H, 63) * 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(((b + wy) / H) * TAU * 4)),
+    cloud = (a, b) =>
+      bgFbm(a + wx, b + wy, 80, 4, W, H, 63) * 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(((b + wy) / H) * TAU * 4)),
     n = cloud(u, v),
     light = (n - cloud(u - 1.5, v - 1.5)) * 6, // > 0: Wolkenhang zeigt zum Licht
     zone = bgFbm(u + wx * 0.5, v, 160, 2, W, H, 64),
@@ -317,7 +323,8 @@ function deepJelly(u, v, W, H) {
   if (hash(c.id, 74) < 0.82) return null;
   const r = 4 + hash(c.id, 75) * 5;
   // Glocke: obere Halbellipse
-  if (c.dy < 0.5 && Math.hypot(c.dx, c.dy * 1.3) < r) return { k: 'bell', t: 1 - Math.hypot(c.dx, c.dy * 1.3) / r, dx: c.dx / r, dy: c.dy / r };
+  if (c.dy < 0.5 && Math.hypot(c.dx, c.dy * 1.3) < r)
+    return { k: 'bell', t: 1 - Math.hypot(c.dx, c.dy * 1.3) / r, dx: c.dx / r, dy: c.dy / r };
   // Fäden: wellige senkrechte Linien unter der Glocke
   if (c.dy >= 0.5 && c.dy < r * 2.6 && Math.abs(c.dx) < r * 0.8) {
     const wave = c.dx + Math.sin(c.dy * 0.6 + c.id) * 1.2;
@@ -532,7 +539,8 @@ function hiveFar(u, v, x, y, W, H) {
     return rampPick(RGB.flesh, val, x, y, 0, 4);
   }
   // Kriechende Adern auf dem Metall in der Nähe der Wucherung
-  if (m > 0.44 && bgRidge(u, v, 40, 2, W, H, 35) > 0.97 - (m - 0.44) * 0.4) return rampPick(RGB.flesh, 0.42, x, y, 1, 4);
+  if (m > 0.44 && bgRidge(u, v, 40, 2, W, H, 35) > 0.97 - (m - 0.44) * 0.4)
+    return rampPick(RGB.flesh, 0.42, x, y, 1, 4);
   // Metall: je näher an der Wucherung, desto rostiger
   // Rost je ganze Platte: je näher die Plattenmitte an der Wucherung, desto wahrscheinlicher
   const pc = Math.floor(u / BG_PLATE_W),
@@ -677,7 +685,7 @@ function graveDebris(u, v, W, H) {
   const L = 10 + hash(c.id, 117) * 12;
   if (Math.abs(p) >= L || Math.abs(q) >= 1.8) return null;
   if (Math.abs(q) > 1.1) return { val: q < 0 ? 0.42 : 0.2 };
-  return Math.abs((((p + L) % 4) + 4) % 4 - 2) < 0.5 ? { val: 0.3 } : null;
+  return Math.abs(((((p + L) % 4) + 4) % 4) - 2) < 0.5 ? { val: 0.3 } : null;
 }
 
 /** Schwebende Ebene des Schiffsfriedhofs: treibende Wrackteile mit Schatten, kalter Staubschleier. */
@@ -687,6 +695,149 @@ function graveMid(u, v, x, y, W, H) {
   if (graveDebris(u - 5, v - 7, W, H)) return [0, 0, 0, 130];
   const m = bgFbm(u, v, 160, 3, W, H, 118);
   if (m > 0.66) return [...rampPick(RGB.hull, (m - 0.66) * 3, x, y, 1, 3), 80];
+  return null;
+}
+
+/* ---------- Glutschmiede (Lavamond mit verlassenen Schmieden) ---------- */
+
+/** Lavafarbe nach Glut k (0 = dunkelrot erkaltend, 1 = weißglühend) mit Dithering. */
+const bgLava = (k, x, y) => rampPick(RGB.fire, 0.15 + k * 0.85, x, y, 1, 5);
+
+/**
+ * Boden der Glutschmiede: erstarrte Basaltschollen (Zellen, gewölbt, Licht von oben links), dazwischen
+ * Lavaflüsse, die zur Mitte hin heller glühen. Einzelne Schollen sind noch heiß (dunkelroter Glanz),
+ * in Senken liegen Lavaseen mit schwimmenden Krustenstücken. Grobe Aschefelder dämpfen das Bild.
+ */
+function forgeFar(u, v, x, y, W, H) {
+  const lake = bgFbm(u, v, 160, 3, W, H, 151);
+  // Lavasee: helle Glut, darauf schwimmende Kruste (Zellmuster), am Ufer dunkler
+  if (lake > 0.66) {
+    const c = bgCell(u, v, 12, W, H, 152),
+      e = c.d2 - c.d1;
+    if (e > 1.4 && hash(c.id, 153) > 0.2) return rampPick(RGB.basalt, 0.12 + bgBulge(e, 4) * 0.2, x, y, 0, 3);
+    return bgLava(0.3 + (lake - 0.66) * 2 + (e < 0.8 ? 0.15 : 0), x, y);
+  }
+  if (lake > 0.63) return rampPick(RGB.fire, 0.12, x, y, 0, 1);
+  // Lavaflüsse zwischen großen Schollen: verzweigte Grate im Rauschen
+  const river = bgRidge(u, v, 80, 3, W, H, 154);
+  if (river > 0.96) return bgLava((river - 0.96) * 22, x, y);
+  if (river > 0.93) return rampPick(RGB.fire, 0.05, x, y, 0, 1);
+  // Basaltschollen: gewölbt, Licht von oben links, Fugen dunkel
+  const c = bgCell(u, v, 16, W, H, 155),
+    cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 155),
+    e = c.d2 - c.d1;
+  if (e < 0.8) return rampPick(RGB.basalt, 0.02, x, y, 0, 1);
+  const h = bgBulge(e, 5),
+    light = (h - bgBulge(cl.d2 - cl.d1, 5)) * 2.4,
+    ash = bgFbm(u, v, 160, 2, W, H, 156) + (bgFbm(u, v, 10, 1, W, H, 157) - 0.5) * 0.15,
+    val = 0.03 + h * 0.13 + light * 0.25;
+  // Noch heiße Scholle: rote Glut im Inneren, Ränder dunkel
+  if (hash(c.id, 158) > 0.99 && e > 3) return rampPick(RGB.fire, val * 0.8 + 0.05, x, y, 0, 2);
+  return rampPick(ash > 0.6 ? RGB.steel2 : RGB.basalt, val, x, y, 0, 3);
+}
+
+/**
+ * Prüft, ob bei (u, v) ein schwebender Schlackebrocken der mittleren Ebene liegt. Liefert null oder
+ * { val, glow } (glow > 0 = von unten angeglühte Kante).
+ */
+function forgeChunk(u, v, W, H) {
+  const c = bgCell(u, v, 56, W, H, 161);
+  if (hash(c.id, 162) < 0.72) return null;
+  const r = 3 + hash(c.id, 163) * 6,
+    d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 97, 7));
+  if (d > 1) return null;
+  return { val: 0.35 - c.dx * 0.03 - c.dy * 0.04, glow: c.dy > r * 0.4 && d > 0.7 ? d : 0 };
+}
+
+/** Schwebende Ebene der Glutschmiede: Schlackebrocken mit Glutkante und Schatten, Rauchschwaden, Funken. */
+function forgeMid(u, v, x, y, W, H) {
+  const k = forgeChunk(u, v, W, H);
+  if (k) return k.glow ? [...bgLava(0.5, x, y), 255] : [...rampPick(RGB.basalt, k.val, x, y, 0, 5), 255];
+  if (forgeChunk(u - 5, v - 7, W, H)) return [0, 0, 0, 120];
+  // Funken: kleine, helle Punkte, etwas häufiger über Rauch
+  if (hash(Math.floor(u), Math.floor(v) + 1700) > 0.998) return [...BG_LIT.lava, 230];
+  // Rauch: lange, schräg ziehende Schwaden, halbdurchsichtig, unten von der Lava rötlich angestrahlt
+  const sm = bgFbm(u + v * 0.25, v, 80, 3, W, H, 164);
+  if (sm > 0.64) return [...rampPick(RGB.steel2, (sm - 0.64) * 2, x, y, 0, 2), Math.round(60 + (sm - 0.64) * 300)];
+  return null;
+}
+
+/* ---------- Singularität (Schwarzes Loch mit Akkretionsscheibe) ---------- */
+
+/**
+ * Boden der Singularität: Ströme der Akkretionsscheibe ziehen schräg durch das Bild. Glühende Gasbänder
+ * (lang gestreckt, von einem zweiten Rauschen verbogen) in Orange und Violett über fast schwarzem Grund,
+ * dazu zu Bögen verzogene Sterne (gekrümmtes Licht). Das Loch selbst ist nicht im Bild: Man fliegt durch
+ * die Scheibe hindurch.
+ */
+function voidFar(u, v, x, y, W, H) {
+  // Verbiegung: die Bänder schwingen langsam hin und her
+  const bend = (bgFbm(u, v, 160, 2, W, H, 171) - 0.5) * 90,
+    // Strömung schräg: Leseposition entlang einer Diagonale verschoben (Periode bleibt erhalten, weil
+    // die Verschiebung selbst periodisch ist)
+    sv = v + bend + u * 0.5,
+    band = pn(u / 160, sv / 8, W / 160, H / 8) * 0.6 + pn(u / 40, sv / 4, W / 40, H / 4) * 0.4,
+    heat = bgFbm(u, v, 160, 3, W, H, 172);
+  // Gekrümmte Sterne: kurze Bögen statt Punkte (Zellkern + Bogen um eine zufällige Mitte)
+  const c = bgCell(u, v, 20, W, H, 173);
+  if (hash(c.id, 174) > 0.55) {
+    const a = hash(c.id, 175) * TAU,
+      rr = 4 + hash(c.id, 176) * 6,
+      ox = Math.cos(a) * rr,
+      oy = Math.sin(a) * rr,
+      d = Math.abs(Math.hypot(c.dx + ox, c.dy + oy) - rr),
+      along = Math.hypot(c.dx, c.dy);
+    if (d < 0.35 && along < 3) return along < 0.8 ? [...BG_LIT.aetherHot] : rgbOf('#6e54c2');
+  }
+  // Glühende Gasbänder: Farbe nach Hitze (orange heiß, violett kühler), sonst fast schwarzer Grund
+  if (band > 0.62) {
+    const k = (band - 0.62) * 2.6;
+    return heat + BAY[(y & 3) * 4 + (x & 3)] * 0.06 > 0.55
+      ? rampPick(RGB.disk, k * 0.9 + 0.05, x, y, 0, 4)
+      : rampPick(RGB.abyss, k + 0.1, x, y, 0, 5);
+  }
+  return rampPick(RGB.abyss, Math.max(0, band - 0.35) * 0.5, x, y, 0, 2);
+}
+
+/**
+ * Prüft, ob bei (u, v) eine Gravitationslinse der mittleren Ebene liegt: ein Ring aus verbogenem Licht um
+ * einen unsichtbaren dunklen Körper (Einstein-Ring). Liefert null oder { k: Helligkeit 0..1, core }.
+ */
+function voidLens(u, v, W, H) {
+  const c = bgCell(u, v, 80, W, H, 181);
+  if (hash(c.id, 182) < 0.78) return null;
+  const r = 6 + hash(c.id, 183) * 9,
+    d = Math.hypot(c.dx, c.dy);
+  if (d < r * 0.55) return { k: 0, core: true };
+  const ring = Math.abs(d - r);
+  if (ring > 1.4) return null;
+  // Ring nicht gleichmäßig: auf einer Seite heller (Lichtquelle dahinter)
+  const side = 0.5 + 0.5 * Math.cos(Math.atan2(c.dy, c.dx) - hash(c.id, 184) * TAU);
+  return { k: (1 - ring / 1.4) * (0.4 + side * 0.6), core: false };
+}
+
+/** Schwebende Ebene der Singularität: Linsenringe mit dunklem Kern, treibende Trümmer, feiner Gasschleier. */
+function voidMid(u, v, x, y, W, H) {
+  const l = voidLens(u, v, W, H);
+  if (l)
+    return l.core
+      ? [0, 0, 0, 200]
+      : [...rampPick(RGB.aether, 0.3 + l.k * 0.7, x, y, 2, 5), Math.round(110 + l.k * 145)];
+  // Trümmer: kleine dunkle Splitter, untere Kante vom Scheibenlicht orange angestrahlt
+  const c = bgCell(u, v, 40, W, H, 185);
+  if (hash(c.id, 186) > 0.78) {
+    const r = 1.5 + hash(c.id, 187) * 3,
+      d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 89, 6));
+    if (d < 1)
+      return [
+        ...(c.dy > r * 0.3 && d > 0.6
+          ? rampPick(RGB.disk, 0.6, x, y, 2, 4)
+          : rampPick(RGB.abyss, 0.4 - c.dy * 0.05, x, y, 1, 4)),
+        255
+      ];
+  }
+  const g = bgFbm(u - v * 0.5, v, 80, 3, W, H, 188);
+  if (g > 0.66) return [...rampPick(RGB.aether, (g - 0.66) * 2, x, y, 0, 3), 50];
   return null;
 }
 
@@ -706,7 +857,8 @@ function mapFar(u, v, x, y, W, H) {
   if (hash(c.id, 124) > 0.7) {
     const lit = bgLamp(c.d1, 0.9, BG_LIT.cyan, BG_LIT.cyanHot, RGB.storm[0], x, y);
     if (lit) return lit;
-    if ((Math.abs(c.dx) < 0.4 && Math.abs(c.dy) < 4) || (Math.abs(c.dy) < 0.4 && Math.abs(c.dx) < 4)) return rgbOf('#61559a');
+    if ((Math.abs(c.dx) < 0.4 && Math.abs(c.dy) < 4) || (Math.abs(c.dy) < 0.4 && Math.abs(c.dx) < 4))
+      return rgbOf('#61559a');
   }
   const n1 = bgFbm(u, v, 160, 4, W, H, 121),
     n2 = bgFbm(u, v, 80, 3, W, H, 122);
@@ -746,6 +898,8 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (edge > 26) return null;
   if (th == 'ice') return fgIce(edge, right, u, v, x, y);
   if (th == 'grave') return fgGrave(edge, right, u, v, x, y);
+  if (th == 'forge') return fgForge(edge, right, u, v, x, y);
+  if (th == 'void') return fgVoid(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -764,7 +918,7 @@ function fgLayer(th, u, v, x, y, W, H) {
     if (edge > p - 1.5) return [...rampPick(RGB.flesh, 0.35, x, y), 255];
     // Glimmende Pusteln
     if (hash(Math.floor(u / 2), Math.floor(v / 2) + band) > 0.992)
-      return [...{ bio: BG_LIT.acid, deep: BG_LIT.cyan }[th] || BG_LIT.coral, 255];
+      return [...({ bio: BG_LIT.acid, deep: BG_LIT.cyan }[th] || BG_LIT.coral), 255];
     const base = { bio: RGB.chitin, deep: RGB.storm }[th] || RGB.flesh;
     return [...rampPick(base, 0.05 + (pn(u / 4, v / 4, 120, 240) - 0.5) * 0.2, x, y, 0, 1), 255];
   }
@@ -774,7 +928,8 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (edge > prof - 0.5) return [...rim.map(c => c * 0.75), 255];
   const ramp = th == 'hive' ? RGB.rust : RGB.metal;
   // Warnstreifen auf der Stirnseite des Fußes
-  if ((yy < 82 || yy > 188) && edge > prof - 4 && (u + v) % 6 < 3) return [...rampPick(RGB.hazard, 0.3, x, y, 1, 3), 255];
+  if ((yy < 82 || yy > 188) && edge > prof - 4 && (u + v) % 6 < 3)
+    return [...rampPick(RGB.hazard, 0.3, x, y, 1, 3), 255];
   // Bolzen in Reihe
   if (Math.abs(edge - 6) < 1 && yy % 14 < 1.6) return [...rampPick(ramp, 0.6, x, y), 255];
   // Längsrillen
@@ -813,13 +968,55 @@ function fgGrave(edge, right, u, v, x, y) {
     // Spant biegt sich zum Ende hin nach unten
     y0 = k * 40 + 20 + edge * edge * 0.02,
     dy = Math.abs(v - y0),
-    jag = len - (hash(Math.floor(v), k) * 3); // gezacktes Ende
+    jag = len - hash(Math.floor(v), k) * 3; // gezacktes Ende
   // Außenhaut am Rand
   if (edge < 3) return [...rampPick(RGB.hull, 0.3 + (v % 12 < 1 ? -0.2 : 0), x, y, 0, 3), 255];
   if (!on || edge > jag || dy > 2.6) return null;
   if (edge > jag - 1.2 && hash(k, 105) > 0.75) return [...BG_LIT.amber, 255];
   if (dy > 2) return [...rampPick(RGB.scorch, 0.3, x, y, 0, 3), 255];
   return [...rampPick(RGB.hull, v < y0 ? 0.55 : 0.25, x, y, 0, 4), 255];
+}
+
+/**
+ * Vordergrund der Glutschmiede: Basaltsäulen (sechseckige Prismen) ragen vom Rand herein, verschieden lang,
+ * mit glühendem Riss in der Stirnfläche; dazwischen hängen ab und zu schwere Ketten.
+ */
+function fgForge(edge, right, u, v, x, y) {
+  const k = Math.floor(v / 18), // je 18 Pixel eine Säule
+    len = 4 + hash(k, right ? 191 : 192) * 20,
+    yy = v - k * 18;
+  // Kette: Glieder abwechselnd hoch und quer, an einer langen Säule
+  if (hash(k, 193) > 0.85 && edge > len && edge < len + 10 && Math.abs(yy - 9) < 2.2) {
+    const link = Math.floor((edge - len) / 2.5) % 2;
+    return link || Math.abs(yy - 9) > 1 ? [...rampPick(RGB.iron, 0.4, x, y, 0, 4), 255] : null;
+  }
+  if (edge > len || yy < 1 || yy > 17) return null;
+  // Stirnfläche der Säule (die letzten 2 Pixel): dunkel mit Glutriss
+  if (edge > len - 2)
+    return Math.abs(yy - 9 - Math.sin(k) * 3) < 0.8
+      ? [...BG_LIT.lava, 255]
+      : [...rampPick(RGB.basalt, 0.15, x, y, 0, 2), 255];
+  // Seitenflächen: obere Facette hell, untere dunkel (Sechseck im Querschnitt)
+  const face = yy < 5 ? 0.55 : yy > 13 ? 0.08 : 0.3;
+  return [...rampPick(RGB.basalt, face, x, y, 0, 5), 255];
+}
+
+/**
+ * Vordergrund der Singularität: dunkle Splitter, die vom Rand in Spiralbahnen nach innen gezogen werden
+ * (schräg gestreckt), mit violettem Lichtrand; der Rand selbst flimmert als dünner Lichtbogen.
+ */
+function fgVoid(edge, right, u, v, x, y) {
+  const k = Math.floor(v / 30),
+    on = hash(k, right ? 201 : 202) > 0.3,
+    len = 10 + hash(k, right ? 203 : 204) * 16,
+    // Splitter neigt sich mit wachsendem Abstand vom Rand nach unten (Sog zur Mitte)
+    y0 = k * 30 + 15 + edge * 0.6,
+    half = 4.5 * (1 - edge / len),
+    dy = v - y0;
+  if (edge < 1.2 && pn(v / 6, 0, 160, 1) > 0.5) return [...BG_LIT.aether, 255];
+  if (!on || edge > len || Math.abs(dy) > half) return null;
+  if (Math.abs(dy) > half - 0.6) return [...BG_LIT.aether, 255];
+  return [...rampPick(RGB.abyss, dy < 0 ? 0.35 : 0.1, x, y, 0, 3), 255];
 }
 
 /* ---------- Ebenen-Verwaltung ---------- */
@@ -835,6 +1032,8 @@ const BG_GEN = {
   hive: { far: hiveFar, mid: hiveMid },
   ice: { far: iceFar, mid: iceMid },
   grave: { far: graveFar, mid: graveMid },
+  forge: { far: forgeFar, mid: forgeMid },
+  void: { far: voidFar, mid: voidMid },
   map: { far: mapFar, mid: mapMid } // Sternenkarte
 };
 /** Liefert die Hintergrund-Ebene th/n: aus assets/ geladen (LFILE), sonst einmal erzeugt (LGEN). */
@@ -891,7 +1090,8 @@ function wallMech(u, v, x, y, ramp = RGB.metal) {
   if (lu > 15 || lv > 23) return rampPick(ramp, 0.12, x, y);
   if (Math.hypot(lu - 3, lv - 3) < 0.8 || Math.hypot(lu - 13, lv - 21) < 0.8) return rampPick(ramp, 0.85, x, y);
   // Jede vierte Platte hat Lüftungsschlitze
-  if (kind < 0.25 && lu > 3 && lu < 13 && lv > 6 && lv < 18) return rampPick(ramp, (lv - 6) % 2.5 < 1 ? 0.05 : 0.45, x, y);
+  if (kind < 0.25 && lu > 3 && lu < 13 && lv > 6 && lv < 18)
+    return rampPick(ramp, (lv - 6) % 2.5 < 1 ? 0.05 : 0.45, x, y);
   return rampPick(ramp, 0.36 + tone * 0.18 + (pn(u / 8, v / 8, 8, 12) - 0.5) * 0.12 - (lv / 24) * 0.06, x, y, 0, 5);
 }
 
@@ -956,9 +1156,50 @@ function wallGrave(u, v, x, y) {
   return wallMech(u, v, x, y, burn > 0.6 ? RGB.scorch : RGB.hull);
 }
 
+/**
+ * Wand in der Glutschmiede: Basaltsäulen von oben (Sechseck-Zellen mit Fase), zwischen manchen Säulen
+ * fließt Lava; einzelne Säulenköpfe glühen noch nach.
+ */
+function wallForge(u, v, x, y) {
+  const W = WALL_TW,
+    H = WALL_TH,
+    c = bgCell(u, v, 12, W, H, 211),
+    cl = bgCell(u - 0.7, v - 0.7, 12, W, H, 211),
+    e = c.d2 - c.d1;
+  // Lava in den Fugen, nur entlang eines Adernetzes; sonst dunkle Fuge
+  if (e < 1)
+    return bgRidge(u, v, 32, 2, W, H, 212) > 0.93
+      ? bgLava(0.5 + (1 - e) * 0.4, x, y)
+      : rampPick(RGB.basalt, 0, x, y, 0, 1);
+  if (cl.id != c.id && e < 1.8) return rampPick(RGB.basalt, 0.65, x, y, 2, 5);
+  if (hash(c.id, 213) > 0.9) return rampPick(RGB.fire, 0.1 + bgBulge(e, 4) * 0.25, x, y, 0, 3);
+  return rampPick(RGB.basalt, 0.15 + hash(c.id, 214) * 0.2 + bgBulge(e, 4) * 0.2, x, y, 0, 4);
+}
+
+/**
+ * Wand in der Singularität: schwarzes, glasiges Gestein mit schrägen Bruchflächen; dünne Lichtadern
+ * aus verbogenem Sternenlicht ziehen hindurch, auf den Kanten liegt violetter Schimmer.
+ */
+function wallVoid(u, v, x, y) {
+  const W = WALL_TW,
+    H = WALL_TH,
+    c = bgCell(u, v, 16, W, H, 221),
+    cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 221),
+    e = c.d2 - c.d1;
+  if (bgRidge(u, v, 32, 3, W, H, 222) > 0.993) return BG_LIT.aether;
+  if (e < 0.7) return rampPick(RGB.abyss, 0, x, y, 0, 0);
+  if (cl.id != c.id && e < 1.6) return rampPick(RGB.aether, 0.35, x, y, 1, 3);
+  const a = hash(c.id, 223) * TAU,
+    g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16;
+  return rampPick(RGB.abyss, 0.12 + hash(c.id, 224) * 0.25 + g * 0.4, x, y, 0, 4);
+}
+
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
-  const gen = { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave }[th] || wallMech;
+  const gen =
+    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid }[
+      th
+    ] || wallMech;
   return mkLayerHi(WALL_TW, WALL_TH, (u, v, x, y) => gen(u, v, x, y));
 }
 

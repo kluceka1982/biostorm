@@ -14,7 +14,8 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | `sprites/obstacle_gate_*` | barrier segments per sector (tiled side by side across the passage), `obstacle_gate_core_hive` = glowing nerve core | 16 × 16 (core 12 × 12) |
 | `sprites/obstacle_*_big_*` | big rocks (radius 36 and up) | 48 × 48 |
 | `sprites/*_ice`, `sprites/*_grave`, `boss_cryocolossus_*`, `boss_deadadmiral_*` | upcoming sectors Comet Tail (`ice`) and Graveyard Fleet (`grave`): enemies, mini-bosses, boss parts, obstacles, debris. `enemy_deadturret_on_grave` = the same turret powered up | same as the existing file |
-| `sprites/map_sector_*` | sector icons for the star map nodes (bio, deep, ice, mech, grave, hive) | 32 × 32 |
+| `sprites/*_forge`, `sprites/*_void`, `boss_anvillord_*`, `boss_horizoneater_*` | upcoming sectors The Forge (`forge`) and The Maelstrom (`void`): enemies, mini-bosses (`_open` = vulnerable pose), boss parts (`boss_anvillord_hammer` is the right arm, mirrored for the left; `boss_horizoneater_body` leaves the centre free for the black hole), obstacles, debris | same as the existing file |
+| `sprites/map_sector_*` | sector icons for the star map nodes (bio, deep, ice, forge, mech, grave, void, hive) | 32 × 32 |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
 | `backgrounds/` | `map_far` = star map background (flat, 960 × 1280), `map_mid` = its drifting nebula layer on top (transparent). Layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
 | `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |
@@ -32,7 +33,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents |
 |---|---|
 | `sfx/` | sound effects, short, no silence at the start |
-| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `lv4` (Comet Tail), `lv5` (Graveyard Fleet), `map` (star map), `boss`, `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
+| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `lv4` (Comet Tail), `lv5` (Graveyard Fleet), `lv6` (The Forge), `lv7` (The Maelstrom), `map` (star map), `boss`, `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
 
 - **Formats:** WAV, MP3 or OGG. For anything other than WAV, change the extension in `manifest.js`.
 - **Music** loops, so the end should flow seamlessly into the start. MP3 or OGG saves a lot of space.
@@ -41,6 +42,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
   balanced via `SFX_TRIM` in `js/audio.js`; music sits at about −17 dB RMS.
 - **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
 - **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm`, `mapRadio` (star map; radio call on departure).
+- **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
 - **Sector events:** `heartbeat` (Brood Nest), `vortex` (The Abyss), `breach` (Kerberos), `nerve` (Infested Core), `magnet` (Graveyard Fleet).
 - **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).
 - **Effects in code:** `SOUND.play('name')` (list the names with `SOUND.names()` in the browser console). Add new effects

@@ -14,6 +14,13 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.9: Grafik und Musik Glutschmiede/Singularität
+  'Grafik für die kommenden Sektoren Glutschmiede und Singularität: Gegner, Mini-Bosse, Ambossfürst und Horizontfresser, Hindernisse, Lava- und Akkretionsboden, Wände, Vordergrund und Kartensymbole':
+    'Graphics for the upcoming sectors The Forge and The Maelstrom: enemies, mini-bosses, Anvil Lord and Horizon Eater, obstacles, lava and accretion floors, walls, foreground and map icons',
+  'Eigene Musik für beide Sektoren (Glutschmiede schwer mit Ambossschlägen, Singularität tief mit Schwerkraft-Puls und gedehnten Flächen) und neue Klänge: Zischen, Hammerschlag, Lava, Schwerkraftwelle, Sprung, Kollaps, Zeitblase':
+    'Own music for both sectors (The Forge heavy with anvil strikes, The Maelstrom deep with a gravity pulse and stretched pads) and new sounds: sizzle, hammer strike, lava, gravity wave, warp, collapse, time bubble',
+  'Der Funkspruch beim Abflug auf der Sternenkarte ist wieder so laut wie die übrigen Effekte':
+    'The radio call on star map departure is as loud as the other effects again',
   // v0.4.6: Sternenkarte neu gestaltet
   'Sternenkarte neu gestaltet: Der Kern verseucht die Karte mit rotem Schein und Ranken, die mit jeder Ebene wachsen; zwei driftende Nebel-Ebenen, funkelnde Sterne und ein Holo-Raster um euren Ort':
     'Star map redesigned: the core infects the map with a red glow and tendrils that grow with every layer; two drifting nebula layers, twinkling stars and a holo grid around your position',

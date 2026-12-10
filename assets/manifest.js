@@ -139,11 +139,49 @@ window.BIOSTORM_ASSETS = {
     gategrave: { file: 'sprites/obstacle_gate_grave.png', frames: 1 },
     debrisG: { file: 'sprites/fx_debris_grave.png', frames: 4 },
     // Sternenkarte: Sektor-Symbole der Knoten
+    // Glutschmiede (forge)
+    en_slag: { file: 'sprites/enemy_slagbeetle_forge.png', frames: 1 },
+    en_ember: { file: 'sprites/enemy_ember_forge.png', frames: 1 },
+    en_sparker: { file: 'sprites/enemy_sparkthrower_forge.png', frames: 1 },
+    en_magma: { file: 'sprites/enemy_lavaserpent_forge.png', frames: 1 },
+    en_magmaSeg: { file: 'sprites/enemy_lavaserpent_segment_forge.png', frames: 1 },
+    en_hammer: { file: 'sprites/enemy_hammerdrone_forge.png', frames: 1 },
+    en_roller: { file: 'sprites/miniboss_fireroller_forge.png', frames: 1 },
+    en_rollerOpen: { file: 'sprites/miniboss_fireroller_open_forge.png', frames: 1 },
+    anvBody: { file: 'sprites/boss_anvillord_body.png', frames: 1 },
+    anvArmor: { file: 'sprites/boss_anvillord_armor.png', frames: 1 },
+    anvArmorCool: { file: 'sprites/boss_anvillord_armor_cool.png', frames: 1 },
+    anvCore: { file: 'sprites/boss_anvillord_core.png', frames: 1 },
+    anvHammer: { file: 'sprites/boss_anvillord_hammer.png', frames: 1 },
+    anvValve: { file: 'sprites/boss_anvillord_valve.png', frames: 1 },
+    anvValveOpen: { file: 'sprites/boss_anvillord_valve_open.png', frames: 1 },
+    rockF: { file: 'sprites/obstacle_slag_forge.png', frames: 1 },
+    rockXLF: { file: 'sprites/obstacle_slag_big_forge.png', frames: 1 },
+    crateforge: { file: 'sprites/obstacle_hotcrate_forge.png', frames: 1 },
+    gateforge: { file: 'sprites/obstacle_gate_forge.png', frames: 1 },
+    debrisF: { file: 'sprites/fx_debris_forge.png', frames: 4 },
+    // Singularität (void)
+    en_orbiter: { file: 'sprites/enemy_orbiter_void.png', frames: 1 },
+    en_lens: { file: 'sprites/enemy_lenseye_void.png', frames: 1 },
+    en_rift: { file: 'sprites/enemy_riftling_void.png', frames: 1 },
+    en_collapsar: { file: 'sprites/enemy_collapsar_void.png', frames: 1 },
+    en_warden: { file: 'sprites/miniboss_eventwarden_void.png', frames: 1 },
+    en_wardenOpen: { file: 'sprites/miniboss_eventwarden_open_void.png', frames: 1 },
+    horBody: { file: 'sprites/boss_horizoneater_body.png', frames: 1 },
+    horCore: { file: 'sprites/boss_horizoneater_eye.png', frames: 1 },
+    horAnchor: { file: 'sprites/boss_horizoneater_anchor.png', frames: 1 },
+    rockV: { file: 'sprites/obstacle_debris_void.png', frames: 1 },
+    rockXLV: { file: 'sprites/obstacle_debris_big_void.png', frames: 1 },
+    cratevoid: { file: 'sprites/obstacle_stasispod_void.png', frames: 1 },
+    gatevoid: { file: 'sprites/obstacle_gate_void.png', frames: 1 },
+    debrisV: { file: 'sprites/fx_debris_void.png', frames: 4 },
     map_bio: { file: 'sprites/map_sector_bio.png', frames: 1 },
     map_deep: { file: 'sprites/map_sector_deep.png', frames: 1 },
     map_ice: { file: 'sprites/map_sector_ice.png', frames: 1 },
     map_mech: { file: 'sprites/map_sector_mech.png', frames: 1 },
     map_grave: { file: 'sprites/map_sector_grave.png', frames: 1 },
+    map_forge: { file: 'sprites/map_sector_forge.png', frames: 1 },
+    map_void: { file: 'sprites/map_sector_void.png', frames: 1 },
     map_hive: { file: 'sprites/map_sector_hive.png', frames: 1 }
   },
   // Hintergrund-Ebenen: 960 x 1280 (fg 960 x 1920) = 480 x 640 Spielpixel in doppelter Pixeldichte.
@@ -167,6 +205,12 @@ window.BIOSTORM_ASSETS = {
     grave_far: 'backgrounds/grave_far.png',
     grave_mid: 'backgrounds/grave_mid.png',
     grave_fg: 'backgrounds/grave_fg.png',
+    forge_far: 'backgrounds/forge_far.png',
+    forge_mid: 'backgrounds/forge_mid.png',
+    forge_fg: 'backgrounds/forge_fg.png',
+    void_far: 'backgrounds/void_far.png',
+    void_mid: 'backgrounds/void_mid.png',
+    void_fg: 'backgrounds/void_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
     map_far: 'backgrounds/map_far.png',
     map_mid: 'backgrounds/map_mid.png'
@@ -178,7 +222,9 @@ window.BIOSTORM_ASSETS = {
     mech: 'textures/wall_mech.png',
     hive: 'textures/wall_hive.png',
     ice: 'textures/wall_ice.png',
-    grave: 'textures/wall_grave.png'
+    grave: 'textures/wall_grave.png',
+    forge: 'textures/wall_forge.png',
+    void: 'textures/wall_void.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -247,9 +293,16 @@ window.BIOSTORM_ASSETS = {
     vortex: 'sfx/vortex.wav',
     breach: 'sfx/breach.wav',
     nerve: 'sfx/nerve.wav',
-    magnet: 'sfx/magnet.wav'
+    magnet: 'sfx/magnet.wav',
+    sizzle: 'sfx/sizzle.wav',
+    anvil: 'sfx/anvil.wav',
+    magma: 'sfx/magma.wav',
+    gravity: 'sfx/gravity.wav',
+    warp: 'sfx/warp.wav',
+    implode: 'sfx/implode.wav',
+    timeslow: 'sfx/timeslow.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, map=Sternenkarte, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -258,6 +311,8 @@ window.BIOSTORM_ASSETS = {
     lv3: 'music/lv3.wav',
     lv4: 'music/lv4.wav',
     lv5: 'music/lv5.wav',
+    lv6: 'music/lv6.wav',
+    lv7: 'music/lv7.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',
     bonus: 'music/bonus.wav',

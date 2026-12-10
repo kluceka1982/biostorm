@@ -32,7 +32,14 @@ const RAMP = {
   frost: ['#1a2436', '#33465f', '#566d8a', '#8aa3bd', '#c0d4e6', '#f2faff'],
   // Schiffsfriedhof: kalter, grünstichiger Rumpfstahl (hull) und verbrannter Lack (scorch)
   hull: ['#05070a', '#0e1317', '#1b2328', '#2d393e', '#4a5a5c', '#7d8c88'],
-  scorch: ['#0b0605', '#1e100b', '#3a1f14', '#5c3420', '#86522f', '#b47c4c']
+  scorch: ['#0b0605', '#1e100b', '#3a1f14', '#5c3420', '#86522f', '#b47c4c'],
+  // Glutschmiede: erkaltetes Basaltgestein (basalt) und angelaufenes Schmiedeeisen (iron)
+  basalt: ['#080606', '#161110', '#271e1b', '#3b2e29', '#56443b', '#7c6352'],
+  iron: ['#0b0807', '#1c1512', '#33261f', '#523b2c', '#7b5a40', '#b08660'],
+  // Singularität: fast schwarzes Violett (abyss), heller Äther (aether), Akkretionsscheibe (disk)
+  abyss: ['#030208', '#0b0818', '#181232', '#2a2154', '#463a86', '#7b6cc0'],
+  aether: ['#120a24', '#271a4c', '#45318a', '#6e54c2', '#a58ae6', '#e4d8ff'],
+  disk: ['#160812', '#3c1426', '#7a2636', '#c8543a', '#ffa858', '#fff0cc']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};

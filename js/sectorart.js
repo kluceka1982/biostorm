@@ -1,4 +1,4 @@
-/* Biostorm · Sprites der Sektoren Frostschweif (Thema 'ice') und Schiffsfriedhof (Thema 'grave') sowie
+/* Biostorm · Sprites der Sektoren Frostschweif (ice), Schiffsfriedhof (grave), Glutschmiede (forge) und Singularität (void) sowie
    die Sektor-Symbole der Sternenkarte.
 
    Nur Grafik: Die Sprites landen in SP (wie in js/sprites.js, js/sector.js, js/terrain.js) und sind über
@@ -6,7 +6,7 @@
    nicht hier. Größen in Spielpixeln, erzeugt mit doppelter Pixeldichte (mkSpr, PXS).
 
    Namen: Sektor-Gegner en_*, Mini-Bosse en_* (+ zweite Pose), Boss-Teile cryo* (Kryokoloss) und adm*
-   (Totenadmiral), Hindernisse rock/rockXL/crate/gate mit Themen-Endung wie die bestehenden Sektoren
+   (Totenadmiral), anv* (Ambossfürst), hor* (Horizontfresser), Hindernisse rock/rockXL/crate/gate mit Themen-Endung wie die bestehenden Sektoren
    (rockI/rockG, crateice/crategrave …), Trümmer debrisI/debrisG, Kartensymbole map_<thema>.
 
    Alle Bosse blicken wie die übrigen nach unten (zu den Spielern), Licht kommt von oben links. */
@@ -544,11 +544,441 @@ function buildGraveSprites() {
   );
 }
 
+/* ---------- Glutschmiede ---------- */
+
+/** Glutfarbe für Lavaadern und Risse: k = 0 (dunkelrot, erkaltend) bis 1 (weißglühend). */
+const artGlow = k => ['#4a120a', '#8a2412', '#d4481a', '#ff7a26', '#ffb84a', '#fff1c4'][clamp(Math.round(k * 5), 0, 5)];
+
+/**
+ * Lava-Riss im Gestein: schmale Linie im Rauschen (Höhenlinie bei 0.5). Liefert die Glut (0 bis 1)
+ * oder 0, wenn (u, v) nicht auf einem Riss liegt. sc = Maßstab, w = halbe Rissbreite, seed verschiebt das Muster.
+ */
+function artVein(u, v, sc, w, seed) {
+  const d = Math.abs(vnoise(u * sc + seed * 7.1, v * sc + seed * 3.3) - 0.5);
+  return d < w ? 1 - d / w : 0;
+}
+
+/** Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer der Glutschmiede. */
+function buildForgeSprites() {
+  // Schlackenkäfer: dicker Basaltpanzer in zwei Deckflügeln, glühende Fugen und Risse, Kopf mit Zangen vorn (unten)
+  SP.en_slag = mkSpr(18, 16, (u, v) => {
+    // Zangen: zwei gebogene Haken vor dem Kopf
+    for (const s of [-1, 1])
+      if (Math.abs(Math.hypot(u - s * 0.05, v - 0.62) - 0.3) < 0.07 && v > 0.62 && u * s > 0)
+        return Pt(3, RAMP.iron, { t: 1 });
+    // Beine: drei Paare, kurze Stummel seitlich
+    for (const s of [-1, 1])
+      for (const ly of [-0.4, 0, 0.35])
+        if (artSegD(u, v, s * 0.6, ly, s * 0.95, ly + 0.12) < 0.07) return Pt(2, RAMP.basalt, { t: 1 });
+    const head = ell(u, v, 0, 0.55, 0.32, 0.25, 5),
+      shell = ell(u, v, 0, -0.12, 0.72, 0.68, 8);
+    if (head > shell)
+      return v > 0.62 && Math.abs(u) < 0.2 && Math.abs(u) > 0.08 ? { h: head, c: '#ffb84a' } : Pt(head, RAMP.iron);
+    if (!shell) return null;
+    // Mittelnaht der Deckflügel und Risse glühen; Glut nach innen heller
+    if (Math.abs(u) < 0.04) return { h: shell, c: artGlow(0.55 + 0.4 * (1 - Math.abs(v + 0.1))) };
+    const vein = artVein(u, v, 3.2, 0.045, 1);
+    if (vein && shell > 3) return { h: shell, c: artGlow(vein * 0.8) };
+    return Pt(shell, RAMP.basalt, { t: v < -0.5 ? 1 : 0 });
+  });
+
+  // Glutbrocken: kleiner Klumpen, außen dunkle Kruste, innen weißgelbe Glut
+  SP.en_ember = mkSpr(6, 6, (u, v) => {
+    const r = Math.hypot(u, v) / artJag(u, v, 4, 6);
+    if (r > 1) return null;
+    if (r < 0.45) return { h: 3, c: r < 0.25 ? '#fff1c4' : '#ffb84a' };
+    return r < 0.7 ? { h: 2, c: '#ff7a26' } : Pt(2, RAMP.basalt, { t: 1 });
+  });
+
+  // Funkenwerfer: gedrungener Eisenkessel mit Kühlrippen, Düse nach unten, Glut in der Düsenöffnung
+  SP.en_sparker = mkSpr(16, 16, (u, v) => {
+    // Düse: Trichter nach unten
+    if (v > 0.35 && v < 0.98 && Math.abs(u) < 0.18 + (v - 0.35) * 0.35) {
+      if (v > 0.8 && Math.abs(u) < 0.1 + (v - 0.35) * 0.3) return { h: 4, c: v > 0.9 ? '#fff1c4' : '#ffb84a' };
+      return Pt(5, RAMP.iron, { t: Math.abs(u) > 0.25 ? -1 : 1 });
+    }
+    const body = ell(u, v, 0, -0.15, 0.8, 0.72, 7);
+    if (!body) return null;
+    // Kühlrippen: Querrillen; Sichtfenster in der Mitte zeigt die Glut im Kessel
+    if (Math.hypot(u, v + 0.15) < 0.2) return { h: body, c: Math.hypot(u, v + 0.15) < 0.11 ? '#ffd27a' : '#d4481a' };
+    const fin = Math.abs((((u + 1) * 4.5) % 1) - 0.5) < 0.12 && Math.abs(u) > 0.3;
+    return Pt(body + (fin ? 1 : 0), RAMP.iron, { t: fin ? 1 : v > 0.2 ? -1 : 0 });
+  });
+
+  // Lavaschlange: Kopf mit Krustenplatten, glühenden Augen und offenem Maul (unten); Glied als runde Krustenkugel
+  SP.en_magma = mkSpr(14, 14, (u, v) => {
+    const head = ell(u, v, 0, 0, 0.9, 0.95, 7);
+    if (!head) return null;
+    for (const s of [-1, 1]) if (Math.hypot(u - s * 0.38, v - 0.18) < 0.13) return { h: head + 1, c: '#fff1c4' };
+    if (v > 0.5 && Math.abs(u) < 0.35 - (v - 0.5) * 0.4) return { h: head, c: artGlow(0.5 + v * 0.3) };
+    const plate = artCell(u, v, 0.55, 6);
+    if (plate.e < 0.08) return { h: head - 1, c: artGlow(0.35 + (1 - plate.e / 0.08) * 0.45) };
+    return Pt(head + plate.e * 2, RAMP.basalt, { t: plate.id > 0.6 ? 1 : 0 });
+  });
+  SP.en_magmaSeg = mkSpr(10, 10, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.92, 0.92, 6);
+    if (!h) return null;
+    // Glühender Gürtel quer, Krustenschollen darauf
+    if (Math.abs(v) < 0.12) return { h, c: artGlow(0.6 + (0.12 - Math.abs(v)) * 3) };
+    const plate = artCell(u, v, 0.6, 2);
+    if (plate.e < 0.1) return { h: h - 1, c: artGlow(0.35) };
+    return Pt(h, RAMP.basalt, { t: plate.id > 0.5 ? 1 : 0 });
+  });
+
+  // Hammerdrohne: Rotorring oben, Schaft, schwerer Hammerkopf unten mit glühender Schlagfläche
+  SP.en_hammer = mkSpr(18, 18, (u, v) => {
+    // Hammerkopf: breiter Block, untere Kante weißglühend
+    const headH = artBox(u, v - 0.6, 0.62, 0.3, 7);
+    if (headH) {
+      if (v > 0.82) return { h: headH, c: v > 0.88 ? '#fff1c4' : '#ffb84a' };
+      return Pt(headH, RAMP.iron, { t: Math.abs(u) > 0.5 ? -1 : 0 });
+    }
+    if (Math.abs(u) < 0.1 && v > -0.4 && v < 0.35) return Pt(5, RAMP.metal, { t: Math.abs(u) > 0.06 ? -1 : 0 });
+    // Rotorring mit vier Streben und rotem Auge in der Nabe
+    const r = Math.hypot(u, (v + 0.55) * 1.6);
+    if (r < 0.14) return { h: 7, c: '#ff3b2a' };
+    if (Math.abs(r - 0.78) < 0.08) return Pt(4, RAMP.iron, { t: 1 });
+    if (r < 0.78 && v < -0.2 && Math.min(Math.abs(u), Math.abs(v + 0.55) * 1.6) < 0.05) return Pt(3, RAMP.metal);
+    return r < 0.3 ? Pt(6, RAMP.iron) : null;
+  });
+
+  // Feuerwalze (Mini-Boss): liegende Walze aus Panzerringen mit Achsnaben links und rechts.
+  // Zu: Ringe dicht, nur dünne Glutfugen. Offen: die Mittelnaht klafft und zeigt den weißglühenden Kern.
+  const roller = open => (u, v) => {
+    // Achsnaben an den Enden
+    for (const s of [-1, 1]) {
+      const hub = ell(u, v, s * 0.92, 0, 0.09, 0.5, 6);
+      if (hub)
+        return Math.hypot((u - s * 0.92) * 4, v) < 0.18
+          ? { h: hub, c: open ? '#ffb84a' : '#8a2412' }
+          : Pt(hub, RAMP.iron, { t: 1 });
+    }
+    if (Math.abs(u) > 0.84) return null;
+    // Zylinder: Höhe nach Querschnitt (Kreisprofil in v)
+    const cyl = Math.sqrt(Math.max(0, 1 - (v / 0.92) ** 2)) * 12;
+    if (!cyl) return null;
+    const gap = open ? 0.22 : 0.025;
+    if (Math.abs(u) < gap) {
+      // Offene Naht: Kern mit weißem Herz, zu den Rändern orange
+      const k = 1 - Math.abs(u) / gap;
+      return { h: cyl - 2, c: open ? artGlow(0.45 + k * 0.55 - Math.abs(v) * 0.3) : artGlow(0.4) };
+    }
+    // Panzerringe: alle 0.14 in u eine Fuge, Nieten am Rand der Ringe
+    const ring = ((((u + 1) / 0.14) % 1) + 1) % 1;
+    if (ring < 0.1) return { h: cyl - 1, c: artGlow(open ? 0.45 : 0.25) };
+    if (Math.abs(v) > 0.55 && Math.abs(ring - 0.5) < 0.08 && Math.abs(Math.abs(v) - 0.72) < 0.06)
+      return Pt(cyl + 1, RAMP.steel2, { t: 2 });
+    // Stachelreihe oben und unten (Walze rollt über den Boden)
+    return Pt(cyl, RAMP.iron, { t: Math.abs(v) > 0.8 ? -1 : ring > 0.85 ? -1 : 0 });
+  };
+  SP.en_roller = mkSpr(64, 28, roller(0));
+  SP.en_rollerOpen = mkSpr(64, 28, roller(1));
+
+  // Ambossfürst: Schmiedekoloss von oben. Breite Schultern mit Schornsteinen (oben), ein Amboss-Rumpf, der
+  // nach vorn (unten) in eine Hornspitze ausläuft, in der Mitte eine Mulde, in der Brustpanzer und Kern sitzen.
+  // Hammerarme, Panzer und Kern setzt das Spiel darauf.
+  SP.anvBody = mkSpr(128, 96, (u, v) => {
+    // Schornsteine: vier Schlote am Rücken, glühende Öffnungen
+    for (const cx of [-0.62, -0.38, 0.38, 0.62]) {
+      const ch = ell(u, v, cx, -0.78, 0.09, 0.14, 14);
+      if (ch) {
+        const hole = Math.hypot((u - cx) * 1.6, (v + 0.8) * 1.2);
+        if (hole < 0.06) return { h: ch, c: artGlow(0.8) };
+        if (hole < 0.09) return { h: ch, c: '#160b07' };
+        return Pt(ch, RAMP.iron, { t: 1 });
+      }
+    }
+    // Rumpf: Amboss-Silhouette (breit oben, Taille, Horn nach unten)
+    const waist = v < -0.2 ? 0.96 : v < 0.35 ? 0.96 - (v + 0.2) * 0.75 : 0.55 - (v - 0.35) * 0.78;
+    if (v < -0.72 || v > 0.98 || Math.abs(u) > waist) return null;
+    const edge = waist - Math.abs(u),
+      top = v + 0.72;
+    let h = Math.min(edge * 40, 14, top * 40) + 6;
+    // Mulde: ovale Vertiefung in der Mitte (dort sitzen Panzer und Kern)
+    const pit = Math.hypot(u / 0.42, (v - 0.05) / 0.45);
+    if (pit < 1) {
+      if (pit > 0.88) return { h: h + 2, c: artGlow(0.3 + (pit - 0.88) * 3) };
+      return Pt(h - (1 - pit) * 8, RAMP.basalt, { t: -1 });
+    }
+    // Wulst um die Mulde
+    if (pit < 1.15) h += (1.15 - pit) * 18;
+    // Schmiedeplatten mit Nieten, Lavaadern zwischen einzelnen Platten, Hitzefärbung zur Mulde hin
+    const plate = artCell(u * 1.4, v, 0.32, 11);
+    if (plate.e < 0.035)
+      return plate.id > 0.55 ? { h, c: artGlow(0.35 + plate.id * 0.3) } : Pt(h - 1, RAMP.basalt, { t: -1 });
+    // Nieten: einzelne helle Punkte nahe der Plattenkante
+    if (plate.e > 0.1 && plate.e < 0.13 && hash(Math.floor(u * 22), Math.floor(v * 22)) > 0.88)
+      return Pt(h + 1, RAMP.steel2, { t: 2 });
+    // Horn: helleres, abgewetztes Eisen; Schultern dunkler
+    const worn = v > 0.45 && Math.abs(u) < 0.18 && edge > 0.1;
+    return Pt(h + plate.e * 4, worn ? RAMP.steel2 : RAMP.iron, { t: pit < 1.4 ? 1 : v < -0.45 ? -1 : 0 });
+  });
+  // Brustpanzer: gewölbte Platte, weißglühend (unverwundbar, muss über die Kühlventile abgeschreckt werden)
+  const armor = cool => (u, v) => {
+    const h = ell(u, v, 0, 0, 0.96, 0.94, 10);
+    if (!h) return null;
+    const plate = artCell(u, v, 0.5, cool ? 4 : 9);
+    if (cool) {
+      // Abgeschreckt: graues Eisen mit hellen Spannungsrissen, an einzelnen Rissen noch Restglut
+      if (plate.e < 0.05) return plate.id > 0.7 ? { h, c: artGlow(0.3) } : Pt(h - 1, RAMP.basalt, { t: -2 });
+      return Pt(h + plate.e * 3, RAMP.steel, { t: -1 });
+    }
+    // Glühend: Farbe nach Abstand zur Mitte, Fugen etwas dunkler
+    const r = Math.hypot(u, v);
+    return { h, c: artGlow(plate.e < 0.05 ? 0.55 : 1 - r * 0.45 - (plate.id > 0.6 ? 0.1 : 0)) };
+  };
+  SP.anvArmor = mkSpr(48, 40, armor(0));
+  SP.anvArmorCool = mkSpr(48, 40, armor(1));
+  // Kern: flüssige Schmiedeglut in einem Ring aus Klammern (Schwachstelle)
+  SP.anvCore = mkSpr(24, 24, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r < 0.55) return { h: 8, c: artGlow(1 - r * 1.1 + 0.15 * vnoise(u * 6, v * 6)) };
+    if (r > 0.97) return null;
+    const clamp8 = Math.abs((((Math.atan2(v, u) / TAU + 1) * 8) % 1) - 0.5) < 0.18;
+    return Pt(clamp8 ? 7 : 4, RAMP.iron, { t: clamp8 ? 1 : -1 });
+  });
+  // Hammerarm (rechte Seite; für links spiegelt das Spiel): Gelenk links am Rumpf, Kolbenarm, Hammerkopf rechts
+  SP.anvHammer = mkSpr(40, 24, (u, v) => {
+    // Hammerkopf: hoher Block, Schlagfläche unten glüht
+    const head = artBox(u - 0.68, v, 0.3, 0.9, 10);
+    if (head) {
+      if (v > 0.72) return { h: head, c: v > 0.82 ? '#fff1c4' : '#ffb84a' };
+      const band = Math.abs(v + 0.3) < 0.08;
+      return Pt(head, band ? RAMP.steel2 : RAMP.iron, { t: band ? 1 : u > 0.9 ? -1 : 0 });
+    }
+    // Kolben: zwei parallele Stangen mit Zylinder
+    if (u > -0.7 && u < 0.4) {
+      if (Math.abs(v) < 0.22) return Pt(6, RAMP.iron, { t: Math.abs(v) > 0.16 ? -1 : 0 });
+      if (Math.abs(Math.abs(v) - 0.38) < 0.07 && u > -0.2) return Pt(4, RAMP.steel, { t: 1 });
+    }
+    // Gelenk: Kugel mit Bolzen
+    const joint = ell(u, v, -0.82, 0, 0.18, 0.55, 8);
+    if (joint)
+      return Math.hypot((u + 0.82) * 3, v) < 0.25 ? Pt(joint + 1, RAMP.steel2, { t: 2 }) : Pt(joint, RAMP.iron);
+    return null;
+  });
+  // Kühlventil an der Wand: Rohrflansch mit Handrad; offen: Rad gedreht, weißer Dampf strömt aus
+  const valve = open => (u, v) => {
+    const r = Math.hypot(u, v);
+    if (open && r > 0.7 && r < 1 && vnoise(u * 5 + 3, v * 5) > 0.45)
+      return { h: 2, c: r < 0.85 ? '#e8f4ff' : '#a8c4d8', a: 200 };
+    if (r > 0.72) return null;
+    const a = Math.atan2(v, u) + (open ? 0.4 : 0),
+      spoke = Math.abs((((a / TAU + 1) * 4) % 1) - 0.5) > 0.42;
+    if (r < 0.18) return Pt(6, RAMP.steel2, { t: 1 });
+    if (Math.abs(r - 0.58) < 0.1) return Pt(5, open ? RAMP.steel : RAMP.red, { t: 1 });
+    if (spoke && r < 0.5) return Pt(4, RAMP.steel, { t: 0 });
+    return Pt(2, RAMP.metal, { t: -1 });
+  };
+  SP.anvValve = mkSpr(16, 16, valve(0));
+  SP.anvValveOpen = mkSpr(16, 16, valve(1));
+
+  // Hindernisse: Schlackebrocken (Basalt mit Glutrissen), heiße Kiste, Schrankenglied aus glühenden Eisenstäben
+  const slagRock = (seed, hh) => (u, v) => {
+    const r = Math.hypot(u, v) / artJag(u, v, seed, 8);
+    if (r > 1) return null;
+    const h = (1 - r * r) * hh * (0.75 + 0.4 * vnoise(u * 3 + seed, v * 3));
+    const vein = artVein(u, v, 2.6, 0.05, seed);
+    if (vein && r < 0.85) return { h, c: artGlow(vein * 0.85) };
+    return Pt(h, RAMP.basalt, { t: vnoise(u * 6 + seed, v * 6) > 0.62 ? 1 : 0 });
+  };
+  SP.rockF = mkSpr(24, 24, slagRock(3, 10));
+  SP.rockXLF = mkSpr(48, 48, (u, v) =>
+    Un(slagRock(5, 15)(u * 1.12 + 0.1, v * 1.12 + 0.08), slagRock(8, 12)((u - 0.45) * 2, (v - 0.42) * 2))
+  );
+  SP.crateforge = mkSpr(16, 16, (u, v) => {
+    const h = artBox(u, v, 0.92, 0.92, 6);
+    if (!h) return null;
+    // Glühende Kanten (die Kiste liegt in der Hitze), Kreuzstreben dunkel
+    if (Math.max(Math.abs(u), Math.abs(v)) > 0.8)
+      return { h, c: artGlow(0.35 + (Math.max(Math.abs(u), Math.abs(v)) - 0.8) * 3) };
+    if (Math.abs(Math.abs(u) - Math.abs(v)) < 0.1) return Pt(h + 1, RAMP.iron, { t: 1 });
+    return Pt(h, RAMP.iron, { t: -1 });
+  });
+  // Schrankenglied: glühende Eisenstäbe, kachelt nahtlos (Periode 1 in u)
+  SP.gateforge = mkSpr(16, 16, (u, v) => {
+    const p = (((u + 1) % 1) + 1) % 1,
+      bar = 0.5 - Math.abs(p - 0.5);
+    if (bar < 0.18 || Math.abs(v) > 0.95) return Math.abs(v) < 0.12 && Math.abs(v) > 0.04 ? Pt(3, RAMP.iron) : null;
+    // Stab: mitten weißglühend, Enden kühler
+    return { h: 3 + bar * 10, c: artGlow(0.95 - Math.abs(v) * 0.6 - (0.5 - bar) * 0.8) };
+  });
+  // Trümmer: Schlackebrocken mit Glutpunkt
+  SP.debrisF = [0, 1, 2, 3].map(f =>
+    pfxChunk(f + 40, RAMP.basalt, RAMP.iron, (u, v) => (Math.hypot(u - 0.2, v - 0.15) < 0.15 ? '#ff7a26' : null))
+  );
+}
+
+/* ---------- Singularität ---------- */
+
+/** Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer der Singularität. */
+function buildVoidSprites() {
+  // Umkreiser: kleine Kugel mit schrägem Ring (kommt paarweise), helle Polkappe
+  SP.en_orbiter = mkSpr(14, 14, (u, v) => {
+    const [p, q] = rot(u, v, 0.45),
+      ring = Math.hypot(p, q * 3.2);
+    const ball = ell(u, v, 0, 0, 0.55, 0.55, 6);
+    // Vorderer Ringteil liegt über der Kugel, hinterer darunter
+    if (Math.abs(ring - 0.82) < 0.11 && (q > 0 || !ball))
+      return Pt(ball + 2 || 3, RAMP.aether, { t: Math.abs(ring - 0.82) < 0.05 ? 2 : 0 });
+    if (!ball) return null;
+    if (Math.hypot(u + 0.18, v + 0.2) < 0.16) return { h: ball, c: '#e4d8ff' };
+    return Pt(ball, RAMP.abyss, { t: 1 });
+  });
+
+  // Linsenauge: Glaslinse mit Facettenrand, verzerrtes Licht im Inneren, kleine Pupille
+  SP.en_lens = mkSpr(18, 18, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r > 0.97) return null;
+    if (r > 0.78) {
+      // Fassung: acht Klammern
+      const cl = Math.abs((((Math.atan2(v, u) / TAU + 1) * 8) % 1) - 0.5) < 0.2;
+      return Pt(cl ? 5 : 3, RAMP.abyss, { t: cl ? 2 : 0 });
+    }
+    if (r < 0.14) return { h: 7, c: '#0a0614' };
+    if (r < 0.22) return { h: 7, c: '#ffe07a' };
+    // Linse: konzentrische Lichtringe wie gebogenes Sternenlicht, Glanzlicht oben links
+    if (Math.hypot(u + 0.35, v + 0.35) < 0.14) return { h: 6, c: '#ffffff' };
+    const band = Math.sin(r * 22 - Math.atan2(v, u) * 2) > 0.6;
+    return { h: 6 - r * 2, c: band ? '#a58ae6' : r < 0.5 ? '#45318a' : '#271a4c' };
+  });
+
+  // Riftling: gesprungener Rauten-Splitter, Kanten leuchten, Inneres ist ein Fenster ins Nichts
+  SP.en_rift = mkSpr(16, 16, (u, v) => {
+    const f = artFacet(u, v * 0.8, 4, 0.98, 0);
+    if (f <= 0) return null;
+    // Zickzack-Riss quer durch die Mitte: dahinter Sterne auf Schwarz
+    const crack = Math.abs(v - 0.18 * Math.sin(u * 9)) < 0.16 && f > 0.12;
+    if (crack) return { h: f * 8, c: hash(Math.floor(u * 30), Math.floor(v * 30)) > 0.92 ? '#e4d8ff' : '#05030c' };
+    if (f < 0.12) return { h: f * 8 + 1, c: '#c8b0ff' };
+    return Pt(f * 9, RAMP.abyss, { t: u + v < 0 ? 1 : -1 });
+  });
+
+  // Kollapsstern: schwerer dunkler Kern, heller Hüllring, vier Strahlen (implodiert im Spiel)
+  SP.en_collapsar = mkSpr(16, 16, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r < 0.32) return { h: 6, c: r < 0.24 ? '#05030c' : '#45318a' };
+    if (Math.abs(r - 0.44) < 0.1) return { h: 5, c: r < 0.44 ? '#e4d8ff' : '#a58ae6' };
+    // Strahlen in Kreuzform, nach außen schmaler
+    const a = Math.atan2(v, u),
+      ray = Math.abs((((a / TAU + 1) * 4 + 0.5) % 1) - 0.5) < 0.12 * (1 - r);
+    if (ray && r < 0.98) return { h: 3, c: r < 0.7 ? '#a58ae6' : '#6e54c2' };
+    return null;
+  });
+
+  // Ereigniswächter (Mini-Boss): Kugel aus sechs Blütenblatt-Platten. Zu: Platten geschlossen, nur feine Fugen
+  // (fängt Schüsse ein). Offen: Platten zurückgeklappt, leuchtender Kern sichtbar (verwundbar).
+  const warden = open => (u, v) => {
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    if (r > 0.98) return null;
+    const core = open ? 0.52 : 0.18;
+    if (r < core) return { h: 10, c: r < core * 0.45 ? '#ffffff' : r < core * 0.75 ? '#e4d8ff' : '#8a6aff' };
+    // Plattenkante: sechs Sektoren, Fuge dazwischen
+    const sec = ((((a / TAU + 1) * 6) % 1) + 1) % 1,
+      seam = Math.min(sec, 1 - sec) < (open ? 0.1 : 0.025);
+    if (seam) return open ? null : { h: 6, c: '#6e54c2' };
+    // Offen: Platten bilden nur noch einen Ring mit Zackenkrone
+    if (open && r < 0.6 + 0.12 * Math.abs(Math.sin(sec * Math.PI))) return { h: 6, c: '#271a4c' };
+    const h = Math.sqrt(Math.max(0, 1 - r * r)) * 12 + 2,
+      rib = Math.abs(sec - 0.5) < 0.04;
+    return Pt(h, rib ? RAMP.aether : RAMP.abyss, { t: rib ? 1 : r > 0.85 ? -1 : 0 });
+  };
+  SP.en_warden = mkSpr(48, 48, warden(0));
+  SP.en_wardenOpen = mkSpr(48, 48, warden(1));
+
+  // Horizontfresser: Wesen um das Schwarze Loch. Ein Kranz aus Panzerplatten mit acht gekrümmten
+  // Fangarmen, die sich in die Scheibe drehen; in der Mitte bleibt ein Loch frei (dort zeichnet das Spiel
+  // den Ereignishorizont und die Gravitationslinse). Innenkante glüht in Akkretionsfarben.
+  SP.horBody = mkSpr(128, 112, (u, v) => {
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    if (r < 0.3) return null; // Loch für Ereignishorizont und Auge
+    // Glühende Innenkante, ungleichmäßig dick (Materie stürzt hinein)
+    if (r < 0.34 + 0.03 * vnoise(a * 3 + 5, 1)) return { h: 4, c: artGlow(0.95 - (r - 0.3) * 9) };
+    // Fangarme: Spiralen (Winkel wächst mit dem Radius), acht Stück, verjüngen sich nach außen
+    const spiral = (((a + r * 2.4) / TAU) * 8 + 8) % 1,
+      arm = Math.abs(spiral - 0.5),
+      armW = 0.34 * (1.18 - r);
+    if (r < 0.99 && arm < armW) {
+      const k = 1 - arm / armW,
+        sucker = Math.abs(((r * 14) % 1) - 0.5) < 0.18 && arm < armW * 0.35;
+      return sucker ? { h: 6 + k * 6, c: '#a58ae6' } : Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 1 : 0 });
+    }
+    // Panzerkranz um das Loch: Platten mit hellen Kanten, nach außen ausfransend
+    const crown = 0.62 + 0.06 * Math.sin(a * 8);
+    if (r < crown) {
+      const seg = ((a / TAU) * 16 + 16) % 1,
+        edge = Math.min(seg, 1 - seg) < 0.06;
+      if (edge) return Pt(9, RAMP.abyss, { t: -2 });
+      // Akkretionsglut zwischen Platten nahe dem Loch
+      if (r < 0.44 && hash(Math.floor((a / TAU) * 16 + 16), 4) > 0.5) return { h: 8, c: artGlow(0.7 - (r - 0.36) * 4) };
+      return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -1 : -2 });
+    }
+    return null;
+  });
+  // Auge im Loch: senkrechte Schlitzpupille in einem gelbglühenden Iris-Ring (Schwachstelle)
+  SP.horCore = mkSpr(28, 28, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r > 0.96) return null;
+    if (Math.abs(u) < 0.1 * (1 - Math.abs(v)) + 0.03 && Math.abs(v) < 0.7) return { h: 9, c: '#05030c' };
+    if (r < 0.75) {
+      const streak = Math.sin(Math.atan2(v, u) * 18) > 0.3;
+      return { h: 8, c: r < 0.35 ? '#fff4c8' : streak ? '#ffe07a' : '#ffa858' };
+    }
+    return { h: 6, c: r < 0.86 ? '#c8543a' : '#3c1426' };
+  });
+  // Schwerkraftanker: dunkler Obelisk mit zwei leuchtenden Ringen und hellem Kristall in der Spitze
+  SP.horAnchor = mkSpr(20, 20, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (Math.abs(r - 0.86) < 0.07) return { h: 3, c: '#8a6aff' };
+    if (Math.abs(r - 0.66) < 0.05) return { h: 4, c: '#c8b0ff' };
+    if (r < 0.14) return { h: 10, c: '#ffffff' };
+    const f = artFacet(u, v, 4, 0.5, Math.PI / 4);
+    if (f > 0) return Pt(f * 18 + 2, RAMP.abyss, { t: u - v > 0 ? -1 : 1 });
+    return null;
+  });
+
+  // Hindernisse: dunkle Trümmer, an der dem Loch zugewandten Seite (unten) von der Scheibe angeglüht
+  const voidRock = (seed, hh) => (u, v) => {
+    const r = Math.hypot(u, v) / artJag(u, v, seed, 7);
+    if (r > 1) return null;
+    const h = (1 - r * r) * hh * (0.8 + 0.3 * vnoise(u * 4 + seed, v * 4));
+    if (r > 0.86 && v > 0.25) return { h, c: artGlow(0.25 + (r - 0.86) * 3 + v * 0.2) };
+    return Pt(h, RAMP.abyss, { t: vnoise(u * 7 + seed, v * 7) > 0.65 ? 1 : 0 });
+  };
+  SP.rockV = mkSpr(24, 24, voidRock(2, 10));
+  SP.rockXLV = mkSpr(48, 48, (u, v) =>
+    Un(voidRock(6, 15)(u * 1.1 + 0.08, v * 1.1 + 0.1), voidRock(9, 11)((u + 0.45) * 2.1, (v - 0.45) * 2.1))
+  );
+  SP.cratevoid = mkSpr(16, 16, (u, v) => {
+    // Stasis-Kapsel: dunkler Rahmen, violett leuchtender Kern
+    const h = artBox(u, v, 0.92, 0.92, 6);
+    if (!h) return null;
+    if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4) return { h, c: Math.hypot(u, v) < 0.2 ? '#e4d8ff' : '#8a6aff' };
+    return Pt(h, RAMP.abyss, { t: Math.abs(u) > 0.75 || Math.abs(v) > 0.75 ? 1 : -1 });
+  });
+  // Schrankenglied: Energiepfosten mit Lichtbogen dazwischen, kachelt nahtlos
+  SP.gatevoid = mkSpr(16, 16, (u, v) => {
+    const p = (((u + 1) % 1) + 1) % 1,
+      post = 0.5 - Math.abs(p - 0.5);
+    if (post > 0.36)
+      return Math.abs(v) < 0.9 ? Pt(4 + (post - 0.36) * 30, RAMP.abyss, { t: Math.abs(v) < 0.15 ? 2 : 0 }) : null;
+    // Lichtbogen: Zickzack zwischen den Pfosten
+    const zig = Math.abs(v - 0.25 * Math.sin(p * TAU * 2 + 1)) < 0.09;
+    return zig ? { h: 2, c: '#c8b0ff' } : null;
+  });
+  // Trümmer: dunkle Splitter mit violettem Glanz
+  SP.debrisV = [0, 1, 2, 3].map(f =>
+    pfxChunk(f + 56, RAMP.abyss, null, (u, v) => (Math.hypot(u + 0.2, v + 0.2) < 0.13 ? '#c8b0ff' : null))
+  );
+}
+
 /* ---------- Sternenkarte ---------- */
 
 /**
  * Sektor-Symbole für die Knoten der Sternenkarte, 32 x 32: je Thema ein kleiner Himmelskörper
- * in den Farben des Sektors (bio, deep, ice, mech, grave, hive).
+ * in den Farben des Sektors (bio, deep, ice, forge, mech, grave, void, hive).
  */
 function buildMapSprites() {
   const orb = (u, v, r = 0.8) => ell(u, v, 0, 0, r, r, 10);
@@ -606,6 +1036,30 @@ function buildMapSprites() {
     }
     return best;
   });
+  // Glutschmiede: Lavamond, schwarze Kruste mit glühendem Rissnetz
+  SP.map_forge = mkSpr(32, 32, (u, v) => {
+    const h = orb(u, v);
+    if (!h) return null;
+    const vein = artVein(u, v, 3, 0.06, 2);
+    if (vein) return { h, c: artGlow(0.4 + vein * 0.6 - Math.hypot(u, v) * 0.3) };
+    return Pt(h, RAMP.basalt, { t: 1 });
+  });
+  // Singularität: Schwarzes Loch mit schräger Akkretionsscheibe und Lichtring
+  SP.map_void = mkSpr(
+    32,
+    32,
+    (u, v) => {
+      const r = Math.hypot(u, v),
+        [p, q] = rot(u, v, -0.35),
+        disk = Math.hypot(p, q * 3.4);
+      // Vorderer Teil der Scheibe vor dem Loch, hinterer darüber gebogen (Linse)
+      if (disk > 0.38 && disk < 0.98 && (q > 0 || r > 0.36)) return { h: 4, c: artGlow(1.05 - disk * 0.75) };
+      if (r < 0.32) return { h: 6, c: '#000000' };
+      if (r < 0.4) return { h: 5, c: '#ffe0a0' };
+      return null;
+    },
+    null
+  );
   // Befallener Kern: rot-violette Kugel mit pulsierender Wucherung
   SP.map_hive = mkSpr(32, 32, (u, v) => {
     const h = orb(u, v);
@@ -619,6 +1073,8 @@ function buildMapSprites() {
 function buildNewSectorSprites() {
   buildIceSprites();
   buildGraveSprites();
+  buildForgeSprites();
+  buildVoidSprites();
   buildMapSprites();
 }
 buildNewSectorSprites();
