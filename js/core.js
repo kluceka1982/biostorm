@@ -1,11 +1,22 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.9';
+const VERSION = '0.4.10';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.10',
+    date: '2026-12-10',
+    notes: [
+      'Finale neu: Das Schwarmherz kämpft in drei Phasen. Erst der riesige, überwucherte Reaktor mit Knochenklauen (drei Kühlschläuche kappen, jeder Herzschlag stößt einen Sporenring aus), dann zwei Hälften, deren Lichtbogen regelmäßig übers Feld fegt',
+      'Phase 3: Das nackte Herz senkt sich herab und füllt den oberen Bildschirm. Die Kammer ist nur zwischen zwei Schlägen offen, der Takt wird immer schneller; Fangranken fesseln einen Piloten, der Partner schießt ihn frei (solo lösen sie sich nach 2 s). Im Todeskampf rücken Fleischwände heran',
+      'Eigenes Boss-Thema für das Finale, Bossleiste zeigt die Phase als drei Rauten',
+      'Kern bedrohlicher: Knochenrippen im Hintergrund, vor dem Boss pulsiert der Bildrand im immer schnelleren Herzschlag',
+      'Neue Abzeichen Herzstillstand (Phase 3 ohne Treffer) und Hand in Hand (beide Reaktorhälften innerhalb einer Sekunde)'
+    ]
+  },
   {
     v: '0.4.9',
     date: '2026-12-10',
@@ -462,6 +473,7 @@ const LV = [
     th: 'hive',
     layer: 3,
     song: 'lv2',
+    bossSong: 'final', // eigenes Boss-Thema fürs Finale (Phil, 2026-12-10); sonst gemeinsames 'boss'
     step: 2,
     bonus: [], // nach dem letzten Boss direkt der Abspann (Phil, 2026-12-10)
     rim: '#ff9a7a',

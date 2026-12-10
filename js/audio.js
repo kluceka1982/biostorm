@@ -420,6 +420,34 @@ const SONGS = {
     ]
   },
 
+  /* Finale (Schwarmherz, Phil 2026-12-10: eigenes Boss-Thema). F-Moll wie der Kern, 132 BPM. Beginnt schwer im
+     halben Takt mit Herzschlag und Chor, wird dann treibend mit Sechzehntel-Bass; der Höhepunkt rückt einen
+     Halbton hoch (Gb-Moll) und lässt Glocken über dem Chor läuten. Das Herzpochen bleibt durchgehend hörbar. */
+  final: {
+    bpm: 132,
+    lead: 'sawtooth',
+    cut: 2200,
+    order: [0, 1, 2, 1, 3],
+    parts: [
+      { ch: 'Fm Fm Db C', play: 'drone heart kickHalf choir clank riser' },
+      {
+        ch: 'Fm Db Bbm C Fm Db Gb C',
+        play: 'kick snare hat16 heart bass16 pad choir lead',
+        mel:
+          'F5 - - - C6 - Ab5 - | Db6 - - - C6 - Ab5 - | Bb5 - - - Db6 - F6 - | E6 - - - C6 - - - |' +
+          'F5 - Ab5 - C6 - F6 - | F6 - Eb6 - Db6 - C6 - | Db6 - - - Bb5 - Gb5 - | E5 - - - G5 - C6 -'
+      },
+      {
+        ch: 'Gbm D E Db Gbm D E F',
+        play: 'kick snare hat16 heart bass16 arp16 choir bell lead',
+        mel:
+          'Gb5 - - - A5 - Db6 - | D6 - - - - - A5 - | E6 - D6 - Db6 - B5 - | Db6 - - - - - . . |' +
+          'Gb6 - - - E6 - D6 - | D6 - Db6 - A5 - Gb5 - | B5 - Db6 - E6 - Gb6 - | F6 - - - - - - -'
+      },
+      { ch: 'Fm Fm Db C', play: 'kickHalf snareHalf heart tom pad choir bell riser' }
+    ]
+  },
+
   /* Bonus-Etappen (js/bonus.js): flott und verspielt wie eine Jagd nach Punkten, D-Dur. Treibende Sechzehntel,
      hüpfende Melodie, im Mittelteil Glocken und Chor; klar heller als das Boss-Thema, damit man sofort hört:
      jetzt gibt es etwas zu holen. */

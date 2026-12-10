@@ -34,6 +34,10 @@ window.BIOSTORM_ASSETS = {
     reactor: { file: 'sprites/boss_schwarmherz_reactor.png', frames: 1 },
     hoseSeg: { file: 'sprites/boss_schwarmherz_hose.png', frames: 1 },
     valve: { file: 'sprites/boss_schwarmherz_valve.png', frames: 1 },
+    heartBig: { file: 'sprites/boss_schwarmherz_heart.png', frames: 1 },
+    heartBigOpen: { file: 'sprites/boss_schwarmherz_heart_open.png', frames: 1 },
+    heartVine: { file: 'sprites/boss_schwarmherz_vine.png', frames: 1 },
+    heartVineTip: { file: 'sprites/boss_schwarmherz_vine_tip.png', frames: 1 },
     leviBody: { file: 'sprites/boss_leviathan_body.png', frames: 1 },
     leviGill: { file: 'sprites/boss_leviathan_gill.png', frames: 1 },
     leviGillOpen: { file: 'sprites/boss_leviathan_gill_open.png', frames: 1 },
@@ -302,7 +306,7 @@ window.BIOSTORM_ASSETS = {
     implode: 'sfx/implode.wav',
     timeslow: 'sfx/timeslow.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final=Schwarmherz (Finale), shop=Händler, over=Game Over, win=Sieg.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -315,6 +319,7 @@ window.BIOSTORM_ASSETS = {
     lv7: 'music/lv7.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',
+    final: 'music/final.wav',
     bonus: 'music/bonus.wav',
     shop: 'music/shop.wav',
     over: 'music/over.wav',

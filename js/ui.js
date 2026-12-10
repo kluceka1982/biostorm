@@ -354,7 +354,7 @@ function drawBossBar(b) {
     y = clamp(bossTop(b) - BOSSBAR_GAP, 54, H - 80), // unter der Statuszeile oben (js/ui.js drawHUD)
     hit = b.flash > 0;
   txt(PAL.boss.toUpperCase(), x, y - 8, 12, '#ffc2cf', 'left');
-  txt(Math.ceil(v * 100) + ' %', x + w, y - 8, 12, v < BOSS_CFG.rageAt ? '#ff3b30' : '#ffc2cf', 'right');
+  txt(Math.ceil(v * 100) + ' %', x + w, y - 8, 12, v < (b.phN ? BOSS_CFG.heart.agonyAt : BOSS_CFG.rageAt) ? '#ff3b30' : '#ffc2cf', 'right');
   // Rahmenlose Leiste: dunkler Grund, weiße Schadensspur, rote Füllung, dunkle Fugen alle 10 %
   ctx.fillStyle = '#04060acc';
   ctx.fillRect(x - 2, y - 2, w + 4, 10);
@@ -366,6 +366,17 @@ function drawBossBar(b) {
   ctx.fillRect(x, y, w * v, 1);
   ctx.fillStyle = '#04060a';
   for (let j = 1; j < 10; j++) ctx.fillRect(x + (w * j) / 10 - 1, y, 2, 6);
+  // Bosse mit mehreren Phasen (Schwarmherz: b.phN = 3) zeigen statt der Wut-Marke kleine Rauten unter der
+  // Leiste: erledigte Phasen hell, die laufende blinkt, kommende dunkel (ohne Text, Phil)
+  if (b.phN) {
+    for (let k = 0; k < b.phN; k++) {
+      const done = k + 1 < b.ph,
+        cur = k + 1 == b.ph;
+      ctx.fillStyle = done ? '#ff8fa6' : cur ? (((Date.now() / 300) | 0) % 2 ? '#ffd25e' : '#ff3b6b') : '#3a1520';
+      ctx.fillRect(x + w / 2 + (k - (b.phN - 1) / 2) * 14 - 3, y + 10, 6, 4);
+    }
+    return;
+  }
   // Marke, ab der der Boss wütend wird
   ctx.fillStyle = '#ffd25e';
   ctx.fillRect(x + w * BOSS_CFG.rageAt - 1, y - 3, 2, 12);

@@ -33,6 +33,16 @@ const I18N = {
     'Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)',
   'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse':
     'Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events',
+  'Finale neu: Das Schwarmherz kämpft in drei Phasen. Erst der riesige, überwucherte Reaktor mit Knochenklauen (drei Kühlschläuche kappen, jeder Herzschlag stößt einen Sporenring aus), dann zwei Hälften, deren Lichtbogen regelmäßig übers Feld fegt':
+    'New finale: the Swarm Heart fights in three phases. First the huge overgrown reactor held by bone claws (cut three coolant hoses, every heartbeat releases a ring of spores), then two halves whose arc regularly sweeps across the field',
+  'Phase 3: Das nackte Herz senkt sich herab und füllt den oberen Bildschirm. Die Kammer ist nur zwischen zwei Schlägen offen, der Takt wird immer schneller; Fangranken fesseln einen Piloten, der Partner schießt ihn frei (solo lösen sie sich nach 2 s). Im Todeskampf rücken Fleischwände heran':
+    'Phase 3: the bare heart descends and fills the top of the screen. Its chamber only opens between two beats and the rhythm keeps speeding up; grasping tendrils hold a pilot and the partner shoots them free (solo they let go after 2 s). In its death throes walls of flesh close in',
+  'Eigenes Boss-Thema für das Finale, Bossleiste zeigt die Phase als drei Rauten':
+    'Own boss theme for the finale, the boss bar shows the phase as three diamonds',
+  'Kern bedrohlicher: Knochenrippen im Hintergrund, vor dem Boss pulsiert der Bildrand im immer schnelleren Herzschlag':
+    'The Core is more menacing: bone ribs in the background, and before the boss the screen edges pulse with an ever faster heartbeat',
+  'Neue Abzeichen Herzstillstand (Phase 3 ohne Treffer) und Hand in Hand (beide Reaktorhälften innerhalb einer Sekunde)':
+    'New badges Cardiac arrest (phase 3 without getting hit) and Hand in hand (both reactor halves within one second)',
   'Hauptmenü erscheint wieder: Der Herzschlag-Wandeinzug brach den Titelbildschirm ab, solange noch kein Spiel lief': 'Main menu shows again: the heartbeat wall squeeze crashed the title screen while no game was running',
   'Die Sektor-Wertung nach dem Boss blendet vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist; dafür bleibt sie eine Sekunde länger lesbar stehen': 'The sector rating after the boss fades out before the dive so the dive is clearly visible; in return it stays readable one second longer',
   'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen': 'Balance bot knows the events; full runs over all routes measured again',
@@ -144,6 +154,10 @@ const I18N = {
   'Den Leviathan ohne Treffer besiegen': 'Beat the Leviathan without getting hit',
   'Bastion-7 ohne Treffer besiegen': 'Beat Bastion-7 without getting hit',
   'Das Schwarmherz ohne Treffer besiegen': 'Beat the Swarm Heart without getting hit',
+  Herzstillstand: 'Cardiac arrest',
+  'Das nackte Schwarmherz ohne Treffer zum Stillstand bringen': 'Stop the bare Swarm Heart without getting hit',
+  'Hand in Hand': 'Hand in hand',
+  'Beide Reaktorhälften innerhalb einer Sekunde zerstören': 'Destroy both reactor halves within one second',
   Bonusjäger: 'Bonus hunter',
   'Gold in einer Bonus-Etappe': 'Gold in a bonus stage',
   Rundreise: 'Grand tour',

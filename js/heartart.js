@@ -1,0 +1,277 @@
+/* Biostorm · Grafik des Finales: Schwarmherz in drei Phasen (Sektor Befallener Kern, Thema 'hive').
+
+   Nur Grafik: Die Sprites landen in SP und sind über assets/manifest.js als PNG austauschbar. Wie sich der
+   Boss verhält, steht in js/boss.js. Größen in Spielpixeln, erzeugt mit doppelter Pixeldichte (mkSpr, PXS).
+
+   Phase 1  reactor      überwucherter Reaktor, hängt an einer Halterung von der Decke. Die senkrechte Naht in
+                         der Mitte ist die Bruchkante: In Phase 2 zeichnet js/render.js die linke und rechte
+                         Hälfte dieses Sprites getrennt.
+   Phase 3  heartBig     das nackte Herz, füllt den oberen Bildschirm. Kammer geschlossen (Membran zu)
+            heartBigOpen Kammer offen: der glühende Kern liegt frei (nur dann verwundbar)
+            heartVine    Glied einer Fangranke, heartVineTip die Klaue an ihrem Ende
+
+   Licht kommt wie überall von oben links, der Boss blickt nach unten zu den Spielern.
+   Benötigt die Form-Helfer aus js/sprites.js (ell, Pt, Un, rot, vnoise, hash) und js/sectorart.js (artSegD). */
+
+/* ---------- Form-Helfer ---------- */
+
+/** Wulstiges Rauschen (Fleischknoten): 0 bis 1, höher = dicker. sd verschiebt das Muster. */
+const hartLump = (x, y, sd) => vnoise(x * 0.06 + sd, y * 0.06 - sd) * 0.75 + vnoise(x * 0.15 - sd, y * 0.15 + sd) * 0.25;
+
+/** Dünne Adern: 1 genau auf einer Ader, sonst 0 (Grat im Rauschen). */
+const hartVein = (x, y, sd) => (Math.abs(vnoise(x * 0.035 + sd, y * 0.035) - 0.5) < 0.018 ? 1 : 0);
+
+/* ---------- Phase 1: überwucherter Reaktor ---------- */
+
+/** Knochenklauen am Reaktor: Ansatz an der Halterung (x) und Winkel, unter dem die Spitze auf der Kugel liegt. */
+const HART_CLAWS = [
+  [-14, 2.75],
+  [-8, 2.05],
+  [0, 1.57],
+  [8, 1.09],
+  [14, 0.39]
+];
+
+/**
+ * Reaktor 176 × 150 Spielpixel. Rechnung in Pixeln um die Mitte (X nach rechts, Y nach unten), damit Kreise
+ * rund bleiben. Bausteine von hinten nach vorn: Deckenhalterung, Metallkugel mit Kühlrippen, Knochenklauen, die
+ * die Kugel von oben umgreifen, Fleischwucherung mit Leuchtpusteln, Bruchnaht in der Mitte.
+ */
+function hartReactor(u, v) {
+  const X = u * 88,
+    Y = v * 75,
+    cy = 6, // Kugelmitte etwas unter der Spritemitte (oben hängt die Halterung)
+    dx = X,
+    dy = Y - cy,
+    r = Math.hypot(dx, dy),
+    a = Math.atan2(dy, dx),
+    R0 = 54; // Radius der Metallkugel
+
+  // Bruchnaht: gezackte senkrechte Linie durch alles (Phase 2 bricht genau hier)
+  const seam = Math.abs(X + Math.sin(Y * 0.35) * 1.4) < 0.9;
+
+  // Fleischwucherung: von oben her dicker, unten nur noch Ausläufer
+  const lump = hartLump(X, Y, 3.1),
+    grow = lump + (-dy / 75) * 0.4 - 0.02,
+    fleshR = R0 + 4 + (grow - 0.45) * 40; // unregelmäßiger Rand der Wucherung
+  // Knochenklauen: fünf Finger greifen von der Halterung über die Kugel nach unten (gebogene Linien)
+  let bone = 0;
+  for (const [sx, th] of HART_CLAWS) {
+    const ex = Math.cos(th) * (R0 + 2),
+      ey = Math.sin(th) * (R0 + 2) + cy,
+      bx = ex * 1.3, // Kontrollpunkt: Finger wölbt sich nach außen über die Kugel
+      by = -26;
+    let best = 99,
+      bt = 0,
+      px = sx,
+      py = -44;
+    // Kurve in 12 Strecken zerlegt; Abstand zur nächsten Strecke, bt = wie weit entlang des Fingers
+    for (let k = 1; k <= 12; k++) {
+      const t = k / 12,
+        qx = (1 - t) ** 2 * sx + 2 * (1 - t) * t * bx + t * t * ex,
+        qy = (1 - t) ** 2 * -44 + 2 * (1 - t) * t * by + t * t * ey,
+        d = artSegD(X, Y, px, py, qx, qy);
+      if (d < best) {
+        best = d;
+        bt = t;
+      }
+      px = qx;
+      py = qy;
+    }
+    const wd = 4.6 - bt * 2.2,
+      knuckle = Math.abs(bt - 0.35) < 0.05 || Math.abs(bt - 0.7) < 0.05 ? 1.2 : 0;
+    if (best < wd + knuckle) bone = Math.max(bone, (1 - best / (wd + knuckle)) * 4 + 12 + knuckle);
+  }
+
+  // Deckenhalterung: rostiger Kragen mit Warnstreifen, reicht bis an den oberen Rand
+  if (Math.abs(X) < 24 - Math.max(0, Y + 75) * 0.05 && Y < -38) {
+    const band = Y > -50 && Y < -42;
+    if (seam) return { h: 2, m: RAMP.metal, t: -6 };
+    return Pt(band ? 7 : 9 - Math.abs(X) * 0.15, band ? RAMP.hazard : RAMP.rust, {
+      t: band ? (((X + Y) / 4) & 1 ? -2 : 0) : Math.abs(X % 8) < 1 ? -2 : 0
+    });
+  }
+
+  // Leuchtpusteln in der Wucherung (feste Verteilung)
+  if (r > R0 - 6 && r < fleshR + 2) {
+    const px = Math.floor((X + 200) / 13),
+      py = Math.floor((Y + 200) / 13),
+      ox = (px + 0.5) * 13 - 200 + (hash(px, py + 70) - 0.5) * 6,
+      oy = (py + 0.5) * 13 - 200 + (hash(px + 5, py) - 0.5) * 6,
+      d = Math.hypot(X - ox, Y - oy);
+    if (hash(px, py) > 0.8 && d < 2.6) return { h: 14, c: d < 1.2 ? '#ffe0c8' : '#ff7a5a' };
+  }
+
+  if (bone && !seam) return Pt(bone, RAMP.bone, { t: bone > 10 ? 0.5 : 0 });
+
+  // Fleisch über der Kugel und darum herum
+  if (r < fleshR && grow > 0.52) {
+    if (seam) return { h: 2, m: RAMP.flesh, t: -6 };
+    const h = (grow - 0.52) * 30 + Math.max(0, R0 - r) * 0.2 + 4;
+    if (hartVein(X, Y, 8)) return Pt(h + 1, RAMP.purple, { t: 1 });
+    return Pt(h, RAMP.flesh, { t: Math.abs(Math.sin(lump * 40)) < 0.15 ? -1 : 0 });
+  }
+
+  if (r >= R0) return null;
+  if (seam) return { h: 1, m: RAMP.metal, t: -6 };
+  // Kernfenster in der Mitte: Vertiefung, das Glühen zeichnet render.js darüber
+  if (r < 15) return { h: 1, m: RAMP.steel, t: r < 12 ? -6 : -3 };
+  // Metallkugel: Kühlrippen außen, glatter Ring innen, Nieten
+  const k = ell(dx, dy, 0, 0, R0, R0, 26);
+  const fin = r > 36 && Math.abs(Math.sin(a * 11)) < 0.22,
+    groove = Math.abs(r - 34) < 1.1 || Math.abs(r - 18) < 1,
+    rivet = Math.abs(r - 27) < 1.6 && Math.abs(Math.sin(a * 6)) > 0.985;
+  if (rivet) return Pt(k + 2, RAMP.steel, { t: 1 });
+  return Pt(k + (fin ? 2 : 0), r < 34 ? RAMP.steel : RAMP.metal, { t: groove ? -2 : fin ? 0.5 : 0 });
+}
+
+/* ---------- Phase 3: das nackte Herz ---------- */
+
+/** Lage der vier Rankenlöcher im Herz-Sprite (Spielpixel relativ zur Mitte); js/boss.js nutzt dieselben Werte ×2. */
+const HEART_SOCKETS = [
+  [-104, 4],
+  [-62, 40],
+  [62, 40],
+  [104, 4]
+];
+
+/**
+ * Das nackte Herz, 256 × 144 Spielpixel: zwei Muskel-Lappen und eine Spitze nach unten, drei Schlagadern
+ * verschwinden oben aus dem Bild, eingewachsene Stationsplatten und Rohre. Unten in der Mitte die Kammer.
+ * open = 0: Membran geschlossen (gepanzert), 1: aufgerissen, der Kern glüht (Farben fest, nicht schattiert).
+ */
+function hartHeart(u, v, open) {
+  const X = u * 128,
+    Y = v * 72;
+
+  // Kammer: senkrechter Schlitz in der Herzspitze
+  const kx = X / (open ? 26 : 17),
+    ky = (Y - 26) / (open ? 30 : 28),
+    kd = Math.hypot(kx, ky);
+  if (open && kd < 0.78) {
+    // Offener Kern: glühende Schichten von innen nach außen, dazwischen pulsierende Fasern
+    const fib = Math.abs(Math.sin(Math.atan2(ky, kx) * 7 + kd * 6)) < 0.18;
+    const col = kd < 0.25 ? '#fff4c8' : kd < 0.45 ? '#ffd27a' : kd < 0.62 ? (fib ? '#ff6a3d' : '#ffb02e') : fib ? '#8a1010' : '#ff3b6b';
+    return { h: 2, c: col };
+  }
+  if (open && kd < 1) {
+    // Zurückgezogene Lippen mit Zahnreihe (Knochen), die nach innen zeigt
+    const ang = Math.atan2(ky, kx),
+      tooth = Math.abs(Math.sin(ang * 9)) > 0.55 && kd < 0.9;
+    if (tooth) return Pt(10 - kd * 4, RAMP.bone, { t: 0.5 });
+    return Pt(12 + (kd - 0.78) * 30, RAMP.flesh, { t: 1 });
+  }
+  if (!open && kd < 1) {
+    // Geschlossene Membran: Wülste, die zur Naht in der Mitte hin einfallen, Naht dunkel
+    if (Math.abs(kx + Math.sin(ky * 5) * 0.08) < 0.06) return { h: 4, m: RAMP.flesh, t: -6 };
+    return Pt(10 + Math.abs(kx) * 6 - ky * ky * 4, RAMP.flesh, { t: Math.abs(Math.sin(ky * 9)) < 0.2 ? -1 : 0.5 });
+  }
+
+  // Grundform: zwei Lappen + Spitze (Höhen addieren sich weich)
+  const lobe = Math.max(
+      ell(X, Y, -48, -10, 80, 60, 30),
+      ell(X, Y, 48, -10, 80, 60, 30),
+      ell(X, Y, 0, 26, 56, 46, 32)
+    ),
+    lump = hartLump(X, Y, 11),
+    // Unruhiger Rand: Wülste ragen über die Grundform hinaus
+    body = lobe > 0 ? lobe - 3 + (lump - 0.5) * 10 : 0;
+
+  // Schlagadern: drei dicke Rohre nach oben aus dem Bild, das mittlere halb Stahl
+  for (const [ax, w, steel] of [
+    [-58, 13, 0],
+    [0, 16, 1],
+    [58, 13, 0]
+  ]) {
+    const ox = ax + Math.sin(Y * 0.06 + ax) * 4, // leicht gewunden
+      d = Math.abs(X - ox);
+    if (Y < -30 && d < w) {
+      const h = Math.sqrt(1 - (d / w) ** 2) * 14 + 18;
+      if (steel && Math.abs(((Y + 200) % 14) - 7) < 2) return Pt(h + 1, RAMP.rust, { t: 0.5 }); // Stahlmanschetten
+      if (hartVein(X * 2, Y, 21)) return Pt(h + 1, RAMP.purple, { t: 1 });
+      return Pt(h, steel ? RAMP.steel2 : RAMP.flesh, { t: Math.abs(Math.sin(Y * 0.5)) < 0.12 ? -1 : 0 });
+    }
+  }
+
+  if (body <= 0) {
+    // Fangranken-Ansätze ragen leicht über den Rand
+    for (const [sx, sy] of HEART_SOCKETS) if (Math.hypot(X - sx, Y - sy) < 10) return Pt(8, RAMP.flesh, { t: -1 });
+    return null;
+  }
+
+  // Rankenlöcher: Schließmuskel mit dunklem Loch
+  for (const [sx, sy] of HEART_SOCKETS) {
+    const d = Math.hypot(X - sx, Y - sy);
+    if (d < 4) return { h: 2, m: RAMP.flesh, t: -6 };
+    if (d < 10) return Pt(body + 6 - d * 0.3, RAMP.flesh, { t: Math.abs(Math.sin(Math.atan2(Y - sy, X - sx) * 6)) < 0.3 ? -1 : 1 });
+  }
+
+  // Eingewachsene Stationsplatten auf den Lappen (Rost, Nieten), teils von Fleisch überwulstet
+  for (const [px, py, pa] of [
+    [-70, -18, 0.35],
+    [74, -22, -0.3],
+    [-22, -34, 0.1]
+  ]) {
+    const [p, q] = rot(X - px, Y - py, pa);
+    if (Math.abs(p) < 17 && Math.abs(q) < 11 && lump < 0.62) {
+      const rivet = (Math.abs(Math.abs(p) - 14) < 1.3 && Math.abs(Math.abs(q) - 8) < 1.3);
+      return Pt(body + 3, RAMP.rust, { t: rivet ? 1.5 : Math.abs(p) > 15.5 || Math.abs(q) > 9.5 ? -1.5 : 0 });
+    }
+  }
+
+  // Leuchtende Pusteln wie am Reaktor
+  const px = Math.floor((X + 300) / 15),
+    py = Math.floor((Y + 300) / 15),
+    ox = (px + 0.5) * 15 - 300 + (hash(px, py + 11) - 0.5) * 7,
+    oy = (py + 0.5) * 15 - 300 + (hash(px + 3, py) - 0.5) * 7,
+    pd = Math.hypot(X - ox, Y - oy);
+  if (hash(px, py + 40) > 0.86 && pd < 2.8) return { h: body + 2, c: pd < 1.3 ? '#ffe0c8' : '#ff7a5a' };
+
+  // Adern als erhabene violette Linien, Muskelfasern als feine Rillen schräg zur Spitze
+  if (hartVein(X, Y, 5) || hartVein(X * 1.3, Y * 0.8, 17)) return Pt(body + 1.5, RAMP.purple, { t: 1 });
+  const fiber = Math.abs(Math.sin((X * 0.8 + Y * (X < 0 ? 0.6 : -0.6)) * 0.45)) < 0.12;
+  return Pt(body, RAMP.flesh, { t: (fiber ? -1 : lump > 0.62 ? 0.3 : -0.4) - (body < 8 ? 1 : 0) });
+}
+
+/* ---------- Fangranken ---------- */
+
+/** Rankenglied 12 × 12: muskulöser Schlauch mit zwei Dornen. */
+function hartVine(u, v) {
+  const r = Math.hypot(u, v);
+  const thorn = Math.max(
+    artSegD(u, v, 0.4, -0.4, 0.95, -0.95) < 0.12 ? 3 : 0,
+    artSegD(u, v, -0.4, 0.4, -0.95, 0.95) < 0.12 ? 3 : 0
+  );
+  if (r < 0.7) return Pt(ell(u, v, 0, 0, 0.7, 0.7, 4) + 1, RAMP.flesh, { t: Math.abs(u + v) < 0.12 ? -1 : 0 });
+  if (thorn) return Pt(thorn, RAMP.bone);
+  return null;
+}
+
+/** Rankenspitze 18 × 18: Knochenklaue aus drei gekrümmten Haken, Spitzen nach unten. */
+function hartVineTip(u, v) {
+  const r = Math.hypot(u, v + 0.35);
+  if (r < 0.42) return Pt(ell(u, v, 0, -0.35, 0.42, 0.42, 5), RAMP.flesh, { t: 0.5 });
+  let best = null;
+  for (const s of [-1, 0, 1]) {
+    // Haken: Bogen von der Wurzel nach außen und unten, am Ende nach innen gekrümmt
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6,
+        hx = s * (0.25 + Math.sin(t * 2.4) * 0.45) * (s ? 1 : 0),
+        hy = -0.2 + t * 1.1,
+        d = Math.hypot(u - hx, v - hy),
+        wd = 0.2 * (1 - t * 0.8);
+      if (d < wd) best = Un(best, Pt((1 - d / wd) * 3 + 2, RAMP.bone, { t: t > 0.8 ? 1 : 0 }));
+    }
+  }
+  return best;
+}
+
+/** Erzeugt alle Sprites des Finales (beim Laden, bevor js/assets.js die PNG-Dateien darüberlegt). */
+function buildHeartSprites() {
+  SP.reactor = mkSpr(176, 150, hartReactor);
+  SP.heartBig = mkSpr(256, 144, (u, v) => hartHeart(u, v, 0));
+  SP.heartBigOpen = mkSpr(256, 144, (u, v) => hartHeart(u, v, 1));
+  SP.heartVine = mkSpr(12, 12, hartVine);
+  SP.heartVineTip = mkSpr(18, 18, hartVineTip);
+}
+buildHeartSprites();

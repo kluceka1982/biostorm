@@ -27,7 +27,7 @@ const WC = gxCanvas(WALL_W, WALL_H, () => {}),
   WD = WG.createImageData(WALL_W, WALL_H);
 /** Zeichnet die Wände: Textur in Wandform, darüber Fase, Licht und leuchtende Kante. */
 function drawWalls() {
-  if (WK <= 0.01) return;
+  if (WK <= 0.01 && !bossWall()) return; // Bossarena ohne Wände, außer der Boss rückt eigene heran
   const d = WD.data,
     th = PAL.th,
     rim = rgbOf(PAL.rim).map(c => (c * 0.75) | 0),
@@ -397,8 +397,7 @@ function drawBoss(b) {
   if (b.k == 'mother') drawMother(b);
   else if (b.k == 'levi') drawLevi(b);
   else if (b.k == 'bastion') drawBastion(b);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // weitere Bosse (js/frost.js, js/grave.js)
-  else drawHeart(b);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Schwarmherz (js/heart.js), Kryokoloss, Totenadmiral
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
   if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
 }
@@ -608,75 +607,6 @@ function drawBastionShield(b, rr) {
   }
 }
 
-/** Schwarmherz: Kühlschläuche von der Decke zu den Ventilen, Reaktor oder die zwei Hälften. */
-function drawHeart(b) {
-  // Schläuche zuerst, damit der mittlere hinter dem Reaktor verläuft
-  for (const h of b.parts) {
-    const top = [h.ax, h.ay - 40],
-      mid = [(h.ax + h.x) / 2, (h.ay + h.y) / 2 - 10];
-    chain([top, mid, [h.x, h.y]], SP.hoseSeg, !h.alive, '#7fd8ff');
-  }
-  if (!b.halves) drawHeartCore(b);
-  else drawHeartHalves(b);
-  for (const h of b.parts) {
-    if (h.alive) {
-      spr(SP.valve, h.x, h.y, { fl: h.flash > 0, sh: 5 });
-      gxGlow(lx(h.x), lx(h.y), 10, '#ff3b30', 0.4);
-    }
-    // Gekappter Schlauch: der Kühlmittel-Dampf kommt aus pfxBossAmbient (js/particles.js)
-  }
-}
-
-/** Ganzer Reaktor mit Hitze-Kern: blau, bei fehlenden Schläuchen orange und rot. */
-function drawHeartCore(b) {
-  const j = b.split > 0 ? R(-4, 4) : 0, // Zittern beim Überhitzen
-    fl = b.flash > 0 || rageBlink(b);
-  spr(SP.reactor, b.x + j, b.y, { sh: 12, fl });
-  const hc = b.heat,
-    r = 8 + hc * 4 + Math.sin(tt * 10) * 1,
-    col = hc > 0.6 ? '#ff3b30' : hc > 0.3 ? '#ffb02e' : '#7fd8ff',
-    cx = lx(b.x + j),
-    cy = lx(b.y);
-  gxCircle(cx, cy, r, col);
-  gxRect(cx - 1, cy - 1, 3, 3, '#fff');
-  // Der Kern strahlt, und je heißer er wird, desto stärker flimmert die Luft darüber
-  gxGlow(cx, cy, 34 + hc * 30, col, 0.55 + hc * 0.3);
-  if (hc > 0.05) gxHeat(cx, cy - 10, 40 + hc * 40, 0.4 + hc * 1.6);
-}
-
-/** Zwei Reaktorhälften (linke und rechte Bildhälfte des Sprites) mit Lichtbogen dazwischen. */
-function drawHeartHalves(b) {
-  const [a, c] = b.halves;
-  if (a.alive && c.alive) {
-    const col = ((tt * 20) | 0) % 2 ? '#ff3b6b' : '#fff4c8',
-      n = 100;
-    for (let k = 0; k <= n; k++) {
-      const t = k / n;
-      gxRect(
-        snap(lx(a.x) + (lx(c.x) - lx(a.x)) * t),
-        snap(lx(a.y) + (lx(c.y) - lx(a.y)) * t + R(-1.5, 1.5)),
-        1,
-        1,
-        col
-      );
-    }
-    gxGlowLine(lx(a.x), lx(a.y), lx(c.x), lx(c.y), 12, '#ff3b6b', 0.6);
-  }
-  const im = SP.reactor,
-    hw = im.w >> 1;
-  for (const h of b.halves) {
-    const sx = h.i ? hw : 0, // Ausschnitt im Sprite: linke oder rechte Hälfte
-      dx = lx(h.x) - (h.i ? 0 : hw),
-      dy = lx(h.y) - (im.h >> 1),
-      frame = [sx, 0, hw, im.h];
-    gxImg(im.sh, dx + 10, dy + 13, { frame });
-    gxImg(h.flash > 0 && ((tt * 30) | 0) % 2 ? im.wh : im.img, dx, dy, { frame });
-    if (h.alive) {
-      gxRect(lx(h.x) + (h.i ? 2 : -5), lx(h.y) - 3, 3, 7, '#ff3b30');
-      gxGlow(lx(h.x) + (h.i ? 3 : -4), lx(h.y), 14, '#ff3b30', 0.6);
-    } else gxImg(im.sh, dx, dy, { frame }); // zerstört: abgedunkelt (Qualm aus js/particles.js)
-  }
-}
 /** Zeichnet die komplette Welt in der richtigen Reihenfolge (Hintergrund, Wände, Figuren, Vordergrund). */
 function drawWorld() {
   drawBG();

@@ -14,7 +14,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → starmap → gfx → sprites → particles → backgrounds → render → sector → sectorart → mapart → terrain → mode7 → bonus → frost → grave → events → ui → intro → credits → meta → school → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → starmap → gfx → sprites → particles → backgrounds → render → sector → sectorart → mapart → heartart → terrain → mode7 → bonus → frost → grave → heart → events → ui → intro → credits → meta → school → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
 - Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
 - Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
 - Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
@@ -34,8 +34,9 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - 6 Sektoren auf 4 Ebenen (Phil, 2026-12-10): Brutnest (Bio, fest) → Tiefenschlund (`deep`) oder Frostschweif (`ice`) → Station Kerberos (Mech) oder Schiffsfriedhof (`grave`) → Befallener Kern (Hive, fest), danach Sieg. Ein Lauf bleibt 4 Sektoren lang. Musik, Boss, Ebene (`layer`) und Schwierigkeitsstufe stehen in `LV` (js/core.js), der LV-Index ist die feste Sektornummer; Skalierung über `lvStep()` statt `G.level`. Gemeinsame Kasse, Händler zwischen Sektoren.
 - Sternenkarte (js/starmap.js): nach jedem Sektor (Boss → Bonus → Karte → Händler) wählen die Spieler den nächsten Sektor, online per Abstimmung (uneinig = Zufall). Der gewählte Weg steht in `G.route`; Sektor immer über `curSec()`/`secIdx()`/`stageOf()` statt `LV[G.level]`. Kartenpunkte können ein Extra haben (`STAR_XTRA`), das nur +10 % Credits bringt.
 - Bosse nur mit Taktik, Koop hilft, solo schaffbar: Mutterkern, Leviathan, Bastion-7, Schwarmherz.
+- Endboss Schwarmherz (ab v0.4.10) steht in `js/heart.js` (drei Phasen: Reaktor/Kühlschläuche, zwei Hälften, nacktes Herz mit Herzschlag-Fenster und Fangranken), Grafik in `js/heartart.js`. Eigene Wände eines Bosses über `b.wall` → `bossWall()` (js/boss.js).
 - Bosse und Mini-Bosse zeigen im Spiel keine Text-Hinweise, die man lesen muss: Taktik nur über Leuchten an Schwachstellen, Blinken, Bewegung und Klänge. Zeitfenster höchstens als schmaler Balken ohne Schrift.
-- Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Bonus-Etappen, Händler, Sieg und Game Over getrennt. SFX für alles.
+- Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema (Ausnahme: das Finale hat sein eigenes, `final` über `bossSong` in `LV`, Phil 2026-12-10), Bonus-Etappen, Händler, Sieg und Game Over getrennt. SFX für alles.
 - Eingabe (Standard, alles umbelegbar): P1 WASD + Leertaste, Bombe Shift links; P2 Pfeile + Enter, Bombe Strg rechts; Gamepads (Standard-Mapping, Bombe B/○). Esc/P/Start Pause, F Vollbild, M Musik.
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.
 - Bildschirmwackeln in allen Sektoren schwach und nur bei großen Ereignissen (Boss-Auftritt, Phasenwechsel, große Explosion, Pulsbombe): immer über `addShake()` (js/boss.js, ignoriert alles unter `SHAKE_MIN`), Auslenkung höchstens 2 Spielpixel (drawWorld in js/render.js). Kein Dauerwackeln.

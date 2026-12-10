@@ -473,7 +473,7 @@ const HIT_CORE = 6;
 function startWarn() {
   G.phase = 'warn';
   G.warnT = 3;
-  setSong('boss');
+  setSong(PAL.bossSong || 'boss'); // Finale hat ein eigenes Thema (LV.bossSong)
   sfx('warn');
   CKPT = mkCheckpoint(1); // Continue nach Game Over im Bosskampf: ab der Bosswarnung (js/meta.js)
 }

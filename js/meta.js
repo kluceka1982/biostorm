@@ -234,6 +234,9 @@ const BADGES = [
   { id: 'nh_heart', n: 'Unberührt: Schwarmherz', d: 'Das Schwarmherz ohne Treffer besiegen' },
   { id: 'nh_cryo', n: 'Unberührt: Kryokoloss', d: 'Den Kryokoloss ohne Treffer besiegen' },
   { id: 'nh_admiral', n: 'Unberührt: Totenadmiral', d: 'Den Totenadmiral ohne Treffer besiegen' },
+  // Finale (js/heart.js, ab v0.4.10): Phase 3 ohne Treffer, beide Reaktorhälften fast gleichzeitig zerstören
+  { id: 'heartstop', n: 'Herzstillstand', d: 'Das nackte Schwarmherz ohne Treffer zum Stillstand bringen' },
+  { id: 'handinhand', n: 'Hand in Hand', d: 'Beide Reaktorhälften innerhalb einer Sekunde zerstören' },
   { id: 'atlas', n: 'Sternenatlas', d: 'Jeden Sektor der Sternenkarte einmal säubern' },
   { id: 'dare', n: 'Wagemut', d: 'Einen Sektor mit Extra von der Sternenkarte in Gold säubern' },
   { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },

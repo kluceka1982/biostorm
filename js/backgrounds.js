@@ -551,8 +551,38 @@ function hiveFar(u, v, x, y, W, H) {
   return bgPlate(u, v, x, y, W, H, ramp, [BG_LIT.red, BG_LIT.redHot]);
 }
 
-/** Schwebende Ebene des befallenen Kerns: rostige Träger, umschlungen von Ranken. */
+/**
+ * Rippenbögen des Kerns (ab v0.4.10, Finale bedrohlicher): Knochenrippen wachsen aus beiden Rändern zur Mitte und
+ * enden spitz, die Mitte bleibt frei. Eine Rippe je 320 Pixel Strecke und Seite, links und rechts versetzt, damit
+ * es wie das Innere eines riesigen Brustkorbs wirkt. Liefert eine Farbe, Schatten oder null.
+ */
+function hiveRib(u, v, W, H, x, y) {
+  const P = 320, // Abstand der Rippen (640 / 2, damit die Ebene nahtlos kachelt)
+    right = u > W / 2,
+    d = right ? W - 1 - u : u, // Abstand zum eigenen Rand
+    len = 178, // so weit reicht eine Rippe ins Bild
+    y0 = right ? 210 : 50, // Ansatzhöhe im Abschnitt (rechts versetzt)
+    k = Math.min(1, d / len),
+    yc = y0 + 64 * k ** 1.7, // Rippe biegt sich zur Spitze hin nach unten
+    th = 11 * (1 - k * 0.8) + 1.5; // dick am Ansatz, spitz am Ende
+  if (d > len) return null;
+  // Abstand zur Mittellinie, periodisch über die Strecke
+  let dv = (((v - yc) % P) + P) % P;
+  if (dv > P / 2) dv -= P;
+  if (Math.abs(dv) < th) {
+    const s = dv / th; // -1 oben bis 1 unten
+    // Gelenk-Wulst alle paar Pixel, Licht von oben
+    const knob = Math.abs(Math.sin(d * 0.09)) > 0.96 ? 0.12 : 0;
+    return [...rampPick(RGB.bone, 0.12 + (1 - s * s) * 0.32 - s * 0.14 + knob, x, y, 0, 4), 255];
+  }
+  if (dv > 0 && dv < th + 7) return [0, 0, 0, 120]; // Schlagschatten darunter
+  return null;
+}
+
+/** Schwebende Ebene des befallenen Kerns: Rippenbögen, rostige Träger, umschlungen von Ranken. */
 function hiveMid(u, v, x, y, W, H) {
+  const rib = hiveRib(u, v, W, H, x, y);
+  if (rib && rib[3] == 255) return rib;
   const r = bgTendril(u, v, W, H, 41);
   if (r) {
     const scale = bgFbm(u, v, 5, 1, W, H, 42) > 0.68 ? -0.12 : 0;
@@ -562,6 +592,7 @@ function hiveMid(u, v, x, y, W, H) {
   const g = bgGirder(u, v);
   if (g) return g.lamp ? [...BG_LIT.red, 255] : [...rampPick(RGB.rust, g.val * 0.9, x, y, 0, 5), 255];
   if (bgTendril(u - 4, v - 6, W, H, 41) || bgGirder(u - 5, v - 7)) return [0, 0, 0, 125];
+  if (rib) return rib; // Schatten einer Rippe
   // Rötlicher Dunst statt violetter Schleier
   const m = bgFbm(u, v, 160, 3, W, H, 43);
   if (m > 0.67) return [...rampPick(RGB.red, (m - 0.67) * 2, x, y, 0, 2), 130];

@@ -420,6 +420,8 @@ for (const n of crews) {
   for (let k = 0; k < runs; k++) {
     const page = await browser.newPage();
     page.on('pageerror', e => console.error('Fehler im Spiel:', e.message));
+    // BAL_LOG=1: Konsolenausgaben des Spiels mitschreiben (zur Fehlersuche)
+    if (process.env.BAL_LOG) page.on('console', m => console.log('[page]', m.text()));
     await page.addInitScript(() => {
       window.requestAnimationFrame = () => 0; // frame() nie aufrufen, wir rechnen selbst
     });

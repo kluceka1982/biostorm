@@ -60,11 +60,11 @@ const BOSS_CFG = {
     gillDx: 112, // Kiemen links und rechts am Kopf
     gillDy: 6
   },
-  heart: { restY: 170, sway: 100, hoseHp: 55, halfHp: 130, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
+  // Schwarmherz: Werte in js/heart.js (BOSS_CFG.heart)
 };
 
 /**
- * Bosse weiterer Sektoren in eigenen Dateien (Kryokoloss in js/frost.js, Totenadmiral in js/grave.js).
+ * Bosse in eigenen Dateien (Schwarmherz in js/heart.js, Kryokoloss in js/frost.js, Totenadmiral in js/grave.js).
  * BOSS_EXT[bk] = { mk(b), upd(b, dt), hit(b, bl), draw(b), targets(b, list)?, touch(b, p, hit)?, partDown(b, p)? };
  * ihre Werte stehen wie hier in BOSS_CFG[bk].
  */
@@ -90,6 +90,11 @@ function addShake(a) {
   if (a < SHAKE_MIN) return;
   G.shake = Math.max(G.shake || 0, a);
 }
+/**
+ * Wände, die ein Boss selbst heranrückt (Logik-Pixel je Seite, z. B. die Fleischwände im Finale, js/heart.js).
+ * Wirkt auch in der Bossarena, in der die normalen Wände (WK) schon weggefahren sind.
+ */
+const bossWall = () => (G && G.boss && !G.boss.dying && G.boss.wall) || 0;
 /** Kleinste Bebenstärke, die überhaupt wackelt (darunter: Boss-Einschweben, Überhitzung = kein Beben). */
 const SHAKE_MIN = 3;
 
@@ -181,7 +186,6 @@ function mkBoss() {
   if (k == 'mother') mkMother(b);
   if (k == 'levi') mkLevi(b);
   if (k == 'bastion') mkBastion(b);
-  if (k == 'heart') mkHeart(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
   addShake(5);
   sfx('bossRoar');
@@ -208,8 +212,7 @@ function updBoss(dt) {
   if (b.k == 'mother') updMother(b, dt);
   else if (b.k == 'levi') updLevi(b, dt);
   else if (b.k == 'bastion') updBastion(b, dt);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt);
-  else updHeart(b, dt);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Schwarmherz, Kryokoloss, Totenadmiral
 
   // Doppelspirale aus der Mitte (wird vom Schwarmherz ausgelöst)
   if (b.mt > 0) {
@@ -740,209 +743,7 @@ function hitBastion(b, bl) {
   return 0;
 }
 
-/* ---------- 4d. Schwarmherz (Sektor 4, überwucherte Station) ----------
-   Ein überwucherter Reaktor hängt an drei Kühlschläuchen von der Decke. Alle drei gekappt: Er überhitzt
-   und zerbricht in zwei Hälften, die durch einen Lichtbogen verbunden sind (berühren tut weh).
-   Beide Hälften müssen innerhalb von 5 s (solo 8 s) fallen, sonst regeneriert sich die erste.
-   Koop: Jeder nimmt eine Hälfte und sie zählen gemeinsam herunter. */
-
-/** Schwarmherz anlegen: drei Kühlschläuche mit Ventilen; die Lebensanzeige ist erst deren Summe. */
-function mkHeart(b) {
-  const C = BOSS_CFG.heart;
-  b.r = C.bodyR;
-  b.heat = 0;
-  b.split = 0;
-  b.halves = null;
-  b.parts = [0, 1, 2].map(i => ({
-    k: 'hose',
-    ax: W / 2 + (i - 1) * 260, // Aufhängung an der Decke (oberhalb des Bildschirms)
-    ay: -20,
-    x: W / 2,
-    y: 0,
-    r: 16,
-    hp: C.hoseHp * b.hk,
-    max: C.hoseHp * b.hk,
-    alive: 1,
-    i,
-    flash: 0
-  }));
-  b.hp = b.max = b.parts.reduce((a, p) => a + p.max, 0);
-}
-
-/** Lage der Ventile am Reaktor: links, unten, rechts. Alle drei sind von unten erreichbar. */
-const VALVE_POS = [
-  [-120, 40],
-  [0, 118],
-  [120, 40]
-];
-
-/** Schwarmherz pro Frame: erst Schläuche, dann Überhitzung, dann die zwei Hälften. */
-function updHeart(b, dt) {
-  const C = BOSS_CFG.heart;
-  if (b.halves) return updHeartHalves(b, dt);
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.5);
-  for (const h of b.parts) {
-    const [ox, oy] = VALVE_POS[h.i];
-    h.x = b.x + ox + Math.sin(b.t * 2 + h.i) * 4;
-    h.y = b.y + oy + Math.cos(b.t * 1.6 + h.i) * 4;
-  }
-  const al = b.parts.filter(h => h.alive).length;
-  b.heat = 1 - al / 3;
-  b.hp = b.parts.reduce((a, p) => a + (p.alive ? p.hp : 0), 0);
-
-  // Überhitzung: kurzes Beben und Explosionen, dann zerbricht der Reaktor
-  if (b.split > 0) {
-    b.split -= dt;
-    addShake(2);
-    if (Math.random() < dt * 10) {
-      explode(b.x + R(-60, 60), b.y + R(-50, 50), 10, '#ff6a3d', 0);
-      sfx('boom');
-    }
-    if (b.split <= 0) {
-      const H0 = C.halfHp * b.hk;
-      b.halves = [0, 1].map(i => ({
-        x: b.x + (i ? 30 : -30),
-        y: b.y,
-        tx: i ? W * 0.7 : W * 0.3, // Zielposition links bzw. rechts
-        hp: H0,
-        max: H0,
-        alive: 1,
-        rev: 0, // Restzeit, bis sich eine zerstörte Hälfte erholt
-        flash: 0,
-        i
-      }));
-      b.max = H0 * 2;
-      b.hp = b.max;
-      addShake(6);
-      sfx('split');
-      pfxNet('burst', b.x, b.y, 2, '#ff6a3d');
-    }
-    return;
-  }
-  if (al == 0) {
-    b.split = C.splitTime;
-    sfx('overheat');
-    return;
-  }
-  b.atk -= dt;
-  if (b.atk > 0) return;
-  // Je mehr Schläuche fehlen, desto heißer und schneller wird er
-  b.atk = 1.8 / Math.min(1.5, G.D) / (1 + b.heat * 0.5);
-  const m = pick(['spiral', 'spread', 'spawn']);
-  if (m == 'spiral') b.mt = 1.6;
-  if (m == 'spread') {
-    const p = target(b.x, b.y),
-      a = Math.atan2(p.y - b.y, p.x - b.x);
-    for (let j = 0; j < 4; j++) eShot(b.x, b.y + 50, a + (j - 1.5) * 0.2, ebs());
-  }
-  if (m == 'spawn')
-    for (let j = 0; j < 3; j++)
-      G.en.push({
-        k: 'dart',
-        x: b.x + R(-60, 60),
-        y: b.y + 60,
-        ty: b.y + R(80, 180),
-        t: -j * 0.2,
-        st: 0,
-        vx: 0,
-        vy: 0,
-        r: 10,
-        hp: 1 + lvStep() * 0.3,
-        val: 4,
-        pts: 150,
-        flash: 0,
-        ang: Math.PI / 2
-      });
-}
-
-/** Zweite Phase des Schwarmherz: zwei Hälften, Lichtbogen dazwischen, Wiederbelebungs-Fenster. */
-function updHeartHalves(b, dt) {
-  const hs = b.halves;
-  b.hp = hs.reduce((a, h) => a + (h.alive ? h.hp : 0), 0);
-  hs.forEach(h => {
-    h.flash = Math.max(0, h.flash - dt);
-    if (h.alive) {
-      h.x += (h.tx + Math.sin(b.t * 0.7 + h.i * 2) * 90 - h.x) * Math.min(1, dt * 1.5);
-      h.y = 190 + Math.sin(b.t * 0.9 + h.i) * 40;
-    }
-  });
-  const dead = hs.filter(h => !h.alive);
-  if (dead.length == 1) {
-    const h = dead[0];
-    h.rev -= dt;
-    gauge(b, h.rev);
-    if (h.rev <= 0) {
-      h.alive = 1;
-      h.hp = h.max * 0.5;
-      sfx('revive');
-    }
-  }
-
-  // Lichtbogen zwischen den Hälften: Abstand jedes Spielers zur Verbindungsstrecke
-  if (hs.every(h => h.alive)) {
-    const [a, c] = hs,
-      dx = c.x - a.x,
-      dy = c.y - a.y,
-      l2 = dx * dx + dy * dy || 1;
-    for (const p of G.players) {
-      if (!alive(p) || p.inv > 0) continue;
-      const s = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1);
-      if (Math.hypot(p.x - a.x - dx * s, p.y - a.y - dy * s) < 10) {
-        p.energy -= 35 * dt;
-        p.hf = 0.1;
-        sfx('scrape');
-        if (p.energy <= 0) killP(p);
-      }
-    }
-  }
-  // Angriffe: normal Dreierfächer, mit nur einer Hälfte übrig rasend schnelle Ringe
-  b.atk -= dt;
-  if (b.atk > 0) return;
-  const rage = dead.length == 1;
-  b.atk = rage ? 0.9 : 1.5;
-  hs.forEach(h => {
-    if (!h.alive) return;
-    if (rage) ring(h.x, h.y, 12, 130, b.t);
-    else {
-      const p = target(h.x, h.y),
-        a = Math.atan2(p.y - h.y, p.x - h.x);
-      for (let j = 0; j < 3; j++) eShot(h.x, h.y + 30, a + (j - 1) * 0.18, ebs());
-    }
-  });
-}
-
-/** Treffer auf den Schwarmherz: in Phase 2 die Hälften, in Phase 1 prallt alles am Reaktor ab. */
-function hitHeart(b, bl) {
-  const C = BOSS_CFG.heart,
-    d2 = (x, y) => (bl.x - x) ** 2 + (bl.y - y) ** 2;
-  if (!b.halves) {
-    if (d2(b.x, b.y) < (b.r + 2) ** 2) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  }
-  for (const h of b.halves) {
-    if (!h.alive || d2(h.x, h.y) >= C.halfR ** 2) continue;
-    h.hp -= bl.d;
-    h.flash = 0.05;
-    sfx('hit');
-    pfxNet('bhit', bl.x, bl.y);
-    if (h.hp <= 0) {
-      h.alive = 0;
-      h.rev = C.window * b.tw;
-      explode(h.x, h.y, 30, '#ff6a3d', 1);
-      pfxNet('burst', h.x, h.y, 1, '#ff6a3d');
-      addShake(4);
-      sfx('node');
-      bl.o.score += 1500;
-      if (b.halves.every(x => !x.alive)) bossDie(b, bl.o);
-      else sfx('lock'); // Signal: jetzt schnell die andere Hälfte
-    }
-    return 1;
-  }
-  return 0;
-}
+/* ---------- 4d. Schwarmherz: eigene Datei js/heart.js (drei Phasen, ab v0.4.10) ---------- */
 
 /* ---------- 5. Treffer der Spieler auf den Boss ---------- */
 
@@ -974,7 +775,7 @@ function bossHit(b, bl) {
   if (b.k == 'levi') return hitLevi(b, bl);
   if (b.k == 'bastion') return hitBastion(b, bl);
   if (BOSS_EXT[b.k]) return BOSS_EXT[b.k].hit(b, bl);
-  return hitHeart(b, bl);
+  return 0;
 }
 
 /** Ein Bossteil wurde zerstört: Explosion, Beben, Klang und Punkte (kein Text). */

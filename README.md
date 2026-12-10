@@ -29,17 +29,25 @@ in a browser (a double-click is enough).
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
 - After each boss a 60-second bonus stage: one of seven co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
-- Replay value: local high scores (per mode and per bonus mini-game), 20 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Replay value: local high scores (per mode and per bonus mini-game), 26 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Leviathan, Cryo Colossus, Bastion-7, Dead Admiral and Swarm Heart. Co-op helps, solo stays winnable.
+- The finale boss, the Swarm Heart, fights in three phases with its own theme: an overgrown reactor, two halves joined by an arc, and the bare heart that only opens between beats while its tendrils grab a pilot
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.10
+- New finale: the Swarm Heart fights in three phases. First the huge overgrown reactor held by bone claws (cut three coolant hoses, every heartbeat releases a ring of spores), then two halves whose arc regularly sweeps across the field
+- Phase 3: the bare heart descends and fills the top of the screen. Its chamber only opens between two beats and the rhythm keeps speeding up; grasping tendrils hold a pilot and the partner shoots them free (solo they let go after 2 s). In its death throes walls of flesh close in
+- Own boss theme for the finale, the boss bar shows the phase as three diamonds
+- The Core is more menacing: bone ribs in the background, and before the boss the screen edges pulse with an ever faster heartbeat
+- New badges Cardiac arrest (phase 3 without getting hit) and Hand in hand (both reactor halves within one second)
 
 ### 0.4.9
 - Graphics for the upcoming sectors The Forge and The Maelstrom: enemies, mini-bosses, Anvil Lord and Horizon Eater, obstacles, lava and accretion floors, walls, foreground and map icons
