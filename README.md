@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.29
+- Bug fix: the Horizon Eater (The Maelstrom) pulled its own bullets back into its hole and was harmless. Its bullets now spin outward in the accretion disk swirl and reach the pilots on curved paths; small holes hunt faster and longer
+
 ### 0.4.28
 - Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)
 - Online: a silent connection drop is detected after 8 seconds without a sign of life, and the returning guest is accepted again right away

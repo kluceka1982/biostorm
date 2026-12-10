@@ -87,9 +87,13 @@ BOSS_CFG.horizon = {
   spin: 0.5,
   pull: 30,
   suck: 140,
+  swirl: 170, // Drall der eigenen Kugeln (px/s², quer zur Richtung zum Loch), siehe horizonSwirlShot
+  swirlR: 340, // bis zu diesem Abstand vom Loch wirkt der Drall, nach außen schwächer werdend
   bodyR: 64,
   coreR: 28,
-  holeR: 14 // Trefferzone eines kleinen Lochs
+  holeR: 14, // Trefferzone eines kleinen Lochs
+  holeV: 58, // Tempo eines kleinen Lochs (px/s), so erreicht es die Piloten unten im Bild
+  holeLife: 8 // Lebenszeit eines kleinen Lochs (s)
 };
 
 /* ---------- Platzhalter-Sprites (die richtigen kommen aus js/sectorart.js bzw. assets/) ---------- */
@@ -185,7 +189,28 @@ function voidBendShots(dt) {
     const k = b.k == 'l' ? VOID_GRAV.lance : b.k == 'C' ? VOID_GRAV.charge : 1;
     voidBend(b, w.x, w.y, VOID_GRAV.shot * k, dt);
   }
-  for (const b of G.eb) voidBend(b, w.x, w.y, VOID_GRAV.eshot, dt);
+  // Im Bosskampf säße das Loch genau im Schützen: Ein Zug nach innen holte jede Kugel des Horizontfressers zurück
+  // (er wurde dadurch harmlos). Dort bekommen seine Kugeln stattdessen einen Drall wie eine Akkretionsscheibe.
+  const swirl = G.boss && G.boss.k == 'horizon' && !G.boss.dying;
+  for (const b of G.eb) {
+    if (swirl) horizonSwirlShot(b, w, dt);
+    else voidBend(b, w.x, w.y, VOID_GRAV.eshot, dt);
+  }
+}
+/**
+ * Drall einer Gegnerkugel im Bosskampf: Beschleunigung quer zur Richtung zum Loch (in Drehrichtung der Anker),
+ * nahe am Loch voll, bei swirlR null. Ohne Anteil nach innen fliegt die Kugel weiter nach außen, aber auf einer
+ * gekrümmten Bahn, so bleiben Spirale und Ring gefährlich und die Schwerkraft sichtbar.
+ */
+function horizonSwirlShot(b, w, dt) {
+  const C = BOSS_CFG.horizon,
+    dx = b.x - w.x,
+    dy = b.y - w.y,
+    d = Math.hypot(dx, dy) || 1,
+    k = Math.max(0, 1 - d / C.swirlR); // Abfall nach außen
+  // Senkrechte zum Radius (-dy, dx) entspricht der Drehrichtung der Anker (spin > 0)
+  b.vx += (-dy / d) * C.swirl * k * dt;
+  b.vy += (dx / d) * C.swirl * k * dt;
 }
 
 /* ---------- Anbindung an js/sector.js ---------- */
@@ -874,8 +899,8 @@ function updHorizonAttacks(b, dt) {
     h.t += dt;
     const p = target(h.x, h.y),
       a = Math.atan2(p.y - h.y, p.x - h.x);
-    h.vx += (Math.cos(a) * 40 - h.vx) * dt;
-    h.vy += (Math.sin(a) * 40 - h.vy) * dt;
+    h.vx += (Math.cos(a) * C.holeV - h.vx) * dt;
+    h.vy += (Math.sin(a) * C.holeV - h.vy) * dt;
     h.x += h.vx * dt;
     h.y += h.vy * dt;
     for (const q of G.players)
@@ -884,7 +909,7 @@ function updHorizonAttacks(b, dt) {
         h.t = 99;
       }
   }
-  b.holes = b.holes.filter(h => h.t < 6);
+  b.holes = b.holes.filter(h => h.t < C.holeLife);
 
   b.atk -= dt;
   if (b.atk > 0) return;
