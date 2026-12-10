@@ -7,7 +7,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 "Chakra Petch",system-ui,sans-serif;overflow:hidden}
 .app{height:100vh;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:6px;padding:6px 8px}
-.bar{display:flex;align-items:center;gap:12px;width:100%}
+/* Kopfzeile: Logo mittig, also genau über dem Spielfeld (das steht in .stage ebenfalls mittig; Phil, v0.4.23) */
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
 h1{margin:0;font:16px/1 "Press Start 2P",monospace;color:#c6ff5e;letter-spacing:.04em;line-height:0}
 /* Kopfzeilen-Logo: Pixel-Logo aus js/logo.js (Canvas, halbe Größe = scharf), Text nur für Screenreader */
 #logoBar{display:block;width:184px;height:41px;image-rendering:pixelated}

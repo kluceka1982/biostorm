@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.23
+- In windowed mode the header logo is centred above the playfield
+
 ### 0.4.22
 - Punchier shield hit sound: a bright crack, a ringing shield and a short thump in the hull
 - With low shields (30 or less) a quiet warning pulse plays with a faint red edge glow, faster below 15; online only for your own ship
