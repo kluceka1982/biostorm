@@ -237,6 +237,10 @@ const BADGES = [
   // Finale (js/heart.js, ab v0.4.10): Phase 3 ohne Treffer, beide Reaktorhälften fast gleichzeitig zerstören
   { id: 'heartstop', n: 'Herzstillstand', d: 'Das nackte Schwarmherz ohne Treffer zum Stillstand bringen' },
   { id: 'handinhand', n: 'Hand in Hand', d: 'Beide Reaktorhälften innerhalb einer Sekunde zerstören' },
+  { id: 'nh_anvil', n: 'Unberührt: Ambossfürst', d: 'Den Ambossfürsten ohne Treffer besiegen' },
+  { id: 'nh_horizon', n: 'Unberührt: Horizontfresser', d: 'Den Horizontfresser ohne Treffer besiegen' },
+  { id: 'fireproof', n: 'Feuerfest', d: 'Eine Lavaflut ohne Treffer überstehen' },
+  { id: 'curve', n: 'Kurvenschütze', d: 'Einen Gegner mit einem Schuss treffen, den die Schwerkraft stark gekrümmt hat' },
   { id: 'atlas', n: 'Sternenatlas', d: 'Jeden Sektor der Sternenkarte einmal säubern' },
   { id: 'dare', n: 'Wagemut', d: 'Einen Sektor mit Extra von der Sternenkarte in Gold säubern' },
   { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },
@@ -439,6 +443,8 @@ const PAINTS = [
   { n: 'Schwarmrot', tint: '#ffc0c0', acc: '#ff3b6b', need: 'nh_heart' },
   { n: 'Frostweiß', tint: '#e8f8ff', acc: '#bfefff', need: 'nh_cryo' },
   { n: 'Wrackrost', tint: '#e0c8a8', acc: '#ffcf6a', need: 'nh_admiral' },
+  { n: 'Essenglut', tint: '#ffd0a8', acc: '#ff8a3a', need: 'nh_anvil' },
+  { n: 'Ereignishorizont', tint: '#b8a8d8', acc: '#c8b0ff', need: 'nh_horizon' },
   { n: 'Kartograph', tint: '#c8f0ff', acc: '#ffd25e', need: 'atlas' },
   { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
   { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },
@@ -454,7 +460,8 @@ const MODES = {
   rush: { need: () => Object.keys(BOSS_NEED).every(k => META.bosses[k]), hint: 'Alle sechs Bosse einmal besiegen' },
   arcade: { need: () => Object.keys(META.bonus).length > 0, hint: 'Erst eine Bonus-Etappe im Spiel erreichen' }
 };
-/** Bossarten, die man für die Bossjagd einmal besiegt haben muss. */
+/** Bossarten, die man für die Bossjagd einmal besiegt haben muss (bleibt bei den ersten sechs, damit niemand die
+    schon freigeschaltete Bossjagd verliert; gejagt werden trotzdem alle Bosse aus RUSH_ROUTE). */
 const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1, cryo: 1, admiral: 1 };
 const modeOpen = id => MODES[id].need() || (DEBUG && /unlock/i.test(location.hash));
 

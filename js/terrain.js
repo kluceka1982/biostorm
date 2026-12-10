@@ -83,6 +83,27 @@ const BAU = [
     { t: 33, k: 'pinch', len: 820, gap: 330, wig: 110, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
     { t: 62, k: 'gate' },
     { t: 100, k: 'spine', len: 840, hw: 58, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] }
+  ],
+  // Sektor 7 · Glutschmiede: Basaltzähne, Schlackenschlucht mit Hitzeschranke und Tor, Doppelgang zwischen zwei Essen
+  [
+    { t: 10, k: 'slalom', len: 780, step: 300, depth: 0.46 },
+    { t: 34, k: 'pinch', len: 800, gap: 330, wig: 130, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+    { t: 62, k: 'gate' },
+    { t: 102, k: 'spine', len: 840, hw: 56, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] }
+  ],
+  // Sektor 8 · Singularität: treibende Trümmer, zerrissene Spaltwand mit Durchbruch, gewundener Schlund zum Horizont
+  [
+    { t: 8, k: 'isles', len: 0, n: 5 },
+    {
+      t: 32,
+      k: 'spine',
+      len: 880,
+      hw: 54,
+      win: [420, 540],
+      items: [{ at: 240, k: 'gate', lane: 0 }, { at: 240, k: 'gate', lane: 1 }]
+    },
+    { t: 60, k: 'gate' },
+    { t: 101, k: 'pinch', len: 820, gap: 330, wig: 150, turns: 2, items: [{ at: 500, k: 'gate' }] }
   ]
 ];
 
@@ -257,7 +278,7 @@ function addIsles(n) {
       y: -60 - i * R(110, 150),
       r: R(40, 56),
       vx: R(18, 34) * pick([-1, 1]),
-      th: PAL.th == 'ice' ? 'ice' : 'deep', // Frostschweif: treibende Eisbrocken
+      th: PAL.th == 'ice' || PAL.th == 'void' ? PAL.th : 'deep', // Frostschweif: Eisbrocken, Singularität: Trümmer
       sd: (Math.random() * 1000) | 0
     });
 }
@@ -354,7 +375,7 @@ function gateShot(b, bl) {
 function gateBreak(b, o) {
   b.dead = 1;
   const [l, r] = gateSpan(b),
-    col = { bio: '#b85a6f', deep: '#7ff0e0', mech: '#ffb02e', ice: '#bfefff', grave: '#ffcf6a' }[b.th] || '#bda2e0',
+    col = { bio: '#b85a6f', deep: '#7ff0e0', mech: '#ffb02e', ice: '#bfefff', grave: '#ffcf6a' }[b.th] || CRATE_COL[b.th] || '#bda2e0', // neue Sektoren: Farbe ihrer Kapseln
     n = Math.max(2, Math.round((r - l) / 120));
   for (let i = 0; i < n; i++) explode(l + ((i + 0.5) / n) * (r - l), b.y, 14, col, 0);
   sfx('boomBig');

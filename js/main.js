@@ -529,7 +529,7 @@ function continueFromCheckpoint() {
 const DEBUG = /debug/i.test(location.hash);
 /**
  * Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Brutnest, Tiefenschlund, Kerberos, Kern;
- * 5 Frostschweif, 6 Schiffsfriedhof (Index in LV). Gibt true zurück, wenn gestartet.
+ * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität (Index in LV). Gibt true zurück, wenn gestartet.
  */
 function debugTitleKeys() {
   // C: Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
@@ -539,7 +539,7 @@ function debugTitleKeys() {
     winGame();
     return true;
   }
-  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit5', 'Digit6'].findIndex(c => pressed.has(c));
+  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit5', 'Digit6', 'Minus', 'Equal'].findIndex(c => pressed.has(c));
   if (k < 0 || !LV[k]) return false;
   newGame(1, '', false);
   setSector(k);

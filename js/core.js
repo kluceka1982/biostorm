@@ -1,11 +1,22 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.12';
+const VERSION = '0.4.13';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.13',
+    date: '2026-12-10',
+    notes: [
+      'Zwei neue Sektoren: Glutschmiede (Ebene 2, ein Lavamond) und Singularität (Ebene 3, ein Schwarzes Loch); die Sternenkarte zeigt jetzt alle acht Orte, ein Lauf bleibt vier Sektoren lang',
+      'Begrenzte Pfade: In jedem Lauf ist nicht jeder Ort von jedem aus erreichbar; nie gesäuberte Sektoren liegen als Schatten mit Fragezeichen auf der Karte',
+      'Glutschmiede: Schlackenkäfer, Funkenwerfer, Lavaschlangen und Hammerdrohnen; Ereignisse Lavaflut und Ascheregen, Mini-Boss Feuerwalze, Boss Ambossfürst (Kühlventile zerschießen, im Dampf schreckt er ab), Bonus-Etappe Glutlauf',
+      'Singularität: Die Schwerkraft zieht an den Schiffen und krümmt alle Schüsse; Umkreiser, Linsenaugen, Riftlinge und Kollapssterne; Ereignisse Gravitationswelle und Zeitblase, Mini-Boss Ereigniswächter, Boss Horizontfresser (beide Anker gleichzeitig zerstören), Bonus-Etappe Schleuderbahn',
+      'Neue Abzeichen (Unberührt: Ambossfürst und Horizontfresser, Feuerfest, Kurvenschütze), zwei neue Lackierungen, Bossjagd mit allen acht Bossen, beide Sektoren in der Abspann-Parade'
+    ]
+  },
   {
     v: '0.4.12',
     date: '2026-12-10',
@@ -426,10 +437,10 @@ function shade(c, k) {
 }
 
 /**
- * Alle Sektoren: Name, Boss, Thema (bio/deep/mech/hive/ice/grave) und Farben. Der Index ist die feste Nummer
+ * Alle Sektoren: Name, Boss, Thema (bio/deep/mech/hive/ice/grave/forge/void) und Farben. Der Index ist die feste Nummer
  * des Sektors (Wellen WAVES, Bauplan BAU und Speicherstände hängen daran), die Spielreihenfolge ergibt sich
  * aus der Sternenkarte (js/starmap.js): Jeder Lauf fliegt je Ebene (layer) genau einen Sektor.
- * layer  Ebene auf der Sternenkarte: 0 Start (Brutnest), 1 und 2 zur Wahl, 3 Finale (Befallener Kern)
+ * layer  Ebene auf der Sternenkarte: 0 Start (Brutnest), 1 und 2 je drei zur Wahl, 3 Finale (Befallener Kern)
  * song   Musikstück des Sektors (Name in SONGS, js/audio.js, und in assets/manifest.js)
  * boss   Bossname für die Anzeige, bk Bossart (js/boss.js)
  * step   Schwierigkeitsstufe für Bosse und einige Wellenwerte (lvStep in js/game.js); der Tiefenschlund
@@ -524,12 +535,41 @@ const LV = [
     acc: '#ffcf6a',
     eb: '#7affc0',
     space: ['#030303', '#121010']
+  },
+  // Ab v0.4.13: je Ebene ein dritter Weg (Phil, 2026-12-10: Karte 1-3-3-1 mit begrenzten Pfaden)
+  {
+    name: 'Glutschmiede',
+    boss: 'Ambossfürst',
+    bk: 'anvil',
+    th: 'forge',
+    layer: 1, // dritte Wahl neben Tiefenschlund und Frostschweif
+    song: 'lv6',
+    step: 0.5,
+    bonus: ['glowrun'],
+    rim: '#ffb070',
+    acc: '#ff6a2a',
+    eb: '#7fe0ff',
+    space: ['#070302', '#1e0a04']
+  },
+  {
+    name: 'Singularität',
+    boss: 'Horizontfresser',
+    bk: 'horizon',
+    th: 'void',
+    layer: 2, // dritte Wahl neben Kerberos und Schiffsfriedhof
+    song: 'lv7',
+    step: 1,
+    bonus: ['sling'],
+    rim: '#c8b0ff',
+    acc: '#8a6aff',
+    eb: '#ffe07a',
+    space: ['#010103', '#0a0614']
   }
 ];
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
-const RUSH_ROUTE = [0, 1, 4, 2, 5, 3];
+const RUSH_ROUTE = [0, 1, 4, 6, 2, 5, 7, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),

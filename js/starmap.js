@@ -2,9 +2,11 @@
 
 /*
  * Aufbau (Phil, 2026-12-10): vier Ebenen. Ebene 0 ist immer das Brutnest, Ebene 3 immer der Befallene Kern,
- * auf Ebene 1 und 2 stehen je zwei Sektoren zur Wahl (LV[k].layer, js/core.js). Ein Lauf bleibt so vier
- * Sektoren lang (~20 Min.), es gibt aber vier verschiedene Wege. Die Schwierigkeit hängt an der Ebene
- * (BAL je Ebene, step je Sektor gleich für beide Sektoren einer Ebene), nicht an der Wahl.
+ * auf Ebene 1 und 2 stehen je drei Sektoren (LV[k].layer, js/core.js; seit v0.4.7 je ein dritter Weg). Ein Lauf
+ * bleibt so vier Sektoren lang (~20 Min.). Die Schwierigkeit hängt an der Ebene (BAL je Ebene, step je Sektor gleich
+ * für alle Sektoren einer Ebene), nicht an der Wahl.
+ * Begrenzte Pfade (Phil, 2026-12-10): Die Karte zeigt alle Orte, aber nicht jeder ist von jedem aus erreichbar.
+ * Je Lauf fehlt jedem Ort der Ebene 1 genau eine der drei Verbindungen nach Ebene 2 (G.cut, starCuts).
  *
  * Ablauf: Boss → Bonus-Etappe → Sternenkarte → Händler → nächster Sektor. Die Wahl steht in G.route
  * (Sektor-Index je Ebene). Die Bossjagd fliegt ohne Karte alle Sektoren in fester Reihenfolge (RUSH_ROUTE).
@@ -40,6 +42,36 @@ function setSector(k) {
   G.route = G.route || [0];
   G.route[G.level] = k;
 }
+
+/* ---------- Begrenzte Pfade ---------- */
+
+/** Sektoren einer Ebene (Indizes in LV, in Kartenreihenfolge von links nach rechts). */
+const layerRow = l => LV.map((L, k) => k).filter(k => LV[k].layer == l);
+/**
+ * Fehlende Verbindungen für einen neuen Lauf: Zwischen zwei Ebenen mit je drei Orten verliert jeder Ort genau
+ * eine Verbindung nach oben, und zwar über eine zufällige Zuordnung. So hat jeder Ort zwei Wege hinaus und
+ * zwei Wege hinein, und jeder Sektor bleibt erreichbar. Ergebnis: Liste von "a-b" (a unten, b oben).
+ */
+function starCuts() {
+  const cut = [];
+  for (let l = 0; l < STAGES - 1; l++) {
+    const lo = layerRow(l),
+      hi = layerRow(l + 1);
+    if (lo.length < 3 || hi.length < 3) continue;
+    // Zufällige Reihenfolge der oberen Orte (Fisher-Yates), Ort i unten verliert die Verbindung zu perm[i]
+    const perm = hi.slice();
+    for (let i = perm.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [perm[i], perm[j]] = [perm[j], perm[i]];
+    }
+    lo.forEach((k, i) => cut.push(k + '-' + perm[i % perm.length]));
+  }
+  return cut;
+}
+/** Gibt es in diesem Lauf einen Weg von Sektor a zum Sektor b der nächsten Ebene? (alte Speicherstände: immer) */
+const starLinked = (a, b) => !(G.cut || []).includes(a + '-' + b);
+/** Wurde Sektor k je gesäubert? Sonst zeigt die Karte ihn als Schatten mit Fragezeichen (META.secs, js/meta.js). */
+const starSeen = k => !!(META.secs && META.secs[k]) || k == 0;
 
 /* ---------- Extras auf den Knoten ---------- */
 
@@ -89,7 +121,8 @@ const STAR_GO_T = 1.2;
  */
 function openMap() {
   const next = stageOf(G.level + 1),
-    opts = LV.map((L, k) => k).filter(k => LV[k].layer == next);
+    from = next > 0 ? G.route[next - 1] : null,
+    opts = layerRow(next).filter(k => from == null || starLinked(from, k)); // nur erreichbare Orte
   state = 'map';
   G.map = {
     stage: next,
@@ -179,7 +212,7 @@ const mapMouseP = () => (NET && NET.on && NET.role == 'guest' ? 1 : 0);
 
 /* ---------- Zeichnen ---------- */
 
-/** Bildschirmposition des Knotens von Sektor k (Ebene 0 unten, Finale oben; Ebenen mit zwei Sektoren gespreizt). */
+/** Bildschirmposition des Knotens von Sektor k (Ebene 0 unten, Finale oben; Ebenen mit mehreren Sektoren gespreizt). */
 function mapPos(k) {
   const L = LV[k],
     row = LV.map((X, j) => j).filter(j => LV[j].layer == L.layer),
@@ -225,10 +258,10 @@ function drawMap() {
   txt('Wählt euren Weg zum Kern', W / 2, 80, 13, '#93a8b2', undefined, 600);
   const stage = M.stage,
     flown = s => G.route[s];
-  // Verbindungen: jede Ebene mit jeder Nachbar-Ebene
+  // Verbindungen: jede Ebene mit der nächsten, soweit es in diesem Lauf einen Weg gibt (begrenzte Pfade)
   for (let a = 0; a < LV.length; a++)
     for (let b = 0; b < LV.length; b++) {
-      if (LV[b].layer != LV[a].layer + 1) continue;
+      if (LV[b].layer != LV[a].layer + 1 || !starLinked(a, b)) continue;
       const done = LV[b].layer < stage && flown(LV[a].layer) == a && flown(LV[b].layer) == b,
         fromHere = LV[b].layer == stage && flown(LV[a].layer) == a,
         chosen = M.go && fromHere && M.opts[M.pick] == b,
@@ -245,12 +278,16 @@ function drawMap() {
       r = choice ? 30 : 24,
       pulse = choice && !M.go ? 1 + 0.06 * Math.sin(tt * 4) : 1;
     if (choice && M.go && M.pick != oi) ctx.globalAlpha = 0.35;
-    const mode = choice ? 'choice' : k == hereK ? 'here' : onWay ? 'past' : 'dim';
+    // Nie gesäuberte Sektoren, die gerade nicht zur Wahl stehen, liegen als Schatten mit Fragezeichen da
+    const seen = starSeen(k),
+      mode = choice ? 'choice' : k == hereK ? 'here' : onWay ? 'past' : seen ? 'dim' : 'unknown';
     drawMapPlanet(k, x, y, r * pulse, mode == 'dim', mode);
     if (onWay) txt('✓', x, y + 7, 22, '#c6ff5e', undefined, 800); // Häkchen nicht in der Pixelschrift
+    if (mode == 'unknown' || (choice && !seen)) txt('?', x, y + 8, 22, '#c8b0ff', undefined, 800);
     const named = choice || onWay;
     txt(L.name, x, y + r + 20, 12, named ? L.rim : '#5a6a78');
-    if (named) txt('Boss: ' + L.boss, x, y + r + 38, 12, '#a9bcc6', undefined, 600);
+    // Den Boss eines unbekannten Sektors erfährt man erst, wenn man dort war
+    if (named) txt('Boss: ' + (seen ? L.boss : '???'), x, y + r + 38, 12, '#a9bcc6', undefined, 600);
     // Extra des Knotens: Name, Wirkung und die Prämie
     if (choice && M.xtra[oi]) {
       const x0 = STAR_XTRA[M.xtra[oi]];

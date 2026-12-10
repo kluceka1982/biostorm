@@ -259,6 +259,8 @@ function obPush(b, x, y, r) {
 
 /** Leuchtfarbe der zerstörbaren Kapseln je Sektor-Thema (Lichthof und Explosion). */
 const CRATE_COL = { mech: '#ffb02e', deep: '#7ff0e0', bio: '#c6ff5e', hive: '#c6ff5e', ice: '#bfefff', grave: '#ffcf6a' };
+/** Buchstabe der Felsen-Sprites je Thema (rockB, rockXLB …); weitere Sektordateien tragen sich hier ein. */
+const ROCK_KEY = { hive: 'H', deep: 'D', ice: 'I', grave: 'G' };
 
 /** Laserschranke: Höhe der beiden Sender und ob der Strahl gerade schadet. */
 const laserOn = b => b.ph == 'on' && b.hp[0] > 0 && b.hp[1] > 0;
@@ -1289,7 +1291,7 @@ function drawObstacle(b) {
     return;
   }
   // Große Felsen (ab Radius 36) haben eigene, feinere Sprites (js/terrain.js)
-  const rk = { hive: 'H', deep: 'D', ice: 'I', grave: 'G' }[b.th] || 'B',
+  const rk = ROCK_KEY[b.th] || 'B',
     s = b.k == 'crate' ? SP['crate' + b.th] : SP[(b.r >= 36 ? 'rockXL' : 'rock') + rk],
     d = (b.r / 2) * 2.1;
   gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });

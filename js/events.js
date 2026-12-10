@@ -107,7 +107,7 @@ function updFlyers(list, dt, dmg) {
 }
 /** Trümmerstück zeichnen: drehendes Blech aus dem Rock-Sprite des Sektors (mit Funkenschweif). */
 function drawFlyer(f) {
-  const s = SP['rock' + ({ hive: 'H', deep: 'D', ice: 'I', grave: 'G' }[PAL.th] || 'B')] || SP.rockB;
+  const s = SP['rock' + (ROCK_KEY[PAL.th] || 'B')] || SP.rockB;
   gxLine(lx(f.x), lx(f.y), lx(f.x - f.vx * 0.08), lx(f.y - f.vy * 0.08), 2, '#ffcf6a', 0.35);
   if (s) gxImg(s.img, lx(f.x) - f.r / 2, lx(f.y) - f.r / 2, { w: f.r, h: f.r });
 }

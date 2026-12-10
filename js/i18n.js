@@ -21,6 +21,42 @@ const I18N = {
     'Own music for both sectors (The Forge heavy with anvil strikes, The Maelstrom deep with a gravity pulse and stretched pads) and new sounds: sizzle, hammer strike, lava, gravity wave, warp, collapse, time bubble',
   'Der Funkspruch beim Abflug auf der Sternenkarte ist wieder so laut wie die übrigen Effekte':
     'The radio call on star map departure is as loud as the other effects again',
+  // v0.4.13: Glutschmiede und Singularität spielbar
+  'Zwei neue Sektoren: Glutschmiede (Ebene 2, ein Lavamond) und Singularität (Ebene 3, ein Schwarzes Loch); die Sternenkarte zeigt jetzt alle acht Orte, ein Lauf bleibt vier Sektoren lang':
+    'Two new sectors: The Forge (layer 2, a lava moon) and The Maelstrom (layer 3, a black hole); the star map now shows all eight places, a run stays four sectors long',
+  'Begrenzte Pfade: In jedem Lauf ist nicht jeder Ort von jedem aus erreichbar; nie gesäuberte Sektoren liegen als Schatten mit Fragezeichen auf der Karte':
+    'Limited routes: in every run not every place can be reached from every other; sectors you never cleared lie on the map as shadows with a question mark',
+  'Glutschmiede: Schlackenkäfer, Funkenwerfer, Lavaschlangen und Hammerdrohnen; Ereignisse Lavaflut und Ascheregen, Mini-Boss Feuerwalze, Boss Ambossfürst (Kühlventile zerschießen, im Dampf schreckt er ab), Bonus-Etappe Glutlauf':
+    'The Forge: slag beetles, spark throwers, lava serpents and hammer drones; events Lava flood and Ash rain, mini-boss Fire roller, boss Anvil Lord (shoot the cooling valves, the steam quenches him), bonus stage Ember run',
+  'Singularität: Die Schwerkraft zieht an den Schiffen und krümmt alle Schüsse; Umkreiser, Linsenaugen, Riftlinge und Kollapssterne; Ereignisse Gravitationswelle und Zeitblase, Mini-Boss Ereigniswächter, Boss Horizontfresser (beide Anker gleichzeitig zerstören), Bonus-Etappe Schleuderbahn':
+    'The Maelstrom: gravity pulls at the ships and bends every shot; orbiters, lens eyes, riftlings and collapsars; events Gravity wave and Time bubble, mini-boss Event warden, boss Horizon Eater (destroy both anchors at the same time), bonus stage Slingshot',
+  'Neue Abzeichen (Unberührt: Ambossfürst und Horizontfresser, Feuerfest, Kurvenschütze), zwei neue Lackierungen, Bossjagd mit allen acht Bossen, beide Sektoren in der Abspann-Parade':
+    'New badges (Untouched: Anvil Lord and Horizon Eater, Fireproof, Trick shot), two new paint jobs, boss rush with all eight bosses, both sectors in the credits parade',
+  Glutschmiede: 'The Forge',
+  Singularität: 'The Maelstrom',
+  Ambossfürst: 'Anvil Lord',
+  Horizontfresser: 'Horizon Eater',
+  Lavaflut: 'Lava flood',
+  Ascheregen: 'Ash rain',
+  Gravitationswelle: 'Gravity wave',
+  Zeitblase: 'Time bubble',
+  Glutlauf: 'Ember run',
+  'Fliege durch die Kühlringe · Nicht überhitzen': "Fly through the cooling rings · Don't overheat",
+  'Fliegt durch die Kühlringe · Zusammen im selben Ring zählt mehr': 'Fly through the cooling rings · Together in one ring counts more',
+  Schleuderbahn: 'Slingshot',
+  'Lass dich um die Brunnen schleudern · Sammle die Sterne': 'Let the wells sling you around · Collect the stars',
+  'Lasst euch um die Brunnen schleudern · Zusammen im selben Feld zählt mehr':
+    'Let the wells sling you around · Together in one field counts more',
+  'Unberührt: Ambossfürst': 'Untouched: Anvil Lord',
+  'Den Ambossfürsten ohne Treffer besiegen': 'Beat the Anvil Lord without getting hit',
+  'Unberührt: Horizontfresser': 'Untouched: Horizon Eater',
+  'Den Horizontfresser ohne Treffer besiegen': 'Beat the Horizon Eater without getting hit',
+  Feuerfest: 'Fireproof',
+  'Eine Lavaflut ohne Treffer überstehen': 'Survive a lava flood without getting hit',
+  Kurvenschütze: 'Trick shot',
+  'Einen Gegner mit einem Schuss treffen, den die Schwerkraft stark gekrümmt hat': 'Hit an enemy with a shot that gravity bent sharply',
+  Essenglut: 'Forge glow',
+  Ereignishorizont: 'Event horizon',
   // v0.4.6: Sternenkarte neu gestaltet
   'Sternenkarte neu gestaltet: Der Kern verseucht die Karte mit rotem Schein und Ranken, die mit jeder Ebene wachsen; zwei driftende Nebel-Ebenen, funkelnde Sterne und ein Holo-Raster um euren Ort':
     'Star map redesigned: the core infects the map with a red glow and tendrils that grow with every layer; two drifting nebula layers, twinkling stars and a holo grid around your position',

@@ -4,9 +4,10 @@
 //   node tools/balance.mjs                    ganzer Lauf solo, 4 Wiederholungen
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
 //   node tools/balance.mjs boss 2             nur der Boss von Sektor 2 (Index in LV: 0 Brutnest, 1 Tiefenschlund,
-//                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof), solo und koop
+//                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof,
+//                                             6 Glutschmiede, 7 Singularität), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
-//   node tools/balance.mjs rush [--coop]      Bossjagd: alle sechs Bosse am Stück mit Startkasse (RUSH_ROUTE)
+//   node tools/balance.mjs rush [--coop]      Bossjagd: alle acht Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
@@ -216,7 +217,10 @@ function playInBrowser(cfg) {
         if (y > by - 20 && y < ahead + 20 && Math.abs(x - band.gx) > NERVE_GAP / 2 - 20) d += 4e5;
       }
       if (ev.k == 'vortex' && Math.hypot(ev.x - x, ev.y - y) < VORTEX_EYE + 30) d += 4e5;
+      // Lavaflut der Glutschmiede (js/forge.js): über der Lava bleiben
+      if (ev.k == 'lava' && y > H - lavaLevel(ev, x) - 40) d += 4e5;
     }
+    d += forgeVoidDanger(x, y);
     const wl = wallL(y),
       wr = W - wallR(y);
     if (x - 24 < wl) d += (wl - x + 24) * 400;
@@ -254,6 +258,25 @@ function playInBrowser(cfg) {
         if (h.alive && q2 < 3600) d += (3600 - q2) * 5;
       }
     }
+    return d;
+  }
+
+  /**
+   * Gefahren der Glutschmiede und der Singularität (js/forge.js, js/void.js), die keine Kugeln sind:
+   * Feuersäule der Walze und des Ambossfürsten, Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
+   * kleine Löcher des Horizontfressers.
+   */
+  function forgeVoidDanger(x, y) {
+    let d = 0;
+    for (const e of G.en) {
+      if (e.dead) continue;
+      if (e.k == 'roller' && (e.ph == 'warn' || e.ph == 'pour') && Math.abs(x - e.x) < 50 && y > e.y) d += 4e5;
+      if (e.k == 'hammer' && e.st >= 1 && e.st <= 2 && Math.abs(x - e.x) < 34 && y > e.y) d += 4e5;
+      if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN && Math.abs(x - e.x0) < 70 && y > H - 220) d += 1e5;
+    }
+    const b = G.boss;
+    if (b && b.k == 'anvil' && b.pillar && Math.abs(x - b.pillar.x) < BOSS_CFG.anvil.pillarW + 30) d += 4e5;
+    if (b && b.k == 'horizon') for (const h of b.holes) if (Math.hypot(h.x - x, h.y - y) < 50) d += 4e5;
     return d;
   }
 

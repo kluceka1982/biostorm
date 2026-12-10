@@ -92,6 +92,7 @@ function newGame(n, mode = '', start = true) {
   // die Bossjagd fliegt alle Sektoren in fester Reihenfolge (js/starmap.js)
   G.route = mode == 'rush' ? RUSH_ROUTE.filter(k => LV[k]) : [0];
   G.xtra = ''; // Extra des laufenden Sektors von der Sternenkarte (STAR_XTRA)
+  G.cut = mode == 'rush' ? [] : starCuts(); // fehlende Verbindungen der Sternenkarte in diesem Lauf (js/starmap.js)
   for (let i = 0; i < n; i++) {
     const p = mkP(i, n);
     metaPilot(p);
@@ -428,6 +429,32 @@ const WAVES = [
     '84 event', '87 dturret twin', '90 boarder twin', '94 dmine big', '97 darts twin', '100 laser', '103 salv twin',
     '106 boarder m', '109 split twin', '112 dturret m', '115 dmine', '118 jelly twin', '121 boarder twin',
     '124 salv m', '127 dturret twin', '130 darts m big', '133 boarder r'
+  ],
+  // Sektor 7 · Glutschmiede (Wahl auf Ebene 1): Schlackenkäfer platzen in Glut, Funkenwerfer sprühen Bögen,
+  // Lavaschlangen springen aus dem Boden, Hammerdrohnen stoßen herab; Schlackebrocken (rocks), Glutkapseln (crates),
+  // Hitzeschranken (laser). Mini-Boss Feuerwalze, danach Ereignis Lavaflut.
+  [
+    '2 slag m', '5 darts twin', '8 rocks', '11 sparker l', '14 magma', '17 worm cross', '20 hammer m', '23 slag twin',
+    '26 crates', '29 sparker r', '32 magma big', '35 jelly m', '38 hammer twin', '40 event2', '41 laser', '44 slag m big',
+    '47 split m', '50 sparker twin', '53 magma', '57 hammer m', '60 darts m big', '63 rocks big', '67 slag twin',
+    // Atempause, dann Mini-Boss
+    '80 mini',
+    '86 event', '89 sparker twin', '92 hammer m', '95 slag m big', '98 magma big', '101 darts twin', '104 laser',
+    '107 sparker m', '110 hammer twin', '113 slag m', '116 split twin', '119 magma', '122 sparker l', '125 hammer m big',
+    '128 slag twin', '131 darts m big', '134 magma big'
+  ],
+  // Sektor 8 · Singularität (Wahl auf Ebene 2): Umkreiser, Linsenaugen lenken Schüsse ab, Riftlinge springen,
+  // Kollapssterne implodieren; alles unter dem Zug des Lochs. Trümmer (rocks), Sternkapseln (crates), Schranken (laser).
+  // Mini-Boss Ereigniswächter, danach Ereignis Gravitationswelle.
+  [
+    '2 orbiter m', '5 spores twin', '8 rocks', '11 lens l', '14 rift', '17 collapsar m', '20 orbiter twin', '23 darts m',
+    '26 laser', '29 lens r', '32 rift big', '35 crates', '37 collapsar big', '40 event2', '41 orbiter m', '44 split m',
+    '47 rift', '50 lens twin', '53 jelly m', '56 collapsar m', '59 orbiter twin', '63 rocks big', '67 darts twin',
+    // Atempause, dann Mini-Boss
+    '78 mini',
+    '84 event', '87 orbiter twin', '90 rift big', '93 lens m', '96 collapsar big', '99 darts twin', '102 laser',
+    '105 orbiter m big', '108 rift', '111 split twin', '114 lens twin', '117 collapsar m', '120 orbiter twin',
+    '123 rift big', '126 jelly twin', '129 lens m', '132 darts m big'
   ]
 ];
 

@@ -118,10 +118,14 @@ const CRED_PARADE_KINDS = [
   // Frostschweif (läuft am langen Text mit, siehe CRED_PARADE_ON)
   [{ k: 'en_shard' }, { k: 'en_spinner' }, { k: 'en_mirror' }, { k: 'en_comet' }, { k: 'en_crab' }],
   // Schiffsfriedhof
-  [{ k: 'en_salv' }, { k: 'en_dturretOn' }, { k: 'en_dmine' }, { k: 'en_boarder' }, { k: 'en_tow' }]
+  [{ k: 'en_salv' }, { k: 'en_dturretOn' }, { k: 'en_dmine' }, { k: 'en_boarder' }, { k: 'en_tow' }],
+  // Glutschmiede (läuft am langen Text mit)
+  [{ k: 'en_slag' }, { k: 'en_sparker' }, { k: 'en_magma' }, { k: 'en_hammer' }, { k: 'en_roller' }],
+  // Singularität (läuft am langen Text mit)
+  [{ k: 'en_orbiter' }, { k: 'en_lens' }, { k: 'en_rift' }, { k: 'en_collapsar' }, { k: 'en_warden' }]
 ];
 /** Biome ohne eigene Karte ziehen während der Karten eines anderen Bioms vorbei (Index in LV → Index in LV). */
-const CRED_PARADE_ON = { 4: 5 };
+const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5 };
 /** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
 const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */
@@ -155,9 +159,10 @@ const CRED_PARADE = (() => {
       if (card.theme == theme) spans.push([CRED_START[i] + 0.3, CRED_START[i] + card.len - CRED_TURN - 1]);
     });
     const total = spans.reduce((sum, [a, b]) => sum + (b - a), 0);
-    // Teilen sich zwei Biome dieselben Karten, wechseln sich ihre Gegner ab (versetzt um eine halbe Lücke)
-    const share = Object.values(CRED_PARADE_ON).includes(theme) || CRED_PARADE_ON[biome] != null,
-      shift = share && CRED_PARADE_ON[biome] != null ? 0.25 : share ? -0.25 : 0;
+    // Teilen sich mehrere Biome dieselben Karten, wechseln sich ihre Gegner ab: Biom j von m in der Gruppe
+    // (Karten-Biom zuerst) rückt um (j + 0,5) / m - 0,5 Lücken weiter (bei zwei Biomen -0,25 und +0,25)
+    const group = [theme, ...Object.keys(CRED_PARADE_ON).map(Number).filter(b => CRED_PARADE_ON[b] == theme)],
+      shift = group.length > 1 ? (group.indexOf(biome) + 0.5) / group.length - 0.5 : 0;
     kinds.forEach((kind, n) => {
       // Position n auf der aneinandergereihten Zeitachse in eine echte Startzeit umrechnen
       let at = ((n + 0.5 + shift) / kinds.length) * total,

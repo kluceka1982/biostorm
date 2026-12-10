@@ -25,23 +25,29 @@ in a browser (a double-click is enough).
 
 ## Game
 
-- Six sectors on a star map: after every sector the pilots pick the next one, so each run takes its own path of four sectors to the core: Brood Nest (bio) → The Abyss (gas giant) or Comet Tail (ice) → Kerberos Station (mech) or Graveyard Fleet (wrecks in the dark) → Infested Core (hive). Some map nodes carry an extra (more elites, denser swarms, faster fire, fewer capsules) for 10 % more credits
+- Eight sectors on a star map: after every sector the pilots pick the next one, so each run takes its own path of four sectors to the core: Brood Nest (bio) → The Abyss (gas giant), Comet Tail (ice) or The Forge (lava moon) → Kerberos Station (mech), Graveyard Fleet (wrecks in the dark) or The Maelstrom (black hole, gravity bends every shot) → Infested Core (hive). Each run only some routes are open, and sectors you have never cleared stay hidden as shadows. Some map nodes carry an extra (more elites, denser swarms, faster fire, fewer capsules) for 10 % more credits
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
-- After each boss a 60-second bonus stage: one of seven co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
+- After each boss a 60-second bonus stage: one of nine co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
-- Replay value: local high scores (per mode and per bonus mini-game), 26 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Replay value: local high scores (per mode and per bonus mini-game), 30 badges that unlock paint jobs and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
-  Mother Core, Leviathan, Cryo Colossus, Bastion-7, Dead Admiral and Swarm Heart. Co-op helps, solo stays winnable.
+  Mother Core, Leviathan, Cryo Colossus, Anvil Lord, Bastion-7, Dead Admiral, Horizon Eater and Swarm Heart. Co-op helps, solo stays winnable.
 - The finale boss, the Swarm Heart, fights in three phases with its own theme: an overgrown reactor, two halves joined by an arc, and the bare heart that only opens between beats while its tendrils grab a pilot
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.13
+- Two new sectors: The Forge (layer 2, a lava moon) and The Maelstrom (layer 3, a black hole); the star map now shows all eight places, a run stays four sectors long
+- Limited routes: in every run not every place can be reached from every other; sectors you never cleared lie on the map as shadows with a question mark
+- The Forge: slag beetles, spark throwers, lava serpents and hammer drones; events Lava flood and Ash rain, mini-boss Fire roller, boss Anvil Lord (shoot the cooling valves, the steam quenches him), bonus stage Ember run
+- The Maelstrom: gravity pulls at the ships and bends every shot; orbiters, lens eyes, riftlings and collapsars; events Gravity wave and Time bubble, mini-boss Event warden, boss Horizon Eater (destroy both anchors at the same time), bonus stage Slingshot
+- New badges (Untouched: Anvil Lord and Horizon Eater, Fireproof, Trick shot), two new paint jobs, boss rush with all eight bosses, both sectors in the credits parade
 ### 0.4.12
 - The badges Cardiac arrest and Hand in hand unlock the paint jobs Heart blood and Arc light in the hangar
 - In the end credits the defeated Swarm Heart descends over the Core backdrop and beats one last time
