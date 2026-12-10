@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.19';
+const VERSION = '0.4.20';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.20',
+    date: '2026-12-10',
+    notes: [
+      'Rahmen um das Spielfeld in der Farbe des laufenden Sektors: Lichthof, Sternenstaub außen, Stahlfassung mit Pixel-Eckwinkeln; beim Sektorwechsel gleitet die Farbe über',
+      'Spielfeld skaliert stufenlos und füllt das Fenster, statt in halben Stufen viel schwarzen Rand zu lassen',
+      'Neue Lauf-Karte in der Seitenleiste: Route der vier Ebenen, Aufträge mit Fortschritt und online die Verbindung (Empfangsbalken und Ping)',
+      'Sektor-Fortschritt als Strecke mit Marken für Ereignisse, Mini-Boss und Boss'
+    ]
+  },
   {
     v: '0.4.19',
     date: '2026-12-10',
@@ -428,15 +438,16 @@ let DPR = 1;
 /** Bildschirm-Element und Overlay-Canvas für Text und HUD. */
 const scr = document.getElementById('scr'),
   stage = document.getElementById('stage');
-/** Passt die Canvas-Größe an das Fenster an (ganzzahlige oder halbe Skalierung, damit Pixel scharf bleiben). */
+/** Passt die Canvas-Größe an das Fenster an (stufenlos, so groß wie Platz ist). */
 const fit = () => {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   // Breite der Seitenleisten abziehen
   const side = document.getElementById('sideL'),
     aw = stage.clientWidth - 2 * ((side ? side.offsetWidth : 0) + 12),
     ah = stage.clientHeight;
-  let k = Math.min(aw / (W / 2), ah / (H / 2));
-  if (k >= 2) k = Math.floor(k * 2) / 2;
+  // Stufenlos skalieren (Phil, v0.4.20): früher rastete das Spielfeld ab 2x auf halbe Stufen ein und ließ
+  // dadurch je nach Fenster viel schwarzen Rand; die Pixel bleiben durch image-rendering: pixelated scharf genug
+  const k = Math.min(aw / (W / 2), ah / (H / 2));
   scr.style.width = Math.max(W / 2, Math.floor((W / 2) * k)) + 'px';
   const cw = scr.clientWidth || W;
   // Seitenleisten so hoch wie das Spielfeld, damit die Anzeigen direkt daneben stehen

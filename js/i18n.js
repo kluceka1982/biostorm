@@ -399,6 +399,19 @@ const I18N = {
   'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann': 'New badges Double strike and Sworn crew, paint job Tandem',
   'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
     'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
+  'Rahmen um das Spielfeld in der Farbe des laufenden Sektors: Lichthof, Sternenstaub außen, Stahlfassung mit Pixel-Eckwinkeln; beim Sektorwechsel gleitet die Farbe über':
+    'Frame around the playfield in the colour of the current sector: soft glow, star dust at the sides, steel bezel with pixel corner brackets; the colour glides over when the sector changes',
+  'Spielfeld skaliert stufenlos und füllt das Fenster, statt in halben Stufen viel schwarzen Rand zu lassen':
+    'The playfield now scales smoothly to fill the window instead of leaving wide black borders in half steps',
+  'Neue Lauf-Karte in der Seitenleiste: Route der vier Ebenen, Aufträge mit Fortschritt und online die Verbindung (Empfangsbalken und Ping)':
+    'New run card in the side panel: route across the four layers, contracts with progress and, online, the connection (signal bars and ping)',
+  'Sektor-Fortschritt als Strecke mit Marken für Ereignisse, Mini-Boss und Boss':
+    'Sector progress shown as a track with marks for events, mini-boss and boss',
+  STRECKE: 'DISTANCE',
+  ROUTE: 'ROUTE',
+  AUFTRÄGE: 'CONTRACTS',
+  VERBINDUNG: 'CONNECTION',
+  getrennt: 'disconnected',
   'Neues Logo: Pixel-Schriftzug mit befallenem BIO (Adern, Schleimtropfen, ein blinzelndes Auge im O) und Stahl-STORM, im Titel, im Abspann und klein oben links':
     'New logo: pixel lettering with an infested BIO (veins, dripping slime, a blinking eye in the O) and steel STORM, on the title screen, in the end credits and small in the top left',
   'Vollbild-Knopf sitzt im Fenstermodus jetzt unten rechts neben der Tastenhilfe':

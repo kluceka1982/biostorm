@@ -292,7 +292,7 @@ function sideInfo() {
         ? // Bonus-Etappe: Name des Minispiels und verbleibende Zeit
           `<div class="alert">${tr(BONUS_GAMES[G.bo.id].name)}</div>` +
           sideMeter(1 - bonusProgress(G.bo), '#ffd25e', 'thin')
-        : sideMeter(Math.min(1, G.wt / G.len), PAL.rim, 'thin')) + // Skriptzeit: steht beim Mini-Boss still
+        : sideTrack()) + // Strecke bis zum Boss mit Marken (Skriptzeit: steht beim Mini-Boss still)
     `<div class="line big">${sideIcon('cash', '#ffd25e', 3)}<b class="cash">${G.cash}</b></div>` +
     // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
     (comboMult() > 1
@@ -303,8 +303,104 @@ function sideInfo() {
   );
 }
 
+/**
+ * Strecke bis zum Boss: Balken der Skriptzeit (G.wt / G.len) mit Marken aus dem Wellenskript:
+ * Striche für die beiden Ereignisse, eine Raute für den Mini-Boss, eine rote Raute am Ende für den Boss.
+ * Schon passierte Marken werden blass. Ohne Schrift außer der kleinen Überschrift.
+ */
+function sideTrack() {
+  const len = G.len || 1,
+    pos = Math.min(1, G.wt / len);
+  let marks = '';
+  for (const w of G.script || []) {
+    const cls = w.k == 'mini' ? 'mini' : w.k == 'event' || w.k == 'event2' ? 'ev' : '';
+    if (!cls) continue;
+    marks += `<em class="${cls}${G.wt >= w.t ? ' past' : ''}" style="left:${((w.t / len) * 100).toFixed(1)}%"></em>`;
+  }
+  return (
+    `<span class="lab">${tr('STRECKE')}</span>` +
+    `<div class="track">${sideMeter(pos, PAL.rim, 'thin')}${marks}<em class="boss"></em></div>`
+  );
+}
+
+/* ---------- Lauf-Karte: Route, Aufträge, Verbindung (v0.4.20, Phil) ---------- */
+
+/**
+ * Route des Laufs als Rauten je Ebene (js/starmap.js): geflogene Sektoren in ihrer Farbe, der laufende leuchtet,
+ * kommende sind dunkel; steht die Wahl noch aus (mehrere Sektoren auf der Ebene), zeigt die Raute ein Fragezeichen.
+ * Der Name des Sektors steht als Tooltip an der Raute.
+ */
+function sideRoute() {
+  const n = runStages(),
+    cur = stageOf();
+  let nodes = '';
+  for (let s = 0; s < n; s++) {
+    const choice = G.mode != 'rush' && LV.filter(L => L.layer == s).length > 1,
+      k = s <= cur || !choice ? secIdx(s) : null,
+      L = k != null ? LV[k] : null,
+      cls = s < cur ? 'done' : s == cur ? 'now' : L ? '' : 'unk';
+    nodes += `<span class="node ${cls}"${L ? ` style="--nc:${L.rim}" title="${tr(L.name)}"` : ''}></span>`;
+  }
+  return `<div class="sec"><span class="lab">${tr('ROUTE')}</span><div class="route">${nodes}</div></div>`;
+}
+
+/** Aufträge dieses Laufs (js/meta.js) mit Fortschritt; erfüllte zeigen die Belohnung. */
+function sideTasks() {
+  if (!G.tasks || !G.tasks.length) return '';
+  let list = '';
+  for (const t of G.tasks) {
+    const T = TASKS[t.id];
+    if (!T) continue;
+    const v = Math.min(t.v, T.goal);
+    list +=
+      `<div class="task${t.done ? ' ok' : ''}"><i>${t.done ? '✓' : '○'}</i><span>${tr(T.n)}</span>` +
+      `<b>${t.done ? '+' + T.cash : T.goal >= 1000 ? Math.floor((v / T.goal) * 100) + '%' : v + '/' + T.goal}</b>` +
+      (t.done || T.goal == 1 ? '' : sideMeter(v / T.goal, '#93a8b2', 'thin')) +
+      `</div>`;
+  }
+  return `<div class="sec"><span class="lab">${tr('AUFTRÄGE')}</span>${list}</div>`;
+}
+
+/**
+ * Online-Verbindung: vier Empfangsbalken nach der Antwortzeit (NET.rtt aus js/net.js) und der Ping in ms.
+ * Nur online sichtbar; bei einer Unterbrechung rot mit "getrennt".
+ */
+function sideNet() {
+  if (!NET || (!NET.on && !NET.lost && !(NET.retry > 0))) return '';
+  const lost = !NET.on || NET.retry > 0,
+    rtt = NET.rtt,
+    bars = lost ? 0 : rtt == null ? 2 : rtt < 60 ? 4 : rtt < 120 ? 3 : rtt < 200 ? 2 : 1,
+    col = bars >= 3 ? '#7dffb0' : bars == 2 ? '#ffd25e' : '#ff4b4b';
+  let sig = '';
+  for (let j = 0; j < 4; j++) sig += `<i class="${j < bars ? 'on' : ''}"></i>`;
+  return (
+    `<div class="sec"><div class="line small"><span class="lab">${tr('VERBINDUNG')}</span>` +
+    `<b style="color:${col}">${lost ? tr('getrennt') : rtt == null ? '…' : Math.round(rtt) + ' ms'}</b>` +
+    `<span class="sig" style="color:${col}">${sig}</span></div></div>`
+  );
+}
+
+/** Lauf-Karte (nur im Flug): Route, Aufträge und online die Verbindung. Steht unten in der Leiste. */
+function sideRun() {
+  return `<div class="card run">${sideRoute()}${sideTasks()}${sideNet()}</div>`;
+}
+
+/**
+ * Rahmen um das Spielfeld in der Farbe des laufenden Sektors (css/style.css, --rim und --sp1).
+ * Im Titel gilt Sektor 1 (PAL = LV[0]); nur bei einer Änderung schreiben, die Überblendung macht das CSS.
+ */
+function sideTheme() {
+  const L = PAL || LV[0],
+    key = L.rim + L.space[1];
+  if (SIDE.theme == key) return;
+  SIDE.theme = key;
+  document.body.style.setProperty('--rim', L.rim);
+  document.body.style.setProperty('--sp1', L.space[1]);
+}
+
 /** Füllt die Seitenleisten (nur bei Änderungen, damit das DOM ruhig bleibt). Außerhalb des Spiels unsichtbar. */
 function updSide() {
+  sideTheme();
   const on = G && (state == 'play' || state == 'shop');
   SIDE.L.classList.toggle('on', !!on);
   SIDE.R.classList.toggle('on', !!on);
@@ -312,10 +408,13 @@ function updSide() {
   // Leisten genau so hoch wie das Spielfeld, damit sie oben und unten bündig abschließen
   const h = document.getElementById('scr').clientHeight + 'px';
   if (SIDE.L.style.height != h) SIDE.L.style.height = SIDE.R.style.height = h;
-  // Sektor und Kasse: solo in der rechten Leiste, zu zweit unten links (nur im Flug)
-  const info = state == 'play' ? sideInfo() : '',
-    l = sidePilot(G.players[0], 0) + (G.n > 1 ? info : ''),
-    r = G.n > 1 ? sidePilot(G.players[1], 1) : info;
+  // Sektor und Kasse: solo in der rechten Leiste, zu zweit unten links; die Lauf-Karte (Route, Aufträge,
+  // Verbindung) steht in der jeweils anderen Leiste unten (beides nur im Flug)
+  const fly = state == 'play',
+    info = fly ? sideInfo() : '',
+    run = fly ? sideRun() : '',
+    l = sidePilot(G.players[0], 0) + (G.n > 1 ? info : run),
+    r = G.n > 1 ? sidePilot(G.players[1], 1) + run : info;
   if (l + r == SIDE.last) return;
   SIDE.last = l + r;
   SIDE.L.innerHTML = l;

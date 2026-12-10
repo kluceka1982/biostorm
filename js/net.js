@@ -180,6 +180,18 @@ function guestRejoinTick(dt) {
   } catch (e) {}
   guestConnect();
 }
+/** Abstand der Ping-Nachrichten für die Anzeige der Antwortzeit (Sekunden). */
+const NET_PING_T = 1;
+/** Pro Bild bei Gastgeber und Gast: einmal pro Sekunde einen Ping mit Zeitstempel schicken (Antwort in onData). */
+function netPingTick(dt) {
+  if (!NET || !NET.on || !NET.conn || !NET.conn.open) return;
+  NET.pingT = (NET.pingT || 0) - dt;
+  if (NET.pingT > 0) return;
+  NET.pingT = NET_PING_T;
+  try {
+    NET.conn.send(JSON.stringify({ t: 'ping', ts: performance.now() }));
+  } catch (e) {}
+}
 /** Hinweis bei abgebrochener Verbindung (Gast: verbindet neu; Gastgeber: wartet), über allem anderen. */
 function drawNetStatus() {
   if (!NET) return;
@@ -218,6 +230,17 @@ function onData(raw) {
     return;
   }
   if (!NET) return;
+  // Antwortzeit messen (Seitenleiste "Verbindung"): Ping sofort beantworten, Pong mit Zeitstempel auswerten
+  if (d.t == 'ping') {
+    if (NET.conn && NET.conn.open) NET.conn.send(JSON.stringify({ t: 'pong', ts: d.ts }));
+    return;
+  }
+  if (d.t == 'pong') {
+    const rtt = performance.now() - d.ts;
+    // geglättet, damit die Anzeige nicht bei jedem Ausreißer springt
+    NET.rtt = NET.rtt == null ? rtt : NET.rtt * 0.7 + rtt * 0.3;
+    return;
+  }
   if (NET.role == 'host' && d.t == 'pause') {
     paused = !!d.v;
     PM.cur = 0;

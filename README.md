@@ -44,6 +44,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.20
+- Frame around the playfield in the colour of the current sector: soft glow, star dust at the sides, steel bezel with pixel corner brackets; the colour glides over when the sector changes
+- The playfield now scales smoothly to fill the window instead of leaving wide black borders in half steps
+- New run card in the side panel: route across the four layers, contracts with progress and, online, the connection (signal bars and ping)
+- Sector progress shown as a track with marks for events, mini-boss and boss
+
 ### 0.4.19
 - New logo: pixel lettering with an infested BIO (veins, dripping slime, a blinking eye in the O) and steel STORM, on the title screen, in the end credits and small in the top left
 - In windowed mode the fullscreen button now sits bottom right next to the key help

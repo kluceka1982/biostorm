@@ -76,3 +76,91 @@ button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(-
 .help{margin:0;font-size:13px;color:var(--mut);text-align:center;white-space:normal}
 .help b{color:var(--ink);font-weight:600}.help .a{color:var(--p1)}.help .b{color:var(--p2)}
 .stage:fullscreen{background:#000}
+
+/* ---------- Rahmen um das Spielfeld (v0.4.20, Phil): ruhig, in der Farbe des laufenden Sektors ----------
+   --rim (Leuchtfarbe) und --sp1 (Weltraumton) setzt sideTheme() in js/ui.js aus LV (js/core.js).
+   @property macht die Farben überblendbar: beim Sektorwechsel gleitet der Rand in 2 s zur neuen Farbe. */
+@property --rim{syntax:'<color>';inherits:true;initial-value:#9cff6a}
+@property --sp1{syntax:'<color>';inherits:true;initial-value:#07140f}
+body,.stage:fullscreen{
+  transition:--rim 2s,--sp1 2s;
+  /* Lichthof hinter dem Spielfeld im Weltraumton, darüber ein Hauch Sektorfarbe, außen abgedunkelt */
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 52%,var(--sp1) 0%,transparent 85%),
+    radial-gradient(ellipse 45% 55% at 50% 52%,color-mix(in srgb,var(--rim) 16%,transparent) 0%,transparent 80%),
+    radial-gradient(ellipse at 50% 50%,transparent 55%,#000 100%),
+    #04060a}
+/* Feine waagrechte Rasterlinien wie eine Hangarwand */
+.app{position:relative;isolation:isolate;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff05 3px 4px)}
+/* Sternenstaub: feste Pixelpunkte (::before) und zwei Lagen, die langsam nach unten driften wie das Spiel (::after);
+   die Maske lässt die Mitte frei, Sterne gibt es nur außen neben dem Spielfeld */
+.app::before,.app::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.app::before{
+  background-image:
+    linear-gradient(#ffffff55,#ffffff55),linear-gradient(#ffffff33,#ffffff33),linear-gradient(#ffffff44,#ffffff44),
+    linear-gradient(color-mix(in srgb,var(--rim) 60%,transparent),color-mix(in srgb,var(--rim) 60%,transparent)),
+    linear-gradient(#ffffff2a,#ffffff2a),linear-gradient(#ffffff40,#ffffff40);
+  background-size:2px 2px;background-repeat:no-repeat;
+  background-position:7% 12%,18% 71%,31% 33%,88% 18%,74% 82%,93% 55%;opacity:.8}
+.app::after{
+  background:
+    radial-gradient(circle,#ffffff55 0 1px,transparent 1.5px) 0 0/97px 113px,
+    radial-gradient(circle,#ffffff30 0 1px,transparent 1.5px) 40px 60px/151px 137px;
+  animation:stardrift 60s linear infinite;
+  -webkit-mask:linear-gradient(90deg,#000 0 24%,transparent 34% 66%,#000 76%);
+          mask:linear-gradient(90deg,#000 0 24%,transparent 34% 66%,#000 76%)}
+@keyframes stardrift{to{background-position:0 1130px,40px 1430px}}
+@media (prefers-reduced-motion:reduce){.app::after{animation:none}}
+/* Bildschirm-Fassung: dunkler Stahl, feine Kante und Schein in Sektorfarbe */
+.scr{box-shadow:0 0 0 1px #000,0 0 0 3px #1a222d,0 0 0 4px color-mix(in srgb,var(--rim) 35%,#1a222d),
+  0 0 50px color-mix(in srgb,var(--rim) 22%,transparent),0 0 120px #000}
+/* Pixel-Eckwinkel um das Spielfeld: acht schmale Balken als Hintergrund eines Pseudo-Elements */
+.scr::after{content:"";position:absolute;inset:-9px;pointer-events:none;--c:var(--rim);
+  background:
+    linear-gradient(var(--c),var(--c)) 0 0/14px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 14px,
+    linear-gradient(var(--c),var(--c)) 100% 0/14px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 14px,
+    linear-gradient(var(--c),var(--c)) 0 100%/14px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 14px,
+    linear-gradient(var(--c),var(--c)) 100% 100%/14px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 14px;
+  background-repeat:no-repeat;opacity:.75;filter:drop-shadow(0 0 4px var(--c))}
+/* Seitenleisten: kleine Eckwinkel unten in Sektorfarbe */
+.side .card{position:relative}
+.side .card::before{content:"";position:absolute;inset:-1px;pointer-events:none;--c:color-mix(in srgb,var(--rim) 55%,transparent);
+  background:linear-gradient(var(--c),var(--c)) 0 100%/8px 1px,linear-gradient(var(--c),var(--c)) 0 100%/1px 8px,
+    linear-gradient(var(--c),var(--c)) 100% 100%/8px 1px,linear-gradient(var(--c),var(--c)) 100% 100%/1px 8px;
+  background-repeat:no-repeat}
+.bar{border-bottom:1px solid #ffffff10;padding-bottom:4px}
+
+/* ---------- Lauf-Karte (v0.4.20): Route, Aufträge, Verbindung ---------- */
+.side .run{margin-top:auto;--pc:#6f8794}
+.side .run + .info{margin-top:0}
+/* Route: eine Raute je Ebene, verbunden durch eine Linie; geflogen = Sektorfarbe, jetzt = leuchtet, offen = dunkel */
+.side .route{display:flex;align-items:center;justify-content:space-between;position:relative;padding:4px 2px}
+.side .route::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:1px;background:#2a3646}
+.side .node{position:relative;width:12px;height:12px;transform:rotate(45deg);background:#141b25;border:1px solid #2a3646}
+.side .node.done{background:var(--nc);border-color:var(--nc)}
+.side .node.now{background:var(--nc);border-color:#fff;box-shadow:0 0 8px var(--nc);animation:nodepulse 1.2s ease-in-out infinite}
+.side .node.unk::after{content:"?";position:absolute;inset:0;transform:rotate(-45deg);font:700 9px/12px "Chakra Petch",sans-serif;text-align:center;color:#4a5868}
+@keyframes nodepulse{50%{box-shadow:0 0 2px var(--nc)}}
+/* Aufträge: Haken oder Kreis, Name (zweizeilig erlaubt), Fortschritt rechts, darunter ein schmaler Balken */
+.side .task{display:grid;grid-template-columns:12px 1fr auto;gap:2px 6px;align-items:start;font-size:11px;line-height:1.2;color:#c9d4e2}
+.side .task i{font-style:normal;color:#6f8794}
+.side .task b{font-size:11px;color:#93a8b2;font-variant-numeric:tabular-nums}
+.side .task .meter{grid-column:2/4}
+.side .task.ok,.side .task.ok i{color:#c6ff5e}.side .task.ok b{color:#ffe9a8}
+/* Verbindung: vier Balken wie beim Handyempfang plus Ping in Millisekunden */
+.side .sig{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.side .sig i{width:3px;background:#2a3646}
+.side .sig i:nth-child(1){height:25%}.side .sig i:nth-child(2){height:50%}.side .sig i:nth-child(3){height:75%}.side .sig i:nth-child(4){height:100%}
+.side .sig i.on{background:currentColor}
+/* Strecke bis zum Boss: Marken für Ereignisse (Strich), Mini-Boss (Raute) und Boss (Ende) über dem Balken */
+.side .track{position:relative;height:12px}
+.side .track .meter{position:absolute;left:0;right:0;top:4px}
+.side .track em{position:absolute;top:2px;width:2px;height:8px;background:#93a8b2;opacity:.6}
+.side .track em.mini{top:2px;width:7px;height:7px;margin-left:-3px;transform:rotate(45deg);background:#ffb02e;opacity:1}
+.side .track em.boss{right:-1px;top:0;width:10px;height:10px;margin:0;background:#ff3b6b;opacity:1;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.side .track em.past{opacity:.25}
+/* Erste Gruppe der Lauf-Karte ohne Trennlinie; bekannte, noch nicht geflogene Sektoren mit Rand in ihrer Farbe */
+.side .run .sec:first-child{border-top:0;padding-top:0}
+.side .node[style]{border-color:color-mix(in srgb,var(--nc) 50%,#2a3646)}
+.side .node.done,.side .node.now{border-color:var(--nc)}
+.side .node.now{border-color:#fff}

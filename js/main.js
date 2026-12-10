@@ -667,6 +667,7 @@ function frame(now) {
       update(dt);
       hostNetTick(dt);
     }
+    netPingTick(dt); // Antwortzeit für die Seitenleiste messen (js/net.js)
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
     // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
     if (!paused) pfxUpdate(dt);

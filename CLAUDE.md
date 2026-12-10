@@ -49,7 +49,8 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Titelmenü (ab v0.4.14, Phil): Gruppen mit Pixel-Icons, Pilotenakte, Tastenhilfe und Einflug; Bausteine in `js/titlemenu.js` (`groupList`, `MENU_ICONS`, `drawPilotFile`, `drawHintBar`, `drawOnlineBox`). Neue Einträge in `TITLE_ITEMS`/`OPTION_ITEMS`/`EXTRA_ITEMS`/`PAUSE_ITEMS` bekommen `grp` und `ic`. Das Pausenmenü (`drawPause`, ab v0.4.15) nutzt dieselben Bausteine.
 - Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
 - Spiel-Logo (ab v0.4.19, Phil): Pixel-Sprite `SP.logo` aus `js/logo.js` (befallenes BIO mit Auge, Stahl-STORM), gezeichnet mit `drawLogo()` im Titel, im Abspann und in der Kopfzeile (`#logoBar`). Kein Schriftzug per `txt()` mehr als Logo.
-- Seitenrahmen: Vollbild-Knopf `#fs` steht im Fenstermodus unten rechts in der Fußzeile (`.foot`), außerhalb des Spielfelds; die Versionsanzeige liegt im Canvas, beide überdecken sich nicht.
+- Seitenrahmen: Vollbild-Knopf `#fs` steht im Fenstermodus unten rechts in der Fußzeile (`.foot`), außerhalb des Spielfelds; die Versionsanzeige liegt im Canvas, beide überdecken sich nicht. Der Rand ums Spielfeld (ab v0.4.20, Phil) ist ruhig und nimmt die Sektorfarbe an (`--rim`/`--sp1` aus `LV`, gesetzt von `sideTheme()` in js/ui.js, Stil in css/style.css); nicht überladen. Das Spielfeld skaliert stufenlos (`fit()` in js/core.js).
+- Seitenleisten (ab v0.4.20, Phil): Pilotenkarte(n), Sektorkarte (`sideInfo`, Strecke mit Marken über `sideTrack`) und Lauf-Karte (`sideRun`: Route, Aufträge, online Verbindung mit Ping aus `netPingTick`/`NET.rtt`).
 - Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 
 ## Online
