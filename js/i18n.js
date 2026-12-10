@@ -14,6 +14,35 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.9: Bonus-Etappen
+  'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler':
+    'Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer',
+  'Fünf Minispiele: Sporenregen, Strömungsritt, Schleusenflucht, Schießstand und Trümmerfeld, je Sektor wird eins passend zum Thema gezogen':
+    'Five minigames: Spore Rain, Current Ride, Airlock Escape, Shooting Gallery and Debris Field, one is picked per sector to fit its theme',
+  'Koop-Aufgaben: Leuchtkugeln und Doppelringe nur gemeinsam, Schlösser links und rechts, abwechselnd treffen, Bergungsnetz zwischen den Schiffen':
+    'Co-op tasks: glow orbs and twin rings only count together, locks on both sides, take turns hitting, salvage net between the ships',
+  'Treffer kosten kein Leben: das Schiff trudelt kurz und verliert einen Teil der Bonus-Credits; am Ende Medaille mit Credit-Zuschlag':
+    'Hits cost no lives: your ship spins out briefly and loses part of the bonus credits; a medal with extra credits at the end',
+  // Bonus-Etappen (js/bonus.js)
+  'BONUS-ETAPPE': 'BONUS STAGE',
+  'BONUS-ETAPPE BEENDET': 'BONUS STAGE COMPLETE',
+  'Bonus-Etappe voraus': 'Bonus stage ahead',
+  'Keine Medaille': 'No medal',
+  Sporenregen: 'Spore Rain',
+  Strömungsritt: 'Current Ride',
+  Schleusenflucht: 'Airlock Escape',
+  Schießstand: 'Shooting Gallery',
+  Trümmerfeld: 'Debris Field',
+  'Weiche den Sporen aus · Sammle die Leuchtkugeln': 'Dodge the spores · Collect the glow orbs',
+  'Weicht den Sporen aus · Leuchtkugeln nur zu zweit einsammeln': 'Dodge the spores · Glow orbs only count together',
+  'Fliege durch die Ringe · Weiche den Blitzen aus': 'Fly through the rings · Dodge the lightning',
+  'Fliegt durch die Ringe · Doppelringe nur gemeinsam': 'Fly through the rings · Twin rings only together',
+  'Fliege durch die Lücken · Schieß beide Schlösser auf': 'Fly through the gaps · Shoot both locks open',
+  'Fliegt durch die Lücken · Jeder schießt ein Schloss auf': 'Fly through the gaps · Each of you shoots one lock',
+  'Triff die Drohnen, solange sie oben sind · Rote Attrappen meiden': 'Hit the drones while they are up · Avoid red decoys',
+  'Trefft abwechselnd für mehr Punkte · Rote Attrappen meiden': 'Take turns hitting for a higher multiplier · Avoid red decoys',
+  'Weiche den Trümmern aus · Sammle die Splitter': 'Dodge the debris · Collect the shards',
+  'Weicht den Trümmern aus · Das Netz zwischen euch fängt Splitter': 'Dodge the debris · The net between you catches shards',
   // v0.3.8: vierter Sektor Tiefenschlund
   'Neuer Sektor 2: Tiefenschlund in den Wolken eines Gasriesen, mit eigener Musik, Kulisse und Wolkenbänken':
     "New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks",
@@ -442,6 +471,8 @@ const I18N = {
 
 /** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
 const I18N_PAT = [
+  [/^Bonus-Credits ◆ (\d+)$/, m => 'Bonus credits ◆ ' + m[1]],
+  [/^Medaille \+(\d+)$/, m => 'Medal +' + m[1]],
   [/^SEKTOR (\d+)$/i, m => 'SECTOR ' + m[1]],
   [/^PILOT (\d+)$/i, m => 'PILOT ' + m[1]],
   [/^Kombo x(\d+)$/, m => 'Combo x' + m[1]],

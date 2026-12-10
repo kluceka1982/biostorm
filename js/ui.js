@@ -288,7 +288,11 @@ function sideInfo() {
     `<span class="sub">${tr(PAL.name)}</span></div>` +
     (boss
       ? `<div class="alert boss">${tr(PAL.boss)}</div>`
-      : sideMeter(Math.min(1, G.wt / G.len), PAL.rim, 'thin')) + // Skriptzeit: steht beim Mini-Boss still
+      : inBonus()
+        ? // Bonus-Etappe: Name des Minispiels und verbleibende Zeit
+          `<div class="alert">${tr(BONUS_GAMES[G.bo.id].name)}</div>` +
+          sideMeter(1 - bonusProgress(G.bo), '#ffd25e', 'thin')
+        : sideMeter(Math.min(1, G.wt / G.len), PAL.rim, 'thin')) + // Skriptzeit: steht beim Mini-Boss still
     `<div class="line big">${sideIcon('cash', '#ffd25e', 3)}<b class="cash">${G.cash}</b></div>` +
     // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
     (comboMult() > 1
@@ -377,6 +381,7 @@ function drawPlay() {
   ctx.globalAlpha = 1;
   drawHUD();
   drawSectorHUD(); // Lebensbalken des Mini-Bosses
+  drawBonusHUD(); // Bonus-Etappe: Titel, Zeitbalken, Bonus-Konto, Abrechnung (js/bonus.js)
   if (G.boss) drawBossBar(G.boss); // Boss-Energie über dem Boss
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
@@ -392,7 +397,11 @@ function drawPlay() {
     const y = G.rate ? H / 2 - 110 : H / 2 - 10;
     txt('SEKTOR GESÄUBERT', W / 2, y, 24, PAL.acc);
     txt(
-      G.level >= LV.length - 1 && !G.loop ? 'Der Schwarm wankt …' : 'Der Händler wartet schon',
+      G.level >= LV.length - 1 && !G.loop
+        ? 'Der Schwarm wankt …'
+        : (PAL.bonus || []).length
+          ? 'Bonus-Etappe voraus'
+          : 'Der Händler wartet schon',
       W / 2,
       y + 28,
       16,

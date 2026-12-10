@@ -226,7 +226,11 @@ function drawPlayer(p) {
     gxRect(ox, oy, 1, 1, p.c);
     gxGlow(ox + 0.5, oy + 0.5, 6, p.c, 0.45);
   }
+  // Trudeln in der Bonus-Etappe: das Schiff dreht sich um sich selbst (js/bonus.js)
+  const spin = p.stun > 0;
+  if (spin) gxGroup({ x: lx(p.x), y: lx(p.y), px: lx(p.x), py: lx(p.y), rot: p.stun * 14 });
   drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0, p.rapid > 0);
+  if (spin) gxEndGroup();
   // Trefferzone sichtbar machen, sobald eine Gegnerkugel nahe kommt (nur der Kern zählt, siehe HIT_CORE)
   let near = 1e9;
   for (const b of G.eb) near = Math.min(near, (b.x - p.x) ** 2 + (b.y - p.y) ** 2);
@@ -679,6 +683,7 @@ function drawWorld() {
     }
   }
   G.en.forEach(drawEnemy);
+  drawBonusWorld(false); // Minispiel: ferne Objekte, Ringe und Schatten am Boden (js/bonus.js)
   // Boss erscheint zu Beginn drehend aus der Tiefe (js/mode7.js)
   if (G.boss) m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
   // Rauch und Trümmer liegen unter den Schüssen, damit die Kugeln lesbar bleiben
@@ -693,6 +698,7 @@ function drawWorld() {
   drawPlayerShots();
   drawWeaponFx();
   G.players.forEach(drawPlayer);
+  drawBonusWorld(true); // Minispiel: Objekte, die gerade auf der Spielebene ankommen
   if (G.bfx) drawBombWave(G.bfx);
   // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)
   pfxDraw(false);

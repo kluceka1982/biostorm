@@ -122,6 +122,8 @@ function updPlayers(dt) {
       return;
     }
     if (p.out) return updCapsule(p, dt);
+    // Bonus-Etappe: nach einem Treffer trudelt das Schiff kurz ohne Steuerung (js/bonus.js)
+    if (bonusStun(p, dt)) return;
     const sp = 190 + p.speed * 40;
     let dx = c.r - c.l,
       dy = c.d - c.u;
@@ -142,9 +144,11 @@ function updPlayers(dt) {
       p.x = wr - 11;
       hurt(p, 45 * dt, 1);
     }
-    if (c.f && p.cool <= 0) fireP(p);
-    if (c.pb && p.bombs > 0 && p.bombT <= 0) useBomb(p);
-    if (c.f && p.homing) {
+    // In Bonus-Etappen ohne Waffen bleiben Kanone, Module und Bombe still
+    const armed = !bonusNoFire();
+    if (c.f && p.cool <= 0 && armed) fireP(p);
+    if (c.pb && p.bombs > 0 && p.bombT <= 0 && !inBonus()) useBomb(p);
+    if (c.f && p.homing && armed) {
       p.hcool -= dt;
       if (p.hcool <= 0) {
         // Suchsporen: seltener und schwächer als früher (0,9 s statt 0,6 s, Schaden 1,4 statt 2,2)

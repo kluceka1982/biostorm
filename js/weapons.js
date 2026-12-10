@@ -380,8 +380,10 @@ function weaponTick(dt) {
       return;
     }
     const c = IN[i];
+    // Bonus-Etappe ohne Waffen: kein Aufladeschuss (js/bonus.js)
+    if (bonusNoFire()) p.chg = 0;
     // Aufladeschuss: lädt, solange das Feuer losgelassen ist, und löst beim nächsten Druck aus
-    if (!c.f) {
+    else if (!c.f) {
       const was = p.chg || 0;
       p.chg = Math.min(1, was + dt / CHARGE_TIME);
       if (was < 1 && p.chg >= 1) sfx('lock');

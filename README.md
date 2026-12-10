@@ -17,7 +17,7 @@ in a browser (a double-click is enough).
 - Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
-- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb
+- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
@@ -26,6 +26,7 @@ in a browser (a double-click is enough).
 
 - Four sectors: Brood Nest (bio), The Abyss (gas giant), Kerberos Station (mech), Infested Core (hive)
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
+- After each boss a 60-second bonus stage: one of five co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Leviathan, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
@@ -33,6 +34,12 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.3.9
+- Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer
+- Five minigames: Spore Rain, Current Ride, Airlock Escape, Shooting Gallery and Debris Field, one is picked per sector to fit its theme
+- Co-op tasks: glow orbs and twin rings only count together, locks on both sides, take turns hitting, salvage net between the ships
+- Hits cost no lives: your ship spins out briefly and loses part of the bonus credits; a medal with extra credits at the end
 
 ### 0.3.8
 - New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks
