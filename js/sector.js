@@ -523,9 +523,10 @@ function sectorUpdEnemy(e, dt) {
     }
     case 'spitter': {
       e.t += dt;
-      e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-      e.x = clamp(e.x + Math.sin(e.t * 0.7) * 30 * dt, 60, W - 60);
+      // Nach 14 s zieht er nach unten ab (vorher zog ihn das Halten immer wieder zurück, er blieb hängen)
       if (e.t > 14) e.y += 120 * dt;
+      else e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
+      e.x = clamp(e.x + Math.sin(e.t * 0.7) * 30 * dt, 60, W - 60);
       e.fireT -= dt;
       if (e.tel > 0) {
         // Vorwarnung: bläht sich auf, Zielbogen ist zu sehen
@@ -638,9 +639,10 @@ function sectorUpdEnemy(e, dt) {
     }
     case 'squid': {
       e.t += dt;
-      e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-      e.x = clamp(e.x + Math.sin(e.t * 0.8) * 35 * dt, 60, W - 60);
+      // Nach 15 s zieht er nach unten ab (ohne Rückzug zur Halteposition)
       if (e.t > 15) e.y += 110 * dt;
+      else e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
+      e.x = clamp(e.x + Math.sin(e.t * 0.8) * 35 * dt, 60, W - 60);
       e.fireT -= dt;
       if (e.tel > 0) {
         // Vorwarnung: zieht sich zusammen (Leuchten), dann spritzt er eine Tintenblase zum gemerkten Ziel
@@ -1531,7 +1533,8 @@ function buildSectorSprites() {
     if (v > 0.35) return Math.abs(Math.sin(u * 7 + v * 2)) < 0.35 && Math.abs(u) < 0.8 ? Pt(2.5 - v, RAMP.storm, { t: 1 }) : null;
     return Pt(ell(u, v, 0, -0.15, 0.85, 0.85, 7), RAMP.storm, { t: Math.abs(Math.sin(u * 10)) < 0.2 ? -1 : 0 });
   });
- = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.9, 0.9, 4), Math.hypot(u, v) < 0.4 ? RAMP.steel : RAMP.metal));
+  // Kerberos
+  SP.en_turret = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.9, 0.9, 4), Math.hypot(u, v) < 0.4 ? RAMP.steel : RAMP.metal));
   SP.en_miner = mkSpr(20, 12, (u, v) =>
     Pt(secBox(u, v, 0.95, 0.8, 5), Math.abs(v) < 0.2 ? RAMP.hazard : RAMP.metal, { t: Math.abs(v) < 0.2 && Math.floor((u + 1) * 5) % 2 ? -2 : 0 })
   );

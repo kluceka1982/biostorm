@@ -14,7 +14,7 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
-  // v0.3.7: vierter Sektor Tiefenschlund
+  // v0.3.8: vierter Sektor Tiefenschlund
   'Neuer Sektor 2: Tiefenschlund in den Wolken eines Gasriesen, mit eigener Musik, Kulisse und Wolkenbänken':
     "New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks",
   'Tiefenschlund: Sturmrochen, Gasblasen (platzen in einer Feuerwolke), Funkenquallen mit Lichtbogen und Tintenfische':

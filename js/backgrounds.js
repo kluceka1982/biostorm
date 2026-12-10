@@ -300,7 +300,7 @@ function deepFar(u, v, x, y, W, H) {
     const lit = bgLamp(c.d1, 3 + hash(c.id, 67) * 3, BG_LIT.cyan, BG_LIT.cyanHot, rampPick(ramp, n, x, y), x, y);
     if (lit) return lit;
   }
-  return rampPick(ramp, 0.05 + n * 0.45 + light * 0.5, x, y, 0, 4);
+  return rampPick(ramp, 0.12 + n * 0.5 + light * 0.5, x, y, 0, 4);
 }
 
 /**

@@ -17,22 +17,29 @@ in a browser (a double-click is enough).
 - Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
 - Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
-- Testing: open `index.html#debug`, then 7/8/9 on the title start sector 1/2/3; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb
+- Testing: open `index.html#debug`, then 7/8/9/0 on the title start sector 1/2/3/4; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
 - Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
 
 ## Game
 
-- Three sectors: Brood Nest (bio), Kerberos Station (mech), Infested Core (hive)
+- Four sectors: Brood Nest (bio), The Abyss (gas giant), Kerberos Station (mech), Infested Core (hive)
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
-  Mother Core, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
+  Mother Core, Leviathan, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.3.8
+- New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks
+- The Abyss: storm rays, gas bladders (burst into a fireball), spark jellies with an arc between them and ink squids
+- Lightning gates, floating rocks and glow pods; storm front event with gusts and lightning strikes
+- Mini-boss Lead Ray and boss Leviathan: its gills breathe in turns, gas bladders tear them open
+- End credits with Abyss scenery and its enemies in the parade
 
 ### 0.3.7
 - Side panels redesigned: larger, readable text and one card per pilot

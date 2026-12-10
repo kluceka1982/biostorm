@@ -416,14 +416,17 @@ function buildSprites() {
   SP.leviBody = mkSpr(120, 96, (u, v) => {
     const head = ell(u, v, 0, 0.05, 0.92, 0.9, 30);
     if (head && Math.abs(v - (0.7 + u * u * 0.8)) < 0.025 && Math.abs(u) < 0.3) return { h: 2, m: RAMP.storm, t: -6 };
-    // Leuchtflecken auf der Haut (feste Verteilung)
-    if (head > 8 && Math.abs(u) > 0.2 && hash(Math.floor((u + 1) * 30), Math.floor((v + 1) * 24)) > 0.95)
-      return { h: head, c: '#7ff0e0' };
-    const fin = Math.max(ell(u, v, -0.72, -0.5, 0.32, 0.42, 14), ell(u, v, 0.72, -0.5, 0.32, 0.42, 14)),
-      ridge = Math.abs(u) < 0.07 && v < 0.35 && Math.floor((v + 1) * 14) % 2 ? Pt(head + 3, RAMP.bone) : null;
+    // Wenige Leuchtflecken in zwei Bögen über den Augen (feste Verteilung)
+    const arcD = Math.abs(Math.hypot(Math.abs(u) - 0.1, v - 0.55) - 0.62);
+    if (head > 8 && arcD < 0.04 && hash(Math.floor((u + 1) * 20), 3) > 0.5) return { h: head, c: '#7ff0e0' };
+    // Rückenhöcker: kleine Knochenbuckel in einer Reihe auf der Stirn
+    const nub = Math.abs(u) < 0.09 && v < 0.2 ? ell(u, ((v + 1) * 7) % 1 - 0.5, 0, 0, 0.09, 0.3, 4) : 0,
+      fin = Math.max(ell(u, v, -0.72, -0.5, 0.32, 0.42, 14), ell(u, v, 0.72, -0.5, 0.32, 0.42, 14)),
+      // Unterseite zur Schnauze hin dunkler, Hautfalten quer
+      shade = v > 0.5 ? -1 : Math.abs(Math.sin(v * 22 + u * u * 6)) < 0.08 ? -1 : 0;
     return Un(
-      ridge,
-      Pt(head, RAMP.storm, { t: Math.abs(Math.sin(u * 8 + v * 3)) < 0.1 ? -1 : 0 }),
+      nub ? Pt(head + nub, RAMP.bone) : null,
+      Pt(head, RAMP.storm, { t: shade }),
       Pt(fin, RAMP.teal, { t: -1 })
     );
   });
