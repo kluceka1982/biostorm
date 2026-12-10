@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.2',
+    date: '2026-12-10',
+    notes: [
+      'Aufträge neu abgestimmt: schwerere Ziele (400 Abschüsse, zwei Sektoren ohne Bombe, drei Waffenkapseln, 3000 Credits in der Kasse), dafür höhere Belohnungen von 200 bis 300 Credits',
+      'Kombo-Auftrag x5 statt x6, Elite-Auftrag vier statt fünf Gegner',
+      'Bossjagd: Startkasse 2000 statt 1500, passend zu den teureren Händlerpreisen; Aufträge dort nur noch schneller Boss, Wertung und Kasse',
+      'Balance-Werkzeug misst jetzt auch die Bossjagd und wie oft und wann jeder Auftrag erfüllt wird'
+    ]
+  },
   {
     v: '0.4.1',
     date: '2026-12-10',

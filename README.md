@@ -40,6 +40,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.2
+- Contracts rebalanced: harder goals (400 kills, two sectors without a bomb, three weapon capsules, 3000 credits in the bank) with bigger rewards of 200 to 300 credits
+- Combo contract x5 instead of x6, elite contract four instead of five enemies
+- Boss rush: starting credits 2000 instead of 1500 to match the higher dealer prices; its contracts are now only fast boss, rating and bank
+- The balance tool now also measures boss rush and how often and when each contract is completed
+
 ### 0.4.1
 - New mouse mode in the options menu: "Fire only" lets keyboard or gamepad steer while the mouse fires (left click) and drops the bomb (right click)
 - In "Steer + fire" mode you can also steer with keys and shoot with the mouse: slight jitter while clicking no longer hands steering to the mouse, only a clear movement does

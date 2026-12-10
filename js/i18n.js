@@ -14,6 +14,15 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.1: Aufträge und Bossjagd abgestimmt
+  'Aufträge neu abgestimmt: schwerere Ziele (400 Abschüsse, zwei Sektoren ohne Bombe, drei Waffenkapseln, 3000 Credits in der Kasse), dafür höhere Belohnungen von 200 bis 300 Credits':
+    'Contracts rebalanced: harder goals (400 kills, two sectors without a bomb, three weapon capsules, 3000 credits in the bank) with bigger rewards of 200 to 300 credits',
+  'Kombo-Auftrag x5 statt x6, Elite-Auftrag vier statt fünf Gegner':
+    'Combo contract x5 instead of x6, elite contract four instead of five enemies',
+  'Bossjagd: Startkasse 2000 statt 1500, passend zu den teureren Händlerpreisen; Aufträge dort nur noch schneller Boss, Wertung und Kasse':
+    'Boss rush: starting credits 2000 instead of 1500 to match the higher dealer prices; its contracts are now only fast boss, rating and bank',
+  'Balance-Werkzeug misst jetzt auch die Bossjagd und wie oft und wann jeder Auftrag erfüllt wird':
+    'The balance tool now also measures boss rush and how often and when each contract is completed',
   // v0.4.1: Mausmodus
   'Neuer Mausmodus im Optionsmenü: "Nur Feuer" lässt Tastatur oder Gamepad lenken, die Maus schießt (Linksklick) und zündet die Bombe (Rechtsklick)':
     'New mouse mode in the options menu: "Fire only" lets keyboard or gamepad steer while the mouse fires (left click) and drops the bomb (right click)',
@@ -108,15 +117,15 @@ const I18N = {
   'Zweite Welle': 'Second wave',
   'Einen Sektor im zweiten Durchgang säubern': 'Clear a sector in the second round',
   // Aufträge
-  '250 Gegner abschießen': 'Destroy 250 enemies',
-  'Kombo x6 erreichen': 'Reach combo x6',
-  'Einen Sektor ohne Pulsbombe': 'A sector without a pulse bomb',
+  '400 Gegner abschießen': 'Destroy 400 enemies',
+  'Kombo x5 erreichen': 'Reach combo x5',
+  'Zwei Sektoren ohne Pulsbombe': 'Two sectors without a pulse bomb',
   'Einen Boss in unter 45 Sekunden': 'A boss in under 45 seconds',
   'Silber oder Gold in einer Sektor-Wertung': 'Silver or gold in a sector rating',
   'Medaille in einer Bonus-Etappe': 'A medal in a bonus stage',
-  'Zwei Waffenkapseln einsammeln': 'Collect two weapon capsules',
-  'Fünf Elite-Gegner abschießen': 'Destroy five elite enemies',
-  '1500 Credits gleichzeitig in der Kasse': 'Hold 1500 credits at once',
+  'Drei Waffenkapseln einsammeln': 'Collect three weapon capsules',
+  'Vier Elite-Gegner abschießen': 'Destroy four elite enemies',
+  '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
   // Lackierungen
   Werksfarbe: 'Factory finish',
   Sporengrün: 'Spore green',

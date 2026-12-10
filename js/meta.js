@@ -300,23 +300,28 @@ function drawNotes() {
  * Auftrags-Pool: n Text, goal Zielwert, cash Belohnung in die gemeinsame Kasse.
  * Fortschritt kommt über taskProgress(id, wert) aus den Haken; "max"-Aufträge zählen den höchsten Wert,
  * die übrigen zählen auf.
+ * v0.4.1 mit tools/balance.mjs abgestimmt: Ein Auftrag soll eine Herausforderung sein, nicht nebenbei im ersten
+ * Sektor erfüllt werden. Vorher schaffte der Bot "1500 in der Kasse", "Sektor ohne Bombe" und "zwei Waffenkapseln"
+ * in jedem Lauf schon nach 3–5 Minuten. Belohnungen passen zu den teureren Händlerpreisen (v0.3.13).
  */
 const TASKS = {
-  kills: { n: '250 Gegner abschießen', goal: 250, cash: 250 },
-  combo: { n: 'Kombo x6 erreichen', goal: 6, cash: 200, max: true },
-  nobomb: { n: 'Einen Sektor ohne Pulsbombe', goal: 1, cash: 200 },
-  bossfast: { n: 'Einen Boss in unter 45 Sekunden', goal: 1, cash: 250 },
-  silver: { n: 'Silber oder Gold in einer Sektor-Wertung', goal: 1, cash: 200 },
-  bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 150 },
-  wcap: { n: 'Zwei Waffenkapseln einsammeln', goal: 2, cash: 150 },
-  elite: { n: 'Fünf Elite-Gegner abschießen', goal: 5, cash: 200 },
-  bank: { n: '1500 Credits gleichzeitig in der Kasse', goal: 1500, cash: 150, max: true }
+  kills: { n: '400 Gegner abschießen', goal: 400, cash: 300 },
+  combo: { n: 'Kombo x5 erreichen', goal: 5, cash: 300, max: true },
+  nobomb: { n: 'Zwei Sektoren ohne Pulsbombe', goal: 2, cash: 250 },
+  bossfast: { n: 'Einen Boss in unter 45 Sekunden', goal: 1, cash: 300 },
+  silver: { n: 'Silber oder Gold in einer Sektor-Wertung', goal: 1, cash: 250 },
+  bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 200 },
+  wcap: { n: 'Drei Waffenkapseln einsammeln', goal: 3, cash: 200 },
+  elite: { n: 'Vier Elite-Gegner abschießen', goal: 4, cash: 250 },
+  bank: { n: '3000 Credits gleichzeitig in der Kasse', goal: 3000, cash: 250, max: true }
 };
+/** Aufträge, die es in der Bossjagd nicht gibt (dort gibt es keine Wellen, keine Kombo und keine Bonus-Etappen). */
+const RUSH_NO_TASKS = ['kills', 'combo', 'bmedal', 'wcap', 'elite', 'nobomb'];
 /** Aufträge je Lauf. */
 const TASK_N = 3;
 /** Zieht die Aufträge für einen neuen Lauf (ohne Bonus-Auftrag, wenn es keine Bonus-Etappen gibt). */
 function pickTasks() {
-  const ids = Object.keys(TASKS).filter(id => !(G.mode == 'rush' && ['kills', 'bmedal', 'wcap', 'elite', 'nobomb'].includes(id)));
+  const ids = Object.keys(TASKS).filter(id => !(G.mode == 'rush' && RUSH_NO_TASKS.includes(id)));
   const out = [];
   while (out.length < TASK_N && ids.length) out.push(ids.splice((Math.random() * ids.length) | 0, 1)[0]);
   return out.map(id => ({ id, v: 0, done: 0 }));
@@ -521,8 +526,9 @@ function mkCheckpoint(boss) {
 
 /* ---------- Spielmodi: Bossjagd und Bonus-Arcade ---------- */
 
-/** Startkasse der Bossjagd: genug für ein, zwei Upgrades beim ersten Händler. */
-const RUSH_CASH = 1500;
+/** Startkasse der Bossjagd: genug für zwei, drei Upgrades beim ersten Händler
+    (v0.4.1: 2000 statt 1500, passend zu den teureren Händlerpreisen; der Bot stand sonst mit Kanone 2 vor dem Kern). */
+const RUSH_CASH = 2000;
 /** Bossjagd: alle vier Bosse nacheinander, dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
 function startRush(n) {
   newGame(n, 'rush', false);

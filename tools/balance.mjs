@@ -5,6 +5,8 @@
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
 //   node tools/balance.mjs boss 2             nur der Boss von Sektor 3 (0 = Brutnest … 3 = Kern), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 3, solo und koop
+//   node tools/balance.mjs rush [--coop]      Bossjagd: alle vier Bosse am Stück mit Startkasse
+// Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //
@@ -29,13 +31,13 @@ const opt = (name, def) => {
   const i = args.indexOf('--' + name);
   return i >= 0 ? args[i + 1] : def;
 };
-const mode = ['run', 'boss', 'mini'].includes(args[0]) ? args[0] : 'run';
-const level = mode == 'run' ? -1 : +(args[1] || 0);
+const mode = ['run', 'boss', 'mini', 'rush'].includes(args[0]) ? args[0] : 'run';
+const level = mode == 'run' || mode == 'rush' ? -1 : +(args[1] || 0);
 const runs = +opt('runs', 4);
 const skill = opt('skill', 'avg');
 const loadout = opt('loadout', '') ? opt('loadout').split(',').map(Number) : null;
 // Ganzer Lauf: solo oder --coop; Boss und Mini-Boss: immer beides zum Vergleich
-const crews = mode == 'run' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
+const crews = mode == 'run' || mode == 'rush' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
 
 /* ---------- Der Bot (läuft im Browser) ---------- */
 
@@ -59,8 +61,9 @@ function playInBrowser(cfg) {
   // Übliche Ausrüstung je Sektor für Boss/Mini-Boss allein: [Kanone, Flanke, Suchsporen] (aus ganzen Bot-Läufen)
   const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
 
-  newGame(cfg.n);
-  if (cfg.mode != 'run') {
+  if (cfg.mode == 'rush') startRush(cfg.n);
+  else newGame(cfg.n);
+  if (cfg.mode == 'boss' || cfg.mode == 'mini') {
     G.level = cfg.level;
     startLevel();
     const lo = cfg.loadout || LOADOUT[cfg.level];
@@ -79,7 +82,21 @@ function playInBrowser(cfg) {
       G.wt = G.script[G.wi].t - 0.01;
     }
   }
-  const miniIndex = G.script.findIndex(w => w.k == 'mini');
+  const miniIndex = G.script ? G.script.findIndex(w => w.k == 'mini') : -1;
+
+  /* --- Aufträge: alle Aufträge im Schatten mitzählen (ohne Belohnung), um ihre Erfüllungsquote zu sehen --- */
+  const taskDone = {}; // id -> Spielzeit in s, wann der Auftrag erfüllt gewesen wäre
+  const shadow = {};
+  const taskOrig = taskProgress;
+  let clock = 0;
+  window.taskProgress = (id, v) => {
+    const T = TASKS[id];
+    if (T && taskDone[id] == null) {
+      shadow[id] = T.max ? Math.max(shadow[id] || 0, v) : (shadow[id] || 0) + v;
+      if (shadow[id] >= T.goal) taskDone[id] = Math.round(clock);
+    }
+    taskOrig(id, v); // die drei echten Aufträge des Laufs zahlen wie im Spiel
+  };
 
   /* --- Messwerte je Sektor --- */
   const sectors = [];
@@ -89,11 +106,16 @@ function playInBrowser(cfg) {
     sectors.push(cur);
   };
   newSector();
+  // Bossjagd beginnt beim Händler: der erste Sektor wird erst beim Verlassen des Händlers angelegt
+  if (state == 'shop') {
+    sectors.length = 0;
+    cur = null;
+  }
   // Credits und Kanonen-Kapseln beim Einsammeln mitzählen
   const collectOrig = collect;
   window.collect = (p, k) => {
-    if (k.k == 'P') cur.powerCaps++;
-    if (k.k == 'c') cur.pickupCr += k.v;
+    if (cur && k.k == 'P') cur.powerCaps++;
+    if (cur && k.k == 'c') cur.pickupCr += k.v;
     collectOrig(p, k);
   };
 
@@ -298,6 +320,7 @@ function playInBrowser(cfg) {
     if (state == 'shop') shop();
     update(dt);
     total += dt;
+    clock = total;
     if (frame % 4 == 0) PFX.list.length = 0; // Partikel nicht anhäufen (pfxUpdate läuft hier nicht)
 
     if (state == 'play') {
@@ -317,10 +340,10 @@ function playInBrowser(cfg) {
       if (miniAlive()) cur.mini += dt;
     }
     // Ende der Einzelmessungen
-    if (cfg.mode == 'boss' && G.phase == 'clear') return { result: 'geschafft', total, sectors };
-    if (cfg.mode == 'mini' && G.wi > miniIndex && !miniAlive()) return { result: 'geschafft', total, sectors };
+    if (cfg.mode == 'boss' && G.phase == 'clear') return { result: 'geschafft', total, sectors, taskDone };
+    if (cfg.mode == 'mini' && G.wi > miniIndex && !miniAlive()) return { result: 'geschafft', total, sectors, taskDone };
     // Sektorwechsel und Ende des ganzen Laufs
-    if (state == 'shop' && last == 'play') {
+    if (state == 'shop' && last == 'play' && cur) {
       cur.cash = G.cash;
       cur.power = G.players.map(p => p.power).join('/');
     }
@@ -339,7 +362,9 @@ function playInBrowser(cfg) {
     }
     last = state;
   }
-  return { result, total, sectors, shop: shopLog };
+  const taskAll = Object.fromEntries(Object.keys(TASKS).map(id => [id, TASKS[id].n + ' (' + TASKS[id].cash + ' Cr)']));
+  const taskCash = G.tasks.filter(t => t.done).reduce((a, t) => a + TASKS[t.id].cash, 0);
+  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll };
 }
 
 /* ---------- Läufe starten und auswerten ---------- */
@@ -364,10 +389,10 @@ for (const n of crews) {
 
   const crew = n == 1 ? 'solo' : 'zu zweit';
   const ok = results.filter(r => r.result == 'geschafft').length;
-  console.log(`\n=== ${mode == 'run' ? 'Ganzer Lauf' : mode == 'boss' ? 'Boss' : 'Mini-Boss'} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
+  console.log(`\n=== ${{ run: 'Ganzer Lauf', rush: 'Bossjagd', boss: 'Boss', mini: 'Mini-Boss' }[mode]} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
   for (const r of results) if (r.result != 'geschafft') console.log('  ' + r.result);
 
-  if (mode != 'run') {
+  if (mode == 'boss' || mode == 'mini') {
     const key = mode == 'boss' ? 'boss' : 'mini';
     const times = results.map(r => r.sectors[0][key]);
     console.log(`  ${results[0].sectors[0].name}: Ø ${r0(avg(times))} s  (einzeln: ${times.map(r0).join(', ')})`);
@@ -395,5 +420,11 @@ for (const n of crews) {
     console.log('  ' + line.join(' '));
   }
   console.log('  Käufe (Sektor:Artikel), erster Lauf: ' + results[0].shop.join(' '));
+  // Aufträge: wie oft wäre jeder erfüllt worden, und wann (Ø Spielzeit)
+  console.log('  Aufträge (erfüllt in x von ' + results.length + ' Läufen, Ø Zeitpunkt), echte Belohnung Ø ' + r0(avg(results.map(r => r.taskCash))) + ' Cr:');
+  for (const id of Object.keys(results[0].taskAll)) {
+    const ts = results.map(r => r.taskDone[id]).filter(v => v != null);
+    console.log(`    ${id.padEnd(9)} ${results[0].taskAll[id].padEnd(44)} ${ts.length}/${results.length}` + (ts.length ? `  bei ${r0(avg(ts) / 60 * 10) / 10} Min.` : ''));
+  }
 }
 await browser.close();
