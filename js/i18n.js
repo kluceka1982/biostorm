@@ -17,6 +17,8 @@ const I18N = {
   // v0.4.26: Pausen in der Story
   'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
     'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',
+  'Nervensturm (Kern) deutlich langsamer: Die Impulsbänder mit der Lücke ziehen jetzt in knapp 5 Sekunden durchs Bild statt in gut 2 und kommen in größerem Abstand':
+    'Nerve storm (Infested Core) much slower: the pulse bands with the gap now take almost 5 seconds to cross the screen instead of just over 2, and come further apart',
   'Fehler behoben: Der Horizontfresser (Singularität) zog seine eigenen Kugeln in sein Loch zurück und war dadurch harmlos. Seine Kugeln drehen jetzt im Drall der Akkretionsscheibe nach außen und erreichen die Piloten auf gekrümmten Bahnen; kleine Löcher jagen schneller und länger':
     'Bug fix: the Horizon Eater (The Maelstrom) pulled its own bullets back into its hole and was harmless. Its bullets now spin outward in the accretion disk swirl and reach the pilots on curved paths; small holes hunt faster and longer',
   'Online: Stiller Verbindungsabbruch wird nach 8 Sekunden ohne Lebenszeichen erkannt, und der zurückkehrende Gast wird sofort wieder angenommen':

@@ -32,10 +32,14 @@ const VORTEX_R = 300,
 const BREACH_PULL = 120,
   BREACH_DEBRIS_T = 0.7,
   BREACH_DEBRIS_V = 330;
-/** Nervensturm: Takt der Impulsbänder (s), Vorwarnung (s), Tempo (px/s), Höhe des Bandes, Breite der Lücke, Lähmung (s). */
-const NERVE_CYCLE = 2.6,
+/**
+ * Nervensturm: Takt der Impulsbänder (s), Vorwarnung (s), Tempo (px/s), Höhe des Bandes, Breite der Lücke, Lähmung (s).
+ * Tempo v0.4.30 (Phil): 300 → 130 px/s, ein Band braucht jetzt knapp 5 s durchs Bild statt gut 2 s. Der Takt wächst mit,
+ * damit die Bänder gut 440 px Abstand halten (3,4 s × 130 px/s) und man zwischen zwei Lücken in Ruhe umsteuern kann.
+ */
+const NERVE_CYCLE = 3.4,
   NERVE_WARN = 0.8,
-  NERVE_V = 300,
+  NERVE_V = 130,
   NERVE_H = 26,
   NERVE_GAP = 170,
   NERVE_STUN = 0.9;
