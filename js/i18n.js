@@ -17,6 +17,8 @@ const I18N = {
   // v0.4.26: Pausen in der Story
   'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
     'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',
+  'Horizontfresser: neuer gekrümmter Zielschuss. Seine Bahn leuchtet vorher als Punktkette auf und folgt dem Piloten, dann fliegt eine Salve genau diese Kurve durch den Drall; zu zweit wechselt das Ziel':
+    'Horizon Eater: new curved aimed shot. Its path lights up as a dotted line first and follows the pilot, then a volley flies exactly that curve through the swirl; in co-op the target alternates',
   'Nervensturm (Kern) deutlich langsamer: Die Impulsbänder mit der Lücke ziehen jetzt in knapp 5 Sekunden durchs Bild statt in gut 2 und kommen in größerem Abstand':
     'Nerve storm (Infested Core) much slower: the pulse bands with the gap now take almost 5 seconds to cross the screen instead of just over 2, and come further apart',
   'Fehler behoben: Der Horizontfresser (Singularität) zog seine eigenen Kugeln in sein Loch zurück und war dadurch harmlos. Seine Kugeln drehen jetzt im Drall der Akkretionsscheibe nach außen und erreichen die Piloten auf gekrümmten Bahnen; kleine Löcher jagen schneller und länger':

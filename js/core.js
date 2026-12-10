@@ -1,11 +1,16 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.30';
+const VERSION = '0.4.31';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.31',
+    date: '2026-12-10',
+    notes: ['Horizontfresser: neuer gekrümmter Zielschuss. Seine Bahn leuchtet vorher als Punktkette auf und folgt dem Piloten, dann fliegt eine Salve genau diese Kurve durch den Drall; zu zweit wechselt das Ziel']
+  },
   {
     v: '0.4.30',
     date: '2026-12-10',

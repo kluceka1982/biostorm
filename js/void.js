@@ -93,7 +93,11 @@ BOSS_CFG.horizon = {
   coreR: 28,
   holeR: 14, // Trefferzone eines kleinen Lochs
   holeV: 58, // Tempo eines kleinen Lochs (px/s), so erreicht es die Piloten unten im Bild
-  holeLife: 8 // Lebenszeit eines kleinen Lochs (s)
+  holeLife: 8, // Lebenszeit eines kleinen Lochs (s)
+  aimWarn: 0.9, // Zielschuss: Vorwarnung mit leuchtender Bahn (s)
+  aimN: 3, // Zielschuss: Kugeln je Salve
+  aimGap: 0.14, // Zielschuss: Abstand der Kugeln (s)
+  aimV: 0.8 // Zielschuss: Tempo als Anteil von ebs()
 };
 
 /* ---------- Platzhalter-Sprites (die richtigen kommen aus js/sectorart.js bzw. assets/) ---------- */
@@ -737,6 +741,11 @@ BOSS_EXT.horizon = {
     b.sp = 0; // Restzeit der Akkretionsspirale
     b.spT = 0;
     b.holes = []; // kleine Löcher { x, y, vx, vy, t }
+    b.aimW = 0; // Vorwarnung des Zielschusses (Restzeit)
+    b.aimN = 0; // noch zu feuernde Kugeln der Salve
+    b.aimT = 0; // Zeit bis zur nächsten Kugel der Salve
+    b.aimA = 0; // Abschusswinkel, der den Drall schon einrechnet
+    b.aimPath = []; // vorausberechnete Bahn als flache Liste [x, y, x, y, …] (fürs Leuchten)
     b.parts = [0, 1].map(i => ({ k: 'anchor', x: W / 2, y: 0, r: 13, a: i * Math.PI, hp: C.anchorHp * b.hk, max: C.anchorHp * b.hk, alive: 1, re: 0, i, flash: 0 }));
   },
 
@@ -857,6 +866,14 @@ BOSS_EXT.horizon = {
       gxRadial(hx, hy, 26, [[0, '#000000'], [0.5, 'rgba(30,15,60,0.7)'], [1, 'rgba(30,15,60,0)']], 0.9);
       gxRing(hx, hy, 8, 6, '#ffd25e', 0.7);
     }
+    if (b.aimW > 0) {
+      // Zielschuss: Die gekrümmte Bahn leuchtet als Punktkette auf, blinkt schneller kurz vor dem Schuss
+      const fast = b.aimW < 0.35,
+        a = ((tt * (fast ? 16 : 7)) | 0) % 2 ? 0.85 : 0.35;
+      for (let j = 0; j < b.aimPath.length; j += 2)
+        gxRect(snap(lx(b.aimPath[j])) - 0.5, snap(lx(b.aimPath[j + 1])) - 0.5, 1.5, 1.5, '#ffd25e', a);
+      gxGlow(x, y, 18, '#ffd25e', 0.5 * a);
+    }
   }
 };
 
@@ -878,7 +895,61 @@ function lensDeflectSwirl(b, dt) {
   }
 }
 
-/** Angriffe des Horizontfressers: Akkretionsspirale, Sog, kleine Löcher, Ereignisring. */
+/**
+ * Simuliert eine Kugel vom Loch aus mit Winkel a und Tempo v im Drall (wie horizonSwirlShot, mit dem Schwenk des
+ * Bosses) und sucht den
+ * Abschusswinkel, dessen gekrümmte Bahn durch das Ziel (tx, ty) läuft: Die Bahn wird bis zum Abstand des Ziels
+ * verfolgt, der Winkelfehler dort vom Abschusswinkel abgezogen (vier Runden reichen). Liefert { a, path }.
+ */
+function horizonAimSolve(b, tx, ty, v) {
+  const C = BOSS_CFG.horizon,
+    goalA = Math.atan2(ty - b.y, tx - b.x),
+    goalD = Math.hypot(tx - b.x, ty - b.y),
+    step = 1 / 30;
+  let a = goalA,
+    path = [];
+  for (let round = 0; round < 4; round++) {
+    const o = { x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v };
+    path = [];
+    for (let t = 0; t < 4 && Math.hypot(o.x - b.x, o.y - b.y) < goalD; t += step) {
+      // Das Loch schwenkt mit dem Boss weiter (wie in upd), also die künftige Mitte einrechnen
+      horizonSwirlShot(o, { x: W / 2 + C.sway * Math.sin((b.t + t) * 0.3), y: b.y }, step);
+      o.x += o.vx * step;
+      o.y += o.vy * step;
+      path.push(Math.round(o.x), Math.round(o.y));
+    }
+    // Winkelfehler am Zielabstand, auf -π..π gefaltet
+    let err = Math.atan2(o.y - b.y, o.x - b.x) - goalA;
+    err = Math.atan2(Math.sin(err), Math.cos(err));
+    a -= err;
+  }
+  // Fürs Leuchten genügt jeder dritte Punkt (hält auch den Online-Schnappschuss klein)
+  return { a, path: path.filter((_, j) => j % 6 < 2) };
+}
+
+/** Zielschuss: Während der Vorwarnung folgt die leuchtende Bahn dem Piloten, danach fliegt die Salve diese Bahn. */
+function updHorizonAim(b, dt) {
+  const C = BOSS_CFG.horizon,
+    v = ebs() * C.aimV;
+  if (b.aimW > 0) {
+    const p = lockTarget(b),
+      sol = horizonAimSolve(b, p.x, p.y, v);
+    b.aimA = sol.a;
+    b.aimPath = sol.path;
+    if ((b.aimW -= dt) <= 0) {
+      b.aimN = C.aimN + (b.rage ? 1 : 0);
+      b.aimT = 0;
+      b.aimPath = [];
+    }
+  }
+  if (b.aimN > 0 && (b.aimT -= dt) <= 0) {
+    b.aimT = C.aimGap;
+    b.aimN--;
+    eShot(b.x, b.y, b.aimA, v);
+  }
+}
+
+/** Angriffe des Horizontfressers: Akkretionsspirale, Sog, kleine Löcher, Ereignisring, gekrümmter Zielschuss. */
 function updHorizonAttacks(b, dt) {
   const C = BOSS_CFG.horizon;
   // Laufende Spirale: zwei Arme, alle 0,12 s ein Schuss je Arm
@@ -889,6 +960,7 @@ function updHorizonAttacks(b, dt) {
       for (const s of [0, Math.PI]) eShot(b.x, b.y, b.t * 2.2 + s, ebs() * 0.75);
     }
   }
+  updHorizonAim(b, dt);
   if (b.suckW > 0 && (b.suckW -= dt) <= 0) {
     b.suck = 1.6;
     sfx(sfxHas('gravity') ? 'gravity' : 'gust');
@@ -914,7 +986,13 @@ function updHorizonAttacks(b, dt) {
   b.atk -= dt;
   if (b.atk > 0) return;
   b.atk = (2.2 / Math.min(1.6, G.D)) * rageK(b);
-  const m = pick(b.rage ? ['spiral', 'suck', 'holes', 'ring', 'spiral'] : ['spiral', 'suck', 'ring', 'holes']);
+  const m = pick(b.rage ? ['spiral', 'suck', 'holes', 'ring', 'spiral', 'aim', 'aim'] : ['spiral', 'suck', 'ring', 'holes', 'aim']);
+  if (m == 'aim' && !(b.aimW > 0) && !(b.aimN > 0)) {
+    // Zielschuss: abwechselnd auf jeden Piloten (zu zweit lenkt einer die Salve von der Ankerjagd des anderen weg)
+    nextLock(b);
+    b.aimW = C.aimWarn;
+    sfx('lock');
+  }
   if (m == 'spiral') {
     b.sp = b.rage ? 3 : 2.2;
     sfx('charge');

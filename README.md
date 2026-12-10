@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.31
+- Horizon Eater: new curved aimed shot. Its path lights up as a dotted line first and follows the pilot, then a volley flies exactly that curve through the swirl; in co-op the target alternates
+
 ### 0.4.30
 - Nerve storm (Infested Core) much slower: the pulse bands with the gap now take almost 5 seconds to cross the screen instead of just over 2, and come further apart
 
