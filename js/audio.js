@@ -1121,6 +1121,15 @@ const SFX = {
     tone(1320, t, 0.05, 'sine', 0.12, o);
     bell(mtof(88), t + 0.02, 0.4, 0.06, rev);
   },
+  mapRadio: (t, o, rev) => {
+    // Abflug auf der Karte: Funkspruch mit Rauschen, knackendem Einsatz, gefilterten "Silben" und Sprungklang
+    noise(t, 0.04, 0.6, 'highpass', 3000, o);
+    noise(t, 1.1, 0.16, 'bandpass', 1800, o);
+    for (let j = 0; j < 5; j++) tone(380 + hash(j, 9) * 260, t + 0.12 + j * 0.13, 0.09, 'square', 0.035, o, 300 + hash(j, 8) * 200);
+    tone(1250, t + 0.82, 0.07, 'sine', 0.06, rev);
+    tone(1250, t + 0.95, 0.07, 'sine', 0.06, rev);
+    sweep(t + 0.5, 0.9, 0.2, 300, 3500, rev);
+  },
   mapConfirm: (t, o, rev) => {
     // Kurs gesetzt: aufsteigender Dur-Akkord und ein Rauschen wie beim Sprung
     [64, 68, 71, 76].forEach((n, j) => tone(mtof(n + 12), t + j * 0.07, 0.4, 'triangle', 0.08, o));

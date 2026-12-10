@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.5';
+const VERSION = '0.4.6';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.6',
+    date: '2026-12-10',
+    notes: [
+      'Sternenkarte neu gestaltet: Der Kern verseucht die Karte mit rotem Schein und Ranken, die mit jeder Ebene wachsen; zwei driftende Nebel-Ebenen, funkelnde Sterne und ein Holo-Raster um euren Ort',
+      'Geschwungene Wege mit wandernden Lichtpunkten, Orte mit Schein und Umlaufring, eure Schiffe fliegen nach der Wahl den Weg entlang',
+      'Beim Abflug ein Funkspruch mit Rauschen, das Ziel flackert wie ein gestörtes Signal'
+    ]
+  },
   {
     v: '0.4.5',
     date: '2026-12-10',

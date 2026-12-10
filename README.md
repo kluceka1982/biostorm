@@ -41,6 +41,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.6
+- Star map redesigned: the core infects the map with a red glow and tendrils that grow with every layer; two drifting nebula layers, twinkling stars and a holo grid around your position
+- Curved routes with travelling lights, locations with a glow and an orbit ring, your ships fly along the route after the vote
+- On departure a crackling radio call, the destination flickers like a distorted signal
+
 ### 0.4.5
 - Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)
 - Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events

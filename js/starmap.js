@@ -150,7 +150,7 @@ function updMap(dt) {
   if (votes.length && M.vote.every(v => v != -1)) {
     M.pick = pick(votes); // einig: dieser Knoten; uneinig: einer der beiden gewählten
     M.go = 0.001;
-    sfx('select');
+    sfx('mapRadio'); // Funkspruch beim Abflug (Phil: "Funkrauschen ja")
   }
 }
 /** Abstimmung entschieden: Sektor und Extra in den Weg eintragen und weiter zum Händler. */
@@ -192,15 +192,10 @@ function mapPos(k) {
  * Kartenknoten: Sektor-Symbol aus js/sectorart.js (SP.map_<thema>, 32 x 32 Spielpixel) auf der Welt-Ebene,
  * blass für Sektoren, die nicht (mehr) zur Wahl stehen. Fehlt das Symbol, ein Planet auf der Text-Ebene.
  */
-function drawMapPlanet(k, x, y, r, dim) {
-  const L = LV[k],
-    S = SP['map_' + L.th];
-  if (S) {
-    const s = (r * 2.2) / 2 / S.w; // Bildgröße passend zum Knotenradius (Logik-Pixel → Spielpixel)
-    gxImg(S.img, lx(x) - (S.w * s) / 2, lx(y) - (S.h * s) / 2, { w: S.w * s, h: S.h * s, a: dim ? 0.35 : 1 });
-    if (!dim) gxGlow(lx(x), lx(y), r * 0.7, L.rim, 0.25);
-    return;
-  }
+function drawMapPlanet(k, x, y, r, dim, mode) {
+  const L = LV[k];
+  // Kartengrafik aus js/mapart.js (Schein, Umlaufring, Symbol); mode: choice, here, past, dim, unknown
+  if (mapArtNode(L, x, y, r, mode || (dim ? 'dim' : 'past'))) return;
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
   g.addColorStop(0, dim ? '#3a4450' : L.rim);
   g.addColorStop(0.55, dim ? '#1a2028' : L.space[1]);
@@ -213,30 +208,19 @@ function drawMapPlanet(k, x, y, r, dim) {
   ctx.lineWidth = 2;
   ctx.stroke();
 }
-/** Linie zwischen zwei Knoten: geflogen hell, möglich gestrichelt und schwach. */
-function drawMapLink(a, b, flown, col) {
-  const [x0, y0] = mapPos(a),
-    [x1, y1] = mapPos(b);
-  ctx.save();
-  ctx.strokeStyle = flown ? col : '#ffffff30';
-  ctx.lineWidth = flown ? 3 : 2;
-  if (!flown) ctx.setLineDash([6, 8]);
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.stroke();
-  ctx.restore();
+/** Linie zwischen zwei Knoten (js/mapart.js): state 'flown', 'chosen', 'option' oder 'dim'. */
+function drawMapLink(a, b, state) {
+  mapArtLane(mapPos(a), mapPos(b), state);
 }
 /** Zeichnet die Sternenkarte: geflogener Weg, Wahl der nächsten Ebene mit Extras, Zeiger und Stimmen. */
 function drawMap() {
   const M = G.map;
   PAL = curSec();
-  // Hintergrund: eigene Sternkarten-Ebene aus js/backgrounds.js (sonst die Kulisse des Sektors, abgedunkelt)
-  if (BG_GEN.map) drawStrip(layer('map', 'far'), tt * 3);
-  else {
-    drawBG();
-    gxRect(0, 0, LW, LH, '#000000c8');
-  }
+  // Kulisse (js/mapart.js): Nebel, Verderbnis des Kerns (wächst mit jeder Ebene), Sterne, Holo-Raster
+  const finalK = LV.findIndex(L => L.layer == runStages() - 1),
+    hereK = M.stage > 0 ? G.route[M.stage - 1] : -1,
+    here = hereK >= 0 ? mapPos(hereK) : null;
+  mapArtBackdrop(mapPos(Math.max(0, finalK)), M.stage / Math.max(1, runStages() - 1), here);
   txt('STERNENKARTE', W / 2, 52, 24, '#e8f1f4');
   txt('Wählt euren Weg zum Kern', W / 2, 80, 13, '#93a8b2', undefined, 600);
   const stage = M.stage,
@@ -246,8 +230,10 @@ function drawMap() {
     for (let b = 0; b < LV.length; b++) {
       if (LV[b].layer != LV[a].layer + 1) continue;
       const done = LV[b].layer < stage && flown(LV[a].layer) == a && flown(LV[b].layer) == b,
-        chosen = M.go && LV[b].layer == stage && flown(LV[a].layer) == a && M.opts[M.pick] == b;
-      drawMapLink(a, b, done || chosen, chosen ? '#ffd25e' : '#7fd8ff');
+        fromHere = LV[b].layer == stage && flown(LV[a].layer) == a,
+        chosen = M.go && fromHere && M.opts[M.pick] == b,
+        option = !M.go && fromHere && M.opts.includes(b);
+      drawMapLink(a, b, done ? 'flown' : chosen ? 'chosen' : option ? 'option' : 'dim');
     }
   // Knoten
   LV.forEach((L, k) => {
@@ -259,7 +245,8 @@ function drawMap() {
       r = choice ? 30 : 24,
       pulse = choice && !M.go ? 1 + 0.06 * Math.sin(tt * 4) : 1;
     if (choice && M.go && M.pick != oi) ctx.globalAlpha = 0.35;
-    drawMapPlanet(k, x, y, r * pulse, (past && !onWay) || (!past && !choice));
+    const mode = choice ? 'choice' : k == hereK ? 'here' : onWay ? 'past' : 'dim';
+    drawMapPlanet(k, x, y, r * pulse, mode == 'dim', mode);
     if (onWay) txt('✓', x, y + 7, 22, '#c6ff5e', undefined, 800); // Häkchen nicht in der Pixelschrift
     const named = choice || onWay;
     txt(L.name, x, y + r + 20, 12, named ? L.rim : '#5a6a78');
@@ -279,6 +266,8 @@ function drawMap() {
       click: () => mapMouse(mi, oi, true)
     });
   });
+  // Schiffe der Piloten: schweben am aktuellen Ort, fliegen nach der Wahl den Weg entlang (js/mapart.js)
+  if (here) mapArtShips(G.players, here, M.go ? mapPos(M.opts[M.pick]) : null, M.go ? Math.min(1, M.go / STAR_GO_T) : 0);
   // Zeiger und Stimmen der Piloten: Klammern in Pilotenfarbe um den Knoten
   G.players.forEach((p, i) => {
     if (M.vote[i] == -2) return;
@@ -295,6 +284,13 @@ function drawMap() {
     ctx.stroke();
     if (G.n > 1) txt('P' + (i + 1) + (voted ? ' ✓' : ''), x + (i ? 1 : -1) * (d + 26), y + 5, 15, p.c, undefined, 800);
   });
+  // Funkspruch beim Abflug: Zielname flackert wie ein gestörtes Signal
+  if (M.go && M.pick >= 0) {
+    const flick = 0.55 + 0.45 * Math.abs(Math.sin(tt * 37)) * (Math.random() > 0.1 ? 1 : 0);
+    ctx.globalAlpha = flick;
+    txt(LV[M.opts[M.pick]].name, W / 2, 106, 15, '#ffd25e', undefined, 700);
+    ctx.globalAlpha = 1;
+  }
   // Fußzeile
   const two = G.players.length > 1;
   txt(

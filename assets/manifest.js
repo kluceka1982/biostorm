@@ -168,7 +168,8 @@ window.BIOSTORM_ASSETS = {
     grave_mid: 'backgrounds/grave_mid.png',
     grave_fg: 'backgrounds/grave_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
-    map_far: 'backgrounds/map_far.png'
+    map_far: 'backgrounds/map_far.png',
+    map_mid: 'backgrounds/map_mid.png'
   },
   // Wand-Texturen: nahtlos kachelbar, 128x192 (64x96 Spielpixel, doppelte Pixeldichte). Licht und Kanten rechnet das Spiel darüber.
   textures: {
@@ -241,6 +242,7 @@ window.BIOSTORM_ASSETS = {
     creak: 'sfx/creak.wav',
     mapSelect: 'sfx/mapSelect.wav',
     mapConfirm: 'sfx/mapConfirm.wav',
+    mapRadio: 'sfx/mapRadio.wav',
     heartbeat: 'sfx/heartbeat.wav',
     vortex: 'sfx/vortex.wav',
     breach: 'sfx/breach.wav',

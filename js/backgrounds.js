@@ -717,6 +717,23 @@ function mapFar(u, v, x, y, W, H) {
   return rampPick(RGB.storm, sv, x, y, 0, 3);
 }
 
+/**
+ * Zweite Ebene der Sternenkarte (halbdurchsichtig, wird schneller verschoben als map_far): leuchtende
+ * Nebelfäden in Türkis und Violett und dunkle Staubbahnen, die Sterne und Nebel dahinter verdecken.
+ * Ergibt mit der fernen Ebene eine Tiefenstaffelung (Parallaxe).
+ */
+function mapMid(u, v, x, y, W, H) {
+  const fil = bgRidge(u, v, 160, 4, W, H, 141),
+    dust = bgFbm(u, v, 80, 3, W, H, 142);
+  if (fil > 0.94) {
+    const k = (fil - 0.94) / 0.06,
+      ramp = bgFbm(u, v, 160, 2, W, H, 143) > 0.5 ? RGB.teal : RGB.storm;
+    return [...rampPick(ramp, 0.3 + k * 0.6, x, y, 1, 5), Math.round(30 + k * 70)];
+  }
+  if (dust < 0.36) return [0, 0, 0, Math.round(Math.min(1, (0.36 - dust) * 6) * 170)];
+  return null;
+}
+
 /* ---------- Vordergrund: Ranken und Streben an den Rändern (über den Schiffen) ---------- */
 
 /**
@@ -818,7 +835,7 @@ const BG_GEN = {
   hive: { far: hiveFar, mid: hiveMid },
   ice: { far: iceFar, mid: iceMid },
   grave: { far: graveFar, mid: graveMid },
-  map: { far: mapFar } // Sternenkarte
+  map: { far: mapFar, mid: mapMid } // Sternenkarte
 };
 /** Liefert die Hintergrund-Ebene th/n: aus assets/ geladen (LFILE), sonst einmal erzeugt (LGEN). */
 function layer(th, n) {
