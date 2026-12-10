@@ -14,7 +14,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → shop → gfx → sprites → particles → backgrounds → render → mode7 → ui → intro → credits → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → gfx → sprites → particles → backgrounds → render → mode7 → ui → intro → credits → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
 - Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
 - Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
 - Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
@@ -31,7 +31,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.
 - Bildschirmwackeln in allen Sektoren schwach und nur bei großen Ereignissen (Boss-Auftritt, Phasenwechsel, große Explosion, Pulsbombe): immer über `addShake()` (js/boss.js, ignoriert alles unter `SHAKE_MIN`), Auslenkung höchstens 2 Spielpixel (drawWorld in js/render.js). Kein Dauerwackeln.
 - Tasten nie fest verdrahten: Spielaktionen über `BIND` aus `js/controls.js` (im Optionsmenü frei belegbar, gespeichert).
-- Balance an einer Stelle: Wellen-Gegner über `BAL` und `ENEMY` (js/game.js), Händlerpreise in `ITEMS` (js/shop.js). Upgrades eher teuer und nicht übermächtig halten.
+- Balance an einer Stelle: Wellen-Gegner über `BAL` und `ENEMY` (js/game.js), Händlerpreise in `ITEMS` (js/shop.js), Hauptwaffen, Module, Verbundschuss und Sektor-Wertung (`WPN`, `RATE`) in js/weapons.js. Upgrades eher teuer und nicht übermächtig halten.
 - Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
 - Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 

@@ -297,6 +297,20 @@ const I18N = {
   'Feuer: ab dem Boss weiter · Esc: Verbindung trennen': 'Fire: continue from the boss · Esc: disconnect',
   'Unverwundbar an': 'Invincible on',
   'Unverwundbar aus': 'Invincible off',
+  // Änderungshistorie 0.7.0
+  'Drei Hauptwaffen zur Wahl: Plasma, Lanze und Schwarmnadeln': 'Three main weapons to choose from: plasma, lance and swarm needles',
+  'Waffenkapsel wechselt die Farbe, eingesammelt gibt es die angezeigte Waffe':
+    'The weapon capsule changes colour, collecting it gives you the weapon shown',
+  'Aufladeschuss: Feuer kurz loslassen, dann feuert der nächste Druck eine große Ladung':
+    'Charge shot: let go of fire for a moment, the next press fires a big charge',
+  'Zu zweit: Verbundschuss, nah beieinander spannt sich ein Energieband und die Hauptwaffen werden stärker':
+    'Co-op: link shot, fly close together to form an energy band and boost both main weapons',
+  'Händler: drei Modul-Steckplätze je Schiff, Module für die Hälfte zurückverkaufen':
+    'Dealer: three module slots per ship, sell modules back for half',
+  'Neue Module: Schildgenerator, Magnet und Reflektor': 'New modules: shield generator, magnet and reflector',
+  'Sektor-Wertung nach jedem Boss mit Bronze, Silber oder Gold, Gold und Silber geben Rabatt beim Händler':
+    'Sector rating after each boss with bronze, silver or gold, gold and silver give a dealer discount',
+  'Seitenleiste zeigt Hauptwaffe, Stufe und Module': 'Side panel shows main weapon, level and modules',
   // Etappe 3 · Waffen, Module, Händler, Sektor-Wertung (js/weapons.js, js/shop.js)
   Lanze: 'Lance',
   Schwarmnadeln: 'Swarm needles',
@@ -313,8 +327,7 @@ const I18N = {
   MAGNET: 'MAGNET',
   REFLEKT: 'REFLECT',
   Hauptwaffe: 'Main weapon',
-  'Wechselt zur nächsten Waffe. Erster Wechsel kostet, danach frei':
-    'Switches to the next weapon. First switch costs, then free',
+  'Hauptwaffe wechseln. Erster Wechsel kostet, danach frei': 'Switch main weapon. First switch costs, then free',
   Kanone: 'Cannon',
   'Hauptwaffe eine Stufe stärker': 'Main weapon one level stronger',
   Schildgenerator: 'Shield generator',

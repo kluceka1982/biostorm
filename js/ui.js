@@ -277,7 +277,7 @@ function drawShop() {
       ? 'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft · Bombe verkauft Modul'
       : 'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A   ·   Bombe verkauft Modul',
     W / 2,
-    630,
+    628,
     13,
     '#93a8b2',
     undefined,
@@ -285,7 +285,7 @@ function drawShop() {
   );
 }
 /** Zeilenhöhe der Händler-Angebote; 14 Angebote passen so mit Beschreibung in die Spalte. */
-const SHOP_ROW = 26;
+const SHOP_ROW = 25;
 /**
  * Händler-Spalte von Pilot p bei (x0, y0) mit Breite cw: Kopf mit Steckplätzen, Angebote, darunter
  * die Beschreibung des gewählten Angebots und bei eingebauten Modulen die Schaltfläche zum Verkaufen.
@@ -318,16 +318,14 @@ function drawShopColumn(p, i, x0, y0, cw) {
       ctx.fillStyle = p.c;
       ctx.fillRect(x0 + 12, y + 10, 4, 4);
     }
-    const nameW = it.id == 'wpn' ? cw * 0.42 : cw - 84;
-    txt(it.n, x0 + 22, y + 17, 14, it.id == 'go' ? (S.ready[i] ? p.c : '#fff') : '#e8f1f4', 'left', 600, nameW);
+    // Hauptwaffe: statt des Namens steht die aktuelle Waffe in ihrer Farbe in der Zeile
+    const w = WPN[p.wpn] || WPN.plasma,
+      name = it.id == 'wpn' ? w.n : it.n,
+      col = it.id == 'wpn' ? w.c : it.id == 'go' ? (S.ready[i] ? p.c : '#fff') : '#e8f1f4';
+    txt(name, x0 + 22, y + 17, 14, col, 'left', 600, cw - 84);
     if (it.id == 'go') {
       if (S.ready[i]) txt('BEREIT', x0 + cw - 14, y + 17, 12, p.c, 'right');
       return;
-    }
-    // Hauptwaffe: aktuelle Waffe in ihrer Farbe zwischen Name und Preis
-    if (it.id == 'wpn') {
-      const w = WPN[p.wpn] || WPN.plasma;
-      txt(w.n, x0 + cw - 56, y + 17, 13, w.c, 'right', 600, cw * 0.4);
     }
     const cost = price(p, it),
       multi = it.cost.length > 1;

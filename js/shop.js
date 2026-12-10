@@ -7,7 +7,7 @@
  * Schadenswerte stehen in js/weapons.js (Hauptwaffen, Module) und updPlayers() (Suchsporen, js/player.js).
  */
 const ITEMS = [
-  { id: 'wpn', grp: 'wpn', n: 'Hauptwaffe', d: 'Wechselt zur nächsten Waffe. Erster Wechsel kostet, danach frei', cost: [200] },
+  { id: 'wpn', grp: 'wpn', n: 'Hauptwaffe', d: 'Hauptwaffe wechseln. Erster Wechsel kostet, danach frei', cost: [200] },
   { id: 'power', grp: 'ship', n: 'Kanone', d: 'Hauptwaffe eine Stufe stärker', cost: [300, 650, 1100, 1700] },
   { id: 'side', grp: 'mod', n: 'Flankenwerfer', d: 'Feuert zu beiden Seiten', cost: [450, 950] },
   { id: 'rear', grp: 'mod', n: 'Heckstachel', d: 'Feuert nach hinten', cost: [400] },
