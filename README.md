@@ -44,6 +44,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.19
+- New logo: pixel lettering with an infested BIO (veins, dripping slime, a blinking eye in the O) and steel STORM, on the title screen, in the end credits and small in the top left
+- In windowed mode the fullscreen button now sits bottom right next to the key help
+
 ### 0.4.18
 - Host game and join game have a Back entry at the bottom like the other submenus (mouse, Esc or B/○); B/○ now also cancels hosting
 

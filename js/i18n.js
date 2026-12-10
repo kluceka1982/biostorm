@@ -399,6 +399,10 @@ const I18N = {
   'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann': 'New badges Double strike and Sworn crew, paint job Tandem',
   'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
     'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
+  'Neues Logo: Pixel-Schriftzug mit befallenem BIO (Adern, Schleimtropfen, ein blinzelndes Auge im O) und Stahl-STORM, im Titel, im Abspann und klein oben links':
+    'New logo: pixel lettering with an infested BIO (veins, dripping slime, a blinking eye in the O) and steel STORM, on the title screen, in the end credits and small in the top left',
+  'Vollbild-Knopf sitzt im Fenstermodus jetzt unten rechts neben der Tastenhilfe':
+    'In windowed mode the fullscreen button now sits bottom right next to the key help',
   'Online hosten und beitreten haben unten einen Zurück-Eintrag wie die anderen Untermenüs (Maus, Esc oder B/○); beim Hosten bricht jetzt auch B/○ ab':
     'Host game and join game have a Back entry at the bottom like the other submenus (mouse, Esc or B/○); B/○ now also cancels hosting',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe

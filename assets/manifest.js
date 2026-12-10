@@ -103,6 +103,7 @@ window.BIOSTORM_ASSETS = {
     bread: { file: 'sprites/intro_bread.png', frames: 1 },
     pad: { file: 'sprites/intro_controller.png', frames: 1 },
     glowish: { file: 'sprites/intro_glowish_logo.png', frames: 1 },
+    logo: { file: 'sprites/ui_logo.png', frames: 1 },
     expl: { file: 'sprites/fx_explosion.png', frames: 7 },
     // Partikel (js/particles.js): Rauchwolke wächst über 6 Frames (grau, wird im Spiel eingefärbt), Trümmer je Sektor 4 Formen
     smoke: { file: 'sprites/fx_smoke.png', frames: 6 },

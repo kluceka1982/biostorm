@@ -13,9 +13,9 @@
 </head>
 <body>
 <div class="app">
-<div class="bar"><h1>BIOSTORM</h1><span class="sp"></span><button id="fs" type="button">Vollbild</button></div>
+<div class="bar"><h1><canvas id="logoBar" width="368" height="82" aria-hidden="true"></canvas><span class="vh">BIOSTORM</span></h1></div>
 <div class="stage" id="stage"><aside class="side" id="sideL"></aside><div class="scr" id="scr"><canvas id="lo"></canvas><canvas id="g" tabindex="0" aria-label="Spielfeld. Ins Spiel klicken, Menü mit Pfeiltasten oder Gamepad."></canvas></div><aside class="side" id="sideR"></aside></div>
-<p class="help"><b class="a">P1</b> WASD + Leertaste · <b class="b">P2</b> Pfeile + Enter · <b>Pads</b> Stick + A/✕/B · <b>Esc</b> Menü und Pause · <b>F</b> Vollbild</p>
+<div class="foot"><span></span><p class="help"><b class="a">P1</b> WASD + Leertaste · <b class="b">P2</b> Pfeile + Enter · <b>Pads</b> Stick + A/✕/B · <b>Esc</b> Menü und Pause · <b>F</b> Vollbild</p><button id="fs" type="button">Vollbild</button></div>
 </div>
 <script src="lib/peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
@@ -52,6 +52,7 @@
 <script src="js/coopfly.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/titlemenu.js"></script>
+<script src="js/logo.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/credits.js"></script>
 <script src="js/meta.js"></script>

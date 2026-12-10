@@ -905,27 +905,18 @@ function drawTitle() {
   if (CHLOG) drawChangelog();
 }
 /**
- * Logo BIOSTORM mit Farbversatz (gelegentliches Zucken), einem Lichtstreifen, der nur über die
- * Buchstaben läuft (kein Kasten auf dem Overlay), Unterstrich und Leitspruch.
+ * Pixel-Logo (js/logo.js) mit Auge, Adern und Tropfen, darunter Unterstrich und Leitspruch.
+ * (lx0, ly) = linke Kante und Grundlinie der Buchstaben wie beim früheren Schriftzug.
  */
 function drawTitleLogo(lx0, ly) {
-  const jit = Math.sin(tt * 7) > 0.97 ? 3 : 2;
-  txt('BIOSTORM', lx0 - jit, ly, 48, '#ff3b6b66', 'left');
-  txt('BIOSTORM', lx0 + jit, ly, 48, '#38e8ff66', 'left');
-  txt('BIOSTORM', lx0, ly, 48, MENU_ACCENT, 'left');
-  // Lichtstreifen: das Logo hell nachzeichnen, beschnitten auf einen schmalen, wandernden Streifen
-  const sx = lx0 + ((tt * 180) % 900) - 160;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(sx - 14, ly - 44, 28, 50);
-  ctx.clip();
-  txt('BIOSTORM', lx0, ly, 48, '#f4ffd8', 'left');
-  ctx.restore();
+  // 1 feines Logo-Pixel = 1 logischer Pixel; Buchstaben beginnen 4 Pixel unter der Oberkante des Sprites
+  const lh = LOGO_ROWS * LOGO_CELL * PXS;
+  drawLogo(ctx, lx0 - 4, ly - lh - LOGO_MY * PXS, 1, tt);
   ctx.fillStyle = MENU_ACCENT;
-  ctx.fillRect(lx0, ly + 16, 120, 3);
+  ctx.fillRect(lx0, ly + 22, 120, 3);
   ctx.fillStyle = MENU_ACCENT + '44';
-  ctx.fillRect(lx0 + 124, ly + 16, 236, 1);
-  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 42, 15, '#c9d4e2', 'left', 600);
+  ctx.fillRect(lx0 + 124, ly + 22, 236, 1);
+  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 48, 15, '#c9d4e2', 'left', 600);
 }
 /* ---------- Änderungshistorie ---------- */
 

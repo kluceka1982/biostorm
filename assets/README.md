@@ -18,6 +18,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | `sprites/map_sector_*` | sector icons for the star map nodes (bio, deep, ice, forge, mech, grave, void, hive) | 32 × 32 |
 | `sprites/boss_schwarmherz_*` | finale boss Swarm Heart: `reactor` (phase 1, split down the middle for the two halves of phase 2), `heart` / `heart_open` (phase 3, chamber closed / open), `vine` (tendril segment), `vine_tip` (claw), `hose`, `valve` | 176 × 150, 256 × 144, 12 × 12, 18 × 18 (world pixels) |
 | `sprites/intro_*` | start intro: `intro_pod` (click screen), `intro_bread` and `intro_controller` (developer intro), `intro_glowish_logo` (logo icon) | 60 × 64, 96 × 48, 64 × 22, 30 × 18 |
+| `sprites/ui_logo.png` | game logo (title screen, end credits, page header). The eye glow, blink and falling drips are drawn on top in the code and only line up if your file keeps the same size | 184 × 41 (368 × 82 at double density) |
 | `backgrounds/` | `map_far` = star map background (flat, 960 × 1280), `map_mid` = its drifting nebula layer on top (transparent). Layers per sector: `far` (floor, drawn as a tilted Mode-7 plane), `mid` (floating parts with shadows, transparent elsewhere), `fg` (side tendrils/struts above everything) | 960 × 1280 (`fg` 960 × 1920) = 480 × 640 world pixels at double density. `far`/`mid` must tile seamlessly in both directions, `fg` top to bottom |
 | `textures/` | wall material per sector | 128 × 192 (64 × 96 world pixels at double density), tiling seamlessly in all directions |
 

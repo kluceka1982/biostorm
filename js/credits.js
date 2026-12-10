@@ -556,14 +556,14 @@ function credDrawNote(age, a) {
   ctx.globalAlpha = 1;
 }
 
-/** Schlusskarte: BIOSTORM-Logo wie im Titel (mit Farbversatz) und darunter "Thanks for playing". */
+/** Schlusskarte: Pixel-Logo wie im Titel (js/logo.js, eineinhalbfach) und darunter "Thanks for playing". */
 function credDrawEnd(age, a) {
   if (a <= 0) return;
-  const jit = Math.sin(tt * 7) > 0.97 ? 3 : 1; // gelegentliches Zucken wie im Titel
+  const k = 1.5,
+    lw = SP.logo.img.width * k,
+    lh = SP.logo.img.height * k;
   ctx.globalAlpha = a * fadeIn(age, 0.4, 1.2);
-  txt('BIOSTORM', W / 2 - jit, 230, 48, '#ff3b6b88');
-  txt('BIOSTORM', W / 2 + jit, 230, 48, '#38e8ff88');
-  txt('BIOSTORM', W / 2, 230, 48, '#c6ff5e');
+  drawLogo(ctx, W / 2 - lw / 2, 236 - lh * 0.75, k, tt);
   ctx.globalAlpha = a * fadeIn(age, 1.8, 1.2);
   txt('Thanks for playing', W / 2, 296, 24, '#e8f1f4');
   ctx.globalAlpha = 1;
