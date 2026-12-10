@@ -697,9 +697,9 @@ function wardenCatch(e) {
   if (e.ph == 'open') return;
   for (const b of G.pb) {
     if (b.dead || Math.hypot(b.x - e.x, b.y - e.y) > WARDEN_CATCH) continue;
-    if (!coopWardenCatches(e, b)) continue; // Koop-Zug: Feld deckt nur die Seite zum Fütterer (js/coop.js)
+    if (!coopWardenCatches(e, b)) continue; // Koop-Zug: offene Hälfte nach dem Köder (js/coop.js)
     b.dead = 1;
-    if (b.k == 'C' && e.ph == 'shut') {
+    if (b.k == 'C' && e.ph == 'shut' && !coopDuo()) { // zu zweit ist der Ladeschuss der Köder (js/coop.js)
       wardenWarn(e);
       pfxNet('burst', b.x, b.y, 0.6, '#ffffff');
     } else e.cap++;

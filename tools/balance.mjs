@@ -192,6 +192,10 @@ function playInBrowser(cfg) {
     if (!m) return null;
     const low = H - 110;
     switch (m.k) {
+      case 'crab':
+        // Pilot 1 ist der Köder und fliegt dicht unter die Krabbe (innerhalb der Eiskristall-Linie)
+        if (!duo || p.i || m.ph == 'grip') return null;
+        return [m.x, m.y + COOP_MINI.crab.reachY - 40];
       case 'mother':
         if (m.open > 0 || m.sacRest > 0) return null;
         // Allein abwechselnd links und rechts (alle 0,4 s), zu zweit fest je ein Sack
@@ -201,7 +205,8 @@ function playInBrowser(cfg) {
         return [m.x + side * 45, m.y + 80];
       case 'roller':
         if (m.open > 0) return null;
-        return [m.x + (COOP_MINI.roller.wheelX + 12) * (duo ? side : -1), low];
+        // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze
+        return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + (COOP_MINI.roller.wheelX + 12) * (duo ? side : -1), low];
       case 'coupling': {
         if (!duo || !G.train || G.train.squeeze > 0) return null;
         const car = G.en.find(e => e.k == 'train' && !e.dead && e.j == (p.i ? 3 : 0));
@@ -214,13 +219,29 @@ function playInBrowser(cfg) {
         return [q.x + side * 40, q.y + 20];
       }
       case 'warden':
+        // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke
         if (!duo || m.ph == 'open') return null;
-        return [m.x + side * 24, low];
+        return [m.x + side * 26, low];
       case 'maw':
         // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
         if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;
         return [m.x + side * 30, m.y + 90];
     }
+    return null;
+  }
+
+  /**
+   * Feuerkontrolle für die Koop-Züge der Mini-Bosse (true/false), oder null = wie sonst Dauerfeuer.
+   * Brutsäcke und Bremsklötze: im Dunkeln nicht schießen (sonst versiegeln sie), beim Anschwellen und Leuchten schon.
+   * Ereigniswächter: Pilot 1 feuert in Stößen (Ladeschuss als Köder), solange die Lücke zu ist.
+   */
+  function miniFire(p) {
+    if (!coopDuo()) return null;
+    const m = G.en.find(e => e.mini && !e.dead && e.y > 0);
+    if (!m) return null;
+    if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
+    if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
+    if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
     return null;
   }
 
@@ -343,6 +364,9 @@ function playInBrowser(cfg) {
     // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
     const bz = G.boss;
     if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
+    // Koop-Züge der Mini-Bosse: Feuerpausen im Takt der Schwachstellen, Ladeschuss als Köder (js/coop.js)
+    const mf = cfg.nocoop ? null : miniFire(p);
+    if (mf !== null) o.f = mf;
     if (!alive(p)) return;
     if (frame % decideEvery == 0) {
       const [tx, ty] = goal(p),

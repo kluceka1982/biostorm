@@ -4,21 +4,21 @@
    nur langsamer. Allein gibt es je einen Ersatz, damit jeder Mini-Boss solo schaffbar bleibt.
    Keine Text-Hinweise: Leuchten, Lichtfäden, Blitze und Klänge zeigen, was zu tun ist.
 
-   - Brutmutter   Zangengriff: beide Brutsäcke an den Flanken kurz nacheinander treffen (zu zweit von beiden
-                  Piloten) → Maul weit auf, länger offen und doppelt empfindlich.
+   - Brutmutter   Zangengriff: Die Brutsäcke an den Flanken leuchten im Takt kurz auf; nur dann zählen Treffer,
+                  beide Seiten von je einem Piloten → Maul weit auf. Dunkel getroffen = Sack versiegelt.
    - Leitrochen   Blitzableiter: Gleitet er über das Energieband zwischen den Schiffen, schlägt ein Blitz ein,
                   er bäumt sich auf und zeigt länger den Bauch.
-   - Gletscherkrabbe  Köder und Schütze: Zu zweit packt sie den Piloten unter sich mit der Schere statt
-                  zuzuschlagen; der Panzer klafft dabei weit offen, der Partner hat freie Bahn.
-   - Feuerwalze   Bremsklötze: Beide Räder an den Enden glühend schießen blockiert sie mitten im Rollen
-                  (ohne Feuersäule). Allein reicht ein Rad mit mehr Treffern, sie steht dann kürzer.
+   - Gletscherkrabbe  Köder und Schütze: Fliegt ein Pilot zu zweit dicht unter sie (Eiskristall-Linie), packt
+                  sie ihn mit der Schere statt zuzuschlagen; der Panzer klafft weit offen, der Partner hat freie Bahn.
+   - Feuerwalze   Bremsklötze: Zu zweit leuchten die Klötze an beiden Enden im Takt des Rollens auf; beide
+                  im Leuchten treffen blockiert sie (ohne Feuersäule). Allein reicht ein Rad mit mehr Treffern.
    - Panzerzug    Stauchen: Lok und Schlusswagen kurz nacheinander treffen (zu zweit von beiden) → der Zug
                   staucht sich, steht und die Kupplungen glühen weiß (mehr Schaden). Allein mit längerem Fenster.
    - Abschleppkreuzer  Tauziehen: Hängt ein Pilot am Haken und der Partner fliegt dicht an ihn heran, stemmen
                   sich beide gegen die Kette, bis die Winde überhitzt; der Kreuzer liegt lange lahm.
-   - Ereigniswächter  Füttern und Zustechen: Sein Fangfeld deckt nur die Hälfte (links oder rechts) zum
-                  "Fütterer" (wer gerade am meisten hineinschießt). Schüsse durch die andere Hälfte treffen die
-                  Hülle direkt: Ein Pilot füttert, der andere sticht von der anderen Seite zu.
+   - Ereigniswächter  Köder und Zustechen: Zu zweit fängt sein Feld rundum. Ein gefangener Ladeschuss lockt es
+                  für ein paar Sekunden ganz auf die Seite des Schützen; durch die andere Hälfte trifft der
+                  Partner die Hülle direkt.
    - Säurespeier  Würgen: Sind beim Einatmen beide Schiffe dicht vor dem Maul, verschluckt er sich und bleibt
                   lange offen; danach speit er einen breiteren Fächer. Allein löst ein Ladeschuss das Würgen aus.
 
@@ -32,15 +32,22 @@
  * Stellschrauben je Mini-Boss. win = Zeitfenster (s) für zwei Treffer nacheinander (zu zweit bzw. solo),
  * open = so lange bleibt er nach dem Koop-Zug verwundbar, dmg = Schadensfaktor in dieser Zeit,
  * openSolo = Öffnung beim Solo-Ersatz (ohne Schadensfaktor), rest = Pause der Brutsäcke nach dem Aufreißen.
+ * Takt (v0.4.34, Phil: Züge sollen bewusst sein): Brutsäcke und Bremsklötze sind dunkel (dark s), schwellen an
+ * (swell s, Vorwarnung) und leuchten (lit s). Nur leuchtend zählen Treffer (need je Seite, von beiden Piloten);
+ * wer eine dunkle Stelle trifft, versiegelt sie für das nächste Aufleuchten. Dauerfeuer bringt also nichts.
+ * Nach dem Leuchten (bzw. zu Beginn des Rollens) folgt fade s Nachglühen: Schüsse, die noch unterwegs waren,
+ * versiegeln dort nichts.
+ * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Wächter: gapT = so lange bleibt die Lücke nach
+ * einem gefangenen Ladeschuss offen.
  */
 const COOP_MINI = {
-  mother: { win: 1, open: 2.6, dmg: 1.2, openSolo: 1.8, rest: 3, sacX: 28 },
+  mother: { win: 1, open: 3.2, dmg: 2, openSolo: 1.8, rest: 1.5, restSolo: 3, sacX: 28, fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2 },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
-  crab: { reachX: 70, grip: 3.2, dmg: 1.6 },
-  roller: { wheelX: 24, heatDuo: 4, heatSolo: 9, cool: 2.5, openDuo: 3.2, openSolo: 1.6, dmg: 1.2 },
+  crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
+  roller: { wheelX: 24, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
   tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
-  warden: { turn: 2.5, feedFade: 0.6, gap: 6, back: 0.8 },
+  warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
   maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 }
 };
 /**
@@ -96,6 +103,60 @@ function coopMark(e) {
   } else e.coopUsed = 1;
 }
 
+/* ---------- Takt der Schwachstellen (zu zweit: Brutsäcke, Bremsklötze) ---------- */
+
+/**
+ * Setzt die Taktphase e.bph ('fade', 'dark', 'swell', 'lit'). Beim Aufleuchten beginnt die Zählung neu, beim Erlöschen
+ * fallen die Siegel weg (sie gelten genau für ein Aufleuchten).
+ */
+function coopBeatSet(e, ph) {
+  if (e.bph == ph) return;
+  if (ph == 'lit') {
+    e.bhit = [0, 0];
+    e.bby = [-1, -1];
+    if (coopDuo()) sfx(sfxHas('glow') ? 'glow' : 'ping');
+  }
+  if (e.bph == 'lit') e.seal = [0, 0];
+  e.bph = ph;
+}
+
+/**
+ * Treffer an einer Takt-Stelle (Seite side, Schütze by). Gibt true zurück, sobald beide Seiten im selben
+ * Aufleuchten need-mal getroffen sind, und zwar von beiden Piloten (jede Seite von einem anderen).
+ * Dunkel getroffen: Die Stelle bleibt beim nächsten Aufleuchten versiegelt.
+ */
+function coopBeatHit(e, side, by, need) {
+  e.seal = e.seal || [0, 0];
+  if (e.bph == 'dark' || !e.bph) {
+    if (!e.seal[side]) sfx('no');
+    e.seal[side] = 1;
+    return false;
+  }
+  if (e.bph != 'lit' || e.seal[side]) return false; // 'fade' und 'swell': weder zählen noch versiegeln
+  e.bhit[side]++;
+  if (e.bby[side] < 0) e.bby[side] = by;
+  e.sacF = e.sacF || [0, 0];
+  e.sacF[side] = 0.12;
+  if (e.bhit[0] < need || e.bhit[1] < need || e.bby[0] == e.bby[1]) return false;
+  coopBeatSet(e, 'fade');
+  return true;
+}
+
+/** Zeichnet eine Takt-Stelle bei (x, y): dunkel, anschwellend, leuchtend oder versiegelt. */
+function coopBeatDraw(e, side, x, y, col) {
+  const ph = e.bph || 'dark',
+    sealed = e.seal && e.seal[side];
+  if (sealed) {
+    // Versiegelt: dunkler Knoten mit kaltem Rand
+    gxCircle(x, y, 3, '#2a1830', 1);
+    gxRing(x, y, 3, 3, '#6a5a8a', 0.8);
+    return;
+  }
+  if (ph == 'dark' || ph == 'fade') coopSpot(x, y, 2, '#5a3a3a', 0.5);
+  else if (ph == 'swell') coopSpot(x, y, 2 + 2 * ((tt * 3) % 1), col, 0.5);
+  else coopSpot(x, y, 4, e.sacF && e.sacF[side] > 0 ? '#ffffff' : col, 0.9 + 0.1 * Math.sin(tt * 20));
+}
+
 /* ---------- Pro Frame: Mini-Bosse (aus sectorUpdEnemy, vor deren eigener Bewegung) ---------- */
 
 /** Koop-Teil eines Mini-Bosses. Gibt true zurück, wenn die normale Bewegung in diesem Bild ausfallen soll. */
@@ -137,6 +198,25 @@ function coopUpdMother(e, dt) {
   if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.wide > 0) e.wide -= dt;
   if (e.sacRest > 0) e.sacRest -= dt;
+  // Takt der Brutsäcke (nur zu zweit von Bedeutung; während die Säcke ruhen, bleiben sie dunkel)
+  const C = COOP_MINI.mother;
+  if (e.open > 0 || e.sacRest > 0) {
+    coopBeatSet(e, 'fade');
+    e.bt = 0;
+  } else {
+    e.bt = (e.bt || 0) + dt;
+    // Ablauf: Nachglühen → dunkel → anschwellen → leuchten
+    const cyc = e.bt % (C.fade + C.dark + C.swell + C.lit),
+      a = C.fade,
+      b = a + C.dark,
+      c = b + C.swell;
+    coopBeatSet(e, cyc < a ? 'fade' : cyc < b ? 'dark' : cyc < c ? 'swell' : 'lit');
+  }
+  // Zu zweit hält sie inne, solange die Säcke anschwellen und leuchten (kein Schuss, keine Larven): das Zeichen
+  if (coopDuo() && (e.bph == 'swell' || e.bph == 'lit')) {
+    e.dmgK = coopBase();
+    return true;
+  }
   e.dmgK = e.wide > 0 && e.wideDuo ? COOP_MINI.mother.dmg : coopBase();
   return false;
 }
@@ -183,7 +263,8 @@ function coopUpdCrab(e, dt) {
   e.dmgK = coopBase();
   // Kurz bevor die Scheren zuschlagen: Liegt ein Pilot darunter (und fliegen zwei), wird gepackt
   if (e.ph != 'raise' || e.pt + dt <= 0.7 || !coopDuo()) return false;
-  const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.reachX && q.y > e.y);
+  // Der Köder muss bewusst dicht unter sie fliegen (reachY), aus der Ferne schlägt sie normal zu
+  const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.reachX && q.y > e.y && q.y - e.y < C.reachY);
   if (!p) return false;
   e.ph = 'grip';
   e.pt = 0;
@@ -205,24 +286,33 @@ function coopUpdRoller(e, dt) {
   for (let j = 0; j < 2; j++) h[j] = Math.max(0, h[j] - C.cool * dt);
   if (e.blk > 0) e.blk -= dt;
   e.dmgK = e.blk > 0 && e.blkDuo ? C.dmg : coopBase();
-  if (e.ph != 'roll' || e.t < 2) return false;
-  const duo = coopDuo(),
-    both = h[0] >= C.heatDuo && h[1] >= C.heatDuo,
-    one = !duo && Math.max(h[0], h[1]) >= C.heatSolo;
-  if (!both && !one) return false;
-  // Blockiert: sofort in die offene Phase ohne Feuersäule. Die Phase 'vent' dauert in updRoller 2,6 s;
-  // pt wird so gesetzt, dass sie genau so lange dauert wie die Naht offen ist.
-  const open = both ? C.openDuo : C.openSolo;
+  // Takt der Bremsklötze: nur während des Rollens, erst dunkel, dann anschwellend, dann leuchtend (zu zweit)
+  const rolling = e.ph == 'roll' && e.t >= 2;
+  const ph = !rolling || e.pt < C.fade ? 'fade' : e.pt < 2.6 - C.lit - C.swell ? 'dark' : e.pt < 2.6 - C.lit ? 'swell' : 'lit';
+  coopBeatSet(e, ph);
+  // Zu zweit bremst sie, während die Klötze anschwellen und leuchten (Bremsgeräusch kommt mit dem Aufleuchten)
+  e.slowK = coopDuo() && (ph == 'swell' || ph == 'lit') ? 0.3 : 1;
+  if (!rolling || coopDuo() || Math.max(h[0], h[1]) < C.heatSolo) return false;
+  coopRollerBlock(e, false); // allein: ein Rad mit genug Treffern
+  return false;
+}
+/**
+ * Feuerwalze blockiert: sofort in die offene Phase ohne Feuersäule. Die Phase 'vent' dauert in updRoller 2,6 s;
+ * pt wird so gesetzt, dass sie genau so lange dauert wie die Naht offen ist. duo = Koop-Zug (länger, mehr Schaden).
+ */
+function coopRollerBlock(e, duo) {
+  const C = COOP_MINI.roller,
+    open = duo ? C.openDuo : C.openSolo;
   e.ph = 'vent';
   e.pt = 2.6 - open;
   e.open = open;
   e.blk = open;
-  e.blkDuo = both && duo;
-  h[0] = h[1] = 0;
+  e.blkDuo = duo;
+  e.heat = [0, 0];
+  coopBeatSet(e, 'fade');
   sfx(sfxHas('scrape') ? 'scrape' : 'crack');
   pfxNet('burst', e.x, e.y + 10, 1, '#ffc24a');
-  if (both) coopMark(e);
-  return false;
+  if (duo) coopMark(e);
 }
 
 /** Haken des Abschleppkreuzers: Hält der Partner den Gezogenen fest, steht der Haken und die Winde überhitzt. */
@@ -247,36 +337,43 @@ function coopUpdHook(e, dt) {
 }
 
 /**
- * Ereigniswächter: Fütterung abklingen lassen und das Fangfeld zur Seite des Fütterers schwenken.
- * e.face läuft von -1 (deckt die linke Hälfte) bis 1 (rechte Hälfte); um 0 deckt es noch beide.
+ * Ereigniswächter: Zu zweit deckt das Fangfeld rundum. Fängt es einen Ladeschuss (Köder), schwenkt es für gapT
+ * Sekunden ganz zur Seite des Schützen und lässt die andere Hälfte offen. e.face: -1 deckt links, 1 rechts, 0 rundum.
+ * Allein folgt das Feld wie bisher dem Piloten (dort knackt der Ladeschuss die Hülle).
  */
 function coopUpdWarden(e, dt) {
-  const C = COOP_MINI.warden,
-    f = e.feed || (e.feed = [0, 0]);
-  for (let j = 0; j < 2; j++) f[j] *= Math.exp(-C.feedFade * dt);
-  const p = coopWardenFeeder(e),
-    want = p ? (p.x < e.x ? -1 : 1) : 0;
+  const C = COOP_MINI.warden;
+  if (e.gapT > 0) e.gapT -= dt;
+  const want = coopDuo() && e.gapT > 0 && e.ph != 'open' ? e.gapSide : 0;
   e.face = (e.face || 0) + clamp(want - (e.face || 0), -C.turn * dt, C.turn * dt);
   // Geschlossen treffen nur Schüsse durch die Lücke (Koop-Zug, Faktor back); offen ist der alte Weg (zu zweit gedämpft)
   e.dmgK = e.ph == 'open' ? coopBase() : C.back;
   return false;
 }
-/** Kommt ein Schuss durch die ungedeckte Hälfte des Fangfelds? (Die Mitte bleibt auf gap Pixel gedeckt.) */
-const coopWardenGap = (e, b) => (b.x - e.x) * (e.face || 0) < -COOP_MINI.warden.gap * (1 + Math.abs(e.face || 0));
-/** Pilot, zu dem sich das Fangfeld dreht: wer zuletzt am meisten hineingeschossen hat (sonst der nächste). */
+/**
+ * Kommt ein Schuss durch die offene Hälfte des Fangfelds? Nur, wenn es weit genug geschwenkt ist
+ * (die Mitte bleibt auf gap Pixel gedeckt).
+ */
+const coopWardenGap = (e, b) =>
+  Math.abs(e.face || 0) > 0.6 && (b.x - e.x) * (e.face || 0) < -COOP_MINI.warden.gap * (1 + Math.abs(e.face || 0));
+/** Pilot, an den der Wächter seine gefangenen Schüsse zurückschleudert: der letzte Köder, sonst der nächste. */
 function coopWardenFeeder(e) {
-  const f = e.feed || [0, 0],
-    live = G.players.filter(alive);
-  if (!live.length) return null;
-  if (live.length == 1) return live[0];
-  const i = f[1] > f[0] + 0.5 ? 1 : f[0] > f[1] + 0.5 ? 0 : -1;
-  return i >= 0 && alive(G.players[i]) ? G.players[i] : target(e.x, e.y);
+  const p = e.feeder >= 0 ? G.players[e.feeder] : null;
+  return p && alive(p) ? p : target(e.x, e.y);
 }
-/** Fängt das Feld diesen Schuss? Nur auf der Hälfte zum Fütterer. Gefangene zählen als Fütterung. */
+/**
+ * Fängt das Feld diesen Schuss? Nicht in der offenen Hälfte. Zu zweit ist ein gefangener Ladeschuss der Köder:
+ * Das Feld schwenkt zum Schützen und öffnet die andere Hälfte (statt die Hülle sofort zu knacken wie allein).
+ */
 function coopWardenCatches(e, b) {
   if (coopWardenGap(e, b)) return false;
-  const i = coopShooter(b);
-  if (i >= 0 && e.feed) e.feed[i] += 1;
+  if (b.k == 'C' && e.ph == 'shut' && coopDuo()) {
+    e.gapT = COOP_MINI.warden.gapT;
+    e.gapSide = b.x < e.x ? -1 : 1;
+    e.feeder = coopShooter(b);
+    sfx(sfxHas('warp') ? 'warp' : 'phase');
+    pfxNet('burst', b.x, b.y, 0.6, '#ffffff');
+  }
   return true;
 }
 
@@ -325,16 +422,21 @@ function coopHit(e, bl) {
       const C = COOP_MINI.mother;
       // Nur die Flanken: die Mitte bleibt Panzer
       if (Math.abs(bl.x - e.x) < C.sacX * 0.45) return undefined;
-      const side = bl.x < e.x ? 0 : 1;
-      e.sacF = e.sacF || [0, 0];
-      e.sacF[side] = 0.12;
-      sfx('hit');
-      pfxNet('hit', bl.x, bl.y);
-      if (coopPairHit(e, side, coopShooter(bl), C.win)) {
+      const side = bl.x < e.x ? 0 : 1,
+        duo = coopDuo();
+      // Zu zweit im Takt (dunkel getroffen = versiegelt), allein reichen zwei Treffer kurz nacheinander
+      const go = duo ? coopBeatHit(e, side, coopShooter(bl), C.need) : coopPairHit(e, side, coopShooter(bl), C.win);
+      if (!duo || e.bph == 'lit') {
+        e.sacF = e.sacF || [0, 0];
+        e.sacF[side] = 0.12;
+        sfx('hit');
+        pfxNet('hit', bl.x, bl.y);
+      } else clink(bl);
+      if (go) {
         // Zu zweit weit und lange auf, allein nur so weit wie beim normalen Öffnen
         e.wideDuo = coopDuo();
         e.open = e.wide = e.wideDuo ? C.open : C.openSolo;
-        e.sacRest = e.open + C.rest;
+        e.sacRest = e.open + (e.wideDuo ? C.rest : C.restSolo);
         sfx('open');
         pfxNet('burst', e.x, e.y + 10, 0.9, '#ff6a5a');
         coopMark(e);
@@ -363,10 +465,16 @@ function coopHit(e, bl) {
       if (e.open > 0) return undefined;
       const C = COOP_MINI.roller;
       if (Math.abs(bl.x - e.x) < C.wheelX) return undefined;
-      // Rad getroffen: es glüht auf (Hitze), der Schuss prallt trotzdem ab
-      const h = e.heat || (e.heat = [0, 0]);
-      h[bl.x < e.x ? 0 : 1] += bl.d;
+      // Rad getroffen: Der Schuss prallt ab. Zu zweit zählt er nur im Takt (Bremsklötze leuchten),
+      // allein heizt jeder Treffer das Rad auf
+      const side = bl.x < e.x ? 0 : 1;
       clink(bl);
+      if (coopDuo()) {
+        if (e.ph == 'roll' && coopBeatHit(e, side, coopShooter(bl), C.need)) coopRollerBlock(e, true);
+      } else {
+        const h = e.heat || (e.heat = [0, 0]);
+        h[side] += bl.d;
+      }
       return true;
     }
     case 'thook':
@@ -452,7 +560,14 @@ function coopDraw(e, x, y) {
   switch (e.k) {
     case 'mother': {
       if (e.open > 0 || e.sacRest > 0) return;
-      // Zwei Brutsäcke pulsieren im Gleichtakt; ein getroffener leuchtet nach und zieht einen Lichtfaden zum anderen
+      if (coopDuo()) {
+        // Zu zweit: Brutsäcke im Takt; ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
+        const dx = lx(COOP_MINI.mother.sacX);
+        for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y + 3, '#ff9a5a');
+        if (e.bph == 'lit' && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
+        return;
+      }
+      // Allein: Zwei Brutsäcke pulsieren im Gleichtakt; ein getroffener leuchtet nach und zieht einen Lichtfaden zum anderen
       const dx = lx(COOP_MINI.mother.sacX),
         P = e.pair ? e.pair.t : [0, 0],
         F = e.sacF || [0, 0];
@@ -486,13 +601,26 @@ function coopDraw(e, x, y) {
       return;
     case 'roller': {
       if (e.open > 0) return;
-      // Räder glühen mit ihrer Hitze auf (je heißer, desto weißer)
       const h = e.heat || [0, 0],
         dx = lx(COOP_MINI.roller.wheelX + 12);
+      // Zu zweit: Bremsklötze im Takt
+      if (coopDuo()) {
+        for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y, '#ffc24a');
+        return;
+      }
+      // Allein: Räder glühen mit ihrer Hitze auf (je heißer, desto weißer)
       for (let j = 0; j < 2; j++) {
-        const k = clamp(h[j] / COOP_MINI.roller.heatDuo, 0, 1);
+        const k = clamp(h[j] / COOP_MINI.roller.heatSolo, 0, 1);
         coopSpot(x + (j ? dx : -dx), y, 3 + 2 * k, k > 0.95 ? '#fff4c8' : '#ff8a3a', 0.3 + 0.7 * k);
       }
+      return;
+    }
+    case 'crab': {
+      // Zu zweit: Eiskristalle markieren, wie dicht der Köder unter sie fliegen muss
+      if (!coopDuo() || e.ph == 'grip') return;
+      const C = COOP_MINI.crab,
+        yy = y + lx(C.reachY);
+      for (let j = -3; j <= 3; j++) gxRect(snap(x + j * lx(C.reachX / 3)) - 1, snap(yy) - 1, 2, 2, '#bfefff', 0.45 + 0.2 * Math.sin(tt * 4 + j));
       return;
     }
     case 'tow':
@@ -509,10 +637,11 @@ function coopDraw(e, x, y) {
     }
     case 'warden': {
       if (e.ph == 'open') return;
-      // Fangfeld nur auf der Hälfte zum Fütterer: heller Halbbogen (je entschiedener, desto heller)
+      // Ohne Köder deckt das Feld rundum (Ring aus drawWarden); danach ein heller Halbbogen auf der Seite des Köders
       const r = lx(WARDEN_CATCH),
         f = e.face || 0,
         s = f < 0 ? -1 : 1;
+      if (Math.abs(f) < 0.05) return;
       for (let j = 0; j <= 12; j++) {
         const a = (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (Math.PI * j) / 12; // Halbkreis auf Seite s
         gxRect(snap(x + Math.cos(a) * r) - 1, snap(y + Math.sin(a) * r) - 1, 2, 2, '#e8dcff', 0.4 + 0.6 * Math.abs(f));

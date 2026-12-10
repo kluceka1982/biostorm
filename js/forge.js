@@ -509,7 +509,7 @@ function updRoller(e, dt) {
   if (e.open > 0) e.open -= dt;
   if (e.pour > 0) e.pour -= dt;
   if (e.ph == 'roll') {
-    const sp = 130 + lvStep() * 20;
+    const sp = (130 + lvStep() * 20) * (e.slowK ?? 1); // slowK: bremst im Koop-Takt (js/coop.js)
     e.x += e.dir * sp * dt;
     e.roll += e.dir * sp * dt;
     if ((e.x < 150 && e.dir < 0) || (e.x > W - 150 && e.dir > 0)) e.dir = -e.dir;
