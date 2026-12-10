@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.6';
+const VERSION = '0.3.7';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.7',
+    date: '2026-12-10',
+    notes: [
+      'Seitenleisten neu gestaltet: größere, gut lesbare Schrift und eine Karte je Pilot',
+      'Pixel-Icons für Schild, Leben, Bomben, Hauptwaffen, Module, Kasse und Kombo',
+      'Module als drei Kacheln mit Icon, Zustände als Plaketten',
+      'Seitenleisten so hoch wie das Spielfeld; solo stehen Sektor und Kasse rechts'
+    ]
+  },
   {
     v: '0.3.6',
     date: '2026-12-10',

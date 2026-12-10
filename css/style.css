@@ -13,29 +13,55 @@ h1{margin:0;font:16px/1 "Press Start 2P",monospace;color:#c6ff5e;letter-spacing:
 button{font:600 14px "Chakra Petch",sans-serif;color:var(--ink);background:#111821;border:1px solid #2a3646;border-radius:6px;min-height:34px;padding:0 12px;cursor:pointer}
 button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 .stage{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0}
-/* Seitenleisten: Status je Pilot (Schild, Leben, Bomben, Waffe, Ladung, Steckplätze, Zustände), Sektor-Info unten links.
-   Blöcke durch feine Linien getrennt; die rechte Leiste ist gespiegelt. */
-.side{flex:0 0 136px;display:flex;flex-direction:column;gap:12px;padding:10px 0;font:10px/1.6 "Press Start 2P",monospace;color:var(--mut);visibility:hidden}
+/* Seitenleisten: je Pilot eine Karte (Punkte, Schild, Leben, Bomben, Waffe, Ladung, Modul-Kacheln, Zustände),
+   dazu Sektor und Kasse. Gut lesbar: Chakra Petch für Zahlen und Namen, Pixelschrift nur für Überschriften,
+   Pixel-Icons aus js/ui.js (sideIcon). Höhe = Spielfeld (setzt updSide). */
+.side{flex:0 0 clamp(158px,13vw,210px);display:flex;flex-direction:column;gap:10px;font:600 13px/1.25 "Chakra Petch",system-ui,sans-serif;color:var(--ink);visibility:hidden;overflow:hidden}
 .side.on{visibility:visible}
-.side .blk{display:flex;flex-direction:column;gap:5px}
-.side .blk+.blk{border-top:1px solid #ffffff10;padding-top:10px}
-.side .blk:empty{display:none}
-.side .lab{font-size:9px;letter-spacing:.1em}
-.side .dim{color:var(--mut)}
-.side .val{color:var(--ink);font-size:11px}
-.side .row{display:flex;justify-content:space-between;gap:6px;font-size:8px;letter-spacing:.06em;white-space:nowrap}
-.side .row.warn{color:#ff5a5a}.side .row.ready{color:#ffffff}.side .row.gold{color:#ffd25e}.side .row.link{color:#e8fbff}
-.side .meter{height:4px;background:#ffffff14;position:relative;overflow:hidden}
-.side .meter i{position:absolute;inset:0 auto 0 0;background:currentColor}
-/* Schild in 10 Segmente geteilt: dunkle Fugen über dem Balken */
-.side .meter.seg{height:6px}
-.side .meter.seg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),var(--bg) calc(10% - 2px) 10%)}
-.side .off{color:#ffffff1c;font-weight:normal}
-.side .pips{letter-spacing:1px}
-.side .bombs{letter-spacing:2px;color:#cdb8ff}
-.side .slot{font-size:8px;letter-spacing:.06em;color:#ffffff30}.side .slot.on{color:var(--ink)}
-.side .combo{font-size:9px;color:#ffd25e}
-#sideR{text-align:right}#sideR .meter i{inset:0 0 0 auto}#sideR .row{flex-direction:row-reverse}
+.side .card{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;background:linear-gradient(180deg,#0c121acc,#070a10cc);border:1px solid #1b2430;border-top:2px solid var(--pc);box-shadow:inset 0 0 24px #00000080}
+.side .info{margin-top:auto}
+.side .head{display:flex;flex-direction:column;gap:2px}
+.side .name{font:11px/1.4 "Press Start 2P",monospace;color:var(--pc);letter-spacing:.06em}
+.side .score{font-size:20px;font-weight:700;letter-spacing:.08em;color:#fff;font-variant-numeric:tabular-nums}
+.side .sub{font-size:13px;color:var(--mut)}
+.side .sec{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid #ffffff12}
+.side .line{display:flex;align-items:center;gap:8px}
+.side .line.small{font-size:11px}
+.side .line.big b{font-size:20px;font-weight:700}
+.side .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.side .num{margin-left:auto;font-size:20px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.side .num.warn{color:#ff4b4b}
+.side .ico{flex:none;image-rendering:pixelated;filter:drop-shadow(0 0 3px #00000099)}
+.side .icons{display:flex;flex-wrap:wrap;gap:4px;min-height:18px}
+.side .off{opacity:.55}
+.side .meter{display:block;height:5px;background:#ffffff14;position:relative;overflow:hidden}
+.side .meter i{position:absolute;inset:0 auto 0 0;background:currentColor;box-shadow:0 0 8px currentColor}
+.side .meter.seg{height:10px}
+.side .meter.seg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#05070b calc(10% - 2px) 10%)}
+.side .meter.thin{height:4px}
+.side .alert{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff5a5a}
+.side .alert.boss{color:#ff3b6b}
+/* Waffe: Name groß in Waffenfarbe, Stufe als 5 leuchtende Kästchen */
+.side .wname{font-size:17px;font-weight:700;color:var(--wc);text-shadow:0 0 10px color-mix(in srgb,var(--wc) 50%,transparent)}
+.side .lv{display:flex;gap:4px}
+.side .lv i{flex:1;height:7px;background:#ffffff14}
+.side .lv i.on{background:var(--wc);box-shadow:0 0 6px var(--wc)}
+.side .line.small b{margin-left:auto;font-size:12px}
+.side .ready{color:#fff;text-shadow:0 0 8px #fff}
+/* Modul-Kacheln: drei Steckplätze nebeneinander */
+.side .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.side .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:1px dashed #2a3646;color:#3c4a58}
+.side .tile.on{border:1px solid color-mix(in srgb,var(--pc) 45%,#1b2430);background:color-mix(in srgb,var(--pc) 8%,transparent)}
+.side .tile em{font-style:normal;font-size:10px;letter-spacing:.02em;text-align:center;line-height:1.1}
+.side .tile.on em{color:var(--ink)}
+.side .tile b{position:absolute;top:2px;right:4px;font-size:11px;color:var(--pc)}
+/* Zustände als Plaketten */
+.side .chips{display:flex;flex-direction:column;gap:4px}
+.side .chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 6px;background:#ffffff08;border-left:2px solid currentColor}
+.side .chip span{color:var(--ink)}
+.side .chip b{margin-left:auto}
+.side .cash{color:#ffd25e}.side .combo{color:#ffd25e}
+#sideR .card{text-align:left}
 .p1{color:var(--p1)}.p2{color:var(--p2)}.cash{color:#ffd25e}
 .scr{position:relative;aspect-ratio:3/2;background:#000;box-shadow:0 0 0 2px #1b2430,0 0 60px #000}
 .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}

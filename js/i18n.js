@@ -404,6 +404,25 @@ const I18N = {
     'Destroyed or in the rescue pod: respawn and rescue progress are shown in the side panel',
   'Boss-Energie steht jetzt direkt über dem Boss, mit Schadensspur und Marke für die Wutphase':
     'Boss health now sits right above the boss, with a damage trail and a marker for the rage phase',
+  // Änderungshistorie 0.3.7
+  'Seitenleisten neu gestaltet: größere, gut lesbare Schrift und eine Karte je Pilot':
+    'Side panels redesigned: larger, readable text and one card per pilot',
+  'Pixel-Icons für Schild, Leben, Bomben, Hauptwaffen, Module, Kasse und Kombo':
+    'Pixel icons for shield, lives, bombs, main weapons, modules, credits and combo',
+  'Module als drei Kacheln mit Icon, Zustände als Plaketten': 'Modules as three tiles with icons, states as badges',
+  'Seitenleisten so hoch wie das Spielfeld; solo stehen Sektor und Kasse rechts':
+    'Side panels match the playfield height; solo, sector and credits sit on the right',
+  // Seitenleisten mit Icons (js/ui.js): Modulnamen, Zustände
+  Flanke: 'Flank',
+  Heck: 'Rear',
+  Sporen: 'Spores',
+  Drohne: 'Drone',
+  'Schildgen.': 'Shield gen.',
+  frei: 'empty',
+  Schnellfeuer: 'Rapid fire',
+  Verbund: 'Link',
+  bereit: 'ready',
+  'Schild lädt': 'Shield charging',
   // Seitenleisten (js/ui.js, sidePilot)
   LEBEN: 'LIVES',
   BOMBEN: 'BOMBS',
