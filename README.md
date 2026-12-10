@@ -35,6 +35,14 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.3.10
+- Balance: cannon capsules only raise the main weapon up to level 3, levels 4 and 5 come from the dealer (a lost level can always be picked up again)
+- Balance: bosses last much longer (Leviathan, Bastion-7, Swarm Heart), Mother Core a bit easier solo
+- Balance: smaller time bonus after the boss (4 credits per second under 120 s instead of 10 under 150 s), tougher mini-bosses
+- Leviathan: each gill stays open longer (3 s, 3.75 s solo)
+- Armoured Train: turns before leaving the screen, runs a bit slower, and its couplings are easier to hit
+- Cannon capsules are rarer, rapid fire is more common
+
 ### 0.3.9
 - Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer
 - Five minigames: Spore Rain, Current Ride, Airlock Escape, Shooting Gallery and Debris Field, one is picked per sector to fit its theme

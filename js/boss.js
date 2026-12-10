@@ -60,7 +60,7 @@ const BOSS_CFG = {
     gillDx: 112, // Kiemen links und rechts am Kopf
     gillDy: 6
   },
-  heart: { restY: 170, sway: 100, hoseHp: 34, halfHp: 230, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
+  heart: { restY: 170, sway: 100, hoseHp: 55, halfHp: 130, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
 };
 
 /* ---------- 2. Gemeinsame Helfer ---------- */

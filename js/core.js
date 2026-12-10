@@ -1,11 +1,23 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.9';
+const VERSION = '0.3.10';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.10',
+    date: '2026-12-10',
+    notes: [
+      'Balance: Kanonen-Kapseln heben die Hauptwaffe nur noch bis Stufe 3, Stufe 4 und 5 gibt es beim Händler (eine verlorene Stufe holt man immer zurück)',
+      'Balance: Bosse halten deutlich länger durch (Leviathan, Bastion-7, Schwarmherz), Mutterkern solo etwas leichter',
+      'Balance: Zeitbonus nach dem Boss kleiner (4 Credits je Sekunde unter 120 s statt 10 unter 150 s), Mini-Bosse zäher',
+      'Leviathan: jede Kieme bleibt länger offen (3 s, solo 3,75 s)',
+      'Panzerzug: wendet, bevor er das Bild verlässt, fährt etwas langsamer, und die Kupplungen sind leichter zu treffen',
+      'Kanonen-Kapseln seltener, dafür öfter Schnellfeuer'
+    ]
+  },
   {
     v: '0.3.9',
     date: '2026-12-10',

@@ -14,6 +14,19 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.10: Balance-Durchgang
+  'Balance: Kanonen-Kapseln heben die Hauptwaffe nur noch bis Stufe 3, Stufe 4 und 5 gibt es beim Händler (eine verlorene Stufe holt man immer zurück)':
+    'Balance: cannon capsules only raise the main weapon up to level 3, levels 4 and 5 come from the dealer (a lost level can always be picked up again)',
+  'Balance: Bosse halten deutlich länger durch (Leviathan, Bastion-7, Schwarmherz), Mutterkern solo etwas leichter':
+    'Balance: bosses last much longer (Leviathan, Bastion-7, Swarm Heart), Mother Core a bit easier solo',
+  'Balance: Zeitbonus nach dem Boss kleiner (4 Credits je Sekunde unter 120 s statt 10 unter 150 s), Mini-Bosse zäher':
+    'Balance: smaller time bonus after the boss (4 credits per second under 120 s instead of 10 under 150 s), tougher mini-bosses',
+  'Leviathan: jede Kieme bleibt länger offen (3 s, solo 3,75 s)':
+    'Leviathan: each gill stays open longer (3 s, 3.75 s solo)',
+  'Panzerzug: wendet, bevor er das Bild verlässt, fährt etwas langsamer, und die Kupplungen sind leichter zu treffen':
+    'Armoured Train: turns before leaving the screen, runs a bit slower, and its couplings are easier to hit',
+  'Kanonen-Kapseln seltener, dafür öfter Schnellfeuer':
+    'Cannon capsules are rarer, rapid fire is more common',
   // v0.3.9: Bonus-Etappen
   'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler':
     'Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer',
