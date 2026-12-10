@@ -243,6 +243,9 @@ function drawEnemy(e) {
   if (e.hid) return;
   const sk = skin(),
     fl = e.flash > 0;
+  // Elite-Gegner: goldener Lichthof · unter Schild: blasse Blase (Schildträger, js/sector.js)
+  if (e.elite) gxGlow(lx(e.x), lx(e.y), 16, '#ffd25e', 0.45 + 0.2 * Math.sin(tt * 6));
+  if (e.shielded) gxCircle(lx(e.x), lx(e.y), e.r / 2 + 4, '#7fd8ff', 0.18);
   switch (e.k) {
     case 'seg':
       spr(SP[(e.head ? 'head' : 'seg') + sk], e.x, e.y, { sh: 5, fl });
@@ -305,6 +308,8 @@ function drawEnemy(e) {
     case 'split':
       spr(SP['split' + sk], e.x, e.y, { sh: 8, fl });
       break;
+    default:
+      drawSectorEnemy(e); // neue Arten der Sektoren
   }
 }
 /** Zeichnet einen Strang/Schlauch aus Segmenten (Nährstränge, Kühlschläuche). */
@@ -590,6 +595,7 @@ function drawWorld() {
   const shake = G.shake > 0.5 && !m7ReducedMotion() ? Math.min(2, G.shake * 0.4) : 0;
   gxGroup(shake ? { x: Math.round(R(-shake, shake)), y: Math.round(R(-shake, shake)) } : {});
   drawWalls();
+  drawSectorBelow(); // Pfützen, Wracks, Hindernisse, Laserschranken, Ranken
   const sl = SC / 2;
   // Pickups: Credits funkeln, Kapseln leuchten in ihrer Farbe
   for (const k of G.pk) {
@@ -633,6 +639,7 @@ function drawWorld() {
   // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)
   pfxDraw(false);
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);
+  drawSectorAbove(); // Alarmlicht
   gxEndGroup();
   m7DrawFlash();
 }

@@ -259,7 +259,7 @@ function update(dt) {
   if (G.combo && (G.comboT -= dt) <= 0) comboBreak();
   if (G.phase == 'waves') {
     updWaves(dt);
-    if (G.t > G.len) startWarn();
+    if (wavesDone()) startWarn();
   } else if (G.phase == 'warn') {
     WK = Math.max(0, WK - dt * 0.5);
     G.warnT -= dt;
@@ -282,9 +282,12 @@ function update(dt) {
     G.clearT -= dt;
     if (G.clearT <= 0) return G.level % LV.length == LV.length - 1 && !G.loop ? winGame() : openShop();
   }
+  sectorPre();
   updPlayers(dt);
+  sectorPost(dt); // Schleim bremst, Parasit drosselt, Säurespeier saugt (js/sector.js)
   weaponTick(dt); // Ladeschuss, Verbundschuss, Module, Waffenkapsel, Wertung (js/weapons.js)
   updEnemies(dt);
+  sectorUpdate(dt); // Schilde, Hindernisse, Ereignis, Panzerzug
   for (const b of G.pb) {
     // Suchsporen und Schwarmnadeln lenken zum nächsten Ziel (js/weapons.js)
     if (b.k == 'h' || b.k == 'n') steerShot(b, dt);
@@ -301,9 +304,19 @@ function update(dt) {
   const bs = G.boss;
   for (const b of G.pb) {
     if (b.dead) continue;
+    // Hindernisse schlucken Schüsse oder nehmen Schaden (js/sector.js)
+    if (obHitShot(b)) {
+      b.dead = 1;
+      continue;
+    }
     for (const e of G.en) {
       if (e.dead || e.hid) continue;
       if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + (b.r || 4)) ** 2) {
+        // Panzer, Schilde und verwundbare Stellen der Sektor-Arten: Abpraller verbrauchen den Schuss (js/sector.js)
+        if (sectorHit(e, b)) {
+          b.dead = 1;
+          break;
+        }
         // Lanze und Ladeschuss schlagen durch, treffen aber jeden Gegner nur einmal (js/weapons.js)
         if (!shotStrikes(b, e)) continue;
         e.hp -= b.d;
@@ -329,7 +342,8 @@ function update(dt) {
         hurt(p, 16);
       }
     for (const e of G.en)
-      if (!e.dead && !e.hid && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + HIT_CORE) ** 2) {
+      // Ein festgeklammerter Parasit rammt nicht (er drosselt nur das Feuer)
+      if (!e.dead && !e.hid && !(e.att >= 0) && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + HIT_CORE) ** 2) {
         const was = p.inv;
         hurt(p, 25);
         if (!was) {
