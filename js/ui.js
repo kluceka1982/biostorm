@@ -592,7 +592,7 @@ function menuList(items, menu, y0, col, x = W / 2 - 160, w = 320) {
     // Maus: Überfahren wählt den Eintrag, Klick bestätigt (Regler und Umschalter haben eigene Flächen)
     hot(x, y - 22, w, 32, {
       hover: () => {
-        if (menu.cur != j) sfx('tick');
+        if (menu.cur != j) sfx('uiMove');
         menu.cur = j;
       },
       click: () => {
@@ -818,82 +818,42 @@ function drawTitle() {
     // nur zeichnen, wenn das Schiff vor dem Planeten ist (untere Hälfte der Umlaufbahn)
     if (Math.sin(a) > -0.2) drawShipAt(k, x, y, -Math.sin(a) * 0.8, 0);
   }
-  // Abdunkelung links, damit Logo und Menü gut lesbar sind
-  const sh = ctx.createLinearGradient(0, 0, W * 0.6, 0);
-  sh.addColorStop(0, '#05070bee');
+  // Abdunkelung links (Logo und Menü lesbar) und unten (Tastenhilfe, Version)
+  const sh = ctx.createLinearGradient(0, 0, W * 0.55, 0);
+  sh.addColorStop(0, '#05070bf4');
+  sh.addColorStop(0.7, '#05070bcc');
   sh.addColorStop(1, '#05070b00');
   ctx.fillStyle = sh;
   ctx.fillRect(0, 0, W, H);
+  const sb = ctx.createLinearGradient(0, H - 70, 0, H);
+  sb.addColorStop(0, '#05070b00');
+  sb.addColorStop(1, '#05070bf0');
+  ctx.fillStyle = sb;
+  ctx.fillRect(0, H - 70, W, 70);
 
-  // Logo mit leichtem Farbversatz und durchlaufendem Lichtstreifen
-  const lx0 = 80,
-    ly = 150,
-    jit = Math.sin(tt * 7) > 0.97 ? 3 : 1;
-  txt('BIOSTORM', lx0 - jit, ly, 48, '#ff3b6b88', 'left');
-  txt('BIOSTORM', lx0 + jit, ly, 48, '#38e8ff88', 'left');
-  txt('BIOSTORM', lx0, ly, 48, '#c6ff5e', 'left');
-  const sx = lx0 + ((tt * 180) % 700) - 100;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const sg = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
-  sg.addColorStop(0, '#ffffff00');
-  sg.addColorStop(0.5, '#ffffff30');
-  sg.addColorStop(1, '#ffffff00');
-  ctx.fillStyle = sg;
-  ctx.fillRect(sx - 30, ly - 40, 60, 46);
-  ctx.restore();
-  ctx.fillStyle = '#c6ff5e';
-  ctx.fillRect(lx0, ly + 18, 120, 3);
-  ctx.fillStyle = '#c6ff5e44';
-  ctx.fillRect(lx0 + 124, ly + 18, 260, 1);
-  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 48, 15, '#c9d4e2', 'left', 600);
+  drawTitleLogo(64, 104);
 
-  const bl = ((tt * 2) | 0) % 2 == 0,
-    mx = lx0 - 16,
-    my = 300;
-  if (TM.mode == 'menu' && XMENU && !OPT) drawExtras(mx, my); // Extras, Hangar, Bestenliste (js/meta.js)
-  else if (TM.mode == 'menu') {
-    const it = OPT ? OPTION_ITEMS() : TITLE_ITEMS();
-    txt(OPT ? 'OPTIONEN' : 'HAUPTMENÜ', lx0, my - 34, 8, '#6f8794', 'left');
-    menuList(it, OPT || MENU, my, '#c6ff5e', mx, 380);
-  } else {
-    panel(mx, my - 30, 380, 150);
-    const cx = mx + 190;
-    // Klick auf die Hinweiszeile bricht ab (wie Esc)
-    hot(mx, my + 68, 380, 32, {
-      click: () => {
-        sfx('back');
-        if (TM.mode == 'join') TM.mode = 'menu';
-        else netFail('');
-      }
-    });
-    if (TM.mode == 'host') {
-      txt('Dein Raumcode', cx, my, 15, '#93a8b2', undefined, 600);
-      txt(NET ? NET.code : '', cx, my + 52, 32, '#c6ff5e');
-      txt('Gib ihn Pilot 2 · Esc bricht ab', cx, my + 90, 13, '#93a8b2', undefined, 500);
-    } else if (TM.mode == 'join') {
-      txt('Raumcode eingeben', cx, my, 15, '#93a8b2', undefined, 600);
-      txt((TM.code + (bl ? '_' : ' ')).padEnd(5, '·'), cx, my + 52, 32, '#ffb02e');
-      txt(
-        TM.code.length == 5 ? 'Enter verbindet · Esc zurück' : '5 Zeichen · Esc zurück',
-        cx,
-        my + 90,
-        13,
-        '#93a8b2',
-        undefined,
-        500
-      );
-    } else {
-      txt('ONLINE', cx, my + 22, 16, '#e8f1f4');
-      txt('Esc bricht ab', cx, my + 90, 13, '#93a8b2', undefined, 500);
-    }
-  }
-  if (TM.msg) wrap(TM.msg, lx0, 560, 380, 17, 13, '#ffd25e');
-  const top = Math.max(best, hsBest());
-  if (top && !TM.msg) txt('BESTER TEAMSCORE ' + top, lx0, 580, 8, '#ffd25e', 'left');
-  if (!AC && !OPT) txt('Ins Bild klicken · Ton startet mit der ersten Taste', lx0, 612, 12, '#6f8794', 'left', 500);
+  // Linke Spalte: Hauptmenü, Optionen, Extras oder Online-Tafel (Bausteine in js/titlemenu.js)
+  const mx = 48,
+    my = 206,
+    mw = 380,
+    main = TM.mode == 'menu' && !OPT && !XMENU;
+  // Extras, Hangar, Bestenliste (js/meta.js); etwas tiefer, weil darüber noch der Titel des Untermenüs steht
+  if (TM.mode == 'menu' && XMENU && !OPT) drawExtras(mx, my + 20);
+  else if (TM.mode == 'menu' && OPT) groupList(OPTION_ITEMS(), OPT, 'opt', mx, my - 10, mw);
+  else if (TM.mode == 'menu') groupList(TITLE_ITEMS(), MENU, 'title', mx, my, mw);
+  else drawOnlineBox(mx, my, mw);
+
+  // Rechts unten die Pilotenakte, nur im Hauptmenü selbst
+  if (main) drawPilotFile(W - 360, 452, 312);
+
+  // Meldungen (z. B. "Gesperrt: …") und der Hinweis zum Ton über der Tastenhilfe
+  if (TM.msg) wrap(TM.msg, 64, H - 62, 480, 17, 13, '#ffd25e');
+  else if (!AC && !OPT) txt('Ins Bild klicken · Ton startet mit der ersten Taste', 64, H - 54, 12, '#6f8794', 'left', 500);
+  if (TM.mode == 'menu') drawHintBar(64, H - 22, !main);
+
   // Unten rechts: Versionsnummer (öffnet die Änderungshistorie) und Creator-Zeile
-  if (TM.mode == 'menu' && !OPT && !CHLOG && !XMENU) {
+  if (main && !CHLOG) {
     const vx = W - 150,
       vy = H - 58,
       over = mouseIn(vx, vy, 140, 26);
@@ -903,11 +863,34 @@ function drawTitle() {
         sfx('select');
       }
     });
-    txt('v' + VERSION, W - 20, H - 38, 8, over ? '#c6ff5e' : '#8496a3', 'right');
-    if (over) txt('Änderungen', W - 86, H - 38, 12, '#c6ff5e', 'right', 600);
+    txt('v' + VERSION, W - 20, H - 38, 8, over ? MENU_ACCENT : '#8496a3', 'right');
+    if (over) txt('Änderungen', W - 86, H - 38, 12, MENU_ACCENT, 'right', 600);
   }
   txt('a bready game experiment - Glowishcoding 2026', W - 20, H - 16, 12, '#8496a3', 'right', 500);
   if (CHLOG) drawChangelog();
+}
+/**
+ * Logo BIOSTORM mit Farbversatz (gelegentliches Zucken), einem Lichtstreifen, der nur über die
+ * Buchstaben läuft (kein Kasten auf dem Overlay), Unterstrich und Leitspruch.
+ */
+function drawTitleLogo(lx0, ly) {
+  const jit = Math.sin(tt * 7) > 0.97 ? 3 : 2;
+  txt('BIOSTORM', lx0 - jit, ly, 48, '#ff3b6b66', 'left');
+  txt('BIOSTORM', lx0 + jit, ly, 48, '#38e8ff66', 'left');
+  txt('BIOSTORM', lx0, ly, 48, MENU_ACCENT, 'left');
+  // Lichtstreifen: das Logo hell nachzeichnen, beschnitten auf einen schmalen, wandernden Streifen
+  const sx = lx0 + ((tt * 180) % 900) - 160;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx - 14, ly - 44, 28, 50);
+  ctx.clip();
+  txt('BIOSTORM', lx0, ly, 48, '#f4ffd8', 'left');
+  ctx.restore();
+  ctx.fillStyle = MENU_ACCENT;
+  ctx.fillRect(lx0, ly + 16, 120, 3);
+  ctx.fillStyle = MENU_ACCENT + '44';
+  ctx.fillRect(lx0 + 124, ly + 16, 236, 1);
+  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 42, 15, '#c9d4e2', 'left', 600);
 }
 /* ---------- Änderungshistorie ---------- */
 

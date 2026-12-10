@@ -243,6 +243,8 @@ window.BIOSTORM_ASSETS = {
     buy: 'sfx/buy.wav',
     no: 'sfx/no.wav',
     tick: 'sfx/tick.wav',
+    uiMove: 'sfx/uiMove.wav',
+    uiIn: 'sfx/uiIn.wav',
     warn: 'sfx/warn.wav',
     thunder: 'sfx/thunder.wav',
     gust: 'sfx/gust.wav',

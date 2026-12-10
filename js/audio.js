@@ -1061,6 +1061,16 @@ const SFX = {
 
   /* --- Menü, Händler, Ablauf --- */
   tick: (t, o) => tone(1500, t, 0.03, 'sine', 0.14, o),
+  uiMove: (t, o) => {
+    // Auswahl im Menü bewegt: weicher, kurzer Doppel-Blip (Quinte nach oben)
+    tone(1320, t, 0.035, 'triangle', 0.1, o);
+    tone(1980, t + 0.025, 0.04, 'sine', 0.06, o);
+  },
+  uiIn: (t, o) => {
+    // Menüpunkte fliegen ein: luftiges Rauschen mit leicht steigendem Ton darunter
+    sweep(t, 0.24, 0.16, 900, 3200, o);
+    tone(392, t, 0.2, 'sine', 0.05, o, 784);
+  },
   select: (t, o) => {
     tone(784, t, 0.07, 'triangle', 0.16, o);
     tone(1175, t + 0.06, 0.12, 'triangle', 0.16, o);
@@ -1355,6 +1365,8 @@ const SFX_TRIM = {
   pickShield: 6.1,
   pickRapid: 15.3,
   tick: 18.2,
+  uiMove: 14,
+  uiIn: 10,
   select: 6.1,
   back: 9.2,
   pause: 16.7,

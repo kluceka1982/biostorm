@@ -42,6 +42,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.14
+- Main menu redesigned: Play, Online and More groups with pixel icons, Resume shows sector, pilots and continues, a pilot record panel with best score, badges, bosses and sectors, a button hint bar for keyboard or gamepad; menu entries fly in with their own sound, options, extras and the online screen share the new style
+
 ### 0.4.13
 - Two new sectors: The Forge (layer 2, a lava moon) and The Maelstrom (layer 3, a black hole); the star map now shows all eight places, a run stays four sectors long
 - Limited routes: in every run not every place can be reached from every other; sectors you never cleared lie on the map as shadows with a question mark

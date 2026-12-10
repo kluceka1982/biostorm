@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.13';
+const VERSION = '0.4.14';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.14',
+    date: '2026-12-10',
+    notes: [
+      'Hauptmenü neu gestaltet: Gruppen Spielen, Online und Mehr mit Pixel-Icons, Fortsetzen zeigt Sektor, Piloten und Continues, Tafel Pilotenakte mit Bestwert, Abzeichen, Bossen und Sektoren, Tastenhilfe für Tastatur oder Gamepad; Menüpunkte fliegen mit eigenem Klang ein, Optionen, Extras und Online-Bildschirm im selben Stil'
+    ]
+  },
   {
     v: '0.4.13',
     date: '2026-12-10',
@@ -583,6 +590,7 @@ let state = 'intro',
 /** Titelmenü: Modus (menu, host, join) und eingetippter Raumcode. */
 const TM = { mode: 'menu', msg: '', code: '' };
 addEventListener('keydown', e => {
+  PAD_LAST = false; // Tastatur benutzt: Tastenhilfe zeigt wieder Tasten
   // Läuft gerade die Abfrage "Taste drücken" im Menü Tastenbelegung? Dann gehört die Taste nur ihr.
   if (KEYCAP && keyCapture(e)) return;
   // Esc, das gerade die eingefangene Maus freigegeben (und pausiert) hat, soll die Pause nicht gleich wieder aufheben
@@ -668,6 +676,8 @@ const dn = l => l.some(k => keys.has(k)),
 /** Eingabe je Spieler (u d l r f b) und Gamepad-Zustand des letzten Frames. */
 const IN = [{}, {}],
   PADP = [{}, {}];
+/** Zuletzt benutztes Eingabegerät für die Tastenhilfe im Titel (js/titlemenu.js): true = Gamepad, false = Tastatur. */
+let PAD_LAST = false;
 let PADS = [],
   padStart = false,
   padToast = { t: 0, s: '' };
@@ -719,6 +729,8 @@ function readPads() {
     o.np = o.btn.map((x, j) => (x && !(pv.btn && pv.btn[j]) ? j : -1)).filter(j => j >= 0);
     PADP[i] = o;
     if (o.pst) padStart = true;
+    // Knopf gedrückt oder Stick/Kreuz bewegt: Gamepad ist das aktuelle Eingabegerät
+    if (o.np.length || o.pu || o.pd || o.pl || o.pr) PAD_LAST = true;
     PADS.push(o);
   });
 }

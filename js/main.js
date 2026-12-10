@@ -23,38 +23,69 @@ let HELP = false,
 const MENU = { cur: 0 },
   PM = { cur: 0 };
 /**
- * Einträge des Titelmenüs. "Fortsetzen" erscheint nur mit Speicherstand (js/meta.js),
- * die Flugschule steht vorn, bis sie einmal abgeschlossen ist (danach unter Extras).
+ * Einträge des Titelmenüs, gegliedert in Gruppen (grp) mit Icons (ic, js/titlemenu.js).
+ * "Fortsetzen" erscheint nur mit Speicherstand (js/meta.js) und zeigt darunter den Stand des Laufs.
+ * Die Flugschule trägt "NEU", bis sie einmal abgeschlossen ist; danach steht sie nur noch unter Extras.
  */
 const TITLE_ITEMS = () => [
-  ...(META.tut ? [] : [{ n: 'Flugschule', val: () => '★', a: () => startSchool(1) }]),
-  ...(savedRun() ? [{ n: 'Fortsetzen', val: () => tr('Sektor') + ' ' + (savedRun().level + 2), a: resumeRun }] : []),
-  { n: 'Ein Pilot', a: () => newGame(1) },
-  { n: 'Zwei Piloten · lokal', a: () => newGame(2) },
-  { n: 'Online hosten', a: hostGame },
+  ...(savedRun()
+    ? [
+        {
+          grp: 'Spielen',
+          ic: 'play',
+          n: 'Fortsetzen',
+          val: () => tr('Sektor') + ' ' + (savedRun().level + 2),
+          sub: savedRunInfo,
+          a: resumeRun
+        }
+      ]
+    : []),
+  { grp: 'Spielen', ic: 'ship', n: 'Ein Pilot', a: () => newGame(1) },
+  { grp: 'Spielen', ic: 'two', n: 'Zwei Piloten · lokal', a: () => newGame(2) },
+  { grp: 'Online', ic: 'host', n: 'Spiel hosten', a: hostGame },
   {
-    n: 'Online beitreten',
+    grp: 'Online',
+    ic: 'join',
+    n: 'Spiel beitreten',
     a: () => {
       TM.mode = 'join';
       TM.code = '';
       TM.msg = '';
     }
   },
-  { n: 'Extras', a: openExtras },
-  { n: 'Optionen', a: () => (OPT = { cur: 0 }) }
+  ...(META.tut ? [] : [{ grp: 'Mehr', ic: 'star', n: 'Flugschule', val: () => 'NEU', tag: '#ffd25e', a: () => startSchool(1) }]),
+  { grp: 'Mehr', ic: 'box', n: 'Extras', val: () => badgeCount() + '/' + BADGES.length, a: openExtras },
+  { grp: 'Mehr', ic: 'gear', n: 'Optionen', a: () => (OPT = { cur: 0 }) }
 ];
+/**
+ * Zweite Zeile von "Fortsetzen": Name des nächsten Sektors (falls auf der Karte schon gewählt),
+ * Pilotenzahl und übrige Continues.
+ */
+function savedRunInfo() {
+  const s = savedRun();
+  if (!s) return '';
+  const parts = [],
+    stages = runStages(),
+    stage = (s.level + 1) % stages,
+    k = s.route && s.route[stage];
+  if (k != null && LV[k]) parts.push(tr(LV[k].name));
+  parts.push(s.n == 2 ? tr('2 Piloten') : tr('1 Pilot'));
+  if (s.conts != null) parts.push(s.conts + ' ' + tr('Continues übrig'));
+  return parts.join(' · ');
+}
 /** Einträge des Optionsmenüs (aus Titel und Pause erreichbar). vol = Lautstärkeregler (links/rechts). */
 const OPTION_ITEMS = () => [
-  { n: 'Steuerung', a: () => (HELP = true) },
-  { n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
-  { n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
-  { n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
-  { n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
-  { n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
-  { n: 'Vollbild', a: toggleFS },
-  { n: 'Grafik', val: () => (GX.modern ? 'Modern' : 'Klassisch'), a: toggleGfx },
-  { n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
-  { n: 'Zurück', a: () => (OPT = null) }
+  // grp/ic nutzt nur das Titelmenü (groupList, js/titlemenu.js); das Pausenmenü zeigt eine einfache Liste
+  { grp: 'Eingabe', ic: 'pad', n: 'Steuerung', a: () => (HELP = true) },
+  { grp: 'Eingabe', ic: 'key', n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
+  { grp: 'Eingabe', ic: 'mouse', n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
+  { grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
+  { grp: 'Ton', ic: 'note', n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
+  { grp: 'Ton', ic: 'speaker', n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
+  { grp: 'Anzeige', ic: 'screen', n: 'Vollbild', a: toggleFS },
+  { grp: 'Anzeige', ic: 'pixel', n: 'Grafik', val: () => (GX.modern ? 'Modern' : 'Klassisch'), a: toggleGfx },
+  { grp: 'Anzeige', ic: 'globe', n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
+  { ic: 'back', n: 'Zurück', a: () => (OPT = null) }
 ];
 /** Einträge des Pausenmenüs. */
 const PAUSE_ITEMS = () => [
@@ -184,8 +215,8 @@ function navMenu(m, items) {
     m = OPT;
     items = OPTION_ITEMS();
   }
-  if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('tick'));
-  if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('tick'));
+  if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('uiMove'));
+  if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('uiMove'));
   m.cur %= items.length;
   const it = items[m.cur];
   if (it.val && (k.left || k.right)) {

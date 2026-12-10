@@ -14,7 +14,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → starmap → gfx → sprites → particles → backgrounds → render → sector → sectorart → mapart → heartart → terrain → mode7 → bonus → frost → grave → heart → events → forge → void → ui → intro → credits → meta → school → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → starmap → gfx → sprites → particles → backgrounds → render → sector → sectorart → mapart → heartart → terrain → mode7 → bonus → frost → grave → heart → events → forge → void → ui → titlemenu → intro → credits → meta → school → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
 - Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
 - Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
 - Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
@@ -44,6 +44,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Tasten nie fest verdrahten: Spielaktionen über `BIND` aus `js/controls.js` (im Optionsmenü frei belegbar, gespeichert).
 - Balance an einer Stelle: Wellen-Gegner über `BAL` und `ENEMY` (js/game.js), Händlerpreise in `ITEMS` (js/shop.js), Hauptwaffen, Module, Verbundschuss und Sektor-Wertung (`WPN`, `RATE`) in js/weapons.js. Upgrades eher teuer und nicht übermächtig halten.
 - Balance-Änderungen mit `node tools/balance.mjs` nachmessen (ganzer Lauf, `rush`, `boss N`, `mini N`, dazu Erfüllungsquote der Aufträge; Bot-Zeiten × 1,5–2 ≈ Mensch). Bot wird kaum getroffen: Treffer/Tode nicht als Maß nehmen.
+- Titelmenü (ab v0.4.14, Phil): Gruppen mit Pixel-Icons, Pilotenakte, Tastenhilfe und Einflug; Bausteine in `js/titlemenu.js` (`groupList`, `MENU_ICONS`, `drawPilotFile`, `drawHintBar`, `drawOnlineBox`). Neue Einträge in `TITLE_ITEMS`/`OPTION_ITEMS`/`EXTRA_ITEMS` bekommen `grp` und `ic`.
 - Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
 - Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 

@@ -585,14 +585,15 @@ let XPILOTS = 1;
 
 /** Einträge des Menüs Extras. Gesperrte Modi zeigen ein Schloss und ihre Bedingung als Meldung. */
 const EXTRA_ITEMS = () => [
-  { n: 'Piloten', val: () => String(XPILOTS), a: () => (XPILOTS = 3 - XPILOTS) },
-  { n: 'Flugschule', a: () => startSchool(XPILOTS) },
-  { n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
-  { n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
-  { n: 'Bestenliste', a: () => (XVIEW = { kind: 'hs', tab: 0, scroll: 0 }) },
-  { n: 'Abzeichen', val: () => badgeCount() + '/' + BADGES.length, a: () => (XVIEW = { kind: 'badges', tab: 0, scroll: 0 }) },
-  { n: 'Hangar', a: () => (XMENU = { cur: 0, items: HANGAR_ITEMS, title: 'HANGAR', back: openExtras }) },
-  { n: 'Zurück', a: () => (XMENU = null) }
+  // grp/ic: Gruppen und Icons der gegliederten Liste (groupList, js/titlemenu.js)
+  { grp: 'Spielmodi', ic: 'two', n: 'Piloten', val: () => String(XPILOTS), a: () => (XPILOTS = 3 - XPILOTS) },
+  { grp: 'Spielmodi', ic: 'star', n: 'Flugschule', a: () => startSchool(XPILOTS) },
+  { grp: 'Spielmodi', ic: 'skull', n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
+  { grp: 'Spielmodi', ic: 'coin', n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
+  { grp: 'Erfolge', ic: 'cup', n: 'Bestenliste', a: () => (XVIEW = { kind: 'hs', tab: 0, scroll: 0 }) },
+  { grp: 'Erfolge', ic: 'medal', n: 'Abzeichen', val: () => badgeCount() + '/' + BADGES.length, a: () => (XVIEW = { kind: 'badges', tab: 0, scroll: 0 }) },
+  { grp: 'Erfolge', ic: 'wrench', n: 'Hangar', a: () => (XMENU = { cur: 0, items: HANGAR_ITEMS, title: 'HANGAR', back: openExtras }) },
+  { ic: 'back', n: 'Zurück', a: () => (XMENU = null) }
 ];
 /** Modus starten oder, wenn gesperrt, die Bedingung zeigen. */
 function lockedOr(id, go) {
@@ -669,8 +670,8 @@ function extrasLogic() {
     sfx('back');
     return m.back ? m.back() : (XMENU = null);
   }
-  if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('tick'));
-  if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('tick'));
+  if (k.up) ((m.cur = (m.cur + items.length - 1) % items.length), sfx('uiMove'));
+  if (k.down) ((m.cur = (m.cur + 1) % items.length), sfx('uiMove'));
   m.cur %= items.length;
   const it = items[m.cur];
   if ((k.left || k.right) && (it.lr || it.val)) {
@@ -684,8 +685,9 @@ function extrasLogic() {
 }
 /** Untermenü im Titel zeichnen (an der Stelle des Hauptmenüs), im Hangar mit Vorschau der Schiffe. */
 function drawExtras(x, y) {
+  // Überschrift des Untermenüs, darunter die gegliederte Liste (Einflug je Untermenü neu)
   txt(XMENU.title, x + 16, y - 34, 8, '#6f8794', 'left');
-  menuList(XMENU.items(), XMENU, y, '#c6ff5e', x, 380);
+  groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380);
   if (XMENU.title == 'HANGAR') {
     // Vorschau beider Schiffe mit gewählter Lackierung
     // Vorschau unter dem Menü: P1 links, P2 rechts, leicht schwebend
