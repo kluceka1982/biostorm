@@ -40,6 +40,12 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Destroyed or in the rescue pod: respawn and rescue progress are shown in the side panel
 - Boss health now sits right above the boss, with a damage trail and a marker for the rage phase
 
+### 0.9.2
+- End credits: apostrophe added in the personal note
+
+### 0.9.1
+- End credits: spelling fixed in the personal note
+
 ### 0.9.0
 - End credits: a personal note from Bread, faded in sentence by sentence
 - End credits close with the BIOSTORM logo and Thanks for playing

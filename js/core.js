@@ -17,6 +17,16 @@ const CHANGELOG = [
     ]
   },
   {
+    v: '0.9.2',
+    date: '2026-12-10',
+    notes: ['Abspann: Apostroph im persönlichen Text ergänzt']
+  },
+  {
+    v: '0.9.1',
+    date: '2026-12-10',
+    notes: ['Abspann: Schreibweise im persönlichen Text korrigiert']
+  },
+  {
     v: '0.9.0',
     date: '2026-12-10',
     notes: [
