@@ -14,6 +14,20 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.15: Maussteuerung
+  'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert':
+    'Mouse control: a click into the playfield captures the mouse, moving it pushes the ship (never faster than with keys), hold left click to fire, right click fires the bomb, Esc releases the mouse and pauses',
+  'Im Optionsmenü wählbar, welcher Pilot die Maus nimmt (Aus, Pilot 1, Pilot 2); allein und online lenkt sie immer das eigene Schiff':
+    'The options menu sets which pilot uses the mouse (Off, Pilot 1, Pilot 2); solo and online it always steers your own ship',
+  'Tastatur und Gamepad bleiben parallel aktiv: eine Richtungstaste übernimmt sofort, die nächste Mausbewegung gibt die Steuerung zurück':
+    'Keyboard and gamepad stay active alongside: a direction key takes over at once, the next mouse movement hands control back',
+  Maus: 'Mouse',
+  'Maus eingefangen · Esc gibt sie frei': 'Mouse captured · Esc releases it',
+  'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei':
+    'Click captures the mouse · move to steer · left click fire · right click bomb · Esc releases it',
+  Maussteuerung: 'Mouse control',
+  Aus: 'Off',
+  'Schiff fliegt zum Zeiger · Linksklick Feuer · Rechtsklick Bombe': 'Ship flies to the pointer · left click fire · right click bomb',
   // v0.3.14: Levelbau mit Korridoren und Schranken
   'Neuer Levelbau: je Sektor vier große Bauabschnitte, die mit dem Bild scrollen und aus derselben Textur wie die Wände bestehen':
     'New level design: four big sections per sector that scroll with the screen and use the same texture as the walls',

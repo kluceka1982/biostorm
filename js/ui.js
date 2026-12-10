@@ -87,8 +87,8 @@ function mouseTick() {
   if (top && MOUSE.moved && top.hover) top.hover();
   if (top && MOUSE.click && top.click) top.click(fx);
   if (top && MOUSE.down && top.drag) top.drag(fx);
-  // Handzeiger über allem, was man anklicken kann
-  cv.style.cursor = top && (top.click || top.drag) ? 'pointer' : '';
+  // Handzeiger über allem, was man anklicken kann; im Spiel mit Maussteuerung ein Fadenkreuz als Ziel
+  cv.style.cursor = top && (top.click || top.drag) ? 'pointer' : mouseLive() ? 'crosshair' : '';
   MOUSE.moved = MOUSE.click = false;
 }
 /** Setzt eine Lautstärke (mus oder sfx) aus der Mausposition auf dem Regler (fx = 0..1). */
@@ -651,6 +651,13 @@ function drawHelp() {
       tr('Stick oder Kreuz') + ' · ' + tr('Feuer') + ' ' + padText(pad.f) + ' · ' + tr('Bombe') + ' ' + padText(pad.b),
       '#e8f1f4'
     ],
+    [
+      'Maus',
+      MOUSE_PILOT
+        ? tr('Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei') + ' (' + tr(mousePilotName()) + ')'
+        : tr('Maussteuerung') + ': ' + tr('Aus'),
+      '#e8f1f4'
+    ],
     ['Menü', 'Hoch/runter oder Maus wählen, Feuer oder Klick bestätigt', '#e8f1f4'],
     [bindText(BIND.glob.pause), 'Pause und Menü', '#e8f1f4'],
     [bindText(BIND.glob.fs) + ' / ' + bindText(BIND.glob.music), 'Vollbild / Musik', '#e8f1f4'],
@@ -658,8 +665,9 @@ function drawHelp() {
     ['Händler', 'Gemeinsame Kasse, Weiter meldet dich bereit', '#e8f1f4']
   ];
   rows.forEach(([a, b, c], j) => {
-    txt(a, 60, 180 + j * 40, 15, c, 'left', 700, 150);
-    wrap(b, 220, 180 + j * 40, W - 300, 16, 14, '#c9d4e2');
+    // 9 Zeilen im Abstand von 36 passen über die Schließen-Zeile
+    txt(a, 60, 176 + j * 36, 15, c, 'left', 700, 150);
+    wrap(b, 220, 176 + j * 36, W - 300, 16, 14, '#c9d4e2');
   });
   txt('Feuer, Esc oder Klick schließt', W / 2, 510, 12, '#93a8b2', undefined, 600);
 }

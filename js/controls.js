@@ -230,3 +230,135 @@ function padCaptureTick(dt) {
     return;
   }
 }
+
+/* ---------- Maussteuerung ---------- */
+
+/**
+ * Welcher Pilot die Maus nimmt: 0 = aus, 1 = Pilot 1, 2 = Pilot 2 (im Browser gespeichert, Standard Pilot 1).
+ * Allein oder online steuert die Maus immer das eigene Schiff, solange sie nicht aus ist.
+ */
+const MOUSE_KEY = 'biostorm-mouse';
+let MOUSE_PILOT = (() => {
+  try {
+    const v = localStorage.getItem(MOUSE_KEY);
+    return v === null ? 1 : clamp(+v || 0, 0, 2);
+  } catch (e) {
+    return 1;
+  }
+})();
+
+/** Anzeigename der Einstellung im Optionsmenü (deutsch, tr() übersetzt). */
+const mousePilotName = () => ['Aus', 'Pilot 1', 'Pilot 2'][MOUSE_PILOT];
+
+/** Optionsmenü: schaltet aus → Pilot 1 → Pilot 2 → aus und speichert die Wahl. */
+function toggleMousePilot() {
+  MOUSE_PILOT = (MOUSE_PILOT + 1) % 3;
+  MSTEER.on = false;
+  mouseUnlock();
+  try {
+    localStorage.setItem(MOUSE_KEY, String(MOUSE_PILOT));
+  } catch (e) {}
+  sfx('select');
+}
+
+/**
+ * Zustand der Maussteuerung im Spiel (Phil, 2026-12-10: relativ mit eingefangener Maus).
+ * Der erste Linksklick im Spiel fängt den Zeiger ein (Pointer Lock); Mausbewegungen schieben dann ein
+ * unsichtbares Ziel, dem das Schiff mit normalem Tempo folgt. Esc gibt die Maus frei und pausiert.
+ * Klappt das Einfangen nicht (z. B. in manchen eingebetteten Seiten), folgt das Schiff dem sichtbaren Zeiger.
+ * on: die Maus lenkt gerade (nach einer Mausbewegung; jede Richtungstaste schaltet zurück auf Tastatur/Pad).
+ * x/y: Ziel in logischen Koordinaten. mvx/mvy: eingefangene Bewegung seit dem letzten Frame.
+ * bomb: Rechtsklick seit dem letzten Frame. unlockT: Zeitpunkt der letzten Freigabe (gegen doppeltes Esc).
+ */
+const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, unlockT: 0 };
+
+/** Empfindlichkeit: logische Spielpunkte je Bildschirmpixel Mausbewegung. */
+const MOUSE_SENS = 0.9;
+/** Leine: so weit (logische Punkte) darf das unsichtbare Ziel dem Schiff vorauslaufen. Kurz = direktes Gefühl. */
+const MOUSE_LEASH = 40;
+
+/** Läuft gerade ein Spiel, in dem die Maus lenken darf (nicht in Pause, Menüs, Händler)? */
+const mouseLive = () => MOUSE_PILOT > 0 && state == 'play' && !paused;
+
+/** Ist die Maus gerade im Spielfeld eingefangen? */
+const mouseLocked = () => document.pointerLockElement === cv;
+
+/** Fängt die Maus ein (nur aus einem Klick heraus erlaubt). Fehler, etwa in gesperrten Rahmen, bleiben still. */
+function mouseLock() {
+  if (mouseLocked() || !cv.requestPointerLock) return;
+  try {
+    const r = cv.requestPointerLock();
+    if (r && r.catch) r.catch(() => {});
+  } catch (e) {}
+}
+
+/** Gibt die Maus frei, sobald sie nicht mehr lenken darf (Pause, Händler, Titel, Option aus). */
+function mouseUnlock() {
+  if (mouseLocked() && document.exitPointerLock) document.exitPointerLock();
+}
+
+/**
+ * Ergänzt die Eingabe o eines Piloten um die Maus: Ziel mx/my, Feuer (linke Taste gehalten), Bombe (Rechtsklick).
+ * p = Schiff dieses Piloten (für Startpunkt und Leine des Ziels).
+ * Ohne Maussteuerung bleibt mx/my null, damit alte Ziele nicht hängen bleiben (auch online beim Gastgeber).
+ */
+function mouseSteer(o, p) {
+  o.mx = o.my = null;
+  if (!mouseLive()) {
+    MSTEER.on = MSTEER.bomb = false;
+    MSTEER.mvx = MSTEER.mvy = 0;
+    mouseUnlock();
+    return;
+  }
+  const locked = mouseLocked(),
+    moved = locked ? MSTEER.mvx || MSTEER.mvy : MOUSE.moved && MOUSE.x >= 0;
+  // Richtungstaste oder Stick hat Vorrang; die Maus lenkt erst wieder nach der nächsten Bewegung
+  if (o.u || o.d || o.l || o.r) MSTEER.on = false;
+  else if (moved) {
+    // Beim Umschalten startet das Ziel am Schiff, damit es nicht zu einem alten Punkt springt
+    if (!MSTEER.on && p) {
+      MSTEER.x = p.x;
+      MSTEER.y = p.y;
+    }
+    MSTEER.on = true;
+  }
+  if (locked) {
+    // Relativ: Bewegung schiebt das Ziel, die Leine hält es nah am Schiff
+    MSTEER.x += MSTEER.mvx * MOUSE_SENS;
+    MSTEER.y += MSTEER.mvy * MOUSE_SENS;
+    if (p) {
+      const vx = MSTEER.x - p.x,
+        vy = MSTEER.y - p.y,
+        d = Math.hypot(vx, vy);
+      if (d > MOUSE_LEASH) {
+        MSTEER.x = p.x + (vx * MOUSE_LEASH) / d;
+        MSTEER.y = p.y + (vy * MOUSE_LEASH) / d;
+      }
+    }
+    MSTEER.x = clamp(MSTEER.x, 0, W);
+    MSTEER.y = clamp(MSTEER.y, 0, H);
+  } else if (MOUSE.x >= 0) {
+    // Ersatz ohne Einfangen: das Schiff folgt dem sichtbaren Zeiger
+    MSTEER.x = MOUSE.x;
+    MSTEER.y = MOUSE.y;
+  }
+  MSTEER.mvx = MSTEER.mvy = 0;
+  if (MSTEER.on) {
+    // Ganze Zahlen genügen und halten die Online-Nachrichten kurz
+    o.mx = Math.round(MSTEER.x);
+    o.my = Math.round(MSTEER.y);
+  }
+  // Linke Taste halten = Feuer (loslassen lädt den Ladeschuss wie bei der Feuertaste), Rechtsklick = Bombe
+  o.f = o.f || MOUSE.down;
+  o.pf = o.pf || MOUSE.click;
+  if (MSTEER.bomb) {
+    o.b = o.pb = true;
+    MSTEER.bomb = false;
+  }
+}
+
+/** Welcher Pilot (0/1) lokal die Maus bekommt; allein immer Pilot 1. */
+const mousePilotIndex = () => (G && G.players.length < 2 ? 0 : MOUSE_PILOT - 1);
+
+/** Schiff, das online auf diesem Rechner gesteuert wird (Gastgeber Pilot 1, Gast Pilot 2). */
+const ownShip = () => G && G.players && G.players[NET && NET.role == 'guest' ? 1 : 0];

@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.3.14';
+const VERSION = '0.3.15';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.3.15',
+    date: '2026-12-10',
+    notes: [
+      'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert',
+      'Im Optionsmenü wählbar, welcher Pilot die Maus nimmt (Aus, Pilot 1, Pilot 2); allein und online lenkt sie immer das eigene Schiff',
+      'Tastatur und Gamepad bleiben parallel aktiv: eine Richtungstaste übernimmt sofort, die nächste Mausbewegung gibt die Steuerung zurück'
+    ]
+  },
   {
     v: '0.3.14',
     date: '2026-12-10',
@@ -376,6 +385,8 @@ const TM = { mode: 'menu', msg: '', code: '' };
 addEventListener('keydown', e => {
   // Läuft gerade die Abfrage "Taste drücken" im Menü Tastenbelegung? Dann gehört die Taste nur ihr.
   if (KEYCAP && keyCapture(e)) return;
+  // Esc, das gerade die eingefangene Maus freigegeben (und pausiert) hat, soll die Pause nicht gleich wieder aufheben
+  if (e.code == 'Escape' && performance.now() - MSTEER.unlockT < 250) return;
   if (boundCodes().has(e.code)) e.preventDefault();
   if (state == 'title' && TM.mode == 'join') {
     if (/^[a-z0-9]$/i.test(e.key) && TM.code.length < 5) TM.code += e.key.toUpperCase();
@@ -402,18 +413,42 @@ function mousePos(e) {
   MOUSE.y = ((e.clientY - r.top) * H) / r.height;
 }
 cv.addEventListener('pointermove', e => {
+  // Eingefangene Maus: nur die Bewegung zählt (relative Maussteuerung, js/controls.js)
+  if (document.pointerLockElement === cv) {
+    MSTEER.mvx += e.movementX || 0;
+    MSTEER.mvy += e.movementY || 0;
+    return;
+  }
   mousePos(e);
   MOUSE.moved = true;
+});
+// Maus eingefangen: kurzer Hinweis. Freigegeben (Esc) mitten im Spiel: pausieren, wie Esc sonst auch
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === cv) {
+    padToast = { t: 2.5, s: 'Maus eingefangen · Esc gibt sie frei' };
+    MSTEER.on = false; // Ziel startet bei der ersten Bewegung am Schiff, nicht am Klickpunkt
+    return;
+  }
+  MSTEER.unlockT = performance.now();
+  MOUSE.down = false;
+  if (state == 'play' && !paused) setPause(true);
 });
 cv.addEventListener('pointerdown', e => {
   cv.focus();
   audioInit();
+  // Im Spiel mit Maussteuerung: erster Klick fängt die Maus ein, Rechtsklick zündet die Bombe (js/controls.js)
+  if (typeof mouseLive == 'function' && mouseLive()) {
+    mouseLock();
+    if (e.button == 2) MSTEER.bomb = true;
+  }
   if (e.button != 0) return;
   mousePos(e);
   MOUSE.click = true;
   MOUSE.down = true;
 });
 addEventListener('pointerup', () => (MOUSE.down = false));
+// Kein Kontextmenü über dem Spielfeld, damit der Rechtsklick als Bombe frei ist
+cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerleave', () => {
   MOUSE.x = MOUSE.y = -1;
   MOUSE.down = false;
@@ -506,6 +541,8 @@ function readInput() {
       loc['p' + k] = pr(k0[k]) || pr(k1[k]);
     }
     orIn(loc, PADS[0]);
+    // Online lenkt die Maus immer das eigene Schiff
+    mouseSteer(loc, ownShip());
     if (NET.role == 'host') {
       Object.assign(IN[0], loc);
       const r = NET.rk;
@@ -513,6 +550,9 @@ function readInput() {
         IN[1][k] = !!r[k];
         IN[1]['p' + k] = !!NET.rp[k];
       }
+      // Mausziel des Gastes (null = keine Maussteuerung)
+      IN[1].mx = typeof r.mx == 'number' ? r.mx : null;
+      IN[1].my = typeof r.my == 'number' ? r.my : null;
       NET.rp = {};
     } else {
       const m = JSON.stringify(loc);
@@ -530,5 +570,8 @@ function readInput() {
       o['p' + k] = pr(c[k]);
     }
     orIn(o, PADS[i]);
+    // Die Maus gehört dem Piloten aus dem Optionsmenü; der andere bekommt kein Mausziel
+    if (i == mousePilotIndex()) mouseSteer(o, G && G.players[i]);
+    else o.mx = o.my = null;
   });
 }

@@ -100,6 +100,19 @@ function updCapsule(p, dt) {
   sfx('revive');
   fText(p.x, p.y - 24, 'Gerettet!', p.c);
 }
+/**
+ * Richtung zum Mausziel (tx, ty) als Vektor mit Länge höchstens 1, also nie schneller als mit der Tastatur.
+ * step = Strecke, die das Schiff in diesem Frame mit voller Geschwindigkeit fliegt: kurz vor dem Ziel wird
+ * der Vektor so weit gekürzt, dass das Schiff genau ankommt statt hin und her zu zittern.
+ */
+function mouseDir(p, tx, ty, step) {
+  const vx = tx - p.x,
+    vy = ty - p.y,
+    d = Math.hypot(vx, vy);
+  if (d < 0.5) return [0, 0];
+  const k = Math.min(1, d / Math.max(step, 0.001)) / d;
+  return [vx * k, vy * k];
+}
 /** Bewegt die Spieler, Wandkollision, Waffen, Wiedereinstieg. */
 function updPlayers(dt) {
   G.players.forEach((p, i) => {
@@ -131,6 +144,8 @@ function updPlayers(dt) {
       dx *= 0.7071;
       dy *= 0.7071;
     }
+    // Maussteuerung: Schiff fliegt mit normalem Tempo zum Zeiger (js/controls.js, mouseSteer)
+    if (c.mx != null) [dx, dy] = mouseDir(p, c.mx, c.my, sp * dt);
     p.dx += (dx - p.dx) * Math.min(1, dt * 12);
     p.x = clamp(p.x + dx * sp * dt, 14, W - 14);
     p.y = clamp(p.y + dy * sp * dt, 64, H - 24);
