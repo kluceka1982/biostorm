@@ -201,6 +201,7 @@ function gxGrad(kind, stops) {
       },
       true
     );
+    c._grad = true; // Kennung für Verläufe (Schatten und Überzüge der Bosse lassen sie weg, js/bossshow.js)
     GX_GRADS.set(key, c);
   }
   return c;
@@ -312,7 +313,8 @@ function gxRadial(x, y, r, stops, a = 1, add) {
 
 /**
  * Öffnet eine Gruppe mit eigener Verschiebung, Drehung und Größe (wie save/translate/rotate/scale).
- * o: x/y Position, px/py Drehpunkt, rot Drehung, scale Größe, a Deckkraft. Mit gxEndGroup schließen.
+ * o: x/y Position, px/py Drehpunkt, rot Drehung, scale Größe, a Deckkraft, filters Pixi-Filter.
+ * Mit gxEndGroup schließen.
  */
 function gxGroup(o = {}) {
   let c = GX.groupPool[GX.groupsUsed];
@@ -324,6 +326,7 @@ function gxGroup(o = {}) {
   c.rotation = o.rot || 0;
   c.scale.set(o.scale ?? 1);
   c.alpha = o.a ?? 1;
+  c.filters = o.filters || null; // z. B. Alpha-Filter für flache Schatten (js/bossshow.js)
   GX.parent.addChild(c);
   GX.stack.push(GX.parent);
   GX.parent = c;

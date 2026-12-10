@@ -48,7 +48,9 @@ const FB_RUMBLE_FX = {
   death: { strong: 1, weak: 1, ms: 520 }, // Schiff zerstört
   bomb: { strong: 0.6, weak: 0.85, ms: 320 }, // eigene Pulsbombe
   bossIn: { strong: 0.3, weak: 0.15, ms: 700 }, // Boss taucht auf (Warnung)
-  bossDie: { strong: 1, weak: 0.9, ms: 900 } // Boss explodiert (für beide)
+  bossLand: { strong: 0.8, weak: 0.4, ms: 450 }, // Boss landet nach dem Dreh aus der Tiefe (js/bossshow.js)
+  bossDie: { strong: 0.5, weak: 0.6, ms: 900 }, // Boss beginnt zu sterben (für beide)
+  bossEnd: { strong: 1, weak: 1, ms: 1100 } // Schlussknall des Bosses
 };
 
 /** Ab so viel Schildverlust in einem Bild zählt es als Treffer; darunter ist es laufender Schaden (Wand). */
@@ -266,12 +268,14 @@ function fbTick(dt) {
     if (now.b < was.b) fbRumble(p.i, FB_RUMBLE_FX.bomb);
   }
   fbLowShield(dt);
-  // Boss: leichtes Grollen beim Auftritt, kräftiges Rumble für alle bei der Explosion
+  // Boss: leichtes Grollen in der Warnung, Stoß bei der Landung, Zittern beim Sterben, voller Stoß beim Knall
   const b = G.boss,
-    bs = b ? (b.dying ? 'dying' : 'on') : G.phase == 'warn' ? 'warn' : '';
+    bs = b ? (b.dying ? 'dying' : b.landed || b.intro <= 0 ? 'on' : 'intro') : G.phase == 'warn' ? 'warn' : '';
   if (bs != FB.boss) {
     if (bs == 'warn') fbRumbleAll(FB_RUMBLE_FX.bossIn);
+    if (bs == 'on' && FB.boss == 'intro') fbRumbleAll(FB_RUMBLE_FX.bossLand);
     if (bs == 'dying') fbRumbleAll(FB_RUMBLE_FX.bossDie);
+    if (!b && FB.boss == 'dying') fbRumbleAll(FB_RUMBLE_FX.bossEnd);
     FB.boss = bs;
   }
 }

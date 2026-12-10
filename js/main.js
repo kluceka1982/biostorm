@@ -311,6 +311,7 @@ function update(dt) {
   if (pauseLogic()) return;
   if (DEBUG) debugPlayKeys();
   dropInCheck(); // Pilot 2 drückt Feuer und fliegt mit (js/meta.js)
+  dt *= bossSlow(); // Zeitlupe kurz vor dem Schlussknall eines Bosses (js/bossshow.js)
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
   G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
@@ -692,7 +693,10 @@ function frame(now) {
     netPingTick(dt); // Antwortzeit für die Seitenleiste messen (js/net.js)
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
     // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
-    if (!paused) pfxUpdate(dt);
+    if (!paused) {
+      pfxUpdate(dt * bossSlow()); // in der Zeitlupe des Boss-Abgangs auch die Teilchen langsamer
+      bossShowTick(dt); // Schlussblitz, Druckwellen, Nachglühen altern lassen (js/bossshow.js)
+    }
     fbTick(dt); // Treffer-Feedback und Rumble aus dem Spielzustand ableiten (js/feedback.js)
   } catch (err) {
     console.error(err);

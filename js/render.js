@@ -380,6 +380,7 @@ function chain(pts, s, dead, pulse) {
 }
 /** Zielmarkierung um Spieler p (Bastion-7). */
 function reticle(p, c) {
+  if (BSHOW.pass) return; // Schatten und Leuchtüberzug des Bosses (js/bossshow.js) zeigen keine Zielmarken
   const x = lx(p.x),
     y = lx(p.y),
     r = 12 + (((tt * 8) | 0) % 2);
@@ -618,6 +619,7 @@ function drawWorld() {
   gxGroup(shake ? { x: Math.round(R(-shake, shake)), y: Math.round(R(-shake, shake)) } : {});
   drawWalls();
   drawSectorBelow(); // Pfützen, Wracks, Hindernisse, Laserschranken, Ranken
+  bossShowBelow(); // Schatten-Überflug in der Warnung, Bossschatten am Boden, Aura (js/bossshow.js)
   const sl = SC / 2;
   // Pickups: Credits funkeln, Kapseln leuchten in ihrer Farbe
   for (const k of G.pk) {
@@ -644,12 +646,8 @@ function drawWorld() {
   }
   G.en.forEach(drawEnemy);
   drawBonusWorld(false); // Minispiel: ferne Objekte, Ringe und Schatten am Boden (js/bonus.js)
-  // Boss erscheint zu Beginn drehend aus der Tiefe (js/mode7.js)
-  // (Bosse mit eigenem Auftritt, BOSS_EXT[k].ownIntro, zeichnen sich ohne die Drehung)
-  if (G.boss) {
-    if (BOSS_EXT[G.boss.k] && BOSS_EXT[G.boss.k].ownIntro) drawBoss(G.boss);
-    else m7DrawBossIntro(G.boss, () => drawBoss(G.boss));
-  }
+  // Boss: Dreh aus der Tiefe (js/mode7.js), Erwachen, Herzschlag-Leuchten und Abgang (js/bossshow.js)
+  if (G.boss) bossShowDrawBoss(G.boss);
   // Rauch und Trümmer liegen unter den Schüssen, damit die Kugeln lesbar bleiben
   pfxDraw(true);
   // Gegnerische Kugeln mit rotem Schein
@@ -669,5 +667,6 @@ function drawWorld() {
   if (WK > 0.01) drawStrip(layer(PAL.th, 'fg'), sl * 1.6);
   drawSectorAbove(); // Alarmlicht
   gxEndGroup();
+  bossShowAbove(); // Bildrand im Bosskampf, Druckwellen, Schlussblitz (wackelt nicht mit)
   m7DrawFlash();
 }

@@ -459,6 +459,7 @@ function pfxBossAmbient(b, chance, M) {
       if (chance(3)) pfxSparks(x, y, 2, M.spark, -Math.PI / 2, 1.2, 60, 200, 0.5);
     }
   }
+  bossShowAmbient(b, chance); // Teilchen je Boss: Schleim, Eisnebel, Glut, Funken (js/bossshow.js)
   // Wut-Phase: dunkelroter Qualm und Glut steigen auf
   if (b.rage) {
     if (chance(14)) pfxSmoke(b.x + R(-60, 60), b.y + R(-30, 40), 1, '#ff7a6a', 6, 0.8, 1.1);

@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.36
+- Bosses more menacing, with dramatic entrances and exits: during the boss warning the light dims, the edges pulse red and the boss's huge shadow sweeps over the pilots. After spinning up from the depths it lands with a shockwave, awakens glowing, and its name and title appear large on screen. During the fight the edges darken, it casts a ground shadow and each boss has its own aura (lightning, searchlights, frost mist, ghost light, embers, a light-eating halo). Each boss dies differently (bursting, sinking, shattering, melting, meltdown, collapsing): cracks break open, explosions grow denser, it glows white, slow motion, then a flash and a shockwave. New sounds for the landing and the final blast
+
 ### 0.4.35
 - Mini-boss co-op moves are more deliberate: the brood sacs and the brake shoes of the fire roller only light up briefly in rhythm (hitting them while dark seals them), the brood mother pauses and the roller brakes meanwhile; the glacier crab only grabs a pilot who flies right under it (ice crystal line); the event warden only opens its gap after a charge shot lures it
 

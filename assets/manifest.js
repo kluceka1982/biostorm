@@ -267,6 +267,8 @@ window.BIOSTORM_ASSETS = {
     split: 'sfx/split.wav',
     revive: 'sfx/revive.wav',
     bossDie: 'sfx/bossDie.wav',
+    bossLand: 'sfx/bossLand.wav',
+    bossFinal: 'sfx/bossFinal.wav',
     respawn: 'sfx/respawn.wav',
     homing: 'sfx/homing.wav',
     eshot: 'sfx/eshot.wav',

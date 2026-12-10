@@ -496,6 +496,7 @@ function drawPlay() {
   drawSchool(); // Flugschule: Aufgabe und Ziele (js/school.js)
   drawNotes(); // Abzeichen, Aufträge, Einsteiger (js/meta.js)
   if (G.boss) drawBossBar(G.boss); // Boss-Energie über dem Boss
+  bossShowCard(); // Namenszug beim Auftritt (js/bossshow.js)
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
     txt('SEKTOR ' + (G.level + 1), W / 2, H / 2 - 30, 32, '#fff');

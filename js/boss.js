@@ -22,7 +22,9 @@ const BOSS_CFG = {
   // Belohnung beim Sieg: base + step je Schwierigkeitsstufe für jeden Piloten im Feld, dazu ein Zeitbonus von
   // fastPerSec Credits je Sekunde unter fastUnder (vorher 10 je Sekunde unter 150 s: das war über die Hälfte der Einnahmen)
   reward: { base: 200, step: 60, fastUnder: 120, fastPerSec: 4 },
-  introTime: 2.6, // Sekunden Auftritt (passend zu M7_BOSS_T in mode7.js): Boss brüllt, schießt noch nicht
+  // Sekunden Auftritt: 2,6 s Dreh aus der Tiefe (M7_BOSS_T in mode7.js), dann Landung und Erwachen mit Namenszug
+  // (js/bossshow.js, v0.4.36). Solange schießt der Boss noch nicht.
+  introTime: 4,
   rageAt: 0.5, // unter diesem Anteil Lebensenergie wird der Boss wütend (schneller, mehr Muster)
   rageSpeed: 0.7, // Faktor für die Angriffspausen in der Wut-Phase
   soloHp: 0.75, // Faktor für alle Trefferpunkte, wenn nur ein Pilot im Feld ist (je Boss überschreibbar)
@@ -149,6 +151,20 @@ function bossTargets(b) {
     Trefferpunkte wachsen mit der Schwierigkeitsstufe (lvStep, js/game.js).
     Solo: weniger Trefferpunkte (hk, Faktor soloHp: allgemein 0,75, je Boss überschreibbar) und 60 % längere Zeitfenster (tw). */
 function mkBoss() {
+  const b = mkBossBody();
+  // Bosse mit eigenem Auftritt (BOSS_EXT[k].ownIntro) brüllen und beben erst, wenn ihr Auftritt es will
+  if (!(BOSS_EXT[b.k] && BOSS_EXT[b.k].ownIntro)) {
+    addShake(5);
+    sfx('bossRoar');
+  }
+  return b;
+}
+
+/**
+ * Baut den Boss des aktuellen Sektors ohne Klang und Beben. Auch für den Schatten-Überflug in der
+ * Bosswarnung (js/bossshow.js), deshalb hier keine Änderungen am Spielzustand G.
+ */
+function mkBossBody() {
   const k = PAL.bk,
     np = G.players.filter(p => !p.out).length,
     solo = np < 2,
@@ -187,11 +203,6 @@ function mkBoss() {
   if (k == 'levi') mkLevi(b);
   if (k == 'bastion') mkBastion(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
-  // Bosse mit eigenem Auftritt (BOSS_EXT[k].ownIntro) brüllen und beben erst, wenn ihr Auftritt es will
-  if (!(BOSS_EXT[k] && BOSS_EXT[k].ownIntro)) {
-    addShake(5);
-    sfx('bossRoar');
-  }
   return b;
 }
 
@@ -213,7 +224,9 @@ function updBoss(dt) {
   b.y += (BOSS_CFG[b.k].restY - b.y) * Math.min(1, dt * 0.8);
   if (b.intro > 0) {
     b.intro -= dt;
-    if (b.intro > 1.2) addShake(2); // Grollen beim Einschweben
+    // Allgemeiner Auftritt (js/bossshow.js): Landung mit Druckwelle nach dem Dreh aus der Tiefe, danach
+    // Erwachen und Namenszug. Bosse mit eigenem Auftritt (ownIntro) machen das selbst.
+    if (!(ext && ext.ownIntro)) bossShowIntro(b, dt);
     return;
   }
   if (b.k == 'mother') updMother(b, dt);
@@ -234,24 +247,16 @@ function updBoss(dt) {
   }
 }
 
-/** Todessequenz: Kettenexplosionen, dann große Explosion, Credits und Bonus. */
+/**
+ * Todessequenz: Ein Boss mit eigenem Abgang (BOSS_EXT[k].death liefert true, solange er läuft) oder der
+ * allgemeine aus js/bossshow.js (Zucken, Risse, immer dichtere Explosionen, Zeitlupe, Schlussknall).
+ * Danach: Credits und Bonus.
+ */
 function updBossDeath(b, dt) {
-  // Eigener Abgang (Haken BOSS_EXT[k].death): true = der Boss übernimmt dieses Bild ganz, sonst läuft der
-  // allgemeine Ablauf (Zusatzeffekte des Bosses dürfen trotzdem im Haken passieren, dann false zurückgeben)
   const ext = BOSS_EXT[b.k];
   if (ext && ext.death && ext.death(b, dt)) return;
-  b.dieT -= dt;
-  b.beam = null;
-  addShake(3);
-  if (Math.random() < dt * 14) {
-    const h = b.halves ? pick(b.halves) : b;
-    explode(h.x + R(-70, 70), h.y + R(-50, 50), 14, pick(['#ff5c8a', '#ffd25e', '#ffb02e']), 1);
-    sfx('boom', 1);
-  }
-  if (b.dieT > 0) return;
+  if (!bossShowDeath(b, dt)) return;
   const cx = b.halves ? W / 2 : b.x;
-  explode(cx, b.y, 80, '#ffd25e', 1);
-  addShake(8);
   for (let j = 0; j < 24; j++)
     G.pk.push({
       k: 'c',
@@ -281,12 +286,13 @@ function updBossDeath(b, dt) {
 /** Boss besiegt: Todessequenz starten, Gegnerschüsse löschen. */
 function bossDie(b, by) {
   b.dying = true;
-  b.dieT = 2.8;
+  b.dieT = b.dieMax = BOSS_SHOW_CFG.dieTime; // Dauer des Abgangs (js/bossshow.js)
   b.killT = b.t; // Kampfdauer für den Zeitbonus
   if (by) by.score += 5000;
   G.eb.length = 0;
   b.beam = null;
   sfx('bossDie');
+  setSong('none'); // Musik bricht ab: der Abgang gehört den Explosionen
 }
 
 /* ---------- 4a. Mutterkern (Sektor 1, Bio-Nest) ----------

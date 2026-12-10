@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.35';
+const VERSION = '0.4.36';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.36',
+    date: '2026-12-10',
+    notes: [
+      'Endbosse bedrohlicher, Auftritt und Abgang dramatischer: In der Bosswarnung wird es dunkel, der Rand pulsiert rot und der riesige Schatten des Bosses zieht über die Piloten hinweg. Nach dem Dreh aus der Tiefe landet er mit Druckwelle, erwacht leuchtend, und sein Name steht mit Beinamen groß im Bild. Im Kampf dunkler Bildrand, Bodenschatten und eine eigene Aura je Boss (Blitze, Suchscheinwerfer, Eisnebel, Geisterlicht, Glut, Lichtschlucker). Abgang je Boss verschieden (platzen, versinken, zerspringen, schmelzen, Kernschmelze, in sich zusammenfallen): Risse brechen auf, Explosionen immer dichter, Weißglut, Zeitlupe, dann Blitz und Druckwelle. Neue Klänge für Landung und Schlussknall'
+    ]
+  },
   {
     v: '0.4.35',
     date: '2026-12-10',

@@ -1501,6 +1501,23 @@ const SFX = {
     noise(t, 2.4, 0.7, 'lowpass', 380, o);
     tone(60, t, 2.4, 'sawtooth', 0.25, o, 20);
     noise(t, 2.4, 0.35, 'lowpass', 600, rev);
+  },
+  bossLand: (t, o, rev) => {
+    // Landung nach dem Dreh aus der Tiefe (js/bossshow.js): harter, tiefer Aufschlag, dann ein kurzes Brüllen
+    tone(90, t, 0.9, 'sine', 0.6, o, 24, 0.002);
+    noise(t, 0.5, 0.8, 'lowpass', 900, o);
+    noise(t, 1.4, 0.3, 'lowpass', 250, rev);
+    chorus(48, t + 0.25, 1.1, 'sawtooth', 0.14, o, 0.15);
+    tone(140, t + 0.25, 1.1, 'square', 0.04, rev, 70, 0.2);
+  },
+  bossFinal: (t, o, rev) => {
+    // Schlussknall eines Bosses: Knall mit langem Nachgrollen, darüber ein fallendes Zischen
+    tone(70, t, 2.8, 'sine', 0.7, o, 16, 0.002);
+    noise(t, 0.6, 0.9, 'lowpass', 2200, o);
+    noise(t, 3.2, 0.5, 'lowpass', 300, o);
+    noise(t, 3.4, 0.35, 'lowpass', 700, rev);
+    sweep(t, 1.6, 0.18, 3000, 200, rev);
+    tone(45, t + 0.1, 2.6, 'sawtooth', 0.18, o, 20);
   }
 };
 
@@ -1563,6 +1580,8 @@ const SFX_TRIM = {
   overheat: 12.7,
   split: 5.3,
   bossDie: 0.7,
+  bossLand: 0, // v0.4.36 gemessen: -9 dB, so laut wie bossDie (-10 dB)
+  bossFinal: 0, // -6,6 dB: bewusst der lauteste Boss-Klang (Schlussknall)
   wake: 2.2,
   glow: 1.0, // leiser Untergrund, der Ping soll herausstechen
   ping: 1.0,
@@ -1620,7 +1639,7 @@ function synthSfx(k, t) {
  *   SOUND.music('boss')     Musik wechseln, mit Überblendung ('none' = Stille)
  *   SOUND.names()           Liste aller Effektnamen
  * Für Bosse gedacht: bossRoar (Auftritt), bossRage (Wut-Phase), phase, charge, laser, lock, shieldUp, shieldDown, open,
- * regrow, node, clink, overheat, split, warn, bossDie.
+ * regrow, node, clink, overheat, split, warn, bossDie, bossLand (Landung), bossFinal (Schlussknall).
  */
 const SOUND = {
   play: (name, big) => sfx(name, big),
