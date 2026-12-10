@@ -554,6 +554,11 @@ function continueFromCheckpoint() {
   });
   state = 'play';
   paused = false;
+  // Der Game-Over-Bildschirm malt die Kulisse des Kerns (scene() setzt PAL = LV[3]). Vor der Bosswarnung
+  // deshalb den Sektor des Laufs zurückholen, sonst käme statt des eigenen Bosses das Schwarmherz samt
+  // Finale-Musik (startLevel macht das für den Wellen-Checkpoint selbst)
+  PAL = curSec();
+  WK = 1;
   if (c.boss) startWarn();
   else startLevel();
   sfx('respawn');

@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.27
+- Fixed: a continue during a boss fight brought the Swarm Heart and the finale music instead of the sector's own boss
+
 ### 0.4.26
 - Story with more room to breathe: silent black pauses before and after each section (prologue, launch, epilogue, twist) so the music can ring out
 - Prologue panels now last three bars each, the last bar of each just breathes with drones and reverb; the epilogue pauses briefly before the homecoming melody, and the twist runs longer and fades out more slowly

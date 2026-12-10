@@ -15,6 +15,8 @@ let LANG = (() => {
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
   // v0.4.26: Pausen in der Story
+  'Fehler behoben: Ein Continue im Bosskampf holte statt des eigenen Bosses das Schwarmherz samt Finale-Musik':
+    'Fixed: a continue during a boss fight brought the Swarm Heart and the finale music instead of the sector\'s own boss',
   'Story mit mehr Luft: stille, schwarze Pausen vor und nach jedem Abschnitt (Vorspann, Start, Epilog, Twist), damit die Musik ausklingen kann':
     'Story with more room to breathe: silent black pauses before and after each section (prologue, launch, epilogue, twist) so the music can ring out',
   'Vorspann-Bilder jetzt je drei Takte lang, der letzte Takt atmet jeweils nur mit Dröhnen und Hall aus; der Epilog holt vor der Heimkehr-Melodie kurz Luft, der Twist läuft länger und blendet langsamer aus':
