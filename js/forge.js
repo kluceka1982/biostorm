@@ -856,7 +856,8 @@ function drawAnvilSteam(b, p) {
  */
 const GLOW_HEAT = 0.075, // Aufheizen je Sekunde (Anteil)
   GLOW_COOL = 0.45, // Abkühlung je durchflogenem Ring
-  GLOW_RING = 46, // Innenradius eines Rings (logische Pixel)
+  GLOW_RING = 58, // Innenradius eines Rings (logische Pixel; v0.4.32: 46 → 58)
+  GLOW_FLY = 3, // Flugzeit eines Rings aus der Tiefe (s, sinkt gegen Ende um 0,6; v0.4.32: 2,2 → 3)
   GLOW_VAL = 8; // Credits je Ring und Pilot
 
 BONUS_GAMES.glowrun = {
@@ -864,6 +865,7 @@ BONUS_GAMES.glowrun = {
   hint1: 'Fliege durch die Kühlringe · Nicht überhitzen',
   hint2: 'Fliegt durch die Kühlringe · Zusammen im selben Ring zählt mehr',
   fire: false,
+  medal: [0.25, 0.5, 0.72], // eigene Medaillenschwellen wie Strömungsritt (v0.4.32, js/bonus.js)
   tilt: 0.5,
   start(bo) {
     bo.ringT = 1;
@@ -875,7 +877,7 @@ BONUS_GAMES.glowrun = {
     bo.ringT -= dt;
     if (bonusSpawning(bo) && bo.ringT <= 0) {
       bo.ringT = 1.6 - prog * 0.5;
-      bo.it.push({ k: 'ring', x: R(130, W - 130), y: R(220, H - 70), z: BONUS_Z, v: BONUS_Z / (2.2 - prog * 0.5) });
+      bo.it.push({ k: 'ring', x: R(130, W - 130), y: R(220, H - 70), z: BONUS_Z, v: BONUS_Z / (GLOW_FLY - prog * 0.6) });
       bo.max += GLOW_VAL * G.n + (G.n > 1 ? 6 : 0);
     }
     // Lavafontänen aus der Tiefe, jede zweite auf einen Piloten
@@ -929,7 +931,9 @@ BONUS_GAMES.glowrun = {
       const near = 1 - o.z / BONUS_Z,
         P = bonusProj(o.x, o.y, o.z);
       if (o.k == 'ring') {
-        // Kühlring: kalter blauer Reif, der aus der Tiefe auf die Ebene zufliegt
+        // Kühlring: kalter blauer Reif, der aus der Tiefe auf die Ebene zufliegt; die Zielmarke
+        // auf der Ebene zeigt von Anfang an, wo er ankommt (js/bonus.js)
+        if (!front) bonusGateMark(o.x, o.y, GLOW_RING, 1, '#7fe0ff', near);
         if (front != o.z < 25) continue;
         const r = lx(GLOW_RING * P.s);
         gxRing(lx(P.x), lx(P.y), r, r, '#7fe0ff', 0.4 + near * 0.5);

@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.31';
+const VERSION = '0.4.32';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.32',
+    date: '2026-12-10',
+    notes: [
+      'Bonus-Etappen mit Ringen (Strömungsritt, Glutlauf) leichter und klarer: Ringe fliegen langsamer heran und sind größer, eine Zielmarke auf der Ebene zeigt schon beim Auftauchen, wo man durchfliegen muss, und ein schrumpfender Anzeigering zeigt, wann. Blitze im Strömungsritt kündigen sich länger an und kommen seltener (zu zweit noch etwas seltener), Medaillen etwas leichter'
+    ]
+  },
   {
     v: '0.4.31',
     date: '2026-12-10',

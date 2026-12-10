@@ -5,7 +5,7 @@
    und derselben Steuerung. Alles, was ein Minispiel braucht, steht in G.bo und geht damit
    automatisch im Schnappschuss an den Gast (js/net.js); Klänge und Explosionen ebenso.
 
-   Neues Minispiel: einen Eintrag in BONUS_GAMES anlegen (start, update, draw) und im Sektor
+   Neues Minispiel: einen Eintrag in BONUS_GAMES anlegen (start, update, draw, optional medal) und im Sektor
    (LV in js/core.js) mit bonus: '<name>' eintragen. Sektoren ohne Eintrag gehen direkt zum Händler.
 
    Gemeinsame Regeln aller Minispiele:
@@ -40,6 +40,15 @@ const BONUS_VP = { x: W / 2, y: 60 },
   BONUS_DEPTH = 7;
 /** Tiefe, in der Objekte am Fluchtpunkt starten (siehe oben, warum 100). */
 const BONUS_Z = 100;
+
+/** Strömungsritt: Flugzeit eines Rings aus der Tiefe (s), Abstand zwischen zwei Ringen (s, sinkt gegen Ende
+ *  um 0,5), Fangradius auf der Ebene (logische Pixel) und Stauchung der Ellipse. v0.4.32 (Phil: zu schwer):
+ *  Flugzeit 1,9 → 2,8 s, Radius 46 → 60. */
+const RING_FLY = 2.8,
+  RING_GAP = 2.1,
+  RING_R = 60,
+  RING_SQ = 0.62,
+  RING_BOLT_WARN = 1.15; // Vorwarnzeit einer Blitzsäule (s; v0.4.32: 0,9 → 1,15, Abstand 2,6 → 3 s)
 
 /* ---------- Gemeinsame Hilfen ---------- */
 
@@ -177,8 +186,10 @@ function finishBonus(bo) {
   const share = bo.max ? bo.cash / bo.max : 0;
   bo.share = Math.round(share * 100);
   bo.medal = -1;
-  BONUS_MEDAL.forEach((m, k) => {
-    if (share >= m.min) bo.medal = k;
+  // Ein Minispiel kann eigene Schwellen haben (medal: [Bronze, Silber, Gold] als Anteil), sonst gelten BONUS_MEDAL
+  const mins = BONUS_GAMES[bo.id].medal || BONUS_MEDAL.map(m => m.min);
+  mins.forEach((min, k) => {
+    if (share >= min) bo.medal = k;
   });
   bo.add = bo.medal >= 0 ? BONUS_MEDAL[bo.medal].add : 0;
   bo.it = [];
@@ -218,6 +229,35 @@ function bonusImg(img, x, y, z, size, o = {}) {
     w = size * q.s;
   gxImg(img, lx(q.x) - w / 2, lx(q.y) - w / 2, { w, h: w, a: (o.a ?? 1) * (0.35 + 0.65 * (1 - z / BONUS_Z)), tint: o.tint });
   return q;
+}
+
+/**
+ * Zielmarke auf der Spielebene für einen Ring aus der Tiefe (Phil, 2026-12-10: "deutlich vorher zeigen,
+ * wo man durchfliegen kann"). Steht ab dem Erscheinen des Rings genau dort, wo er die Ebene erreicht:
+ * Mitte (x, y) und Fangradius r in logischen Koordinaten, sq = Stauchung der Ellipse (1 = Kreis).
+ * near (0 bis 1) = wie weit der Ring schon heran ist. Ein heller Anzeigering startet doppelt so groß und
+ * zieht sich bis zum Durchflug auf den Fangkreis zusammen, so sieht man auch, WANN man drin sein muss.
+ * Kurz vorher blinkt die Marke. Nur hinter den Schiffen zeichnen (front = false).
+ */
+function bonusGateMark(x, y, r, sq, col, near) {
+  const X = lx(x),
+    Y = lx(y),
+    rr = lx(r),
+    shrink = rr * (1 + (1 - near)); // Anzeigering: 2 × Fangradius → 1 × Fangradius
+  // Feine Leitlinie vom anfliegenden Ring zur Marke, solange er noch weit weg ist (welcher Ring wohin gehört)
+  if (near < 0.75) {
+    const q = bonusProj(x, y, BONUS_Z * (1 - near));
+    gxLine(lx(q.x), lx(q.y), X, Y, 1, col, 0.18 * (1 - near / 0.75));
+  }
+  // Schwacher Schein auf dem Boden und der Fangkreis in voller Größe
+  gxGlow(X, Y, rr * 1.15, col, 0.1 + near * 0.2);
+  gxRing(X, Y, rr, rr * sq, col, 0.45 + near * 0.45);
+  // Kleines Fadenkreuz in der Mitte
+  gxRect(X - 3, Y, 7, 1, col, 0.4 + near * 0.4);
+  gxRect(X, Y - 2, 1, 5, col, 0.4 + near * 0.4);
+  gxRing(X, Y, shrink, shrink * sq, '#ffffff', 0.2 + near * 0.35);
+  // Kurz vor dem Durchflug: hell blinken
+  if (near > 0.8 && ((tt * 10) | 0) % 2) gxRing(X, Y, rr - 1, (rr - 1) * sq, '#ffffff', 0.8);
 }
 
 /* ---------- Zeichnen (Anzeige) ---------- */
@@ -368,6 +408,7 @@ const BONUS_GAMES = {
   },
 
   /* ---------- Strömungsritt (Tiefenschlund) ----------
+     Werte (RING_*) stehen über BONUS_GAMES. Seit v0.4.32 langsamer, größer und mit Zielmarke auf der Ebene.
      Ringe aus Gas fliegen aus der Tiefe heran; wer im Moment des Durchflugs drin ist, kassiert.
      Doppelringe zählen zu zweit nur, wenn jeder Pilot durch einen der beiden fliegt.
      Blitzsäulen kündigen sich als flackernder Strich an und schlagen dann senkrecht ein. */
@@ -376,6 +417,9 @@ const BONUS_GAMES = {
     hint1: 'Fliege durch die Ringe · Weiche den Blitzen aus',
     hint2: 'Fliegt durch die Ringe · Doppelringe nur gemeinsam',
     fire: false,
+    // Eigene Medaillenschwellen (v0.4.32, gemessen mit einem Bot mit Menschen-Reaktionszeit: ~60 % Anteil
+    // bei ~3 Treffern, ohne Treffer ~87 %): normales Spiel = Silber, fast fehlerfrei = Gold
+    medal: [0.25, 0.5, 0.72],
     tilt: 0.7,
     start(bo) {
       bo.boltT = 6; // erster Blitz etwas später
@@ -384,7 +428,7 @@ const BONUS_GAMES = {
       const prog = bonusProgress(bo);
       bo.spawn -= dt;
       if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = 1.8 - prog * 0.6;
+        bo.spawn = RING_GAP - prog * 0.5;
         const y = R(H * 0.5, H - 90);
         if (Math.random() < 0.35) {
           // Doppelring: zwei Ringe nebeneinander, gemeinsam gewertet
@@ -399,22 +443,23 @@ const BONUS_GAMES = {
           bo.it.push({ k: 'ring', x: R(90, W - 90), y, z: BONUS_Z, v });
         }
       }
-      // Blitzsäulen: 0,9 s Vorwarnung, dann 0,3 s Einschlag
+      // Blitzsäulen: RING_BOLT_WARN s Vorwarnung, dann 0,3 s Einschlag
       bo.boltT -= dt;
       if (bonusSpawning(bo) && bo.boltT <= 0) {
-        bo.boltT = 2.6 - prog * 1.1;
+        // Zu zweit seltener: zwei Schiffe bieten doppelt so viel Ziel, und jeder Treffer kostet die gemeinsame Kasse
+        bo.boltT = (3 - prog * 1) * (G.n > 1 ? 1.4 : 1);
         const live = G.players.filter(alive),
           aim = live.length ? pick(live) : null;
         bo.it.push({ k: 'bolt', x: aim ? clamp(aim.x + R(-30, 30), 40, W - 40) : R(40, W - 40), t: 0 });
         sfx('charge');
       }
-      const R_IN = 46; // Fangradius eines Rings auf der Spielebene
       for (const o of bo.it) {
         if (o.k == 'ring') {
-          o.z -= (BONUS_Z * dt) / 1.9; // Flugzeit 1,9 s
+          o.z -= (BONUS_Z * dt) / RING_FLY;
           if (o.z > 0) continue;
           o.dead = 1;
-          const through = G.players.filter(p => alive(p) && Math.hypot(p.x - o.x, (p.y - o.y) * 1.6) < R_IN);
+          // Fangfeld: Ellipse wie die gezeichnete (Höhe = RING_SQ × Breite)
+          const through = G.players.filter(p => alive(p) && Math.hypot(p.x - o.x, (p.y - o.y) / RING_SQ) < RING_R);
           o.hit = through.map(p => p.i);
           if (!o.duo) {
             for (const p of through) bonusGain(o.v, p.x, p.y - 20);
@@ -422,13 +467,14 @@ const BONUS_GAMES = {
           }
         } else if (o.k == 'bolt') {
           o.t += dt;
-          if (o.t >= 0.9 && !o.struck) {
+          if (o.t >= RING_BOLT_WARN && !o.struck) {
             o.struck = 1;
             sfx('thunder');
             pfxNet('hit', o.x, H - 60);
           }
-          if (o.t >= 0.9 && o.t < 1.2) for (const p of G.players) if (Math.abs(p.x - o.x) < 22) bonusHit(p);
-          if (o.t >= 1.4) o.dead = 1;
+          if (o.t >= RING_BOLT_WARN && o.t < RING_BOLT_WARN + 0.3)
+            for (const p of G.players) if (Math.abs(p.x - o.x) < 22) bonusHit(p);
+          if (o.t >= RING_BOLT_WARN + 0.5) o.dead = 1;
         }
       }
       // Doppelringe: beide Hälften desselben Paars gerade abgeschlossen? Dann gemeinsam werten.
@@ -450,13 +496,15 @@ const BONUS_GAMES = {
     draw(bo, front) {
       for (const o of bo.it) {
         if (o.k == 'ring') {
+          // Zielmarke auf der Ebene, solange der Ring noch anfliegt (hinter den Schiffen)
+          if (!front) bonusGateMark(o.x, o.y, RING_R, RING_SQ, o.duo ? '#b08aff' : '#7ff0e0', 1 - o.z / BONUS_Z);
           if (front != o.z < 20) continue;
           const q = bonusProj(o.x, o.y, o.z),
-            rx = 23 * q.s,
+            rx = lx(RING_R) * q.s,
             col = o.duo ? '#b08aff' : '#7ff0e0',
             a = 0.35 + 0.65 * (1 - o.z / BONUS_Z);
-          gxRing(lx(q.x), lx(q.y), rx, rx * 0.6, col, a);
-          gxRing(lx(q.x), lx(q.y), rx + 1, rx * 0.6 + 1, '#ffffff', a * 0.4);
+          gxRing(lx(q.x), lx(q.y), rx, rx * RING_SQ, col, a);
+          gxRing(lx(q.x), lx(q.y), rx + 1, rx * RING_SQ + 1, '#ffffff', a * 0.4);
           gxGlow(lx(q.x), lx(q.y), rx + 6, col, a * 0.4);
           // Doppelring: Lichtband zum Partner-Ring
           if (o.duo && o.v) {
@@ -468,10 +516,10 @@ const BONUS_GAMES = {
           }
         } else if (o.k == 'bolt' && front) {
           const x = lx(o.x);
-          if (o.t < 0.9) {
+          if (o.t < RING_BOLT_WARN) {
             // Vorwarnung: dünner, immer schneller flackernder Strich
             if (((tt * (8 + o.t * 20)) | 0) % 2) gxLine(x, 0, x, LH, 1, '#ffe14a', 0.3 + o.t * 0.5);
-          } else if (o.t < 1.2) {
+          } else if (o.t < RING_BOLT_WARN + 0.3) {
             // Einschlag: breite, zuckende Säule
             const w = 10 + Math.random() * 4;
             gxRect(x - w / 2, 0, w, LH, '#ffe14a', 0.55);
