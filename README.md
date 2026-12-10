@@ -42,6 +42,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.11
+- New start test tools/starttest.mjs, run before every push: launches the game by double-click and over http like GitHub Pages, skips the intro, opens the main menu, starts a short flight and reports any script error
+
 ### 0.4.10
 - New finale: the Swarm Heart fights in three phases. First the huge overgrown reactor held by bone claws (cut three coolant hoses, every heartbeat releases a ring of spores), then two halves whose arc regularly sweeps across the field
 - Phase 3: the bare heart descends and fills the top of the screen. Its chamber only opens between two beats and the rhythm keeps speeding up; grasping tendrils hold a pilot and the partner shoots them free (solo they let go after 2 s). In its death throes walls of flesh close in
@@ -262,7 +265,8 @@ js/               game code, one file per topic (gfx.js = PixiJS stage, particle
 lib/              PixiJS (WebGL graphics) and PeerJS (online co-op)
 assets/           all graphics and sounds as replaceable files (see assets/README.md)
 tools/            export tool that regenerates assets/, pack.mjs packs graphics for double-click,
-                  balance.mjs lets a bot play headless and reports times and credits
+                  balance.mjs lets a bot play headless and reports times and credits,
+                  starttest.mjs checks that the game starts without errors (run before every push)
 CLAUDE.md         project rules
 ```
 

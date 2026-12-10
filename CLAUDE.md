@@ -61,3 +61,4 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Code immer sauber und gut kommentiert halten (Phil): lesbare Zeilen statt gequetschter Einzeiler, sprechende Namen, deutsche Kommentare zu jeder Datei, jeder Funktion und jeder nicht offensichtlichen Rechnung.
 - Vor Push oder PR fragen (Push auf `main` ist freigegeben).
 - Nach Änderungen per file:// testen (Konsole fehlerfrei) und den Ordner beim Nutzer aktualisieren.
+- Starttest vor jedem Push (Phil, 2026-12-10): nach dem Pullen/Rebasen `node tools/starttest.mjs` laufen lassen (Doppelklick und http wie GitHub Pages, Intro überspringen, Hauptmenü, kurz spielen). Nur pushen, wenn er "OK" meldet. Hintergrund: v0.4.7 zeigte nur den leeren Hintergrund, weil der Titel auf `G` (dort null) zugriff.

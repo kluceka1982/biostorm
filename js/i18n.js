@@ -43,6 +43,7 @@ const I18N = {
     'The Core is more menacing: bone ribs in the background, and before the boss the screen edges pulse with an ever faster heartbeat',
   'Neue Abzeichen Herzstillstand (Phase 3 ohne Treffer) und Hand in Hand (beide Reaktorhälften innerhalb einer Sekunde)':
     'New badges Cardiac arrest (phase 3 without getting hit) and Hand in hand (both reactor halves within one second)',
+  'Neuer Starttest (tools/starttest.mjs) vor jedem Push: startet das Spiel per Doppelklick und wie auf der Webseite und meldet jeden Fehler bis ins Hauptmenü und den ersten Flug': 'New start test (tools/starttest.mjs) before every push: launches the game by double-click and like on the website and reports any error up to the main menu and the first flight',
   'Hauptmenü erscheint wieder: Der Herzschlag-Wandeinzug brach den Titelbildschirm ab, solange noch kein Spiel lief': 'Main menu shows again: the heartbeat wall squeeze crashed the title screen while no game was running',
   'Die Sektor-Wertung nach dem Boss blendet vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist; dafür bleibt sie eine Sekunde länger lesbar stehen': 'The sector rating after the boss fades out before the dive so the dive is clearly visible; in return it stays readable one second longer',
   'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen': 'Balance bot knows the events; full runs over all routes measured again',
