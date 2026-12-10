@@ -568,13 +568,13 @@ const DEBUG = /debug/i.test(location.hash);
  * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität (Index in LV). Gibt true zurück, wenn gestartet.
  */
 function debugTitleKeys() {
-  // V: Vorspann ansehen, E: Epilog ansehen (js/story.js)
+  // V: Vorspann ansehen, E: Epilog mit Twist ansehen (js/story.js)
   if (pr(['KeyV'])) {
     startStory('pro', 'title');
     return true;
   }
   if (pr(['KeyE'])) {
-    startStory('epi', 'title');
+    startStory('epi', 'twist'); // Epilog und gleich danach der Twist
     return true;
   }
   // C: Epilog und Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)

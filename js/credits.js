@@ -214,10 +214,9 @@ function updCredits(dt) {
   if (skip || G.credT >= CRED_END) endCredits();
 }
 
-/** Abspann vorbei oder übersprungen: Sieg-Bildschirm mit Punkten und Siegmusik. */
+/** Abspann vorbei oder übersprungen: erst der Story-Twist (js/story.js), danach der Sieg-Bildschirm mit Punkten und Siegmusik. */
 function endCredits() {
-  state = 'win';
-  setSong('win');
+  startStory('twist', 'win');
 }
 
 /* ---------- Kamera und Flugbahn (rein aus der Zeit berechnet) ---------- */

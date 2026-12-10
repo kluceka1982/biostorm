@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.24';
+const VERSION = '0.4.25';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.25',
+    date: '2026-12-10',
+    notes: [
+      'Vorspann-Musik bedrohlicher und im Takt der Bilder: jedes Bild dauert genau zwei Takte, beim Start der Schiffe ein treibender Anlauf, der direkt in die Musik des ersten Sektors führt',
+      'Story-Ende geteilt: Herz, Nester und Heimflug kommen vor den Credits, die Spore mit "ENDE?" als Szene nach den Credits',
+      'Epilog-Musik erst feierlich und fröhlich, beim Twist nach den Credits düster mit Herzschlag im Takt der Spore, bis zur Stille ausgeblendet'
+    ]
+  },
   {
     v: '0.4.24',
     date: '2026-12-10',

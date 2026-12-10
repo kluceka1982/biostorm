@@ -44,6 +44,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.25
+- Prologue music more menacing and in time with the panels: each panel lasts exactly two bars, and as the ships launch a driving build-up leads straight into the music of the first sector
+- Story ending split: heart, nests and flight home come before the credits, the spore with "THE END?" as a scene after the credits
+- Epilogue music first solemn and cheerful, at the twist after the credits dark with a heartbeat in time with the spore, fading out to silence
+
 ### 0.4.24
 - Story prologue before the first run: five pixel panels with a small 80s sci-fi tale about the Kerberos system and the two interceptors Wolf and Raven, typewriter text, its own music
 - Story epilogue after victory, before the credits: four panels about the end of the swarm and the flight home, with a twist at the end and its own music

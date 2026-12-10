@@ -79,7 +79,7 @@
     });
   for (const k in M.music || {})
     aud(M.music[k], a => {
-      a.loop = true;
+      a.loop = !(SONGS[k] && SONGS[k].once); // Story-Stücke mit once laufen nur einmal
       AF.mus[k] = a;
     });
 })();

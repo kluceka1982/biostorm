@@ -3,10 +3,16 @@
    Kinobalken oben und unten, Text tippt sich wie auf einer Schreibmaschine ein, mit leisem Tippgeräusch.
    Vorspann: Kerberos-System 2186 → Erzfrachter bringt die Spore → System verstummt → Hangar mit den
    zwei Abfangjägern Wolf und Rabe → Start. Epilog: Herz zerbricht → Nester welken → Heimflug → Twist
-   (eine letzte Spore treibt ins All, "ENDE?"). Eigene Musik: 'prolog' und 'epilog' (js/audio.js).
+   (eine letzte Spore treibt ins All, "ENDE?"). Der Twist läuft als eigene Folge erst nach den Credits
+   (Phil, 2026-12-10): Sieg → Epilog → Abspann → Twist → Sieg-Bildschirm.
+
+   Musik (Phil, 2026-12-10): Jedes Bild ist genau so lang wie seine Takte (bars) im zugehörigen Stück,
+   damit Musik und Bilder zusammen laufen. Vorspann 'prolog' (bedrohlich), beim Start 'prologLaunch' als Anlauf
+   ins Spiel; Epilog 'epilog' (feierlich, dann fröhlich); Twist 'epilogEnd' (düster, blendet aus).
+   Ein Bild mit eigenem song wechselt das Stück, so bleibt es auch beim Weiterblättern passend.
 
    Wann: Der Vorspann läuft automatisch beim ersten normalen Lauf (META.story), danach über Extras → Story.
-   Der Epilog läuft nach jedem Sieg, unter Extras erst nach dem ersten Sieg (Abzeichen 'win').
+   Epilog und Twist laufen nach jedem Sieg, unter Extras (zusammen) erst nach dem ersten Sieg (Abzeichen 'win').
    Bedienung: Taste/Klick = Text sofort ganz zeigen bzw. nächstes Bild, Esc/Start = alles überspringen.
 
    Online: Der Gastgeber zählt die Zeit (STORY) und spiegelt sie in G.sto; der Gast zeichnet daraus und
@@ -18,35 +24,47 @@
 /**
  * Bildtafeln des Vorspanns und des Epilogs. Texte deutsch, englisch in I18N (js/i18n.js).
  * scene = Name der Zeichenfunktion in STORY_SCENES, end = nach dem Text erscheint groß "ENDE?",
- * min = Mindestdauer in Sekunden (für Bilder, deren Bewegung Zeit braucht).
+ * bars = Länge in Takten des laufenden Stücks (bestimmt die Dauer), song = mit diesem Bild beginnt ein anderes Stück.
  */
 const STORY_PRO = [
   {
     scene: 'system',
+    bars: 2,
     text: 'Jahr 2186. Am Rand der Kolonien liegt das Kerberos-System: Bergbau, Funkstille, ewige Nacht.'
   },
-  { scene: 'freighter', text: 'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.' },
-  { scene: 'fall', text: 'Nach vierzig Tagen verstummt das System. Der Schwarm wächst, und er hat Hunger.' },
+  { scene: 'freighter', bars: 2, text: 'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.' },
+  { scene: 'fall', bars: 2, text: 'Nach vierzig Tagen verstummt das System. Der Schwarm wächst, und er hat Hunger.' },
   {
     scene: 'hangar',
+    bars: 2,
     text: 'Die Flotte ist fort. Übrig sind zwei Abfangjäger der Grenzwache, Rufnamen Wolf und Rabe.'
   },
-  { scene: 'launch', min: 6.5, text: 'Ihr Ziel: das Schwarmherz im Kern. Zwei Piloten. Ein Schwarm. Das letzte Gefecht.' }
+  {
+    scene: 'launch',
+    song: 'prologLaunch',
+    bars: 4,
+    text: 'Ihr Ziel: das Schwarmherz im Kern. Zwei Piloten. Ein Schwarm. Das letzte Gefecht.'
+  }
 ];
 const STORY_EPI = [
-  { scene: 'heartdeath', min: 7.5, text: 'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.' },
-  { scene: 'wither', text: 'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.' },
-  { scene: 'home', text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' },
+  { scene: 'heartdeath', bars: 3, text: 'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.' },
+  { scene: 'wither', bars: 2, text: 'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.' },
+  { scene: 'home', bars: 3, text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' }
+];
+/** Der Twist nach den Credits: ein einziges Bild, drei Takte des düsteren Stücks. */
+const STORY_TWIST = [
   {
     scene: 'spore',
+    bars: 3,
     text: 'Doch weit draußen, zwischen den Sternen, treibt eine einzelne Spore durch die Dunkelheit ...',
     end: true
   }
 ];
-/** Die beiden Folgen mit ihrer Musik. */
+/** Die Folgen mit ihrem Stück zu Beginn. */
 const STORY_SETS = {
   pro: { panels: STORY_PRO, song: 'prolog' },
-  epi: { panels: STORY_EPI, song: 'epilog' }
+  epi: { panels: STORY_EPI, song: 'epilog' },
+  twist: { panels: STORY_TWIST, song: 'epilogEnd' }
 };
 
 /* ---------- Zeitablauf ---------- */
@@ -57,8 +75,8 @@ const STORY_CPS = 32;
 const STORY_TEXT_AT = 0.8;
 /** Sekunden, die ein Bild nach dem fertig getippten Text noch stehen bleibt. */
 const STORY_HOLD = 2.8;
-/** Zusatzzeit für das große "ENDE?" auf dem letzten Bild des Epilogs. */
-const STORY_END_HOLD = 4;
+/** Zusatzzeit für das große "ENDE?" auf dem letzten Bild des Epilogs (falls der Text länger braucht als die Takte). */
+const STORY_END_HOLD = 3;
 /** Ein- und Ausblenden je Bild in Sekunden. */
 const STORY_FADE = 0.6;
 /** Eingaben erst nach dieser Zeit im Bild annehmen (ein letzter Schuss oder Menüdruck blättert nicht gleich weiter). */
@@ -69,18 +87,33 @@ const STORY_BAR_TOP = 24,
 
 /**
  * Laufender Zustand (Gastgeber bzw. lokal): k = Folge ('pro'/'epi'), i = Bild, t = Sekunden im Bild,
- * then = was danach kommt ('level' erster Sektor, 'credits' Abspann, 'title' zurück zu den Extras).
+ * then = was danach kommt ('level' erster Sektor, 'credits' Abspann, 'win' Sieg-Bildschirm, 'title' zurück zu
+ * den Extras, 'twist' gleich anschließend der Twist und danach zurück zu den Extras).
  * Nur fürs Bild: vk/v0 glätten die Zeit beim Gast, tk/typed zählen getippte Zeichen für das Tippgeräusch,
- * pulse merkt sich den letzten Herzschlag der Spore.
  */
-const STORY = { k: null, i: 0, t: 0, then: null, vk: '', v0: 0, tk: '', typed: 0, pulse: -1 };
+const STORY = { k: null, i: 0, t: 0, then: null, vk: '', v0: 0, tk: '', typed: 0 };
 
 /** Text eines Bilds in der eingestellten Sprache. */
 const storyText = p => tr(p.text);
 /** Sekunde, ab der der Text eines Bilds ganz dasteht. */
 const storyTextEnd = p => STORY_TEXT_AT + storyText(p).length / STORY_CPS;
-/** Gesamtdauer eines Bilds. */
-const storyLen = p => Math.max(p.min || 0, storyTextEnd(p) + STORY_HOLD + (p.end ? STORY_END_HOLD : 0));
+/** Welches Stück zu Bild i der Folge k gehört: das letzte vorher genannte song, sonst das der Folge. */
+function storySongAt(k, i) {
+  let name = STORY_SETS[k].song;
+  STORY_SETS[k].panels.forEach((p, j) => {
+    if (j <= i && p.song) name = p.song;
+  });
+  return name;
+}
+/**
+ * Gesamtdauer eines Bilds: seine Takte im zugehörigen Stück (ein Takt = 4 Viertel = 240 / BPM Sekunden).
+ * Falls ein langer Text (z. B. in einer anderen Sprache) mehr Zeit braucht, bekommt er sie.
+ */
+function storyLen(p, k = STORY.k, i = STORY.i) {
+  const song = SONGS[storySongAt(k, i)],
+    music = p.bars && song ? (p.bars * 240) / song.bpm : 0;
+  return Math.max(music, storyTextEnd(p) + STORY_HOLD + (p.end ? STORY_END_HOLD : 0));
+}
 
 /**
  * Soll vor diesem Lauf der Vorspann kommen? Nur beim allerersten normalen Lauf (kein Modus wie Bossjagd
@@ -95,7 +128,7 @@ function storyFirst(mode) {
 
 /** Startet eine Folge ('pro' oder 'epi'); then sagt, wohin es danach geht. */
 function startStory(k, then) {
-  Object.assign(STORY, { k, i: 0, t: 0, then, vk: '', tk: '', typed: 0, pulse: -1 });
+  Object.assign(STORY, { k, i: 0, t: 0, then, vk: '', tk: '', typed: 0 });
   state = 'story';
   paused = false;
   setSong(STORY_SETS[k].song);
@@ -109,7 +142,11 @@ function storyEnd() {
   if (G) G.sto = null;
   if (then == 'level') startLevel();
   else if (then == 'credits') startCredits();
-  else {
+  else if (then == 'twist') startStory('twist', 'title');
+  else if (then == 'win') {
+    state = 'win';
+    setSong('win');
+  } else {
     state = 'title';
     setSong('title');
   }
@@ -136,7 +173,9 @@ function storyAct(a) {
 function storyNextPanel() {
   STORY.i++;
   STORY.t = 0;
-  if (STORY.i >= STORY_SETS[STORY.k].panels.length) storyEnd();
+  if (STORY.i >= STORY_SETS[STORY.k].panels.length) return storyEnd();
+  // Bild mit eigenem Stück: Musik wechselt mit (auch beim Weiterblättern per Taste)
+  setSong(storySongAt(STORY.k, STORY.i));
 }
 
 /** Eingabe von hier aus: der Gast schickt sie an den Gastgeber, sonst gleich ausführen. */
@@ -510,7 +549,7 @@ const STORY_SCENES = {
       k = 3 + t * 0.12, // treibt langsam auf uns zu
       cx = 150 + t * 7,
       cy = 132 + Math.sin(t * 0.7) * 4,
-      period = 2.2,
+      period = 2, // im Takt des Herzschlags im Stück 'epilogEnd' (60 BPM, zwei Schläge je Takt)
       ph = (t % period) / period,
       pulse = Math.max(0, 1 - ph * 3);
     stGlow(cx, cy, 30 + pulse * 30, '#9cff6a', 0.3 + pulse * 0.7);
@@ -518,12 +557,6 @@ const STORY_SCENES = {
     gxImg(s.img, 0, 0);
     gxImg(s.wh, 0, 0, { tint: '#9cff6a', a: pulse * 0.6, add: true });
     gxEndGroup();
-    // Herzschlag der Spore (nur lokal, auch beim Gast)
-    const n = Math.floor(t / period);
-    if (n != STORY.pulse) {
-      STORY.pulse = n;
-      sfx('heartbeat', 0, true);
-    }
   }
 };
 
@@ -601,7 +634,7 @@ function drawStory() {
   if (!v) return;
   const set = STORY_SETS[v.k],
     p = set.panels[Math.min(v.i, set.panels.length - 1)],
-    len = storyLen(p),
+    len = storyLen(p, v.k, v.i),
     t = v.t;
   // Bild ein- und ausblenden
   storyA = Math.min(clamp(t / STORY_FADE, 0, 1), clamp((len - t) / STORY_FADE, 0, 1));
@@ -641,7 +674,7 @@ function drawStory() {
 
 /* ---------- Extras ---------- */
 
-/** Einträge im Extras-Menü (js/meta.js): Vorspann jederzeit, Epilog erst nach dem ersten Sieg. */
+/** Einträge im Extras-Menü (js/meta.js): Vorspann jederzeit, Epilog (mit Twist) erst nach dem ersten Sieg. */
 const STORY_ITEMS = () => [
   { grp: 'Story', ic: 'screen', n: 'Vorspann', a: () => startStory('pro', 'title') },
   {
@@ -650,7 +683,7 @@ const STORY_ITEMS = () => [
     n: 'Epilog',
     val: () => (hasBadge('win') ? '' : '🔒'),
     a: () => {
-      if (hasBadge('win')) return startStory('epi', 'title');
+      if (hasBadge('win')) return startStory('epi', 'twist');
       TM.msg = 'Gesperrt: ' + BADGE.win.d;
       sfx('no');
     }

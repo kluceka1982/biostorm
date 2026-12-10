@@ -302,6 +302,7 @@ function parseMelody(text) {
      play welche Instrumente spielen (siehe INSTR unten)
      mel  optionale Melodie (Schreibweise siehe parseMelody)
    order legt die Reihenfolge der Teile fest; danach beginnt die Schleife von vorn.
+   once: true = nur einmal spielen statt Schleife; fade: true an einem Teil = er blendet bis zur Stille aus.
    lead = Wellenform der Melodie, cut = Helligkeit der Melodie (Filter in Hz).
    --------------------------------------------------------------------------- */
 
@@ -636,33 +637,48 @@ const SONGS = {
     ]
   },
 
-  /* Story-Vorspann (js/story.js): dunkel und geheimnisvoll, a-Moll im Stil der 80er. Erst nur Flächen, Funkrauschen
-     und Sonar, dann ein langsamer Puls mit Arpeggio und einsamer Melodie, zum Schluss ein Anlauf zum Start. */
+  /* Story-Vorspann (js/story.js), Bilder 1–4: bedrohlich, d-Phrygisch (Es-Dur-Akkord über d), 68 BPM.
+     Je Bild genau zwei Takte (die Bilder richten ihre Länge danach): erst nur Dröhnen, Wind und Funk,
+     dann ein Herzschlag, beim Fall der Station Chor und eine dunkle Melodie, im Hangar baut sich alles auf. */
   prolog: {
-    bpm: 84,
+    bpm: 68,
     lead: 'sawtooth',
-    cut: 1500,
+    cut: 1100,
     parts: [
-      { ch: 'Am F C G', play: 'drone pad radio sonar wind' },
+      // Bild 1 · Kerberos-System: leer und kalt
+      { ch: 'Dm Eb', play: 'drone wind radio sonar' },
+      // Bild 2 · Frachter: unter der Stille beginnt etwas zu schlagen
+      { ch: 'Dm Eb', play: 'drone pad heart radio glass' },
+      // Bild 3 · Das System verstummt: Chor, schwere Schläge, fallende Melodie
       {
-        ch: 'Am F C G Am F Dm E',
-        play: 'kickHalf hatSoft bass pad arp lead',
-        mel:
-          'A4 - - - C5 - E5 - | F5 - - - E5 - - - | C5 - - - D5 - E5 - | B4 - - - - - . . |' +
-          'A4 - - - C5 - E5 - | A5 - - - G5 - F5 - | F5 - - - E5 - D5 - | E5 - - - - - - -'
+        ch: 'Bb A',
+        play: 'drone pad choir heart kickHalf bass lead',
+        mel: 'F5 - - - E5 - D5 - | C#5 - - - - - . . '
       },
+      // Bild 4 · Hangar: Spannung steigt, Sechzehntel-Bass, Wirbel und ein Anlauf in den Start
+      { ch: 'Gm A', play: 'pad choir kick snareHalf tom bass16 arp16 riser' }
+    ]
+  },
+
+  /* Story-Vorspann, Bild 5 (Start): treibend wie ein Sektor, 136 BPM, vier Takte (gleich lang wie die anderen Bilder),
+     spielt nur einmal und führt mit einem Anlauf direkt in die Musik des ersten Sektors. */
+  prologLaunch: {
+    bpm: 136,
+    lead: 'square',
+    cut: 2600,
+    once: true,
+    parts: [
       {
-        ch: 'F G Am Am',
-        play: 'kick snare hat bass pad choir arp16 lead riser',
-        mel: 'C6 - - - B5 - - - | B5 - - - D6 - - - | E6 - - - - - - - | . . . . . . . .'
+        ch: 'Dm Bb C A',
+        play: 'kick snare hat16 bass16 arp16 pad lead riser',
+        mel: 'D5 - F5 - A5 - D6 - | D6 - - - C6 - Bb5 - | C6 - - - G5 - E5 - | A5 - - - - - - - '
       }
     ]
   },
 
-  /* Story-Epilog (js/story.js): erst ernst (d-Moll), dann warm und heimkehrend in F-Dur, am Ende kippt es
-     ins Unheimliche zurück (Herzschlag, Glas, verminderter Akkord) – passend zur letzten Spore. */
+  /* Story-Epilog (js/story.js), Bilder 1–3: erst feierlich (d-Moll), dann warm und heimkehrend in F-Dur, 76 BPM. */
   epilog: {
-    bpm: 80,
+    bpm: 76,
     lead: 'triangle',
     cut: 1800,
     parts: [
@@ -671,10 +687,22 @@ const SONGS = {
         ch: 'F C Dm Bb F C Bb C',
         play: 'kickHalf hatSoft bass pad arpSlow lead',
         mel:
-          'C5 - F5 - A5 - - - | G5 - - - E5 - C5 - | D5 - - - F5 - A5 - | F5 - - - - - . . |' +
+          'C5 - F5 - A5 - - - | G5 - - - E5 - C5 - | D5 - F5 - A5 - - - | F5 - - - - - . . |' +
           'C5 - F5 - A5 - C6 - | Bb5 - - - G5 - E5 - | D5 - F5 - Bb5 - - - | A5 - - - G5 - - -'
-      },
-      { ch: 'Dm Dm Bbdim A', play: 'drone heart glass radio pad' }
+      }
+    ]
+  },
+
+  /* Story-Epilog, Bild 4 (der Twist mit der Spore): düster, 60 BPM, Herzschlag im Takt der pulsierenden Spore,
+     spielt nur einmal und blendet in den letzten zwei Takten bis zur Stille aus. */
+  epilogEnd: {
+    bpm: 60,
+    lead: 'sine',
+    cut: 900,
+    once: true,
+    parts: [
+      { ch: 'Dm', play: 'drone pad heart glass sonar', mel: 'A4 - - - - - Bb4 - ' },
+      { ch: 'Bbdim A', play: 'drone pad heart glass wind lead', mel: 'A4 - - - - - - - | . . . . . . . . ', fade: true }
     ]
   },
 
@@ -713,7 +741,10 @@ function compileSong(name) {
       mel = part.mel ? parseMelody(part.mel) : [],
       play = new Set(part.play.trim().split(/\s+/));
     chords.forEach((c, b) => {
-      bars.push({ chord: parseChord(c), play, mel: mel[b] || null, last: b == chords.length - 1 });
+      // fade: Lautstärke fällt über den Teil gleichmäßig von 1 auf 0 (k0 am Taktanfang, k1 am Taktende)
+      const k0 = part.fade ? 1 - b / chords.length : 1,
+        k1 = part.fade ? 1 - (b + 1) / chords.length : 1;
+      bars.push({ chord: parseChord(c), play, mel: mel[b] || null, last: b == chords.length - 1, k0, k1 });
     });
   }
   return (SONG_CACHE[name] = {
@@ -755,6 +786,13 @@ const MIX = {
   stretch: 0.03
 };
 
+/** MIX mit allen Lautstärken mal k (für Teile, die ausblenden). */
+function mixScaled(k) {
+  const out = {};
+  for (const n in MIX) out[n] = MIX[n] * k;
+  return out;
+}
+
 /**
  * Spielt ein Sechzehntel des Songs name zum Zeitpunkt t.
  * i = laufende Nummer des Sechzehntels seit Songbeginn.
@@ -767,120 +805,123 @@ function playStep(name, i, t) {
     bar = S.bars[barNo],
     st = i % 16, // Position im Takt (0–15)
     on = k => bar.play.has(k),
-    { root, bass, iv } = bar.chord;
+    { root, bass, iv } = bar.chord,
+    // Ausblenden (Teil mit fade): alle Instrumente leiser, gleitend über den Takt (sonst gilt MIX unverändert)
+    fadeK = bar.k0 + (bar.k1 - bar.k0) * (st / 16),
+    MX = fadeK >= 1 ? MIX : mixScaled(fadeK);
 
   // Zu jedem Taktbeginn die Melodie-Helligkeit des Songs setzen (im Export teilen sich alle Songs die Filter)
   if (st == 0) leadF.frequency.setValueAtTime(S.def.cut || 2400, t);
 
   /* --- Flächen, einmal je Takt --- */
   if (st == 0) {
-    if (on('drone')) tone(mtof(bass), t, barLen * 1.05, 'triangle', MIX.drone, bassF, 0, barLen * 0.3);
+    if (on('drone')) tone(mtof(bass), t, barLen * 1.05, 'triangle', MX.drone, bassF, 0, barLen * 0.3);
     if (on('pad'))
-      for (const n of iv) chorus(mtof(root + n), t, barLen * 1.05, 'sawtooth', MIX.pad, padF, barLen * 0.35);
+      for (const n of iv) chorus(mtof(root + n), t, barLen * 1.05, 'sawtooth', MX.pad, padF, barLen * 0.35);
     if (on('choir'))
-      for (const n of iv) chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MIX.choir, padF, barLen * 0.5);
-    if (on('wind')) sweep(t, barLen, MIX.wind, 300 + (barNo % 3) * 150, 900 - (barNo % 2) * 300, padF);
-    if (on('riser') && bar.last) sweep(t, barLen, MIX.riser, 400, 5000, musG);
+      for (const n of iv) chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MX.choir, padF, barLen * 0.5);
+    if (on('wind')) sweep(t, barLen, MX.wind, 300 + (barNo % 3) * 150, 900 - (barNo % 2) * 300, padF);
+    if (on('riser') && bar.last) sweep(t, barLen, MX.riser, 400, 5000, musG);
   }
 
   /* --- Glocken: zwei Schläge je Takt, wechselnde Akkordtöne --- */
   if (on('bell') && (st == 0 || st == 10))
-    bell(mtof(root + 24 + iv[(barNo + st) % 3]), t, barLen * 0.9, MIX.bell, bellG);
+    bell(mtof(root + 24 + iv[(barNo + st) % 3]), t, barLen * 0.9, MX.bell, bellG);
 
   /* --- Arpeggios --- */
   if (on('arp') && st % 2 == 0) {
     // Achtel aufwärts: Grundton, Terz, Quinte, Oktave
     const n = [iv[0], iv[1], iv[2], 12][(st / 2) % 4];
-    tone(mtof(root + 12 + n), t, dur * 1.8, 'triangle', MIX.arp, leadF);
+    tone(mtof(root + 12 + n), t, dur * 1.8, 'triangle', MX.arp, leadF);
   }
   if (on('arp16')) {
     // Sechzehntel auf und ab
     const n = [iv[0], iv[1], iv[2], 12, iv[2], iv[1]][st % 6];
-    tone(mtof(root + 12 + n), t, dur * 0.9, 'square', MIX.arp16, leadF);
+    tone(mtof(root + 12 + n), t, dur * 0.9, 'square', MX.arp16, leadF);
   }
   if (on('arpSlow') && st % 4 == 0) {
     // Viertel, lang klingend, weich
     const n = [iv[0], iv[2], 12, iv[1]][st / 4];
-    tone(mtof(root + 12 + n), t, dur * 6, 'triangle', MIX.arpSlow, leadF, 0, 0.02);
+    tone(mtof(root + 12 + n), t, dur * 6, 'triangle', MX.arpSlow, leadF, 0, 0.02);
   }
 
   /* --- Bass --- */
-  if (on('bass') && st % 2 == 0) tone(mtof(bass + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', MIX.bass, bassF);
+  if (on('bass') && st % 2 == 0) tone(mtof(bass + (st % 8 == 6 ? 12 : 0)), t, dur * 1.7, 'sawtooth', MX.bass, bassF);
   if (on('bass16')) {
     // Galopp: jede Sechzehntel, betonte Zählzeiten lauter, Oktavsprung am Ende jeder halben Note
     const acc = st % 4 == 0 ? 1.4 : 1;
-    tone(mtof(bass + (st % 8 == 7 ? 12 : 0)), t, dur * 0.9, 'sawtooth', MIX.bass16 * acc, bassF);
+    tone(mtof(bass + (st % 8 == 7 ? 12 : 0)), t, dur * 0.9, 'sawtooth', MX.bass16 * acc, bassF);
   }
   if (on('bassWalk') && st % 4 == 0)
-    tone(mtof(bass + [0, 7, 12, 7][st / 4]), t, dur * 3.5, 'triangle', MIX.bassWalk, bassF);
+    tone(mtof(bass + [0, 7, 12, 7][st / 4]), t, dur * 3.5, 'triangle', MX.bassWalk, bassF);
 
   /* --- Herzschlag: "bumm-bumm" zweimal je Takt --- */
-  if (on('heart') && (st == 0 || st == 8)) tone(80, t, 0.14, 'sine', MIX.heart, drumG, 35);
-  if (on('heart') && (st == 2 || st == 10)) tone(62, t, 0.12, 'sine', MIX.heart * 0.7, drumG, 30);
+  if (on('heart') && (st == 0 || st == 8)) tone(80, t, 0.14, 'sine', MX.heart, drumG, 35);
+  if (on('heart') && (st == 2 || st == 10)) tone(62, t, 0.12, 'sine', MX.heart * 0.7, drumG, 30);
 
   /* --- Schlagzeug --- */
-  const kick = () => tone(150, t, 0.16, 'sine', MIX.kick, drumG, 40);
+  const kick = () => tone(150, t, 0.16, 'sine', MX.kick, drumG, 40);
   const snare = () => {
-    noise(t, 0.16, MIX.snare, 'highpass', 1400, drumG);
-    tone(190, t, 0.08, 'triangle', MIX.snare * 0.5, drumG, 120);
+    noise(t, 0.16, MX.snare, 'highpass', 1400, drumG);
+    tone(190, t, 0.08, 'triangle', MX.snare * 0.5, drumG, 120);
   };
   if (on('kick') && st % 4 == 0) kick();
   if (on('kickHalf') && (st == 0 || st == 10)) kick();
   if (on('snare') && (st == 4 || st == 12)) snare();
   if (on('snareHalf') && st == 8) snare();
-  if (on('hat') && st % 4 == 2) noise(t, 0.04, MIX.hat, 'highpass', 7000, drumG);
-  if (on('hatSoft') && st % 4 == 2) noise(t, 0.03, MIX.hat * 0.5, 'highpass', 8000, drumG);
-  if (on('hat16')) noise(t, 0.03, MIX.hat * (st % 4 == 2 ? 1 : 0.5), 'highpass', 7000, drumG);
+  if (on('hat') && st % 4 == 2) noise(t, 0.04, MX.hat, 'highpass', 7000, drumG);
+  if (on('hatSoft') && st % 4 == 2) noise(t, 0.03, MX.hat * 0.5, 'highpass', 8000, drumG);
+  if (on('hat16')) noise(t, 0.03, MX.hat * (st % 4 == 2 ? 1 : 0.5), 'highpass', 7000, drumG);
   if (on('tom') && barNo % 2 == 1 && (st == 12 || st == 14))
-    tone(st == 12 ? 140 : 105, t, 0.25, 'sine', MIX.tom, drumG, st == 12 ? 70 : 50);
+    tone(st == 12 ? 140 : 105, t, 0.25, 'sine', MX.tom, drumG, st == 12 ? 70 : 50);
   if (on('clank') && (st == 3 || st == 6 || st == 11)) {
     // Metallschlag: kurzes Rauschen plus zwei harte, unharmonische Töne
-    noise(t, 0.05, MIX.clank, 'bandpass', 2600, drumG);
-    tone(1870, t, 0.06, 'square', MIX.clank * 0.25, drumG, 1200);
-    tone(311, t, 0.05, 'square', MIX.clank * 0.3, drumG);
+    noise(t, 0.05, MX.clank, 'bandpass', 2600, drumG);
+    tone(1870, t, 0.06, 'square', MX.clank * 0.25, drumG, 1200);
+    tone(311, t, 0.05, 'square', MX.clank * 0.3, drumG);
   }
 
   /* --- Klangfarben der neuen Sektoren --- */
   // Glas (Frostschweif): helle Glockentöne alle drei Sechzehntel, läuft dadurch gegen den Takt
   if (on('glass') && st % 3 == 0)
-    bell(mtof(root + 24 + iv[(st / 3 + barNo) % 3] + (st > 8 ? 12 : 0)), t, dur * 5, MIX.glass, bellG);
+    bell(mtof(root + 24 + iv[(st / 3 + barNo) % 3] + (st > 8 ? 12 : 0)), t, dur * 5, MX.glass, bellG);
   // Knarzen (Schiffsfriedhof): tiefer Stahl, der sich langsam verbiegt, alle zwei Takte
   if (on('creak') && barNo % 2 == 0 && st == 6) {
-    tone(mtof(bass + 12) * 1.03, t, barLen * 0.55, 'sawtooth', MIX.creak, padF, mtof(bass + 10));
-    tone(mtof(bass + 19), t + dur, barLen * 0.4, 'square', MIX.creak * 0.3, padF, mtof(bass + 18));
+    tone(mtof(bass + 12) * 1.03, t, barLen * 0.55, 'sawtooth', MX.creak, padF, mtof(bass + 10));
+    tone(mtof(bass + 19), t + dur, barLen * 0.4, 'square', MX.creak * 0.3, padF, mtof(bass + 18));
   }
   // Funk: kurzes Rauschen und ein paar Morsepieper, je Takt ein anderes Muster
   if (on('radio')) {
-    if (st == 13 && barNo % 2) noise(t, dur * 2, MIX.radio * 2, 'bandpass', 1800, padF);
+    if (st == 13 && barNo % 2) noise(t, dur * 2, MX.radio * 2, 'bandpass', 1800, padF);
     if (hash(barNo, st) > 0.82 && st % 2 == 0)
-      tone(1250, t, dur * (hash(st, barNo) > 0.5 ? 1.6 : 0.6), 'sine', MIX.radio, bellG);
+      tone(1250, t, dur * (hash(st, barNo) > 0.5 ? 1.6 : 0.6), 'sine', MX.radio, bellG);
   }
   // Sonar: ein hoher, lang verhallender Ping zu Beginn jedes vierten Takts
-  if (on('sonar') && st == 0 && barNo % 4 == 0) bell(mtof(root + 31), t, barLen * 1.5, MIX.sonar, bellG);
+  if (on('sonar') && st == 0 && barNo % 4 == 0) bell(mtof(root + 31), t, barLen * 1.5, MX.sonar, bellG);
 
   // Amboss (Glutschmiede): harter Hammerschlag auf 2 und 4, unharmonische Obertöne wie bei Schmiedeeisen
   if (on('anvil') && (st == 4 || st == 12)) {
-    noise(t, 0.04, MIX.anvil * 2, 'highpass', 3000, drumG);
-    tone(mtof(root + 36), t, 0.5, 'sine', MIX.anvil, bellG);
-    tone(mtof(root + 36) * 2.41, t, 0.3, 'sine', MIX.anvil * 0.5, bellG);
-    tone(mtof(root + 36) * 3.86, t, 0.15, 'square', MIX.anvil * 0.15, bellG);
+    noise(t, 0.04, MX.anvil * 2, 'highpass', 3000, drumG);
+    tone(mtof(root + 36), t, 0.5, 'sine', MX.anvil, bellG);
+    tone(mtof(root + 36) * 2.41, t, 0.3, 'sine', MX.anvil * 0.5, bellG);
+    tone(mtof(root + 36) * 3.86, t, 0.15, 'square', MX.anvil * 0.15, bellG);
   }
   // Glut: zufälliges Knistern (kurze, helle Rauschstöße), je Takt anderes Muster
   if (on('ember') && hash(barNo * 7, st) > 0.7)
-    noise(t, 0.015, MIX.ember, 'highpass', 5000 + hash(st, barNo) * 3000, padF);
+    noise(t, 0.015, MX.ember, 'highpass', 5000 + hash(st, barNo) * 3000, padF);
   // Schwerkraft-Puls (Singularität): tiefer Sinus, der nach unten gezogen wird, auf 1 und 3, leiser Nachschlag
   if (on('gpulse') && (st == 0 || st == 8))
-    tone(mtof(bass - 12) * 1.5, t, dur * 6, 'sine', MIX.gpulse, drumG, mtof(bass - 12) * 0.7);
+    tone(mtof(bass - 12) * 1.5, t, dur * 6, 'sine', MX.gpulse, drumG, mtof(bass - 12) * 0.7);
   if (on('gpulse') && st == 3)
-    tone(mtof(bass - 12), t, dur * 3, 'sine', MIX.gpulse * 0.35, drumG, mtof(bass - 12) * 0.8);
+    tone(mtof(bass - 12), t, dur * 3, 'sine', MX.gpulse * 0.35, drumG, mtof(bass - 12) * 0.8);
   // Gedehnte Fläche: Akkordtöne rutschen über den ganzen Takt einen Halbton nach unten
   if (on('stretch') && st == 0)
     for (const n of iv)
-      tone(mtof(root + 12 + n), t, barLen * 1.05, 'sawtooth', MIX.stretch, padF, mtof(root + 11 + n), barLen * 0.3);
+      tone(mtof(root + 12 + n), t, barLen * 1.05, 'sawtooth', MX.stretch, padF, mtof(root + 11 + n), barLen * 0.3);
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
-  if (ev) tone(mtof(ev.n), t, dur * ev.len * 0.95, S.def.lead || 'sawtooth', MIX.lead, leadF, 0, 0.012);
+  if (ev) tone(mtof(ev.n), t, dur * ev.len * 0.95, S.def.lead || 'sawtooth', MX.lead, leadF, 0, 0.012);
 }
 
 /* ---------------------------------------------------------------------------
@@ -993,9 +1034,11 @@ function seqTick() {
   if (nextT < AC.currentTime) nextT = AC.currentTime + 0.02;
   const S = compileSong(song);
   while (nextT < AC.currentTime + 0.12) {
+    // Songs mit once spielen nur einmal durch und bleiben danach still (z. B. Story-Szenen, js/story.js)
+    if (S.def.once && stepI >= S.steps) return;
     if (musicOn) playStep(song, stepI, nextT);
     nextT += S.stepDur;
-    stepI = (stepI + 1) % S.steps;
+    stepI = S.def.once ? stepI + 1 : (stepI + 1) % S.steps;
   }
 }
 

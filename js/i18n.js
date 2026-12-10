@@ -14,6 +14,13 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.25: Story-Musik und geteiltes Ende
+  'Vorspann-Musik bedrohlicher und im Takt der Bilder: jedes Bild dauert genau zwei Takte, beim Start der Schiffe ein treibender Anlauf, der direkt in die Musik des ersten Sektors führt':
+    'Prologue music more menacing and in time with the panels: each panel lasts exactly two bars, and as the ships launch a driving build-up leads straight into the music of the first sector',
+  'Story-Ende geteilt: Herz, Nester und Heimflug kommen vor den Credits, die Spore mit "ENDE?" als Szene nach den Credits':
+    'Story ending split: heart, nests and flight home come before the credits, the spore with "THE END?" as a scene after the credits',
+  'Epilog-Musik erst feierlich und fröhlich, beim Twist nach den Credits düster mit Herzschlag im Takt der Spore, bis zur Stille ausgeblendet':
+    'Epilogue music first solemn and cheerful, at the twist after the credits dark with a heartbeat in time with the spore, fading out to silence',
   // v0.4.24: Story-Vorspann und Epilog (js/story.js)
   'Story-Vorspann vor dem ersten Lauf: fünf Pixel-Bilder mit einer kleinen 80er-SciFi-Geschichte um das Kerberos-System und die zwei Abfangjäger Wolf und Rabe, Text wie auf der Schreibmaschine, eigene Musik':
     'Story prologue before the first run: five pixel panels with a small 80s sci-fi tale about the Kerberos system and the two interceptors Wolf and Raven, typewriter text, its own music',

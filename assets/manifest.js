@@ -335,6 +335,8 @@ window.BIOSTORM_ASSETS = {
     win: 'music/win.wav',
     credits: 'music/credits.wav',
     prolog: 'music/prolog.wav',
-    epilog: 'music/epilog.wav'
+    epilog: 'music/epilog.wav',
+    prologLaunch: 'music/prolog_launch.wav',
+    epilogEnd: 'music/epilog_end.wav'
   }
 };

@@ -106,13 +106,15 @@ async function renderSong(name) {
   const S = compileSong(name),
     sr = 22050,
     loop = S.steps * S.stepDur,
-    ac = new OfflineAudioContext(1, Math.ceil(sr * loop * 2), sr);
+    once = !!S.def.once, // einmalige Stücke: von vorn rendern, plus 2 s Nachhall statt einer zweiten Runde
+    ac = new OfflineAudioContext(1, Math.ceil(sr * (once ? loop + 2 : loop * 2)), sr);
   buildGraph(ac, true);
-  for (let i = 0; i < S.steps * 2; i++) playStep(name, i, i * S.stepDur + 0.001);
+  for (let i = 0; i < S.steps * (once ? 1 : 2); i++) playStep(name, i, i * S.stepDur + 0.001);
   const buf = await ac.startRendering(),
     n = Math.round(sr * loop),
-    out = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 });
-  out.copyToChannel(buf.getChannelData(0).subarray(n, n * 2), 0);
+    len = once ? buf.length : n,
+    out = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 1 });
+  out.copyToChannel(once ? buf.getChannelData(0) : buf.getChannelData(0).subarray(n, n * 2), 0);
   return lvl(out, 0.16);
 }
 
