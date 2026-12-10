@@ -14,6 +14,37 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // Etappe 2: Sektoren (js/sector.js)
+  'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik':
+    'Twelve new enemy types, four per sector, each with its own tactic',
+  'Brutnest: Brutsäcke, Schleimspucker, Ranken und Panzerkäfer':
+    'Brood Nest: brood sacs, slime spitters, vines and armoured beetles',
+  'Kerberos: Geschütztürme, Minenleger, Panzerdrohnen und Schildträger':
+    'Kerberos: turrets, mine layers, armoured drones and shield bearers',
+  'Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten':
+    'Core: hosts, hybrid turrets, parasites and nerve nodes',
+  'Hindernisse: Felsen und Träger blockieren, Kisten lassen sich zerstören':
+    'Obstacles: rocks and girders block your way, crates can be destroyed',
+  'Laserschranken, die auf- und zugehen; ihre Sender lassen sich abschießen':
+    'Laser gates that switch on and off; their emitters can be shot down',
+  'Je Sektor ein Ereignis: Gewebefeld, Alarm mit Schotten, Trümmerfeld':
+    'One event per sector: tissue field, alarm with bulkheads, debris field',
+  'Mini-Boss zur Sektormitte: Brutmutter, Panzerzug, Säurespeier':
+    'Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw',
+  'Seltene Elite-Gegner mit goldenem Schein: zäher, aber mit sicherem Pickup':
+    'Rare elite enemies with a golden glow: tougher, but always drop a pickup',
+  'Zeitbonus für schnelle Bosskämpfe':
+    'Time bonus for fast boss fights',
+  Gewebefeld: 'Tissue field',
+  Trümmerfeld: 'Debris field',
+  'ALARM!': 'ALERT!',
+  'Mini-Boss!': 'Mini-boss!',
+  'Gelähmt!': 'Paralysed!',
+  'Abgeschüttelt!': 'Shaken off!',
+  'Parasit!': 'Parasite!',
+  Brutmutter: 'Brood Mother',
+  Panzerzug: 'Armoured Train',
+  Säurespeier: 'Acid Maw',
   // Menüs
   'Ein Pilot': 'One pilot',
   'Zwei Piloten · lokal': 'Two pilots · local',
@@ -374,6 +405,7 @@ const I18N_PAT = [
   [/^Strang gekappt! Noch (\d+)\.$/, m => `Vein cut! ${m[1]} left.`],
   [/^Schlauch gekappt! Noch (\d+)\.$/, m => `Hose cut! ${m[1]} left.`],
   [/^\+(\d+) Bonus$/, m => `+${m[1]} bonus`],
+  [/^Zeitbonus \+(\d+)$/, m => `Time bonus +${m[1]}`],
   [/^(.+)-Controller verbunden$/, m => m[1] + ' controller connected'],
   [/^(.+)-Controller getrennt$/, m => m[1] + ' controller disconnected'],
   [/^Suche Raum (.+) …$/, m => `Looking for room ${m[1]} …`],

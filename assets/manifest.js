@@ -47,7 +47,7 @@ window.BIOSTORM_ASSETS = {
     en_beetleBelly: { file: 'sprites/enemy_beetle_belly_bio.png', frames: 1 },
     en_turret: { file: 'sprites/enemy_turret_mech.png', frames: 1 },
     en_miner: { file: 'sprites/enemy_minelayer_mech.png', frames: 1 },
-    en_mine: { file: 'sprites/enemy_mine_mech.png', frames: 1 },
+    en_mine: { file: 'sprites/enemy_proxmine_mech.png', frames: 1 },
     en_adrone: { file: 'sprites/enemy_armordrone_mech.png', frames: 1 },
     en_shieldm: { file: 'sprites/enemy_shieldbearer_mech.png', frames: 1 },
     en_host: { file: 'sprites/enemy_host_hive.png', frames: 1 },

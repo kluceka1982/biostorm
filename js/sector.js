@@ -872,6 +872,7 @@ function wavesDone() {
 
 /** Unter den Gegnern: Pfützen, Wracks, Hindernisse, Laserschranken, Ranken. */
 function drawSectorBelow() {
+  if (!G.ob) return; // Gast vor dem ersten Schnappschuss
   for (const d of G.pd) {
     const a = Math.min(1, (3 - d.t) * 2);
     gxCircle(lx(d.x), lx(d.y), 19, '#6fae3a', 0.35 * a);

@@ -34,6 +34,18 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.8.0
+- Twelve new enemy types, four per sector, each with its own tactic
+- Brood Nest: brood sacs, slime spitters, vines and armoured beetles
+- Kerberos: turrets, mine layers, armoured drones and shield bearers
+- Core: hosts, hybrid turrets, parasites and nerve nodes
+- Obstacles: rocks and girders block your way, crates can be destroyed
+- Laser gates that switch on and off; their emitters can be shot down
+- One event per sector: tissue field, alarm with bulkheads, debris field
+- Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw
+- Rare elite enemies with a golden glow: tougher, but always drop a pickup
+- Time bonus for fast boss fights
+
 ### 0.7.0
 - Three main weapons to choose from: plasma, lance and swarm needles
 - The weapon capsule changes colour, collecting it gives you the weapon shown
