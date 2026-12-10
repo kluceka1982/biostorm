@@ -118,6 +118,9 @@ const I18N = {
     'Trader much more expensive, extra weapons weaker, slightly fewer pickups',
   'Pickups deutlich besser sichtbar':
     'Pickups much easier to see',
+  'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet':
+    'End credits: a personal note from Bread, faded in sentence by sentence',
+  'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing': 'End credits close with the BIOSTORM logo and Thanks for playing',
   'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren':
     'End credits after victory: both ships dive through all sectors',
   'Eigene Abspann-Musik': 'Own end credits music',

@@ -34,6 +34,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.8.0
+- End credits: a personal note from Bread, faded in sentence by sentence
+- End credits close with the BIOSTORM logo and Thanks for playing
+
 ### 0.7.0
 - Three main weapons to choose from: plasma, lance and swarm needles
 - The weapon capsule changes colour, collecting it gives you the weapon shown
