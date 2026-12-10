@@ -30,6 +30,9 @@ const I18N = {
     'Armoured Train: turns before leaving the screen, runs a bit slower, and its couplings are easier to hit',
   'Kanonen-Kapseln seltener, dafür öfter Schnellfeuer':
     'Cannon capsules are rarer, rapid fire is more common',
+  // v0.3.12: Bonus-Musik
+  'Eigenes Musikstück für die Bonus-Etappen: flott und verspielt, klar heller als das Boss-Thema':
+    'Own music track for the bonus stages: quick and playful, clearly brighter than the boss theme',
   // v0.3.9: Bonus-Etappen
   'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler':
     'Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer',

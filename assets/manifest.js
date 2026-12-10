@@ -183,6 +183,7 @@ window.BIOSTORM_ASSETS = {
     lv2: 'music/lv2.wav',
     lv3: 'music/lv3.wav',
     boss: 'music/boss.wav',
+    bonus: 'music/bonus.wav',
     shop: 'music/shop.wav',
     over: 'music/over.wav',
     win: 'music/win.wav',

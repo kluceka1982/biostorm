@@ -29,7 +29,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - 4 Sektoren: Brutnest (Bio), Tiefenschlund (Gasriese, Thema `deep`), Station Kerberos (Mech), Befallener Kern (Hive), danach Sieg. Reihenfolge, Musik, Boss und Schwierigkeitsstufe stehen in `LV` (js/core.js); Skalierung über `lvStep()` statt `G.level`. Gemeinsame Kasse, Händler zwischen Sektoren.
 - Bosse nur mit Taktik, Koop hilft, solo schaffbar: Mutterkern, Leviathan, Bastion-7, Schwarmherz.
 - Bosse und Mini-Bosse zeigen im Spiel keine Text-Hinweise, die man lesen muss: Taktik nur über Leuchten an Schwachstellen, Blinken, Bewegung und Klänge. Zeitfenster höchstens als schmaler Balken ohne Schrift.
-- Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Händler, Sieg und Game Over getrennt. SFX für alles.
+- Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Bonus-Etappen, Händler, Sieg und Game Over getrennt. SFX für alles.
 - Eingabe (Standard, alles umbelegbar): P1 WASD + Leertaste, Bombe Shift links; P2 Pfeile + Enter, Bombe Strg rechts; Gamepads (Standard-Mapping, Bombe B/○). Esc/P/Start Pause, F Vollbild, M Musik.
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.
 - Bildschirmwackeln in allen Sektoren schwach und nur bei großen Ereignissen (Boss-Auftritt, Phasenwechsel, große Explosion, Pulsbombe): immer über `addShake()` (js/boss.js, ignoriert alles unter `SHAKE_MIN`), Auslenkung höchstens 2 Spielpixel (drawWorld in js/render.js). Kein Dauerwackeln.

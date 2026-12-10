@@ -153,7 +153,7 @@ function startBonus(id) {
     }
   }
   game.start(G.bo);
-  setSong(PAL.song);
+  setSong('bonus'); // eigenes Stück für alle Bonus-Etappen (js/audio.js)
   sfx('start');
 }
 

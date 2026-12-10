@@ -28,7 +28,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 | Folder | Contents |
 |---|---|
 | `sfx/` | sound effects, short, no silence at the start |
-| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `boss`, `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
+| `music/` | `title`, `lv0` (Brood Nest), `lv3` (The Abyss), `lv1` (Kerberos), `lv2` (Infested Core), `boss`, `bonus` (bonus stages), `shop`, `over` (game over), `win` (victory), `credits` (end credits) |
 
 - **Formats:** WAV, MP3 or OGG. For anything other than WAV, change the extension in `manifest.js`.
 - **Music** loops, so the end should flow seamlessly into the start. MP3 or OGG saves a lot of space.

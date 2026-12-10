@@ -420,6 +420,31 @@ const SONGS = {
     ]
   },
 
+  /* Bonus-Etappen (js/bonus.js): flott und verspielt wie eine Jagd nach Punkten, D-Dur. Treibende Sechzehntel,
+     hüpfende Melodie, im Mittelteil Glocken und Chor; klar heller als das Boss-Thema, damit man sofort hört:
+     jetzt gibt es etwas zu holen. */
+  bonus: {
+    bpm: 132,
+    lead: 'square',
+    cut: 2400,
+    order: [0, 1, 2, 1],
+    parts: [
+      { ch: 'Bm G D A', play: 'kick hat16 bass16 arp16 riser' },
+      {
+        ch: 'D A Bm G D A G A',
+        play: 'kick snare hat16 bass16 arp16 pad lead',
+        mel:
+          'F#5 - A5 - D6 - A5 - | E5 - - - C#6 - A5 - | F#5 - D5 - B5 - D6 - | B5 - - - G5 - . . |' +
+          'F#5 - A5 - D6 - F#6 - | E6 - - - C#6 - A5 - | B5 - D6 - G5 - B5 - | A5 - - - - - . . '
+      },
+      {
+        ch: 'G A F#m Bm',
+        play: 'kickHalf snare hat bass16 bell choir lead',
+        mel: 'D6 - B5 - G5 - B5 - | C#6 - - - E6 - - - | F#6 - E6 - C#6 - A5 - | B5 - - - - - - - '
+      }
+    ]
+  },
+
   /* Händler Quoll: entspannt, ein wenig zwielichtig. Wandernder Bass, Glocken, leise Hi-Hats. */
   shop: {
     bpm: 90,

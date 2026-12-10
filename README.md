@@ -35,6 +35,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.3.12
+- Own music track for the bonus stages: quick and playful, clearly brighter than the boss theme
+
 ### 0.3.11
 - New tool tools/balance.mjs: a bot plays runs, bosses or mini-bosses without graphics and measures times and credits
 
