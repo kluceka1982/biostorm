@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.39';
+const VERSION = '0.4.40';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.40',
+    date: '2026-12-10',
+    notes: [
+      'Neue Lizenz: Biostorm ist jetzt "Alle Rechte vorbehalten" (Copyright 2026 Philipp Kluck). Der Code bleibt einsehbar, Nutzung, Kopie, Änderung und Weitergabe nur mit schriftlicher Erlaubnis; PixiJS und PeerJS behalten ihre MIT-Lizenz'
+    ]
+  },
   {
     v: '0.4.39',
     date: '2026-12-10',

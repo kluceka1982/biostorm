@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.40
+- License changed: Biostorm is now "All rights reserved" (Copyright (c) 2026 Philipp Kluck). The code stays visible, but use, copying, changes and distribution need written permission. PixiJS and PeerJS keep their MIT licenses (PeerJS notice added in `lib/`)
+
 ### 0.4.39
 - Clearer hangar with new ship shapes: each pilot gets an opaque stage with a large ship, every shape in a row and every paint job as a colour swatch (clickable, locked items show their badge). Six ship shapes, purely cosmetic, unlocked by badges: Sickle (Short work), Ray (Rescue team), Anvil (Fireproof), Horizon Sail (Trick shot), Wreck Runner (Second wave), Spore Hunter (Swarm breaker). Online your partner sees your shape and paint job
 
@@ -387,6 +390,9 @@ WebRTC is blocked in the Claude artifact preview, so online play only works from
 
 ## License
 
-- **Code:** MIT License, see [`LICENSE`](LICENSE). Copyright (c) 2026 GlowishCoding.
-- **Graphics, music and sound effects** in `assets/`: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), see [`assets/LICENSE`](assets/LICENSE). Free to share and adapt with credit ("Biostorm by GlowishCoding"), but not for commercial use.
-- **Third-party libraries** in `lib/` keep their own licenses: [PixiJS](https://github.com/pixijs/pixijs) (MIT, see `lib/pixi.LICENSE`) and [PeerJS](https://github.com/peers/peerjs) (MIT).
+**Copyright (c) 2026 Philipp Kluck. All rights reserved.** See [`LICENSE`](LICENSE).
+
+- The source code is public so you can read it and play the game, but it is **not open source**.
+- Code, graphics, music, sound effects and texts may not be used, copied, modified or distributed without written permission.
+- **Third-party libraries** in `lib/` keep their own licenses: [PixiJS](https://github.com/pixijs/pixijs) (MIT, see `lib/pixi.LICENSE`) and [PeerJS](https://github.com/peers/peerjs) (MIT, see `lib/peerjs.LICENSE`).
+- Versions up to 0.4.39 were published under MIT (code) and CC BY-NC 4.0 (assets); copies obtained back then keep those terms.

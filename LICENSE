@@ -1,28 +1,36 @@
-MIT License
+Biostorm
+Copyright (c) 2026 Philipp Kluck. All rights reserved.
 
-Copyright (c) 2026 GlowishCoding
+This repository and everything in it (source code, graphics, music, sound
+effects, texts, story, level design and all other content), except the
+third-party libraries listed below, is the property of Philipp Kluck.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+The source code is publicly visible for viewing only. You may play the game
+from the official website or the official repository. No other rights are
+granted. Without prior written permission from Philipp Kluck, you may not:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  - use, copy or reproduce any part of this repository, in whole or in part,
+  - modify, adapt, translate or create derivative works,
+  - publish, distribute, sublicense, host, sell or otherwise make it available,
+  - use any of its graphics, music, sound effects or texts in other works.
+
+Forking on GitHub is only permitted to the extent required by the GitHub
+Terms of Service; it grants no further rights.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+ITS USE.
+
+For permission requests, contact Philipp Kluck via GitHub
+(https://github.com/kluceka1982).
 
 ---
 
-This license covers the source code of Biostorm (everything outside `assets/` and `lib/`).
-Graphics, music and sound effects in `assets/` are licensed separately under
-CC BY-NC 4.0, see `assets/LICENSE`. Third-party libraries in `lib/` keep their own
-licenses (PeerJS 1.5.5: MIT, https://github.com/peers/peerjs).
+Third-party libraries in `lib/` are not covered by this notice. They keep
+their own licenses, whose notices must be retained:
+
+  - PixiJS (lib/pixi.min.js): MIT License, see lib/pixi.LICENSE
+    https://github.com/pixijs/pixijs
+  - PeerJS 1.5.5 (lib/peerjs.min.js): MIT License, see lib/peerjs.LICENSE
+    https://github.com/peers/peerjs

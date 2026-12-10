@@ -63,6 +63,9 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Stiller Abbruch: nach `NET_SILENT` (8 s) ohne Nachricht gilt die Verbindung als weg (beide Seiten pingen jede Sekunde).
 - Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
 
+## Lizenz
+- Ab v0.4.40 (Phil, 2026-12-10): "Alle Rechte vorbehalten", Rechteinhaber Philipp Kluck (`LICENSE`, `assets/LICENSE`). Kein MIT/CC mehr für eigenen Code oder Assets. Drittbibliotheken in `lib/` behalten ihre Lizenzen; ihre Hinweise (`lib/pixi.LICENSE`, `lib/peerjs.LICENSE`) nie löschen. Neue Bibliotheken nur mit Lizenzhinweis in `lib/`.
+
 ## Versionierung
 - Version steht in `VERSION` in `js/core.js` (Semantic Versioning, im Spiel mit "v" davor, z. B. v0.3.3). Phil hat am 2026-12-10 auf ein langsameres Schema umgestellt (0.10.0 wurde zu 0.3.3).
 - Jede Änderung, die gepusht wird, zählt den Patch hoch (0.3.3 → 0.3.4), egal ob Fehlerbehebung oder neues Feature.
