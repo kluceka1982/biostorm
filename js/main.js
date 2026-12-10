@@ -573,7 +573,8 @@ function continueFromCheckpoint() {
 const DEBUG = /debug/i.test(location.hash);
 /**
  * Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Brutnest, Tiefenschlund, Kerberos, Kern;
- * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität (Index in LV). Gibt true zurück, wenn gestartet.
+ * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität, Ü + Ö Ä die vier Sektoren ab v0.4.41
+ * (Index in LV). Gibt true zurück, wenn gestartet.
  */
 function debugTitleKeys() {
   // V: Vorspann ansehen, E: Epilog mit Twist ansehen (js/story.js)
@@ -592,8 +593,12 @@ function debugTitleKeys() {
     winGame();
     return true;
   }
-  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit5', 'Digit6', 'Minus', 'Equal'].findIndex(c => pressed.has(c));
-  if (k < 0 || !LV[k]) return false;
+  // Ab v0.4.41 (Karte 1-5-5-1): Ü Sonnenkorona, + Echogrotte, Ö Vorläufergruft, Ä Trugbild-Bastion (deutsche Tastatur);
+  // Sektoren im Bau nur zusammen mit #wip in der Adresse (z. B. index.html#debug-wip)
+  const keys = ['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Digit5', 'Digit6', 'Minus', 'Equal'];
+  keys.push('BracketLeft', 'BracketRight', 'Semicolon', 'Quote');
+  const k = keys.findIndex(c => pressed.has(c));
+  if (k < 0 || !secOn(k)) return false;
   newGame(1, '', false);
   setSector(k);
   startLevel();
@@ -614,7 +619,7 @@ function debugPlayKeys() {
   if (pr(['Digit7']) && G.phase == 'waves') startWarn();
   // L: nächster Bauabschnitt aus dem Bauplan sofort (js/terrain.js)
   if (pr(['KeyL']) && G.phase == 'waves') {
-    const plan = BAU[secIdx()] || [];
+    const plan = BAU[secIdx()] || BAU[curSec().lend] || []; // Sektoren im Bau leihen den Bauplan (LV[k].lend)
     if (G.bi < plan.length) buildPart(plan[G.bi++]);
   }
   if (pr(['Digit8'])) {

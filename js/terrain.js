@@ -226,7 +226,7 @@ const terSpineAt = y => terSpine(SC - y);
 function updTerrain() {
   if (!G.tr) terReset();
   if (G.phase == 'waves') {
-    const plan = BAU[secIdx()] || [];
+    const plan = BAU[secIdx()] || BAU[curSec().lend] || []; // Sektoren im Bau leihen den Bauplan (LV[k].lend)
     while (G.bi < plan.length && plan[G.bi].t <= G.wt) buildPart(plan[G.bi++]);
   }
   // Ein Bauteil ist weg, wenn sein oberes Ende unten aus dem Bild ist

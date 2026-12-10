@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.40';
+const VERSION = '0.4.41';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.41',
+    date: '2026-12-11',
+    notes: [
+      'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion'
+    ]
+  },
   {
     v: '0.4.40',
     date: '2026-12-10',
@@ -766,8 +773,80 @@ const LV = [
     acc: '#8a6aff',
     eb: '#ffe07a',
     space: ['#010103', '#0a0614']
+  },
+  // Ab v0.4.41: Karte 1-5-5-1, je Ebene zwei weitere Wege (Phil, 2026-12-11: alle vier neuen Sektoren).
+  // Solange ein Sektor noch gebaut wird, steht wip: true. Er bleibt dann im Spiel verborgen (secOn) und leiht sich
+  // Thema, Boss, Musik und Bonus eines fertigen Sektors (Kommentar "leiht"); index.html#wip zeigt ihn zum Testen.
+  // Der Thread, der den Sektor baut, ersetzt die geliehenen Werte durch eigene und löscht wip.
+  {
+    name: 'Sonnenkorona',
+    boss: 'Heliarch', // eigener Schlüssel später: bk 'helio', th 'sun', song 'lv8'
+    bk: 'anvil', // leiht: Ambossfürst
+    th: 'forge', // leiht: Glutschmiede
+    lend: 6, // leiht Wellenskript und Bauplan von Sektor 6 (WAVES/BAU), bis eigene da sind
+    layer: 1,
+    song: 'lv6', // leiht
+    step: 0.5,
+    bonus: ['glowrun'], // leiht; eigene Bonus-Etappe: Sonnenwind
+    rim: '#ffd25a',
+    acc: '#ff8a2a',
+    eb: '#7fd0ff',
+    space: ['#0c0203', '#2a0804'],
+    wip: true
+  },
+  {
+    name: 'Echogrotte',
+    boss: 'Glockenwurm', // eigener Schlüssel später: bk 'bell', th 'echo', song 'lv9'
+    bk: 'cryo', // leiht: Kryokoloss
+    th: 'ice', // leiht: Frostschweif
+    lend: 4,
+    layer: 1,
+    song: 'lv4', // leiht
+    step: 0.5,
+    bonus: ['aurora'], // leiht; eigene Bonus-Etappe: Klangtunnel
+    rim: '#9fe8ff',
+    acc: '#ff8af0',
+    eb: '#ffe07a',
+    space: ['#03020a', '#0e0a2e'],
+    wip: true
+  },
+  {
+    name: 'Vorläufergruft',
+    boss: 'Obsidiankoloss', // eigener Schlüssel später: bk 'obsid', th 'relic', song 'lv10'
+    bk: 'admiral', // leiht: Totenadmiral
+    th: 'grave', // leiht: Schiffsfriedhof
+    lend: 5,
+    layer: 2,
+    song: 'lv5', // leiht
+    step: 1,
+    bonus: ['salvage'], // leiht; eigene Bonus-Etappe: Grabschacht
+    rim: '#4af0d0',
+    acc: '#2af0c8',
+    eb: '#ff4a6a',
+    space: ['#020406', '#0a1418'],
+    wip: true
+  },
+  {
+    name: 'Trugbild-Bastion',
+    boss: 'Der Vielgesichtige', // eigener Schlüssel später: bk 'mirage', th 'holo', song 'lv11'
+    bk: 'bastion', // leiht: Bastion-7
+    th: 'mech', // leiht: Station Kerberos
+    lend: 2,
+    layer: 2,
+    song: 'lv1', // leiht
+    step: 1,
+    bonus: ['locks'], // leiht; eigene Bonus-Etappe: Datenstrom
+    rim: '#ff5ad8',
+    acc: '#78fff0',
+    eb: '#ffe07a',
+    space: ['#06030c', '#1a0a22'],
+    wip: true
   }
 ];
+/** Testschalter: index.html#wip zeigt auch Sektoren, die noch gebaut werden (LV[k].wip). */
+const SEC_WIP = typeof location != 'undefined' && /wip/i.test(location.hash);
+/** Ist Sektor k im Spiel sichtbar (Karte, Atlas, Pilotenakte)? Sektoren im Bau nur mit #wip. */
+const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */

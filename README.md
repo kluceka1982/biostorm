@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.41
+- Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up (Solar Corona, Echo Grotto, Precursor Crypt, Mirage Bastion) and stay hidden until they are finished (`wip` in `LV`, test with `index.html#debug-wip`)
+
 ### 0.4.40
 - License changed: Biostorm is now "All rights reserved" (Copyright (c) 2026 Philipp Kluck). The code stays visible, but use, copying, changes and distribution need written permission. PixiJS and PeerJS keep their MIT licenses (PeerJS notice added in `lib/`)
 

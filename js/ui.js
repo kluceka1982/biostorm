@@ -335,7 +335,7 @@ function sideRoute() {
     cur = stageOf();
   let nodes = '';
   for (let s = 0; s < n; s++) {
-    const choice = G.mode != 'rush' && LV.filter(L => L.layer == s).length > 1,
+    const choice = G.mode != 'rush' && layerRow(s).length > 1, // nur sichtbare Sektoren (js/starmap.js)
       k = s <= cur || !choice ? secIdx(s) : null,
       L = k != null ? LV[k] : null,
       cls = s < cur ? 'done' : s == cur ? 'now' : L ? '' : 'unk';

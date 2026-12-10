@@ -2,11 +2,13 @@
 
 /*
  * Aufbau (Phil, 2026-12-10): vier Ebenen. Ebene 0 ist immer das Brutnest, Ebene 3 immer der Befallene Kern,
- * auf Ebene 1 und 2 stehen je drei Sektoren (LV[k].layer, js/core.js; seit v0.4.7 je ein dritter Weg). Ein Lauf
+ * auf Ebene 1 und 2 stehen je drei Sektoren (LV[k].layer, js/core.js; seit v0.4.7 je ein dritter Weg), ab v0.4.41
+ * Platz für je fünf (Karte 1-5-5-1, Phil 2026-12-11; Sektoren im Bau bleiben über secOn verborgen). Ein Lauf
  * bleibt so vier Sektoren lang (~20 Min.). Die Schwierigkeit hängt an der Ebene (BAL je Ebene, step je Sektor gleich
  * für alle Sektoren einer Ebene), nicht an der Wahl.
  * Begrenzte Pfade (Phil, 2026-12-10): Die Karte zeigt alle Orte, aber nicht jeder ist von jedem aus erreichbar.
- * Je Lauf fehlt jedem Ort der Ebene 1 genau eine der drei Verbindungen nach Ebene 2 (G.cut, starCuts).
+ * Bei drei Orten je Ebene fehlt jedem Ort der Ebene 1 genau eine Verbindung nach Ebene 2; bei mehr Orten behält jeder
+ * Ort höchstens STAR_KEEP Wege nach oben, auch der Start (G.cut, starCuts).
  *
  * Ablauf: Boss → Bonus-Etappe → Sternenkarte → Händler → nächster Sektor. Die Wahl steht in G.route
  * (Sektor-Index je Ebene). Die Bossjagd fliegt ohne Karte alle Sektoren in fester Reihenfolge (RUSH_ROUTE).
@@ -45,26 +47,45 @@ function setSector(k) {
 
 /* ---------- Begrenzte Pfade ---------- */
 
-/** Sektoren einer Ebene (Indizes in LV, in Kartenreihenfolge von links nach rechts). */
-const layerRow = l => LV.map((L, k) => k).filter(k => LV[k].layer == l);
+/** Sichtbare Sektoren einer Ebene (Indizes in LV, in Kartenreihenfolge von links nach rechts; ohne Sektoren im Bau). */
+const layerRow = l => LV.map((L, k) => k).filter(k => LV[k].layer == l && secOn(k));
+/** Höchstens so viele Wege führen von einem Ort zur nächsten Ebene, wenn diese mehr als drei Orte hat. */
+const STAR_KEEP = 3;
 /**
- * Fehlende Verbindungen für einen neuen Lauf: Zwischen zwei Ebenen mit je drei Orten verliert jeder Ort genau
- * eine Verbindung nach oben, und zwar über eine zufällige Zuordnung. So hat jeder Ort zwei Wege hinaus und
- * zwei Wege hinein, und jeder Sektor bleibt erreichbar. Ergebnis: Liste von "a-b" (a unten, b oben).
+ * Wie viele Wege behält jeder Ort von lo Orten zu einer Ebene mit hi Orten?
+ * - mehr als drei Orte oben: STAR_KEEP (bei 1-5-5-1 also drei von fünf, auch vom Brutnest aus)
+ * - drei Orte unten und oben (alte Karte 1-3-3-1): jeder verliert genau einen Weg
+ * - sonst (Start mit drei Orten darüber, Finale mit einem Ort): alle
+ */
+function starKeep(lo, hi) {
+  if (hi > 3) return STAR_KEEP;
+  if (lo >= 3 && hi >= 3) return hi - 1;
+  return hi;
+}
+/**
+ * Fehlende Verbindungen für einen neuen Lauf. Die oberen Orte werden zufällig gemischt (Fisher-Yates); Ort i unten
+ * behält die Wege zu perm[i], perm[i+1], … (keep Stück, im Kreis). Weil die Fenster nebeneinander liegen, hat jeder
+ * obere Ort mindestens einen Weg hinein, sobald unten mindestens hi - keep + 1 Orte liegen (bei 5/5/3: jeder genau
+ * drei). Vom einzelnen Start aus sind es keep zufällige Orte. Ergebnis: Liste von "a-b" (a unten, b oben).
  */
 function starCuts() {
   const cut = [];
   for (let l = 0; l < STAGES - 1; l++) {
     const lo = layerRow(l),
-      hi = layerRow(l + 1);
-    if (lo.length < 3 || hi.length < 3) continue;
-    // Zufällige Reihenfolge der oberen Orte (Fisher-Yates), Ort i unten verliert die Verbindung zu perm[i]
+      hi = layerRow(l + 1),
+      keep = starKeep(lo.length, hi.length);
+    if (keep >= hi.length) continue;
     const perm = hi.slice();
     for (let i = perm.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [perm[i], perm[j]] = [perm[j], perm[i]];
     }
-    lo.forEach((k, i) => cut.push(k + '-' + perm[i % perm.length]));
+    lo.forEach((k, i) => {
+      // Fenster ab Position i: diese keep Orte bleiben verbunden, der Rest fällt weg
+      const kept = new Set();
+      for (let j = 0; j < keep; j++) kept.add(perm[(i + j) % perm.length]);
+      hi.forEach(b => kept.has(b) || cut.push(k + '-' + b));
+    });
   }
   return cut;
 }
@@ -212,12 +233,18 @@ const mapMouseP = () => (NET && NET.on && NET.role == 'guest' ? 1 : 0);
 
 /* ---------- Zeichnen ---------- */
 
+/**
+ * Abstand zweier Knoten einer Ebene (Logikpixel): bei drei Orten wie bisher 300, bei mehr enger, sodass die Reihe
+ * höchstens MAP_ROW_W breit wird (fünf Orte: 190).
+ */
+const MAP_ROW_W = 760;
+const mapGap = n => (n > 1 ? Math.min(300, MAP_ROW_W / (n - 1)) : 300);
 /** Bildschirmposition des Knotens von Sektor k (Ebene 0 unten, Finale oben; Ebenen mit mehreren Sektoren gespreizt). */
 function mapPos(k) {
   const L = LV[k],
-    row = LV.map((X, j) => j).filter(j => LV[j].layer == L.layer),
+    row = layerRow(L.layer),
     col = row.indexOf(k),
-    x = W / 2 + (col - (row.length - 1) / 2) * 300,
+    x = W / 2 + (col - (row.length - 1) / 2) * mapGap(row.length),
     y = 536 - L.layer * 124;
   return [x, y];
 }
@@ -261,7 +288,7 @@ function drawMap() {
   // Verbindungen: jede Ebene mit der nächsten, soweit es in diesem Lauf einen Weg gibt (begrenzte Pfade)
   for (let a = 0; a < LV.length; a++)
     for (let b = 0; b < LV.length; b++) {
-      if (LV[b].layer != LV[a].layer + 1 || !starLinked(a, b)) continue;
+      if (!secOn(a) || !secOn(b) || LV[b].layer != LV[a].layer + 1 || !starLinked(a, b)) continue;
       const done = LV[b].layer < stage && flown(LV[a].layer) == a && flown(LV[b].layer) == b,
         fromHere = LV[b].layer == stage && flown(LV[a].layer) == a,
         chosen = M.go && fromHere && M.opts[M.pick] == b,
@@ -270,7 +297,9 @@ function drawMap() {
     }
   // Knoten
   LV.forEach((L, k) => {
-    const [x, y] = mapPos(k),
+    if (!secOn(k)) return; // Sektor im Bau: nicht auf der Karte
+    const gap = mapGap(layerRow(L.layer).length), // Platz bis zum Nachbarn: Beschriftung und Klickfläche passen sich an
+      [x, y] = mapPos(k),
       past = L.layer < stage,
       onWay = past && flown(L.layer) == k,
       oi = M.opts.indexOf(k),
@@ -291,14 +320,15 @@ function drawMap() {
     // Extra des Knotens: Name, Wirkung und die Prämie
     if (choice && M.xtra[oi]) {
       const x0 = STAR_XTRA[M.xtra[oi]];
-      txt(x0.n + ' · +10 % Credits', x, y + r + 56, 12, x0.c, undefined, 700, 260);
-      txt(x0.d, x, y + r + 72, 12, '#93a8b2', undefined, 500, 260);
+      txt(x0.n + ' · +10 % Credits', x, y + r + 56, 12, x0.c, undefined, 700, Math.min(260, gap - 14));
+      txt(x0.d, x, y + r + 72, 12, '#93a8b2', undefined, 500, Math.min(260, gap - 14));
     }
     ctx.globalAlpha = 1;
     if (!choice) return;
     // Maus: überfahren stellt den eigenen Zeiger, Klick stimmt ab
     const mi = mapMouseP();
-    hot(x - 120, y - r - 10, 240, r * 2 + 90, {
+    const hw = Math.min(240, gap - 10);
+    hot(x - hw / 2, y - r - 10, hw, r * 2 + 90, {
       hover: () => mapMouse(mi, oi, false),
       click: () => mapMouse(mi, oi, true)
     });

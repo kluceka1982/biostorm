@@ -419,7 +419,7 @@ function metaSectorRated(r) {
     META.secs = META.secs || {};
     META.secs[secIdx()] = 1;
     metaSave();
-    if (LV.every((L, k) => META.secs[k])) badgeGet('atlas');
+    if (LV.every((L, k) => !secOn(k) || META.secs[k])) badgeGet('atlas'); // Sektoren im Bau zählen nicht
     if (r.medal == 2 && G.xtra) badgeGet('dare');
   }
   if (r.medal >= 1) taskProgress('silver', 1);

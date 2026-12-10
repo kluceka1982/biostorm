@@ -469,7 +469,9 @@ function parseWave(line) {
 
 /** Skript des aktuellen Sektors, nach Zeit sortiert. */
 function waveScript() {
-  return (WAVES[secIdx()] || WAVES[0]).map(parseWave).sort((a, b) => a.t - b.t);
+  // Sektoren im Bau (LV[k].wip) leihen sich das Wellenskript eines fertigen Sektors (LV[k].lend)
+  const k = secIdx();
+  return (WAVES[k] || WAVES[LV[k].lend] || WAVES[0]).map(parseWave).sort((a, b) => a.t - b.t);
 }
 
 /** Waagerechte Position für Option l / m / r (mit etwas Zufall), sonst frei zufällig zwischen lo und hi. */

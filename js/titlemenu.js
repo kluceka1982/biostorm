@@ -201,7 +201,7 @@ function drawVolume(it, j, menu, x, y, w, c, sel) {
 /* ---------- Pilotenakte ---------- */
 
 /** Anzahl verschiedener Bosse im Spiel (aus LV, ohne doppelte Einträge). */
-const bossTotal = () => new Set(LV.map(L => L.bk).filter(Boolean)).size;
+const bossTotal = () => new Set(LV.filter((L, k) => secOn(k)).map(L => L.bk).filter(Boolean)).size; // ohne Sektoren im Bau
 
 /**
  * Tafel "Pilotenakte" unten rechts: bester Teamscore, Abzeichen, besiegte Bosse, erkundete Sektoren.
@@ -209,12 +209,12 @@ const bossTotal = () => new Set(LV.map(L => L.bk).filter(Boolean)).size;
  */
 function drawPilotFile(x, y, w) {
   const bosses = LV.filter((L, k) => L.bk && META.bosses[L.bk] && LV.findIndex(M => M.bk == L.bk) == k).length,
-    secs = LV.filter((L, k) => META.secs && META.secs[k]).length,
+    secs = LV.filter((L, k) => secOn(k) && META.secs && META.secs[k]).length,
     rows = [
       ['Bester Teamscore', String(Math.max(best, hsBest()))],
       ['Abzeichen', badgeCount() + ' / ' + BADGES.length],
       ['Bosse besiegt', bosses + ' / ' + bossTotal()],
-      ['Sektoren erkundet', secs + ' / ' + LV.length]
+      ['Sektoren erkundet', secs + ' / ' + LV.filter((L, k) => secOn(k)).length]
     ],
     h = 40 + rows.length * 18,
     e = flyEase(menuFly(MENU_FLY.key), 6);

@@ -14,6 +14,17 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.41: Karte 1-5-5-1, vier neue Sektoren angelegt
+  'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion':
+    'Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up and will appear once they are finished: Solar Corona, Echo Grotto, Precursor Crypt and Mirage Bastion',
+  Sonnenkorona: 'Solar Corona',
+  Echogrotte: 'Echo Grotto',
+  Vorläufergruft: 'Precursor Crypt',
+  'Trugbild-Bastion': 'Mirage Bastion',
+  Heliarch: 'Heliarch',
+  Glockenwurm: 'Bell Wyrm',
+  Obsidiankoloss: 'Obsidian Colossus',
+  'Der Vielgesichtige': 'The Many-Faced',
   // v0.4.26: Pausen in der Story
   'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
     'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',
