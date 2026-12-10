@@ -337,6 +337,14 @@ const MEDAL = [
   { n: 'GOLD', c: '#ffd25e', disc: 0.1 }
 ];
 /**
+ * Wie viele Sekunden die Bilanz die Pause nach dem Boss verlängert. Die Bilanz blendet vor dem
+ * Sturzflug (M7_DIVE_T, js/mode7.js) aus, damit der Sturzflug frei bleibt; lesbar ist sie also
+ * etwa RATE_SHOW + 3,5 − M7_DIVE_T − RATE_FADE Sekunden.
+ */
+const RATE_SHOW = 4;
+/** Ausblenden von Bilanz und Überschrift kurz vor dem Sturzflug (Sekunden). */
+const RATE_FADE = 0.5;
+/**
  * Boss besiegt: Bilanz des Sektors ziehen (für die Anzeige in drawPlay, js/ui.js) und den Rabatt
  * für den nächsten Händler setzen. Verlängert die Pause nach dem Boss, damit man die Bilanz lesen kann.
  */
@@ -356,7 +364,7 @@ function rateSector() {
     medal: Math.max(-1, medal)
   };
   G.disc = medal >= 0 ? MEDAL[medal].disc : 0;
-  G.clearT += 3;
+  G.clearT += RATE_SHOW;
   starXtraPay(); // Extra von der Sternenkarte: 10 % der im Sektor verdienten Credits (js/starmap.js)
   metaSectorRated(G.rate); // Abzeichen und Aufträge (js/meta.js)
   if (medal >= 0) sfx(medal == 2 ? 'ready' : 'select');

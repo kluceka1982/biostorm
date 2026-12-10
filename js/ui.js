@@ -396,6 +396,11 @@ function drawPlay() {
     txt(PAL.boss + ' nähert sich', W / 2, H / 2 + 22, 16, '#ffc2cf', undefined, 600);
   }
   if (G.phase == 'clear') {
+    // Überschrift und Bilanz blenden vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist
+    // (bei 0 Sekunden Restzeit bis zum Sturzflug ist alles weg)
+    const fade = clamp((G.clearT - M7_DIVE_T) / RATE_FADE, 0, 1);
+    if (fade <= 0) return drawAllLost();
+    ctx.globalAlpha = fade;
     const y = G.rate ? H / 2 - 110 : H / 2 - 10;
     txt('SEKTOR GESÄUBERT', W / 2, y, 24, PAL.acc);
     txt(
@@ -412,7 +417,12 @@ function drawPlay() {
       600
     );
     if (G.rate) drawRating(G.rate, y + 62);
+    ctx.globalAlpha = 1;
   }
+  drawAllLost();
+}
+/** Hinweis, wenn kein Schiff mehr fliegt. */
+function drawAllLost() {
   if (G.players.every(p => p.out)) txt('Alle Schiffe verloren', W / 2, H / 2, 16, '#ff6b6b');
 }
 /**
@@ -426,7 +436,8 @@ function drawRating(r, y) {
       ['Höchste Kombo', 'x' + r.combo, '≥ x' + RATE.combo],
       ['Zeit am Boss', r.bt + ' s', '≤ ' + RATE.boss + ' s']
     ],
-    shown = Math.max(0, (6.5 - G.clearT) * 3); // seit Beginn der Bilanz: drei Zeilen pro Sekunde
+    // Seit Beginn der Bilanz (Boss-Pause 3,5 s + RATE_SHOW) laufen drei Zeilen pro Sekunde herein
+    shown = Math.max(0, (3.5 + RATE_SHOW - G.clearT) * 3);
   ctx.fillStyle = '#04060acc';
   ctx.fillRect(W / 2 - 220, y - 22, 440, 196);
   rows.forEach(([name, val, goal], j) => {
