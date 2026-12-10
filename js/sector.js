@@ -37,11 +37,14 @@ Object.assign(ENEMY, {
   parasite: { r: 8, hp: 2, val: 6, pts: 200, drop: 0.03 },
   nerve: { r: 13, hp: 6, val: 30, pts: 600, drop: 0.3 },
   cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
-  mother: { r: 38, hp: 45, val: 120, pts: 3000, drop: 1 },
-  manta: { r: 40, hp: 50, val: 120, pts: 3000, drop: 1 },
-  train: { r: 30, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
-  coupling: { r: 10, hp: 12, val: 40, pts: 800, drop: 0.5 },
-  maw: { r: 36, hp: 50, val: 120, pts: 3000, drop: 1 }
+  // Mini-Bosse im Balance-Durchgang v0.3.9 zäher (zu zweit lagen sie im Bot-Test nach 7–9 s)
+  mother: { r: 38, hp: 60, val: 120, pts: 3000, drop: 1 },
+  manta: { r: 40, hp: 65, val: 120, pts: 3000, drop: 1 },
+  // Panzerzug: Wagen-Radius 24 statt 30, Kupplung 12 statt 10. Vorher fingen die Wagen fast jeden Schuss ab
+  // (die Kupplung war nur ein 8 px breiter Spalt bei 120 px/s Fahrt), jetzt ist die Lücke gut 20 px breit
+  train: { r: 24, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
+  coupling: { r: 12, hp: 14, val: 40, pts: 800, drop: 0.5 },
+  maw: { r: 36, hp: 70, val: 120, pts: 3000, drop: 1 }
 });
 
 /** Chance, dass ein normaler Gegner als Elite (golden, dreifache Energie, sicheres Pickup) erscheint. */
@@ -925,10 +928,15 @@ function sectorUpdEnemy(e, dt) {
 function updTrain(dt) {
   const T = G.train;
   if (!T) return;
-  T.x += T.dir * 120 * dt;
-  // Wendet, sobald der ganze Zug (4 Wagen à 76) auf einer Seite hinausgefahren ist
-  if (T.dir > 0 && T.x - 3 * 76 > W - 60) T.dir = -1;
-  if (T.dir < 0 && T.x < 60) T.dir = 1;
+  T.x += T.dir * 105 * dt; // 105 statt 120 px/s: die Kupplungen sollen sich verfolgen lassen
+  // Wendet, sobald die vorderste noch heile Kupplung nah an den Rand kommt. Vorher fuhr der ganze Zug aus dem
+  // Bild, und der Mini-Boss dauerte im Bot-Test 50–150 s, weil die Kupplungen lange unerreichbar waren.
+  // Der Zug fährt erst ein (T.x startet bei -200): gewendet wird nur in Fahrtrichtung.
+  const cx = G.en.filter(e => e.k == 'coupling' && !e.dead && e.tid == T.id).map(e => e.x);
+  if (cx.length) {
+    if (T.dir > 0 && Math.max(...cx) > W - 70) T.dir = -1;
+    if (T.dir < 0 && Math.min(...cx) < 70) T.dir = 1;
+  }
   T.fireT -= dt;
   if (T.fireT <= 0) {
     T.fireT = 1.6 / bal().fire;

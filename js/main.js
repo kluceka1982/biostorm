@@ -409,7 +409,8 @@ function collect(p, k) {
     }
   }
   if (k.k == 'P') {
-    if (p.power < 5) {
+    // Kapseln heben bis POWER_PICK_MAX (js/game.js), eine selbst verlorene Stufe bis zum Maximum 5
+    if (p.power < (k.own ? 5 : POWER_PICK_MAX)) {
       p.power++;
       fText(k.x, k.y, 'Kanone +1', p.c);
     } else {

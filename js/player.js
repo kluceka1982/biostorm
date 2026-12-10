@@ -33,7 +33,7 @@ function killP(p) {
   // Abschuss kostet eine Kanonenstufe (Phil, 2026-12-09): Sie treibt als Pickup davon und kann zurückgeholt werden
   if (p.power > 1) {
     p.power--;
-    G.pk.push({ k: 'P', x: p.x, y: p.y, vy: 22, vx: R(-30, 30), t: 0 });
+    G.pk.push({ k: 'P', own: 1, x: p.x, y: p.y, vy: 22, vx: R(-30, 30), t: 0 }); // own: zählt über POWER_PICK_MAX hinaus
     fText(p.x, p.y - 24, 'Kanone -1', p.c);
   }
   if (p.lives <= 0) {

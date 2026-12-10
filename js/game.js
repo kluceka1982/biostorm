@@ -282,6 +282,15 @@ const BAL = [
   { hp: 1.6, fire: 1.5, shot: 140, cap: 26, drop: 1.15 } // Befallener Kern
 ];
 /**
+ * Kanonen-Kapseln ('P') heben die Hauptwaffe höchstens bis zu dieser Stufe; Stufe 4 und 5 gibt es nur beim Händler
+ * (Balance-Durchgang v0.3.9: im Bot-Test war man sonst schon nach Sektor 2 durch Kapseln auf Stufe 5 und die Bosse
+ * lagen in 15 s). Eine beim Abschuss verlorene Stufe (Kapsel mit own) holt man immer zurück, auch über dieser Grenze.
+ */
+const POWER_PICK_MAX = 3;
+/** Anteile der Pickup-Arten beim Abschuss: P Kanone, E Schild, R Schnellfeuer, B Pulsbombe (Kanone seltener als früher). */
+const DROP_POOL = ['P', 'E', 'E', 'R', 'R', 'B'];
+
+/**
  * Schwierigkeitsstufe des laufenden Sektors (step aus LV, js/core.js): 0 Brutnest, 0,5 Tiefenschlund,
  * 1 Kerberos, 2 Kern. Nach dem Sieg (zweite Runde) kommen je Runde 3 Stufen dazu, wie vorher mit drei Sektoren.
  * Bosse (G.D, Trefferpunkte) und einige Wellenwerte rechnen damit statt mit der reinen Sektornummer.
@@ -610,7 +619,7 @@ function killE(e, by) {
   G.pk.push({ k: 'c', v: Math.round(e.val * (1 + (m - 1) * 0.25)), x: e.x, y: e.y, vy: 40, vx: R(-20, 20), t: 0 });
   // Pickups: Power, Schild, Schnellfeuer, selten eine Pulsbombe
   if (Math.random() < ENEMY[e.k].drop * bal().drop)
-    G.pk.push({ k: pick(['P', 'P', 'E', 'E', 'R', 'B']), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
+    G.pk.push({ k: pick(DROP_POOL), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
   if (e.k == 'split')
     for (let j = 0; j < 5; j++) {
       const a = (j / 5) * TAU + 0.3;

@@ -19,14 +19,20 @@
 
 /* ---------- 1. Werte zum Feintuning ---------- */
 const BOSS_CFG = {
+  // Belohnung beim Sieg: base + step je Schwierigkeitsstufe für jeden Piloten im Feld, dazu ein Zeitbonus von
+  // fastPerSec Credits je Sekunde unter fastUnder (vorher 10 je Sekunde unter 150 s: das war über die Hälfte der Einnahmen)
+  reward: { base: 200, step: 60, fastUnder: 120, fastPerSec: 4 },
   introTime: 2.6, // Sekunden Auftritt (passend zu M7_BOSS_T in mode7.js): Boss brüllt, schießt noch nicht
   rageAt: 0.5, // unter diesem Anteil Lebensenergie wird der Boss wütend (schneller, mehr Muster)
   rageSpeed: 0.7, // Faktor für die Angriffspausen in der Wut-Phase
-  mother: { restY: 150, sway: 120, hp: 210, veinHp: 28, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
+  soloHp: 0.75, // Faktor für alle Trefferpunkte, wenn nur ein Pilot im Feld ist (je Boss überschreibbar)
+  // Mutterkern solo mit 0,55: ein Pilot kappt alle vier Stränge an beiden Wänden allein und hat den Laserblick
+  // immer auf sich (Bot-Test: solo dreimal so lang wie zu zweit, bei den anderen Bossen etwa 1,5-mal)
+  mother: { restY: 150, sway: 120, hp: 180, veinHp: 22, soloHp: 0.55, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
   bastion: {
     restY: 160,
     sway: 170,
-    hp: 240,
+    hp: 340,
     pylonHp: 38,
     pylonRespawn: 12,
     downTime: 8,
@@ -42,10 +48,11 @@ const BOSS_CFG = {
   levi: {
     restY: 140,
     sway: 150,
-    hp: 230,
-    gillHp: 24, // Trefferpunkte je Kieme
+    hp: 450,
+    gillHp: 28, // Trefferpunkte je Kieme
     regrow: 6, // eine einzelne zerstörte Kieme wächst nach so vielen Sekunden nach (solo länger)
-    swap: 2.6, // so lange bleibt eine Seite offen, dann atmet er über die andere
+    swap: 3, // so lange bleibt eine Seite offen, dann atmet er über die andere (2,6 s war zu knapp)
+    swapSolo: 1.25, // solo bleibt jede Seite um diesen Faktor länger offen (ein Pilot muss quer übers Feld)
     openTime: 7, // Maul offen (verwundbar), nachdem beide Kiemen zerstört sind
     bodyR: 82,
     mouthR: 30,
@@ -53,7 +60,7 @@ const BOSS_CFG = {
     gillDx: 112, // Kiemen links und rechts am Kopf
     gillDy: 6
   },
-  heart: { restY: 170, sway: 100, hoseHp: 30, halfHp: 130, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
+  heart: { restY: 170, sway: 100, hoseHp: 34, halfHp: 230, bodyR: 64, halfR: 40, splitTime: 2.2, window: 5 }
 };
 
 /* ---------- 2. Gemeinsame Helfer ---------- */
@@ -127,12 +134,13 @@ function bossTargets(b) {
 
 /** Erzeugt den Boss des aktuellen Sektors (bk in LV: Mutterkern, Leviathan, Bastion-7, Schwarmherz).
     Trefferpunkte wachsen mit der Schwierigkeitsstufe (lvStep, js/game.js).
-    Solo: 25 % weniger Trefferpunkte (hk) und 60 % längere Zeitfenster (tw). */
+    Solo: weniger Trefferpunkte (hk, Faktor soloHp: allgemein 0,75, je Boss überschreibbar) und 60 % längere Zeitfenster (tw). */
 function mkBoss() {
   const k = PAL.bk,
     np = G.players.filter(p => !p.out).length,
     solo = np < 2,
-    hk = (1 + lvStep() * 0.3) * (solo ? 0.75 : 1),
+    soloHp = BOSS_CFG[k].soloHp || BOSS_CFG.soloHp,
+    hk = (1 + lvStep() * 0.3) * (solo ? soloHp : 1),
     tw = solo ? 1.6 : 1;
   const b = {
     k,
@@ -230,11 +238,12 @@ function updBossDeath(b, dt) {
       vx: R(-60, 60),
       t: 0
     });
-  const bonus = G.players.filter(p => !p.out).length * (200 + Math.round(lvStep() * 60));
+  const RW = BOSS_CFG.reward,
+    bonus = G.players.filter(p => !p.out).length * (RW.base + Math.round(lvStep() * RW.step));
   G.cash += bonus;
   fText(W / 2, H / 2 + 60, '+' + bonus + ' Bonus', '#ffe9a8');
-  // Zeitbonus: wer den Boss unter 150 s besiegt, bekommt 10 Credits je gesparter Sekunde (auf 10 gerundet)
-  const fast = Math.max(0, Math.round(150 - (b.killT || 150)) * 10);
+  // Zeitbonus: je gesparter Sekunde unter RW.fastUnder gibt es RW.fastPerSec Credits
+  const fast = Math.max(0, Math.round(RW.fastUnder - (b.killT || RW.fastUnder)) * RW.fastPerSec);
   if (fast) {
     G.cash += fast;
     fText(W / 2, H / 2 + 84, 'Zeitbonus +' + fast, '#9cf0ff');
@@ -452,7 +461,7 @@ function mkLevi(b) {
   b.r = C.bodyR;
   b.open = 0;
   b.side = 0; // offene Seite: 0 links, 1 rechts
-  b.swapT = C.swap;
+  b.swapT = C.swap * (b.tw > 1 ? C.swapSolo : 1);
   b.suck = 0; // Restzeit des Sogs
   b.bolts = []; // Blitzeinschläge { x, t } (updBolts in js/sector.js)
   b.parts = [0, 1].map(i => ({
@@ -505,7 +514,7 @@ function updLevi(b, dt) {
       pfxNet('burst', b.x, b.y + C.mouthDy, 1.5, '#7ff0e0');
     } else if ((b.swapT -= dt) <= 0) {
       // Atemwechsel: die andere Seite öffnet sich (hörbar)
-      b.swapT = C.swap;
+      b.swapT = C.swap * (b.tw > 1 ? C.swapSolo : 1);
       b.side = 1 - b.side;
       sfx('ping');
     }
