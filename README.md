@@ -32,25 +32,17 @@ in a browser (a double-click is enough).
 
 ## Changelog
 
-The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
+The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.10.0
+### 0.3.3
 - Side panels show each pilot's segmented shield, lives, bombs, main weapon with level and charge meter
 - Side panels show the three module slots and states like rapid fire, link, reflector and shield generator
 - Destroyed or in the rescue pod: respawn and rescue progress are shown in the side panel
 - Boss health now sits right above the boss, with a damage trail and a marker for the rage phase
 
-### 0.9.2
-- End credits: apostrophe added in the personal note
-
-### 0.9.1
-- End credits: spelling fixed in the personal note
-
-### 0.9.0
+### 0.3.2
 - End credits: a personal note from Bread, faded in sentence by sentence
 - End credits close with the BIOSTORM logo and Thanks for playing
-
-### 0.8.0
 - Twelve new enemy types, four per sector, each with its own tactic
 - Brood Nest: brood sacs, slime spitters, vines and armoured beetles
 - Kerberos: turrets, mine layers, armoured drones and shield bearers
@@ -63,7 +55,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Time bonus for fast boss fights
 - Bosses without text hints: glows, blinking and sounds show the tactic, time windows a thin bar
 
-### 0.7.0
+### 0.3.1
 - Three main weapons to choose from: plasma, lance and swarm needles
 - The weapon capsule changes colour, collecting it gives you the weapon shown
 - Charge shot: let go of fire for a moment, the next press fires a big charge
@@ -73,12 +65,10 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Sector rating after each boss with bronze, silver or gold; gold and silver give a dealer discount
 - Side panel shows main weapon, level and modules
 
-### 0.6.0
+### 0.3.0
 - End credits after victory: both ships dive through all sectors
 - Own end credits music
 - End credits can be skipped with fire, Esc or a click
-
-### 0.5.0
 - Fixed wave sequences per sector with slight random variations, longer sectors
 - Mirrored waves: at the same time in co-op, one after the other solo
 - Pulse bomb on its own button: clears all enemy shots
@@ -92,14 +82,14 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Pickups much easier to see
 - Screen shake weaker and only for big events
 
-### 0.4.0
+### 0.2.3
 - Backgrounds and walls at double pixel density, with much more detail
 - Brood Nest: bulging tissue with veins, glowing nuclei, floating tendrils and spores
 - Kerberos Station: hull plates with hatches, vents, hazard stripes, pipe trenches and lattice girders
 - Infested Core: a rusted station overgrown with biomass, lit by red emergency lights
 - Floating parts cast shadows on the floor, also on the title and trader screens
 
-### 0.3.0
+### 0.2.2
 - Custom particle system: sparks, smoke and debris
 - Spark rain, shock ring and a ring of debris on boss phase changes
 - Damaged bosses smoke and spark, destroyed parts steam and drip

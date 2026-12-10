@@ -1,13 +1,13 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.10.0';
+const VERSION = '0.3.3';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
   {
-    v: '0.10.0',
+    v: '0.3.3',
     date: '2026-12-10',
     notes: [
       'Seitenleisten zeigen je Pilot Schild in Segmenten, Leben, Bomben, Hauptwaffe mit Stufe und Ladebalken',
@@ -17,27 +17,11 @@ const CHANGELOG = [
     ]
   },
   {
-    v: '0.9.2',
-    date: '2026-12-10',
-    notes: ['Abspann: Apostroph im persönlichen Text ergänzt']
-  },
-  {
-    v: '0.9.1',
-    date: '2026-12-10',
-    notes: ['Abspann: Schreibweise im persönlichen Text korrigiert']
-  },
-  {
-    v: '0.9.0',
+    v: '0.3.2',
     date: '2026-12-10',
     notes: [
       'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet',
-      'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing'
-    ]
-  },
-  {
-    v: '0.8.0',
-    date: '2026-12-10',
-    notes: [
+      'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing',
       'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik',
       'Brutnest: Brutsäcke, Schleimspucker, Ranken und Panzerkäfer',
       'Kerberos: Geschütztürme, Minenleger, Panzerdrohnen und Schildträger',
@@ -52,7 +36,7 @@ const CHANGELOG = [
     ]
   },
   {
-    v: '0.7.0',
+    v: '0.3.1',
     date: '2026-12-10',
     notes: [
       'Drei Hauptwaffen zur Wahl: Plasma, Lanze und Schwarmnadeln',
@@ -66,18 +50,12 @@ const CHANGELOG = [
     ]
   },
   {
-    v: '0.6.0',
+    v: '0.3.0',
     date: '2026-12-10',
     notes: [
       'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren',
       'Eigene Abspann-Musik',
-      'Abspann lässt sich mit Feuer, Esc oder Klick überspringen'
-    ]
-  },
-  {
-    v: '0.5.0',
-    date: '2026-12-09',
-    notes: [
+      'Abspann lässt sich mit Feuer, Esc oder Klick überspringen',
       'Feste Wellenfolgen je Sektor mit leichten Zufallsvarianten, längere Sektoren',
       'Gespiegelte Wellen: zu zweit gleichzeitig, solo nacheinander',
       'Pulsbombe auf eigenem Knopf: löscht alle Gegnerschüsse',
@@ -93,7 +71,7 @@ const CHANGELOG = [
     ]
   },
   {
-    v: '0.4.0',
+    v: '0.2.3',
     date: '2026-12-09',
     notes: [
       'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter',
@@ -104,7 +82,7 @@ const CHANGELOG = [
     ]
   },
   {
-    v: '0.3.0',
+    v: '0.2.2',
     date: '2026-12-09',
     notes: [
       'Eigenes Partikelsystem: Funken, Rauch und Trümmer',

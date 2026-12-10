@@ -42,8 +42,10 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Claude-Artifacts sperren WebRTC: online nur lokal oder auf einer Webseite testen.
 
 ## Versionierung
-- Version steht in `VERSION` in `js/core.js` (Semantic Versioning, Start 0.1.0).
-- Jede Änderung, die gepusht wird, zählt hoch: Fehlerbehebung = Patch (0.1.0 → 0.1.1), neues Feature = Minor (0.1.0 → 0.2.0).
+- Version steht in `VERSION` in `js/core.js` (Semantic Versioning, im Spiel mit "v" davor, z. B. v0.3.3). Phil hat am 2026-12-10 auf ein langsameres Schema umgestellt (0.10.0 wurde zu 0.3.3).
+- Jede Änderung, die gepusht wird, zählt den Patch hoch (0.3.3 → 0.3.4), egal ob Fehlerbehebung oder neues Feature.
+- Minor (0.3.x → 0.4.0) nur für einen großen Meilenstein, den Phil festlegt (z. B. ein fertiges Etappenziel). Major (1.0.0) erst beim fertigen Spiel.
+- Parallele Threads: vor dem Push pullen und die nächste freie Patch-Nummer nehmen.
 - Dazu einen Eintrag oben in `CHANGELOG` (`js/core.js`, deutsch, Übersetzung in `I18N`) und im Changelog der `README.md` (englisch).
 
 ## Arbeitsweise
