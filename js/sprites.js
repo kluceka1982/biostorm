@@ -150,12 +150,24 @@ const Un = (...ps) => {
 const rot = (u, v, a) => [u * Math.cos(a) + v * Math.sin(a), -u * Math.sin(a) + v * Math.cos(a)];
 /** Kleine Pixel-Symbole (z. B. auf Pickups). */
 /** Leuchtfarbe der Pickup-Kapseln: Power, Schild (Energie), Schnellfeuer, Pulsbombe. */
-const PICK_COL = { P: '#ff3b6b', E: '#38e8ff', R: '#ffd25e', B: '#cdb8ff' };
+/** Waffenkapsel W0/W1/W2 = Plasma, Lanze, Schwarmnadeln in deren Farben (js/weapons.js). */
+const PICK_COL = {
+  P: '#ff3b6b',
+  E: '#38e8ff',
+  R: '#ffd25e',
+  B: '#cdb8ff',
+  W0: WPN.plasma.c,
+  W1: WPN.lance.c,
+  W2: WPN.needle.c
+};
 const GLYPH = {
   P: ['111', '101', '111', '100', '100'],
   E: ['111', '100', '110', '100', '111'],
   R: ['110', '101', '110', '101', '101'],
-  B: ['110', '101', '110', '101', '110'] // Pulsbombe
+  B: ['110', '101', '110', '101', '110'], // Pulsbombe
+  W0: ['101', '101', '010', '010', '010'], // Plasma: Fächer
+  W1: ['010', '111', '010', '010', '010'], // Lanze: Speer
+  W2: ['101', '010', '101', '010', '101'] // Schwarmnadeln: Streuung
 };
 
 /** Alle Sprites, nach Name. Werden von buildSprites() erzeugt und von assets.js durch Dateien ersetzt. */

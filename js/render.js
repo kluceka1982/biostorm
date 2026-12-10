@@ -606,7 +606,7 @@ function drawWorld() {
       if (k.v >= 10 && ((tt * 6) | 0) % 2) gxRect(lx(k.x), lx(k.y) - 3, 1, 1, '#fff');
     } else {
       // Upgrade-Kapsel deutlich sichtbar: pulsierender Lichthof, kreisende Lichtpunkte in der Typfarbe
-      const col = PICK_COL[k.k] || '#fff',
+      const col = PICK_COL[capKey(k)] || '#fff', // Waffenkapsel wechselt die Farbe (js/weapons.js)
         bob = Math.sin(k.t * 6) * 2,
         x = lx(k.x),
         y = lx(k.y + bob),
@@ -617,7 +617,7 @@ function drawWorld() {
         const a = k.t * 3 + (j / 6) * TAU;
         gxRect(snap(x + Math.cos(a) * 9), snap(y + Math.sin(a) * 9), 1, 1, j % 2 ? '#ffffff' : col);
       }
-      spr(SP['cap' + k.k], k.x, k.y + bob, { sh: 5 });
+      spr(SP['cap' + capKey(k)], k.x, k.y + bob, { sh: 5 });
     }
   }
   G.en.forEach(drawEnemy);
@@ -631,27 +631,9 @@ function drawWorld() {
     gxImg(s.img, lx(b.x) - 2.5, lx(b.y) - 2.5);
     gxGlow(lx(b.x), lx(b.y), 9, PAL.eb, 0.55);
   }
-  // Eigene Schüsse: Leuchtspur mit hellem Kopf (Zielsuchraketen als Punkt)
-  for (const b of G.pb) {
-    const x = lx(b.x),
-      y = lx(b.y),
-      c = b.o.c;
-    if (b.k == 'h') {
-      gxRect(x - 1, y - 1, 3, 3, c);
-      gxRect(x, y, 1, 1, '#fff');
-      gxGlow(x + 0.5, y + 0.5, 9, c, 0.6);
-    } else {
-      const vx = b.vx / 640,
-        vy = b.vy / 640,
-        l = b.k == 's' ? 2 : 4;
-      for (let j = 0; j <= l * PXS; j++) {
-        const jj = j / PXS;
-        gxRect(snap(x - vx * jj), snap(y - vy * jj), jj ? 1 / PXS + 0.5 : 2, 1 / PXS + 0.5, c, 1 - (jj / l) * 0.5);
-      }
-      gxRect(x, y, 1, 1, '#fff');
-      gxGlow(x + 0.5, y + 1, 7, c, 0.5);
-    }
-  }
+  // Eigene Schüsse je Waffe, Energieband und Ladeanzeige (js/weapons.js)
+  drawPlayerShots();
+  drawWeaponFx();
   G.players.forEach(drawPlayer);
   if (G.bfx) drawBombWave(G.bfx);
   // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)

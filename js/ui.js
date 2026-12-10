@@ -129,7 +129,21 @@ function sidePilot(p, i) {
     `<span class="val">${String(p.score).padStart(7, '0')}</span>` +
     `<span class="meter" style="color:${e > 30 ? p.c : '#ff4646'}"><i style="width:${e}%"></i></span>` +
     `<span class="lives">${p.out ? tr('AUS') : lives}</span>` +
-    `<span class="bombs" title="${tr('Pulsbomben')}">${'●'.repeat(p.bombs)}</span></div>`
+    `<span class="bombs" title="${tr('Pulsbomben')}">${'●'.repeat(p.bombs)}</span>` +
+    sideWeapon(p) +
+    `</div>`
+  );
+}
+
+/** Hauptwaffe mit Stufe und eingebaute Module eines Piloten (js/weapons.js), klein unter den Bomben. */
+function sideWeapon(p) {
+  const w = WPN[p.wpn] || WPN.plasma,
+    mods = Object.keys(MODS)
+      .filter(k => p[k] > 0)
+      .map(k => tr(MODS[k]) + (p[k] > 1 ? ' ' + p[k] : ''));
+  return (
+    `<span class="wpn" style="color:${w.c}">${tr(w.s)} ${p.power}</span>` +
+    `<span class="mods">${mods.join('<br>')}</span>`
   );
 }
 
@@ -186,18 +200,50 @@ function drawPlay() {
     txt(PAL.boss + ' nähert sich', W / 2, H / 2 + 22, 16, '#ffc2cf', undefined, 600);
   }
   if (G.phase == 'clear') {
-    txt('SEKTOR GESÄUBERT', W / 2, H / 2 - 10, 24, PAL.acc);
+    const y = G.rate ? H / 2 - 110 : H / 2 - 10;
+    txt('SEKTOR GESÄUBERT', W / 2, y, 24, PAL.acc);
     txt(
       G.level >= LV.length - 1 && !G.loop ? 'Der Schwarm wankt …' : 'Der Händler wartet schon',
       W / 2,
-      H / 2 + 18,
+      y + 28,
       16,
       '#e8f1f4',
       undefined,
       600
     );
+    if (G.rate) drawRating(G.rate, y + 62);
   }
   if (G.players.every(p => p.out)) txt('Alle Schiffe verloren', W / 2, H / 2, 16, '#ff6b6b');
+}
+/**
+ * Sektor-Wertung nach dem Boss (js/weapons.js, rateSector): vier Ziele mit Haken und die Medaille.
+ * Die Zeilen erscheinen nacheinander, damit die Bilanz wie ein Bordbericht hereinläuft.
+ */
+function drawRating(r, y) {
+  const rows = [
+      ['Trefferquote', r.acc + ' %', '≥ ' + Math.round(RATE.acc * 100) + ' %'],
+      ['Treffer kassiert', r.hurt, '≤ ' + RATE.hurt * G.players.length],
+      ['Höchste Kombo', 'x' + r.combo, '≥ x' + RATE.combo],
+      ['Zeit am Boss', r.bt + ' s', '≤ ' + RATE.boss + ' s']
+    ],
+    shown = Math.max(0, (6.5 - G.clearT) * 3); // seit Beginn der Bilanz: drei Zeilen pro Sekunde
+  ctx.fillStyle = '#04060acc';
+  ctx.fillRect(W / 2 - 220, y - 22, 440, 196);
+  rows.forEach(([name, val, goal], j) => {
+    if (j >= shown) return;
+    const yy = y + j * 30,
+      c = r.ok[j] ? '#c6ff5e' : '#7f8f99';
+    txt(name, W / 2 - 200, yy, 15, '#e8f1f4', 'left', 600);
+    txt(val, W / 2 + 70, yy, 12, c, 'right');
+    txt(goal, W / 2 + 90, yy, 13, '#7f8f99', 'left', 500);
+    txt(r.ok[j] ? '✓' : '·', W / 2 + 196, yy, 16, c, 'right', 700);
+  });
+  if (shown < rows.length + 1) return;
+  const m = MEDAL[r.medal];
+  if (m) {
+    txt(m.n, W / 2, y + 140, 24, m.c);
+    if (m.disc) txt('Rabatt beim Händler −' + Math.round(m.disc * 100) + ' %', W / 2, y + 162, 13, m.c, undefined, 600);
+  } else txt('Keine Medaille', W / 2, y + 140, 16, '#7f8f99');
 }
 /** Händler-Bildschirm. */
 function drawShop() {
@@ -222,73 +268,97 @@ function drawShop() {
     undefined,
     700
   );
+  // Medaillen-Rabatt aus der letzten Sektor-Wertung (js/weapons.js)
+  if (G.disc) txt('Rabatt −' + Math.round(G.disc * 100) + ' %', W - 16, 162, 12, '#ffd25e', 'right');
   const n = G.players.length,
     cw = n == 1 ? 300 : 222;
-  G.players.forEach((p, i) => {
-    const x0 = n == 1 ? (W - cw) / 2 : 12 + i * (cw + 12),
-      y0 = 176;
-    panel(x0, y0, cw, 420, S.ready[i] ? p.c : null);
-    txt('PILOT ' + (i + 1), x0 + 12, y0 + 24, 12, p.c, 'left');
-    if (p.out) txt('ohne Schiff', x0 + cw - 12, y0 + 24, 13, '#ff7676', 'right', 600);
-    ITEMS.forEach((it, j) => {
-      const y = y0 + 38 + j * 37, // 10 Angebote passen so in die Spalte
-        sel = S.cur[i] == j;
-      // Maus: Überfahren wählt, Klick kauft (nur in der eigenen Spalte)
-      if (shopMouseOk(i))
-        hot(x0 + 6, y, cw - 12, 35, {
-          hover: () => shopMouse(i, j, false),
-          click: () => shopMouse(i, j, true)
-        });
-      if (sel) {
-        ctx.fillStyle = p.c + '26';
-        ctx.fillRect(x0 + 6, y, cw - 12, 35);
-        ctx.strokeStyle = p.c;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x0 + 7, y + 1, cw - 14, 33);
-      }
-      const cost = price(p, it);
-      txt(
-        it.n,
-        x0 + 14,
-        y + (sel ? 16 : 23),
-        15,
-        it.id == 'go' ? (S.ready[i] ? p.c : '#fff') : '#e8f1f4',
-        'left',
-        600
-      );
-      if (sel) txt(it.d, x0 + 14, y + 30, 11, '#a9bcc6', 'left', 500);
-      if (it.id == 'go') {
-        if (S.ready[i]) txt('BEREIT', x0 + cw - 14, y + 23, 12, p.c, 'right');
-      } else {
-        txt(
-          cost == null ? 'MAX' : cost,
-          x0 + cw - 14,
-          y + (it.cost.length > 1 ? 17 : 23),
-          12,
-          cost == null ? '#7f8f99' : G.cash >= cost ? '#ffd25e' : '#ff6a5a',
-          'right'
-        );
-        if (it.cost.length > 1) {
-          const lv = p[it.id] - (it.id == 'power' ? 1 : 0);
-          for (let k = 0; k < it.cost.length; k++) {
-            ctx.fillStyle = k < lv ? p.c : '#ffffff26';
-            ctx.fillRect(x0 + cw - 14 - (it.cost.length - k) * 9, y + 24, 7, 5);
-          }
-        }
-      }
-    });
-  });
+  G.players.forEach((p, i) => drawShopColumn(p, i, n == 1 ? (W - cw) / 2 : 12 + i * (cw + 12), 176, cw));
   txt(
     n == 1
-      ? 'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft'
-      : 'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A',
+      ? 'W/S, Stick oder Maus wählen · Leertaste, A oder Klick kauft · Bombe verkauft Modul'
+      : 'P1: W/S + Leertaste   ·   P2: ↑/↓ + Enter   ·   Pads: Stick + A   ·   Bombe verkauft Modul',
     W / 2,
-    622,
+    628,
     13,
     '#93a8b2',
     undefined,
     500
   );
+}
+/** Zeilenhöhe der Händler-Angebote; 14 Angebote passen so mit Beschreibung in die Spalte. */
+const SHOP_ROW = 25;
+/**
+ * Händler-Spalte von Pilot p bei (x0, y0) mit Breite cw: Kopf mit Steckplätzen, Angebote, darunter
+ * die Beschreibung des gewählten Angebots und bei eingebauten Modulen die Schaltfläche zum Verkaufen.
+ */
+function drawShopColumn(p, i, x0, y0, cw) {
+  const S = G.shop,
+    ph = 38 + ITEMS.length * SHOP_ROW + 44;
+  panel(x0, y0, cw, ph, S.ready[i] ? p.c : null);
+  txt('PILOT ' + (i + 1), x0 + 12, y0 + 24, 12, p.c, 'left');
+  txt('Module ' + modSlots(p) + '/' + MOD_SLOTS, x0 + cw / 2 + 14, y0 + 24, 12, '#a9bcc6', 'center', 600);
+  if (p.out) txt('ohne Schiff', x0 + cw - 12, y0 + 24, 13, '#ff7676', 'right', 600);
+  ITEMS.forEach((it, j) => {
+    const y = y0 + 34 + j * SHOP_ROW,
+      sel = S.cur[i] == j;
+    // Maus: Überfahren wählt, Klick kauft (nur in der eigenen Spalte)
+    if (shopMouseOk(i))
+      hot(x0 + 6, y, cw - 12, SHOP_ROW - 2, {
+        hover: () => shopMouse(i, j, false),
+        click: () => shopMouse(i, j, true)
+      });
+    if (sel) {
+      ctx.fillStyle = p.c + '26';
+      ctx.fillRect(x0 + 6, y, cw - 12, SHOP_ROW - 2);
+      ctx.strokeStyle = p.c;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0 + 7, y + 1, cw - 14, SHOP_ROW - 4);
+    }
+    // Eingebaute Module bekommen einen Punkt in Pilotenfarbe vor dem Namen
+    if (it.grp == 'mod' && p[it.id] > 0) {
+      ctx.fillStyle = p.c;
+      ctx.fillRect(x0 + 12, y + 10, 4, 4);
+    }
+    // Hauptwaffe: statt des Namens steht die aktuelle Waffe in ihrer Farbe in der Zeile
+    const w = WPN[p.wpn] || WPN.plasma,
+      name = it.id == 'wpn' ? w.n : it.n,
+      col = it.id == 'wpn' ? w.c : it.id == 'go' ? (S.ready[i] ? p.c : '#fff') : '#e8f1f4';
+    txt(name, x0 + 22, y + 17, 14, col, 'left', 600, cw - 84);
+    if (it.id == 'go') {
+      if (S.ready[i]) txt('BEREIT', x0 + cw - 14, y + 17, 12, p.c, 'right');
+      return;
+    }
+    const cost = price(p, it),
+      multi = it.cost.length > 1;
+    txt(
+      cost == null ? 'MAX' : cost,
+      x0 + cw - 14,
+      y + (multi ? 12 : 17),
+      12,
+      cost == null ? '#7f8f99' : G.cash >= cost ? '#ffd25e' : '#ff6a5a',
+      'right'
+    );
+    if (multi) {
+      // Stufen als kleine Balken unter dem Preis
+      const lv = itemLevel(p, it);
+      for (let k = 0; k < it.cost.length; k++) {
+        ctx.fillStyle = k < lv ? p.c : '#ffffff26';
+        ctx.fillRect(x0 + cw - 14 - (it.cost.length - k) * 9, y + 16, 7, 4);
+      }
+    }
+  });
+  // Beschreibung des gewählten Angebots, bei der Hauptwaffe die der aktuellen Waffe
+  const it = ITEMS[S.cur[i]],
+    yd = y0 + 34 + ITEMS.length * SHOP_ROW + 14;
+  txt(it.d, x0 + 12, yd, 11, '#a9bcc6', 'left', 500, cw - 24);
+  const sv = sellValue(p, it);
+  if (it.id == 'wpn') txt((WPN[p.wpn] || WPN.plasma).d, x0 + 12, yd + 18, 11, '#7f8f99', 'left', 500, cw - 24);
+  else if (sv) {
+    // Verkaufen: Bombe-Taste oder Klick auf diese Zeile
+    const label = tr('Verkaufen +' + sv);
+    txt(label, x0 + 12, yd + 18, 11, '#ffd25e', 'left', 600, cw - 24);
+    if (shopMouseOk(i)) hot(x0 + 6, yd + 4, cw - 12, 20, { click: () => shopMouse(i, S.cur[i], false, true) });
+  }
 }
 /** Zeichnet eine Menüliste; Lautstärke-Einträge als Balken. */
 function menuList(items, menu, y0, col, x = W / 2 - 160, w = 320) {

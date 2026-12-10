@@ -1,11 +1,25 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.7.0',
+    date: '2026-12-10',
+    notes: [
+      'Drei Hauptwaffen zur Wahl: Plasma, Lanze und Schwarmnadeln',
+      'Waffenkapsel wechselt die Farbe, eingesammelt gibt es die angezeigte Waffe',
+      'Aufladeschuss: Feuer kurz loslassen, dann feuert der nächste Druck eine große Ladung',
+      'Zu zweit: Verbundschuss, nah beieinander spannt sich ein Energieband und die Hauptwaffen werden stärker',
+      'Händler: drei Modul-Steckplätze je Schiff, Module für die Hälfte zurückverkaufen',
+      'Neue Module: Schildgenerator, Magnet und Reflektor',
+      'Sektor-Wertung nach jedem Boss mit Bronze, Silber oder Gold, Gold und Silber geben Rabatt beim Händler',
+      'Seitenleiste zeigt Hauptwaffe, Stufe und Module'
+    ]
+  },
   {
     v: '0.6.0',
     date: '2026-12-10',

@@ -26,12 +26,23 @@ in a browser (a double-click is enough).
 
 - Three sectors: Brood Nest (bio), Kerberos Station (mech), Infested Core (hive)
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
+- Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
   Mother Core, Bastion-7 and Swarm Heart. Co-op helps, solo stays winnable.
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
+
+### 0.7.0
+- Three main weapons to choose from: plasma, lance and swarm needles
+- The weapon capsule changes colour, collecting it gives you the weapon shown
+- Charge shot: let go of fire for a moment, the next press fires a big charge
+- Co-op: link shot, fly close together to form an energy band and boost both main weapons
+- Dealer: three module slots per ship, sell modules back for half (bomb button or click)
+- New modules: shield generator, magnet and reflector
+- Sector rating after each boss with bronze, silver or gold; gold and silver give a dealer discount
+- Side panel shows main weapon, level and modules
 
 ### 0.6.0
 - End credits after victory: both ships dive through all sectors

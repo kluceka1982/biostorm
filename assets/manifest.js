@@ -67,6 +67,10 @@ window.BIOSTORM_ASSETS = {
     cratemech: { file: 'sprites/obstacle_crate_mech.png', frames: 1 },
     cratehive: { file: 'sprites/obstacle_growth_hive.png', frames: 1 },
     wreck: { file: 'sprites/wreck_hive.png', frames: 1 },
+    // Waffenkapsel (js/weapons.js): je Hauptwaffe eine Farbe, wechselt im Spiel alle 1,2 s
+    capW0: { file: 'sprites/pickup_weapon_plasma.png', frames: 1 },
+    capW1: { file: 'sprites/pickup_weapon_lance.png', frames: 1 },
+    capW2: { file: 'sprites/pickup_weapon_needles.png', frames: 1 },
     merchant: { file: 'sprites/npc_quoll.png', frames: 1 },
     planet: { file: 'sprites/title_planet.png', frames: 1 },
     introPod: { file: 'sprites/intro_pod.png', frames: 1 },
