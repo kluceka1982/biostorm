@@ -873,7 +873,7 @@ function fadeFromBlack(age, dur) {
 function drawOver() {
   const age = screenAge();
   endScreenClick(age);
-  scene(2, 150, '#3a000a66');
+  scene(LV.length - 1, 150, '#3a000a66'); // Kulisse des letzten Sektors (Befallener Kern)
   drawFog('120,20,30', 0.22);
   // Langsam fallende Glut
   for (let k = 0; k < 14; k++) {

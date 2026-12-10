@@ -23,7 +23,10 @@ const RAMP = {
   hazard: ['#151004', '#3a2b06', '#6e520c', '#b38a18', '#e8bf3a', '#fff08a'],
   fire: ['#2a0d0a', '#6b1d10', '#b3401a', '#f07a24', '#ffc24a', '#fff4c8'],
   red: ['#1a0303', '#4a0808', '#8a1010', '#d42a1a', '#ff6a3a', '#ffd0a0'],
-  crust: ['#140904', '#3a1c0b', '#663416', '#955422', '#c27c36', '#e8ad62']
+  crust: ['#140904', '#3a1c0b', '#663416', '#955422', '#c27c36', '#e8ad62'],
+  // Tiefenschlund: Türkis der Leuchtorgane und Sturm-Violett der Wolkenwesen
+  teal: ['#02090c', '#062024', '#0b3a40', '#15625f', '#2a9a8c', '#7fe6d2'],
+  storm: ['#07060f', '#15112a', '#272046', '#3d3468', '#61559a', '#9c90d0']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};
@@ -409,6 +412,43 @@ function buildSprites() {
       t: r > 0.6 && (((Math.atan2(v, u) * 4) / Math.PI + 8) | 0) % 2 ? -2 : 0
     });
   });
+  // Leviathan (Tiefenschlund): Kopf von oben, Maul unten. Naht des geschlossenen Mauls bei v ≈ 0.7 (mouthDy)
+  SP.leviBody = mkSpr(120, 96, (u, v) => {
+    const head = ell(u, v, 0, 0.05, 0.92, 0.9, 30);
+    if (head && Math.abs(v - (0.7 + u * u * 0.8)) < 0.025 && Math.abs(u) < 0.3) return { h: 2, m: RAMP.storm, t: -6 };
+    // Leuchtflecken auf der Haut (feste Verteilung)
+    if (head > 8 && Math.abs(u) > 0.2 && hash(Math.floor((u + 1) * 30), Math.floor((v + 1) * 24)) > 0.95)
+      return { h: head, c: '#7ff0e0' };
+    const fin = Math.max(ell(u, v, -0.72, -0.5, 0.32, 0.42, 14), ell(u, v, 0.72, -0.5, 0.32, 0.42, 14)),
+      ridge = Math.abs(u) < 0.07 && v < 0.35 && Math.floor((v + 1) * 14) % 2 ? Pt(head + 3, RAMP.bone) : null;
+    return Un(
+      ridge,
+      Pt(head, RAMP.storm, { t: Math.abs(Math.sin(u * 8 + v * 3)) < 0.1 ? -1 : 0 }),
+      Pt(fin, RAMP.teal, { t: -1 })
+    );
+  });
+  // Kieme (linke Seite, rechts gespiegelt): geschlossen dunkle Hautfalten, offen glühende Schlitze
+  const leviGill = open => (u, v) => {
+    const base = ell(u, v, 0, 0, 0.9, 0.95, 6);
+    if (!base) return null;
+    const slit = Math.abs(Math.sin((u + 0.2) * 7.5)) < (open ? 0.45 : 0.18) && Math.abs(v) < 0.8;
+    if (slit) return open ? { h: base, c: Math.abs(v) < 0.3 ? '#ffd0f0' : '#ff6ad5' } : Pt(base * 0.4 + 0.5, RAMP.storm, { t: -2 });
+    return Pt(base, open ? RAMP.flesh : RAMP.storm, { t: 1 });
+  };
+  SP.leviGill = mkSpr(18, 22, leviGill(0));
+  SP.leviGillOpen = mkSpr(18, 22, leviGill(1));
+  // Offenes Maul: Zahnkranz, dunkler Schlund, glühender Kern
+  SP.leviMaw = mkSpr(40, 26, (u, v) => {
+    const r = Math.hypot(u / 0.95, v / 0.9);
+    if (r > 1) return null;
+    if (r > 0.8) return Math.cos(Math.atan2(v, u) * 12) > 0.2 ? Pt(5, RAMP.bone) : Pt(3, RAMP.flesh);
+    if (r < 0.3) return { h: 2, c: r < 0.15 ? '#fff4c8' : '#ffe14a' };
+    return { h: 1, c: r < 0.55 ? '#3a0a20' : '#1a0510' };
+  });
+  // Schwanzglied (für chain in js/render.js)
+  SP.leviSeg = mkSpr(14, 14, (u, v) =>
+    Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), Math.abs(u) < 0.15 ? RAMP.teal : RAMP.storm, { t: Math.abs(v) < 0.12 ? -1 : 0 })
+  );
   SP.armB = mkSpr(10, 10, (u, v) =>
     Un(
       Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), RAMP.flesh),

@@ -1,5 +1,5 @@
 /* Biostorm · Sektoren mit eigener Handschrift (Etappe 2 des Gameplay-Upgrades):
-   je Sektor vier eigene Gegnerarten, Hindernisse (blockierend, zerstörbar, Laserschranken),
+   je Sektor vier eigene Gegnerarten, Hindernisse (blockierend, zerstörbar, Laserschranken bzw. Blitzschranken),
    ein Level-Ereignis, ein Mini-Boss zur Sektormitte und seltene Elite-Gegner.
 
    Anbindung an den Rest des Spiels (kleine Haken, damit die Dateien getrennt bleiben):
@@ -7,14 +7,14 @@
    - main.js: sectorPre()/sectorPost() um updPlayers(), sectorUpdate() nach updEnemies(), sectorHit() bei Treffern
    - render.js: drawSectorBelow(), drawSectorEnemy(), drawSectorAbove()
    Alles, was der Gast sehen muss, liegt im Spielzustand G (G.ob Hindernisse, G.gl Schleimbatzen, G.pd Pfützen,
-   G.wk Wracks, G.ev laufendes Ereignis). Bezüge zwischen Objekten stehen als Nummern darin, nie als Objekte. */
+   G.wk Wracks, G.ink Tintenwolken, G.ev laufendes Ereignis). Bezüge zwischen Objekten stehen als Nummern darin, nie als Objekte. */
 
 /* ---------- Werte der neuen Gegner ---------- */
 
 /**
  * Grundwerte wie in ENEMY (js/game.js). armor: Treffer prallen unter Bedingungen ab (sectorHit).
- * Brutnest: brood larva spitter beetle · Kerberos: turret miner mine adrone shieldm ·
- * Kern: host husk hybrid parasite nerve cell · Mini-Bosse: mother train coupling maw.
+ * Brutnest: brood larva spitter beetle · Tiefenschlund: ray bloat arc squid · Kerberos: turret miner mine adrone shieldm ·
+ * Kern: host husk hybrid parasite nerve cell · Mini-Bosse: mother manta train coupling maw.
  */
 Object.assign(ENEMY, {
   vine: { r: 9, hp: 4, val: 10, pts: 250, drop: 0.05 },
@@ -22,6 +22,10 @@ Object.assign(ENEMY, {
   larva: { r: 7, hp: 1, val: 1, pts: 30, drop: 0, fixedHp: true },
   spitter: { r: 15, hp: 7, val: 12, pts: 300, drop: 0.08 },
   beetle: { r: 16, hp: 6, val: 15, pts: 350, drop: 0.08 },
+  ray: { r: 13, hp: 3, val: 8, pts: 200, drop: 0.04 },
+  bloat: { r: 15, hp: 2, val: 6, pts: 150, drop: 0.03 },
+  arc: { r: 11, hp: 4, val: 10, pts: 250, drop: 0.05 },
+  squid: { r: 15, hp: 7, val: 15, pts: 350, drop: 0.08 },
   turret: { r: 13, hp: 6, val: 12, pts: 250, drop: 0.05 },
   miner: { r: 16, hp: 8, val: 18, pts: 400, drop: 0.12 },
   mine: { r: 7, hp: 1, val: 1, pts: 40, drop: 0, fixedHp: true },
@@ -34,6 +38,7 @@ Object.assign(ENEMY, {
   nerve: { r: 13, hp: 6, val: 30, pts: 600, drop: 0.3 },
   cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
   mother: { r: 38, hp: 45, val: 120, pts: 3000, drop: 1 },
+  manta: { r: 40, hp: 50, val: 120, pts: 3000, drop: 1 },
   train: { r: 30, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
   coupling: { r: 10, hp: 12, val: 40, pts: 800, drop: 0.5 },
   maw: { r: 36, hp: 50, val: 120, pts: 3000, drop: 1 }
@@ -42,7 +47,7 @@ Object.assign(ENEMY, {
 /** Chance, dass ein normaler Gegner als Elite (golden, dreifache Energie, sicheres Pickup) erscheint. */
 const ELITE_CHANCE = 0.06;
 /** Arten, die Elite werden können (keine Schwärme, keine Mini-Bosse). */
-const ELITE_OK = new Set(['spore', 'jelly', 'barn', 'split', 'brood', 'spitter', 'beetle', 'turret', 'miner', 'adrone', 'shieldm', 'host', 'hybrid']);
+const ELITE_OK = new Set(['spore', 'jelly', 'barn', 'split', 'brood', 'spitter', 'beetle', 'squid', 'turret', 'miner', 'adrone', 'shieldm', 'host', 'hybrid']);
 
 /** Macht frisch erzeugte Gegner ab Index i0 mit kleiner Chance zu Elite-Gegnern. */
 function sectorElite(i0) {
@@ -84,6 +89,31 @@ function sectorSpawn(k, o) {
     case 'beetle':
       for (let i = 0; i < 1 + big; i++)
         G.en.push(mkE('beetle', { x: wavePos(o, 200, W - 200), y: -30 - i * 60, st: 0, t: 0, vx: 0, vy: 0 }));
+      return true;
+    case 'ray': {
+      // Sturmrochen: drei (groß: vier) in gestaffelter Reihe von einer Seite, gleiten in Wellen quer übers Feld
+      const dir = side ? -1 : 1,
+        y0 = R(70, 150);
+      for (let i = 0; i < 3 + big; i++)
+        G.en.push(mkE('ray', { x: (dir > 0 ? -30 : W + 30) - dir * i * 64, y: y0, y0, dir, t: 0, fireT: R(0.4, 1.2) }));
+      return true;
+    }
+    case 'bloat':
+      // Gasblasen: treiben verstreut herab und platzen beim Abschuss in einer Feuerwolke (gasBurst)
+      for (let i = 0; i < 3 + big * 2; i++)
+        G.en.push(mkE('bloat', { x: R(150, W - 150), y: -30 - i * 70, t: R(0, 6) }));
+      return true;
+    case 'arc': {
+      // Funkenquallen: immer zu zweit, zwischen ihnen springt im Takt ein Lichtbogen über
+      const pid = Math.random(),
+        cx = wavePos(o, 220, W - 220);
+      for (const j of [0, 1]) G.en.push(mkE('arc', { x: cx, y: -30, cx, j, pid, t: 0 }));
+      return true;
+    }
+    case 'squid':
+      // Tintenfische: halten oben an und spritzen Tintenwolken, die die Sicht nehmen
+      for (let i = 0; i < 1 + big; i++)
+        G.en.push(mkE('squid', { x: wavePos(o), y: -30 - i * 50, ty: R(90, 170), t: 0, fireT: 2.2, tel: 0, shotT: 0 }));
       return true;
     case 'turret':
       // Geschütztürme stehen auf dem Boden und ziehen mit dem Bild nach unten
@@ -255,7 +285,7 @@ function obHitShot(bl) {
       sfx('hit');
       if (b.hp <= 0) {
         b.dead = 1;
-        explode(b.x, b.y, 16, b.th == 'mech' ? '#ffb02e' : '#b85a6f', 0);
+        explode(b.x, b.y, 16, b.th == 'mech' ? '#ffb02e' : b.th == 'deep' ? '#7ff0e0' : '#b85a6f', 0);
         sfx('boom');
         if (bl.o) bl.o.score += 150;
         G.pk.push({ k: 'c', v: 15, x: b.x, y: b.y, vy: 40, vx: R(-20, 20), t: 0 });
@@ -272,13 +302,58 @@ function obHitShot(bl) {
 /**
  * Brutnest: Gewebefeld (viele Sporenkapseln zwischen Gewebeknoten, 12 s).
  * Kerberos: Alarm (rotes Licht, Schotten fahren abwechselnd von links und rechts ins Feld).
+ * Tiefenschlund: Sturmfront (Böen schieben die Schiffe abwechselnd nach links und rechts, dazu Blitzeinschläge).
  * Kern: Trümmerfeld (treibende Trümmer, dazwischen zerstörbare Wucherungen).
  */
 function startEvent() {
-  const th = PAL.th;
-  G.ev = { k: th == 'mech' ? 'alarm' : th == 'bio' ? 'field' : 'debris', t: 0, n: 0, next: 0, dur: 14 };
-  fText(W / 2, H / 2 - 60, { alarm: 'ALARM!', field: 'Gewebefeld', debris: 'Trümmerfeld' }[G.ev.k], '#ff6a5a');
-  sfx(th == 'mech' ? 'alarm' : 'warn');
+  const th = PAL.th,
+    k = { mech: 'alarm', bio: 'field', deep: 'storm' }[th] || 'debris';
+  G.ev = { k, t: 0, n: 0, next: 0, dur: 14, gust: 0, gw: 0, bolts: [] };
+  fText(W / 2, H / 2 - 60, { alarm: 'ALARM!', field: 'Gewebefeld', debris: 'Trümmerfeld', storm: 'Sturmfront' }[k], '#ff6a5a');
+  sfx(th == 'mech' ? 'alarm' : th == 'deep' ? 'gust' : 'warn');
+}
+
+/** Takt der Böen in der Sturmfront (Sekunden je Richtung) und davon die Vorwarnzeit ohne Schub. */
+const STORM_CYCLE = 3.5,
+  STORM_WARN = 0.9;
+/** Seitlicher Schub einer Böe in px/s (die Schiffe fliegen selbst etwa 260 px/s, man kann also dagegenhalten). */
+const STORM_PUSH = 115;
+
+/**
+ * Sturmfront pro Frame: Böen wechseln alle STORM_CYCLE Sekunden die Richtung. Zuerst kommen nur ein paar
+ * Windstreifen (Vorwarnung, gw = Richtung), dann schiebt die Böe (gust = Richtung). Blitze: siehe updBolts.
+ */
+function updStorm(ev, dt) {
+  const c = ev.t % STORM_CYCLE,
+    dir = Math.floor(ev.t / STORM_CYCLE) % 2 ? 1 : -1,
+    was = ev.gust;
+  ev.gw = c < STORM_WARN ? dir : 0;
+  ev.gust = c < STORM_WARN || ev.t > ev.dur - 0.5 ? 0 : dir;
+  if (ev.gust && !was) sfx('gust');
+  updBolts(ev.bolts, dt, 0);
+}
+
+/**
+ * Blitzeinschläge (Sturmfront und Leviathan): jeder Eintrag { x, t } zeigt 0,85 s lang eine flackernde Warnlinie,
+ * dann schlägt er 0,25 s lang als senkrechter Blitz über die ganze Höhe ein. Schaden nur, wer in der Spalte steht
+ * (unterhalb von top, damit der Leviathan seine eigenen Blitze nicht im Körper hat).
+ */
+const BOLT_WARN = 0.85,
+  BOLT_HIT = 0.25,
+  BOLT_W = 16;
+function updBolts(list, dt, top) {
+  for (const b of list) {
+    const before = b.t;
+    b.t += dt;
+    if (before < BOLT_WARN && b.t >= BOLT_WARN) {
+      sfx('thunder');
+      pfxNet('burst', b.x, H - 40, 0.6, '#bfefff');
+    }
+    if (b.t >= BOLT_WARN && b.t < BOLT_WARN + BOLT_HIT)
+      for (const p of G.players) if (alive(p) && Math.abs(p.x - b.x) < BOLT_W && p.y > top) hurt(p, 28);
+    if (b.t > BOLT_WARN + BOLT_HIT + 0.3) b.dead = 1;
+  }
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) list.splice(i, 1);
 }
 
 /** Laufendes Ereignis fortführen: in festen Abständen Hindernisse nachlegen. */
@@ -287,16 +362,23 @@ function updEvent(dt) {
   if (!ev) return;
   ev.t += dt;
   ev.next -= dt;
-  if (ev.t > ev.dur) {
+  if (ev.k == 'storm') updStorm(ev, dt);
+  if (ev.t > ev.dur && !(ev.bolts && ev.bolts.length)) {
     G.ev = null;
     return;
   }
-  if (ev.next > 0) return;
+  if (ev.next > 0 || ev.t > ev.dur) return;
   ev.n++;
   if (ev.k == 'alarm') {
     // Schott von abwechselnden Seiten, deckt 55 % der Breite ab
     ev.next = 2.6;
     G.ob.push({ k: 'door', side: ev.n % 2, x: 0, y: -30, w: W * 0.55, h: 34, t: 0, life: 4.5, th: 'mech' });
+  } else if (ev.k == 'storm') {
+    // Ein Blitz alle 1,7 s: abwechselnd über einem Piloten und an einer zufälligen Stelle, nie ganz am Rand
+    ev.next = 1.7;
+    const p = ev.n % 2 ? target(W / 2, H) : null,
+      x = p && p.i !== undefined ? p.x : R(140, W - 140);
+    ev.bolts.push({ x: clamp(x, 60, W - 60), t: 0 });
   } else if (ev.k == 'field') {
     ev.next = 1.6;
     G.ob.push({ k: 'rock', x: R(160, W - 160), y: -40, r: R(18, 30), th: 'bio', sd: (Math.random() * 1000) | 0 });
@@ -312,12 +394,15 @@ function updEvent(dt) {
 
 /**
  * Brutnest: Brutmutter. Gepanzert, öffnet alle 5 s für 1,8 s ihr Maul und spuckt Larven: nur dann verwundbar.
+ * Tiefenschlund: Leitrochen. Gleitet in einer Acht, gepanzerter Rücken; alle 4,5 s bäumt er sich für 1,8 s auf
+ *   (leuchtender Bauch = verwundbar) und stößt einen Ring aus. Ruft alle 8 s zwei Sturmrochen dazu.
  * Kerberos: Panzerzug. Vier Wagen fahren oben hin und her, nur die drei glühenden Kupplungen sind verwundbar.
  * Kern: Säurespeier. Saugt beim Einatmen die Schiffe an (Maul offen = verwundbar), dann speit er einen Fächer.
  */
 function spawnMini() {
   const th = PAL.th;
   if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
+  else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
   else if (th == 'mech') {
     const id = Math.random();
     // Zug: vier Wagen in Reihe, Kupplungen dazwischen; alle hängen an derselben Fahrposition (G.trainX)
@@ -337,7 +422,7 @@ const miniAlive = () => G.en.some(e => e.mini && !e.dead);
 /** Mini-Boss besiegt: Sektormusik zurück, Zug-Wagen explodieren. */
 function miniDown() {
   if (miniAlive()) return;
-  setSong('lv' + (G.level % 3));
+  setSong(PAL.song);
   sfx('clear');
   for (const e of G.en)
     if (e.k == 'train' && !e.dead) {
@@ -346,6 +431,57 @@ function miniDown() {
     }
   G.train = null;
   addShake(4);
+}
+
+/* ---------- Helfer für die Gegner des Tiefenschlunds ---------- */
+
+/** Die andere Funkenqualle desselben Paars (oder null, wenn sie schon zerstört ist). */
+const arcMate = e => G.en.find(o => o.k == 'arc' && o.pid == e.pid && o != e && !o.dead) || null;
+
+/** Takt des Lichtbogens einer Funkenqualle: 1,2 s aus, 0,5 s Vorwarnung (Flackern), 1,5 s an. */
+function arcPhase(e) {
+  const c = e.t % 3.2;
+  return c < 1.2 ? 'off' : c < 1.7 ? 'warn' : 'on';
+}
+
+/** Abstand von Punkt (px, py) zur Strecke (ax, ay)–(bx, by). */
+function distToSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax,
+    dy = by - ay,
+    l2 = dx * dx + dy * dy || 1,
+    s = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1);
+  return Math.hypot(px - ax - dx * s, py - ay - dy * s);
+}
+
+/** Reichweite der Feuerwolke einer platzenden Gasblase (Gegner) und der kleinere Radius, der Piloten trifft. */
+const GAS_R = 95,
+  GAS_R_PILOT = 60;
+
+/**
+ * Gasblase geplatzt: Feuerwolke beschädigt alle Gegner in GAS_R (Kettenreaktion bei anderen Blasen möglich),
+ * dazu Kiemen des Leviathans in Reichweite. Piloten zu nah dran bekommen Schaden: erst zielen, dann schießen.
+ */
+function gasBurst(e, by) {
+  explode(e.x, e.y, 26, '#ffb46a', 1);
+  pfxNet('burst', e.x, e.y, 1.3, '#ffb46a');
+  sfx('boom', 1);
+  for (const o of G.en) {
+    if (o == e || o.dead || o.hid || o.mini || o.k == 'train') continue;
+    if (Math.hypot(o.x - e.x, o.y - e.y) > GAS_R + o.r * 0.5) continue;
+    o.hp -= 6;
+    o.flash = 0.1;
+    if (o.hp <= 0) killE(o, by);
+  }
+  const b = G.boss;
+  if (b && !b.dying && b.intro <= 0)
+    for (const p of b.parts) {
+      if (!p.alive || Math.hypot(p.x - e.x, p.y - e.y) > GAS_R + p.r) continue;
+      // Die Feuerwolke reißt auch geschlossene Kiemen auf (Taktik gegen den Leviathan)
+      p.hp -= 12 * b.hk;
+      p.flash = 0.1;
+      if (p.hp <= 0) destroyPart(b, p, by);
+    }
+  for (const p of G.players) if (alive(p) && Math.hypot(p.x - e.x, p.y - e.y) < GAS_R_PILOT) hurt(p, 20);
 }
 
 /* ---------- Verhalten der neuen Gegner (pro Frame, aus updEnemies) ---------- */
@@ -458,6 +594,101 @@ function sectorUpdEnemy(e, dt) {
         if (e.t > 2.2) ((e.st = 1), (e.t = 0));
       }
       if (e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'ray': {
+      // Gleitet in großen Wellen quer übers Feld und lässt Funken fallen, sobald ein Pilot genau darunter fliegt
+      e.t += dt;
+      e.x += e.dir * 170 * dt;
+      e.y = e.y0 + e.t * 22 + 45 * Math.sin(e.t * 2.4);
+      e.fireT -= dt;
+      const p = target(e.x, e.y);
+      if (e.fireT <= 0 && Math.abs(p.x - e.x) < 30 && p.y > e.y && waveMayFire(e)) {
+        e.fireT = 1.6 / D + 0.4;
+        eShot(e.x, e.y + 8, Math.PI / 2, bal().shot + 40);
+      }
+      if (e.x < -80 || e.x > W + 80 || e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'bloat':
+      // Treibt langsam und schaukelnd herab, schießt nie (gefährlich ist nur die Feuerwolke beim Platzen)
+      e.t += dt;
+      e.y += 38 * dt;
+      e.x += Math.sin(e.t * 1.3) * 20 * dt;
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    case 'arc': {
+      // Beide Quallen eines Paars teilen Mitte und Zeit: Abstand atmet zwischen 30 und 250 px, das Paar pendelt
+      e.t += dt;
+      const mate = arcMate(e);
+      if (mate) {
+        const half = 70 + 55 * Math.sin(e.t * 0.9);
+        e.y += 40 * dt;
+        e.x = e.cx + (e.j ? 1 : -1) * half + Math.sin(e.t * 0.6) * 40;
+        // Den Lichtbogen prüft nur die erste Qualle des Paars, damit er nicht doppelt schadet
+        if (!e.j && arcPhase(e) == 'on')
+          for (const p of G.players) if (alive(p) && distToSeg(p.x, p.y, e.x, e.y, mate.x, mate.y) < 9) hurt(p, 25);
+      } else {
+        // Allein: sinkt schneller und feuert ab und zu gezielt
+        e.y += 70 * dt;
+        if (Math.random() < dt * 0.35 * D) waveAim(e, 0);
+      }
+      if (e.y > H + 30) e.dead = 1;
+      return true;
+    }
+    case 'squid': {
+      e.t += dt;
+      e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
+      e.x = clamp(e.x + Math.sin(e.t * 0.8) * 35 * dt, 60, W - 60);
+      if (e.t > 15) e.y += 110 * dt;
+      e.fireT -= dt;
+      if (e.tel > 0) {
+        // Vorwarnung: zieht sich zusammen (Leuchten), dann spritzt er eine Tintenblase zum gemerkten Ziel
+        e.tel -= dt;
+        if (e.tel <= 0) {
+          G.ink.push({ x0: e.x, y0: e.y + 10, tx: e.tx, ty: e.tyy, t: 0, T: 0.8, cloud: 0 });
+          sfx('split');
+          e.shotT = 1;
+        }
+      } else if (e.fireT <= 0 && e.t < 15 && e.y > 40) {
+        e.fireT = 3.6 / D + 1;
+        const p = target(e.x, e.y);
+        e.tel = 0.5;
+        e.tx = p.x;
+        e.tyy = p.y;
+      }
+      // Eine Sekunde nach der Tinte ein gezielter Schuss (aus der Wolke heraus schwer zu sehen)
+      if (e.shotT > 0 && (e.shotT -= dt) <= 0) waveAim(e, 0);
+      if (e.y > H + 40) e.dead = 1;
+      return true;
+    }
+    case 'manta': {
+      // Leitrochen: gleitet in einer liegenden Acht; die Höhe schwingt erst nach dem Einflug voll mit
+      e.t += dt;
+      e.by += (150 - e.by) * Math.min(1, dt);
+      e.x = W / 2 + Math.sin(e.t * 0.5) * 260;
+      e.y = e.by + Math.sin(e.t) * 60 * Math.min(1, e.t / 3);
+      e.cyc += dt;
+      if (e.rear > 0) e.rear -= dt;
+      else if (e.cyc > 4.5) {
+        // Aufbäumen: Bauch nach vorn (verwundbar) und ein Ring aus Funken
+        e.cyc = 0;
+        e.rear = 1.8;
+        sfx('open');
+        ring(e.x, e.y, 10 + Math.floor(lvStep() * 2), 110, e.t);
+      } else if ((e.dropT -= dt) <= 0) {
+        // Beim Gleiten fallen langsame Funken aus den Flügelspitzen
+        e.dropT = 1.1 / D;
+        const s = Math.random() < 0.5 ? -1 : 1;
+        if (waveMayFire(e)) eShot(e.x + s * 60, e.y + 10, Math.PI / 2 + R(-0.2, 0.2), 100);
+      }
+      // Begleitung: alle 8 s zwei Sturmrochen von den Seiten
+      if ((e.callT -= dt) <= 0) {
+        e.callT = 8;
+        const y0 = R(90, 140);
+        G.en.push(mkE('ray', { x: -30, y: y0, y0, dir: 1, t: 0, fireT: 1 }));
+        G.en.push(mkE('ray', { x: W + 30, y: y0 + 40, y0: y0 + 40, dir: -1, t: 0, fireT: 1 }));
+      }
       return true;
     }
     case 'turret': {
@@ -743,6 +974,8 @@ function sectorHit(e, bl) {
     }
     case 'mother':
       return e.open > 0 ? false : bounce();
+    case 'manta':
+      return e.rear > 0 ? false : bounce();
     case 'maw':
       return e.ph == 'suck' ? false : bounce();
     case 'train':
@@ -755,8 +988,9 @@ function sectorHit(e, bl) {
 
 /* ---------- Abschüsse ---------- */
 
-/** Zusatzwirkung beim Abschuss: Wracks für den Wirt, Lähmung durch den Nervenknoten, Elite-Belohnung, Mini-Boss. */
-function sectorKill(e) {
+/** Zusatzwirkung beim Abschuss: Wracks für den Wirt, Lähmung durch den Nervenknoten, Feuerwolke der Gasblase,
+    Elite-Belohnung, Mini-Boss. by = Pilot, der getroffen hat (kann fehlen). */
+function sectorKill(e, by) {
   if (e.elite) G.pk.push({ k: pick(['P', 'E', 'R', 'B']), x: e.x, y: e.y, vy: 50, vx: 0, t: 0 });
   // Im befallenen Kern bleiben Wracks liegen, die ein Wirt wieder aufrichten kann
   if (PAL.th == 'hive' && ['dart', 'jelly', 'barn', 'split', 'spore', 'husk'].includes(e.k) && G.wk.length < 6)
@@ -767,6 +1001,7 @@ function sectorKill(e) {
     sfx('phase');
   }
   if (e.k == 'parasite' && e.att >= 0) e.att = -1;
+  if (e.k == 'bloat') gasBurst(e, by);
   if (e.mini) miniDown();
 }
 
@@ -780,7 +1015,7 @@ function sectorPre() {
   }
 }
 
-/** Nach updPlayers: Schleimpfützen bremsen, Parasit drosselt die Feuerrate, Säurespeier saugt an. */
+/** Nach updPlayers: Schleimpfützen bremsen, Parasit drosselt die Feuerrate, Böen schieben, Säurespeier saugt an. */
 function sectorPost(dt) {
   for (const p of G.players) {
     if (!alive(p)) continue;
@@ -803,6 +1038,8 @@ function sectorPost(dt) {
         fText(p.x, p.y - 24, 'Abgeschüttelt!', p.c);
       }
     }
+    // Sturmfront: Böe schiebt seitlich (zwischen den Wänden gehalten wie bei der normalen Bewegung)
+    if (G.ev && G.ev.gust) p.x = clamp(p.x + G.ev.gust * STORM_PUSH * dt, 14, W - 14);
     for (const m of G.en)
       if (m.k == 'maw' && m.ph == 'suck' && !m.dead) {
         const a = Math.atan2(m.y - p.y, m.x - p.x);
@@ -850,17 +1087,35 @@ function sectorUpdate(dt) {
     d.y += G.sv * dt;
     if (d.t > 3) d.dead = 1;
   }
+  // Tintenblasen fliegen im Bogen und werden am Ziel zur Wolke (4,5 s), die mit dem Bild treibt
+  for (const k of G.ink) {
+    k.t += dt;
+    if (!k.cloud && k.t >= k.T) {
+      k.cloud = 1;
+      k.t = 0;
+      k.x = k.tx;
+      k.y = k.ty;
+    }
+    if (k.cloud) {
+      k.y += G.sv * 0.6 * dt;
+      if (k.t > INK_LIFE) k.dead = 1;
+    }
+  }
   for (const w of G.wk) {
     w.t += dt;
     w.y += G.sv * dt;
     if (w.t > 7 || w.y > H + 20) w.dead = 1;
   }
-  for (const k of ['gl', 'pd', 'wk']) G[k] = G[k].filter(o => !o.dead);
+  for (const k of ['gl', 'pd', 'wk', 'ink']) G[k] = G[k].filter(o => !o.dead);
 }
+
+/** Lebensdauer einer Tintenwolke in Sekunden und ihr Radius in Logik-Pixeln. */
+const INK_LIFE = 4.5,
+  INK_R = 58;
 
 /** Leere Listen für einen neuen Sektor. */
 function sectorReset() {
-  Object.assign(G, { ob: [], gl: [], pd: [], wk: [], ev: null, train: null });
+  Object.assign(G, { ob: [], gl: [], pd: [], wk: [], ink: [], ev: null, train: null });
 }
 
 /** Wellenphase vorbei? Skript abgearbeitet, kein Mini-Boss mehr und 6 s Auslauf. */
@@ -901,21 +1156,26 @@ function drawObstacle(b) {
     y = lx(b.y);
   if (b.k == 'laser') {
     const l = wallX(0, b.y) / 2,
-      r = wallX(1, b.y) / 2;
+      r = wallX(1, b.y) / 2,
+      deep = PAL.th == 'deep', // im Tiefenschlund: Blitzschranke zwischen zwei Leitkristallen
+      col = deep ? '#8fe8ff' : '#ff3b30';
     for (const s of [0, 1]) {
       const ex = s ? r : l;
       if (b.hp[s] <= 0) {
         gxRect(ex - 3, y - 3, 6, 6, '#2a1a14');
         continue;
       }
-      gxRect(ex - 4, y - 5, 8, 10, '#3d4859');
-      gxRect(ex - 2, y - 2, 4, 4, b.ph == 'off' ? '#5a1010' : '#ff3b30');
-      gxGlow(ex, y, 8, '#ff3b30', b.ph == 'off' ? 0.15 : 0.6);
+      gxRect(ex - 4, y - 5, 8, 10, deep ? '#272046' : '#3d4859');
+      gxRect(ex - 2, y - 2, 4, 4, b.ph == 'off' ? (deep ? '#15625f' : '#5a1010') : col);
+      gxGlow(ex, y, 8, col, b.ph == 'off' ? 0.15 : 0.6);
     }
     if (b.hp[0] <= 0 || b.hp[1] <= 0) return;
     if (b.ph == 'warn') {
       // Vorwarnung: dünne, flackernde Linie
-      if (((tt * 20) | 0) % 2) gxLine(l + 4, y, r - 4, y, 0.5, '#ff6a5a', 0.8);
+      if (((tt * 20) | 0) % 2) gxLine(l + 4, y, r - 4, y, 0.5, deep ? '#bfefff' : '#ff6a5a', 0.8);
+    } else if (b.ph == 'on' && deep) {
+      // Blitz: gezackte Linie, die zehnmal pro Sekunde neu springt
+      drawZigzag(l + 4, y, r - 4, y, 7, '#8fe8ff');
     } else if (b.ph == 'on') {
       gxLine(l + 4, y, r - 4, y, 3, '#ff3b30', 0.9);
       gxLine(l + 4, y, r - 4, y, 1, '#ffffff', 1);
@@ -936,12 +1196,12 @@ function drawObstacle(b) {
     gxRect(x + w / 2 - 3, y - h / 2 + 2, 1, 1, '#9aaac0');
     return;
   }
-  const s = b.k == 'crate' ? SP['crate' + b.th] : SP['rock' + (b.th == 'hive' ? 'H' : 'B')],
+  const s = b.k == 'crate' ? SP['crate' + b.th] : SP['rock' + ({ hive: 'H', deep: 'D' }[b.th] || 'B')],
     d = (b.r / 2) * 2.1;
   gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });
   gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });
   if (b.flash > 0) gxImg(s.wh, x - d / 2, y - d / 2, { w: d, h: d, a: 0.65 });
-  if (b.k == 'crate') gxGlow(x, y, 10, b.th == 'mech' ? '#ffb02e' : '#c6ff5e', 0.25);
+  if (b.k == 'crate') gxGlow(x, y, 10, { mech: '#ffb02e', deep: '#7ff0e0' }[b.th] || '#c6ff5e', 0.25);
 }
 
 /** Ranke: Wurzel an der Wand, Vorwarnung als Leuchten, ausgewachsen als pulsierender Strang. */
@@ -985,6 +1245,42 @@ function drawSectorEnemy(e) {
     case 'beetle':
       if (e.st == 1 && ((tt * 16) | 0) % 2) gxGlow(x, y + 6, 10, '#ffd25e', 0.6);
       spr(e.st == 3 ? SP.en_beetleBelly : S, e.x, e.y, { sh: 6, fl });
+      return true;
+    case 'ray':
+      // Kopf zeigt in Flugrichtung (Sprite schaut nach rechts), blaue Leuchtstreifen am Rücken
+      spr(S, e.x, e.y, { sh: 6, fl, flip: e.dir < 0 });
+      gxGlow(x, y, 8, '#7ff0e0', 0.25);
+      return true;
+    case 'bloat': {
+      // Gasblase: der orange Kern glüht im eigenen Takt, umso heller, je näher ein Pilot ist (Warnung)
+      const p = target(e.x, e.y),
+        near = clamp(1 - Math.hypot(p.x - e.x, p.y - e.y) / (GAS_R * 2), 0, 1);
+      gxGlow(x, y, 12 + near * 8, '#ffb46a', 0.3 + 0.2 * Math.sin(tt * 4 + e.t) + near * 0.3);
+      spr(S, e.x, e.y + Math.sin(e.t * 2) * 2, { sh: 8, fl });
+      return true;
+    }
+    case 'arc': {
+      // Lichtbogen zur Partnerin: aus (nichts), Vorwarnung (dünn, flackernd), an (gezackter Blitz)
+      const mate = arcMate(e);
+      if (mate && !e.j) {
+        const ph = arcPhase(e),
+          mx = lx(mate.x),
+          my = lx(mate.y);
+        if (ph == 'warn' && ((tt * 20) | 0) % 2) gxLine(x, y, mx, my, 0.5, '#bfefff', 0.7);
+        if (ph == 'on') drawZigzag(x, y, mx, my, 6, '#8fe8ff');
+      }
+      gxGlow(x, y, 9, '#8fe8ff', 0.5 + 0.2 * Math.sin(tt * 6 + e.j * 3));
+      spr(S, e.x, e.y + Math.sin(e.t * 3 + e.j) * 1.5, { sh: 6, fl });
+      return true;
+    }
+    case 'squid':
+      if (e.tel > 0) gxGlow(x, y + 6, 14, '#8461b0', 0.8);
+      spr(S, e.x, e.y, { sh: 6, fl });
+      return true;
+    case 'manta':
+      // Aufgebäumt: leuchtender Bauch (verwundbar), sonst dunkler Rücken mit schwachen Leuchtpunkten
+      if (e.rear > 0) gxGlow(x, y, 26, '#7ff0e0', 0.6);
+      spr(e.rear > 0 ? SP.en_mantaOpen : S, e.x, e.y, { sh: 10, fl });
       return true;
     case 'turret': {
       spr(S, e.x, e.y, { fl });
@@ -1069,9 +1365,102 @@ function drawSectorEnemy(e) {
   return false;
 }
 
-/** Über allem: rotes Alarmlicht, Lebensbalken des Mini-Bosses. */
+/** Über allem: rotes Alarmlicht, Sturm (Windstreifen, Blitze) und Tintenwolken. */
 function drawSectorAbove() {
+  if (!G.ob) return; // Gast vor dem ersten Schnappschuss
   if (G.ev && G.ev.k == 'alarm') gxRect(0, 0, LW, LH, '#ff1a1a', 0.08 + 0.06 * Math.sin(tt * 6));
+  if (G.ev && G.ev.k == 'storm') drawStorm(G.ev);
+  drawInk();
+}
+
+/**
+ * Gezackte Linie (Blitz) von (x0, y0) nach (x1, y1) in Spielpixeln, Ausschlag amp quer zur Richtung.
+ * Die Zacken springen zehnmal pro Sekunde neu (hash statt Zufall, damit Gastgeber und Gast gleich flackern).
+ */
+function drawZigzag(x0, y0, x1, y1, amp, col) {
+  const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 7)),
+    nx = -(y1 - y0) / (Math.hypot(x1 - x0, y1 - y0) || 1),
+    ny = (x1 - x0) / (Math.hypot(x1 - x0, y1 - y0) || 1),
+    seed = (tt * 10) | 0;
+  let px = x0,
+    py = y0;
+  for (let k = 1; k <= n; k++) {
+    const t = k / n,
+      off = k == n ? 0 : (hash(k + Math.round(x0 * 3), seed) - 0.5) * amp,
+      qx = x0 + (x1 - x0) * t + nx * off,
+      qy = y0 + (y1 - y0) * t + ny * off;
+    gxLine(px, py, qx, qy, 2, col, 0.9);
+    gxLine(px, py, qx, qy, 0.5, '#ffffff', 1);
+    px = qx;
+    py = qy;
+  }
+  gxGlowLine(x0, y0, x1, y1, 10, col, 0.5);
+}
+
+/**
+ * Ein Blitzeinschlag (Sturmfront, Leviathan): erst flackernde, gestrichelte Warnlinie mit Zielring am Boden,
+ * dann ein heller Blitz von top bis zum unteren Rand, kurz mit hellem Schleier über dem Bild.
+ */
+function drawBolt(b, top = 0) {
+  const x = lx(b.x),
+    y0 = lx(top);
+  if (b.t < BOLT_WARN) {
+    if (((tt * 14) | 0) % 2) for (let y = y0; y < LH; y += 6) gxRect(snap(x), y, 0.5, 3, '#bfefff', 0.7);
+    gxRing(x, LH - 20, 9, 4, '#bfefff', 0.4 + (b.t / BOLT_WARN) * 0.5);
+    return;
+  }
+  if (b.t > BOLT_WARN + BOLT_HIT) return;
+  drawZigzag(x, y0, x, LH, 10, '#bfefff');
+  gxGlow(x, LH - 16, 26, '#ffffff', 0.6);
+  gxRect(0, 0, LW, LH, '#cfe8ff', 0.06);
+}
+
+/** Sturmfront: helle Windstreifen in Böenrichtung (bei der Vorwarnung nur wenige, dünne), dazu die Blitze. */
+function drawStorm(ev) {
+  const dir = ev.gust || ev.gw;
+  if (dir) {
+    const n = ev.gust ? 26 : 8;
+    for (let i = 0; i < n; i++) {
+      // Jeder Streifen hat eine feste Höhe und läuft mit eigener Geschwindigkeit durchs Bild
+      const sp = 140 + hash(i, 5) * 160,
+        y = hash(i, 9) * LH,
+        len = ev.gust ? 14 + hash(i, 7) * 22 : 8,
+        x = ((tt * sp + hash(i, 3) * LW) % (LW + 60)) - 30,
+        xx = dir > 0 ? x : LW - x;
+      gxLine(xx, y, xx - dir * len, y, 0.5, '#d8e6ff', ev.gust ? 0.35 : 0.2);
+    }
+  }
+  for (const b of ev.bolts) drawBolt(b);
+}
+
+/**
+ * Tintenwolken: fliegende Blase im Bogen, am Ziel eine dunkle, geditherte Wolke, die Kugeln und Schiffe darunter
+ * fast verdeckt. Sie wächst kurz auf und löst sich am Ende auf.
+ */
+function drawInk() {
+  for (const k of G.ink) {
+    if (!k.cloud) {
+      const q = k.t / k.T,
+        x = k.x0 + (k.tx - k.x0) * q,
+        y = k.y0 + (k.ty - k.y0) * q - Math.sin(q * Math.PI) * 70;
+      gxCircle(lx(x), lx(y), 3, '#1a1030');
+      gxRing(lx(k.tx), lx(k.ty), INK_R / 2, INK_R / 2, '#8461b0', 0.35);
+      continue;
+    }
+    const grow = Math.min(1, k.t * 3),
+      fade = Math.min(1, (INK_LIFE - k.t) / 1.2),
+      r = (INK_R / 2) * (0.6 + 0.4 * grow),
+      x = lx(k.x),
+      y = lx(k.y);
+    // Mehrere versetzte Kreise ergeben eine wolkige Form; außen heller und durchsichtiger
+    for (let j = 0; j < 5; j++) {
+      const a = (j / 5) * TAU + k.x,
+        rr = r * (0.55 + 0.15 * Math.sin(tt * 1.5 + j));
+      gxCircle(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.35, rr, '#1d1030', 0.55 * fade);
+    }
+    gxCircle(x, y, r * 0.7, '#0c0714', 0.75 * fade);
+    gxGlow(x, y, r * 1.2, '#55367d', 0.25 * fade);
+  }
 }
 
 /** Text-Ebene: schmaler Lebensbalken des Mini-Bosses oben im Spielfeld (ohne Schrift, wie bei den Bossen). */
@@ -1114,8 +1503,35 @@ function buildSectorSprites() {
   SP.en_beetleBelly = mkSpr(18, 20, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.8, 0.75, 4), Math.floor((v + 1) * 4) % 2 ? RAMP.flesh : RAMP.bone, { t: 1 })
   );
-  // Kerberos
-  SP.en_turret = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.9, 0.9, 4), Math.hypot(u, v) < 0.4 ? RAMP.steel : RAMP.metal));
+  // Tiefenschlund: Wesen aus den Wolken eines Gasriesen, violett mit türkisen Leuchtorganen
+  // Sturmrochen von oben, Kopf nach rechts (Flugrichtung), Schwanz als dünne Linie nach links
+  SP.en_ray = mkSpr(18, 12, (u, v) => {
+    if (Math.hypot(u - 0.55, Math.abs(v) - 0.22) < 0.09) return { h: 4, c: '#7ff0e0' };
+    if (u < -0.45 && Math.abs(v) < 0.07) return Pt(1.5, RAMP.storm);
+    const d = Math.abs(v) / 0.98 + ((u - 0.12) / 0.8) ** 2;
+    if (d >= 1) return null;
+    return Pt((1 - d) * 5 + 1, Math.abs(v) < 0.12 ? RAMP.teal : RAMP.storm, { t: Math.abs(v) > 0.6 ? -1 : 0 });
+  });
+  // Gasblase: durchscheinende Hülle mit Adern, darin ein glühender Gaskern
+  SP.en_bloat = mkSpr(16, 16, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r < 0.32) return { h: 7, c: r < 0.15 ? '#fff0c8' : '#ffb46a' };
+    if (r < 0.42) return { h: 6, c: '#b3401a' };
+    return Pt(ell(u, v, 0, 0, 0.95, 0.95, 7), RAMP.storm, { t: Math.abs(Math.sin(Math.atan2(v, u) * 5)) < 0.15 ? 1 : 0 });
+  });
+  // Funkenqualle: kleine Glocke mit hellem Kern und kurzen Fäden
+  SP.en_arc = mkSpr(11, 11, (u, v) => {
+    if (Math.hypot(u, v + 0.1) < 0.25) return { h: 5, c: '#e6fbff' };
+    if (v > 0.35) return Math.abs(Math.sin(u * 9)) < 0.3 ? Pt(1.5, RAMP.teal) : null;
+    return Pt(ell(u, v, 0, 0.35, 0.95, 1.2, 5), RAMP.teal);
+  });
+  // Tintenfisch: Mantel oben, gelbe Augen, Fangarme nach unten
+  SP.en_squid = mkSpr(14, 18, (u, v) => {
+    if (Math.hypot(Math.abs(u) - 0.35, v - 0.15) < 0.12) return { h: 6, c: '#ffe14a' };
+    if (v > 0.35) return Math.abs(Math.sin(u * 7 + v * 2)) < 0.35 && Math.abs(u) < 0.8 ? Pt(2.5 - v, RAMP.storm, { t: 1 }) : null;
+    return Pt(ell(u, v, 0, -0.15, 0.85, 0.85, 7), RAMP.storm, { t: Math.abs(Math.sin(u * 10)) < 0.2 ? -1 : 0 });
+  });
+ = mkSpr(14, 14, (u, v) => Pt(secBox(u, v, 0.9, 0.9, 4), Math.hypot(u, v) < 0.4 ? RAMP.steel : RAMP.metal));
   SP.en_miner = mkSpr(20, 12, (u, v) =>
     Pt(secBox(u, v, 0.95, 0.8, 5), Math.abs(v) < 0.2 ? RAMP.hazard : RAMP.metal, { t: Math.abs(v) < 0.2 && Math.floor((u + 1) * 5) % 2 ? -2 : 0 })
   );
@@ -1152,6 +1568,26 @@ function buildSectorSprites() {
   };
   SP.en_mother = mkSpr(40, 36, (u, v) => motherBody(u, v, 0));
   SP.en_motherOpen = mkSpr(40, 36, (u, v) => motherBody(u, v, 1));
+  // Leitrochen: breite Schwingen, Kopf nach unten. Rücken dunkel mit Leuchtpunkten; aufgebäumt der helle Bauch
+  const mantaBody = (u, v, open) => {
+    const wing = Math.abs(u) / 0.98 + ((v + 0.1) / 0.75) ** 2 * (0.4 + Math.abs(u) * 0.6);
+    if (wing >= 1) {
+      // Kopflappen vorn (unten) links und rechts
+      if (Math.hypot(Math.abs(u) - 0.16, v - 0.72) < 0.13) return Pt(3, RAMP.storm);
+      return null;
+    }
+    const h = (1 - wing) * 12 + 2;
+    if (open) {
+      // Bauch: Kiemenreihen und leuchtende Organe in der Mitte
+      if (Math.abs(u) < 0.22 && Math.abs(v - 0.1) < 0.35) return { h: h + 1, c: Math.abs(v - 0.1) < 0.12 ? '#e6fbff' : '#7ff0e0' };
+      if (Math.abs(Math.abs(u) - 0.35) < 0.04 && Math.abs(v - 0.15) < 0.3) return { h, c: '#ff6ad5' };
+      return Pt(h, RAMP.bone, { t: 1 });
+    }
+    if (hash(Math.floor((u + 1) * 26), Math.floor((v + 1) * 16)) > 0.94 && Math.abs(u) > 0.2) return { h, c: '#7ff0e0' };
+    return Pt(h, Math.abs(u) < 0.18 ? RAMP.teal : RAMP.storm, { t: Math.abs(u) > 0.7 ? -1 : 0 });
+  };
+  SP.en_manta = mkSpr(52, 32, (u, v) => mantaBody(u, v, 0));
+  SP.en_mantaOpen = mkSpr(52, 32, (u, v) => mantaBody(u, v, 1));
   SP.en_train = mkSpr(32, 20, (u, v) => {
     if (Math.abs(v - 0.1) < 0.12 && Math.abs(u) < 0.7 && Math.floor((u + 1) * 6) % 2) return { h: 5, c: '#ffb02e' };
     return Pt(secBox(u, v, 0.95, 0.85, 6), Math.abs(v) > 0.6 ? RAMP.steel : RAMP.metal);
@@ -1171,6 +1607,15 @@ function buildSectorSprites() {
   SP.rockB = mkSpr(24, 24, (u, v) => Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 3, v * 4)), RAMP.chitin));
   SP.rockH = mkSpr(24, 24, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 7, v * 4)), vnoise(u * 3, v * 3 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
+  );
+  // Schwebefels im Tiefenschlund: violettes Gestein mit türkisen Kristallsplittern
+  SP.rockD = mkSpr(24, 24, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.95, 0.9, 9) * (0.75 + 0.45 * vnoise(u * 4 + 11, v * 4));
+    if (h > 0 && vnoise(u * 6 + 2, v * 6 + 9) > 0.78) return Pt(h + 2, RAMP.teal, { t: 1 });
+    return Pt(h, RAMP.storm);
+  });
+  SP.cratedeep = mkSpr(16, 16, (u, v) =>
+    Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vnoise(u * 5 + 4, v * 5) > 0.55 ? RAMP.teal : RAMP.storm, { t: 1 })
   );
   SP.cratebio = mkSpr(16, 16, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vein(u, v) ? RAMP.hazard : RAMP.chitin, { t: 1 }));
   SP.cratemech = mkSpr(16, 16, (u, v) =>

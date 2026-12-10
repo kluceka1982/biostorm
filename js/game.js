@@ -19,8 +19,10 @@ const rawW = (d, s) => {
     14 * Math.sin((d + o) * 0.043 + s)
   );
 };
-/** Wandbreite mit Stufen und Fasen im Mech-Sektor, weich im Bio-Sektor. */
+/** Wandbreite mit Stufen und Fasen im Mech-Sektor, weich im Bio-Sektor.
+    Im Tiefenschlund sind die "Wände" Wolkenbänke: schmaler, damit das offene Wolkenmeer weit wirkt. */
 function wallF(d, s) {
+  if (PAL.th == 'deep') return rawW(d, s) * 0.7 - 4;
   if (PAL.th != 'mech') return rawW(d, s);
   const sg = 120,
     b = Math.floor(d / sg),
@@ -91,7 +93,7 @@ function startLevel() {
   PAL = LV[L % LV.length];
   Object.assign(G, {
     t: 0,
-    D: 1 + L * 0.3, // nur noch für die Bosse
+    D: 1 + lvStep() * 0.3, // nur noch für die Bosse
     script: waveScript(),
     wi: 0, // nächster Eintrag im Wellenskript
     wt: 0, // Zeit im Wellenskript
@@ -134,7 +136,7 @@ function startLevel() {
   });
   state = 'play';
   paused = false;
-  setSong('lv' + (L % 3));
+  setSong(PAL.song);
   sfx('start');
 }
 /** Spieler ist im Spiel und nicht gerade zerstört. */
@@ -176,7 +178,7 @@ function nearestEnemy(x, y) {
   return b;
 }
 /** Geschwindigkeit gegnerischer Schüsse, steigt mit jedem Sektor. */
-const ebs = () => 150 + G.level * 12;
+const ebs = () => 150 + lvStep() * 12;
 /** Feuert einen gegnerischen Schuss von (x, y) in Richtung a. */
 const eShot = (x, y, a, s) => {
   G.eb.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s });
@@ -274,10 +276,19 @@ function mkE(k, extra = {}) {
  * Bosse nutzen weiter G.D und ebs() (js/boss.js), damit ihre Taktik-Abstimmung unverändert bleibt.
  */
 const BAL = [
-  { hp: 1.0, fire: 1.0, shot: 120, cap: 14, drop: 1.0 },
-  { hp: 1.3, fire: 1.25, shot: 130, cap: 20, drop: 1.0 },
-  { hp: 1.6, fire: 1.5, shot: 140, cap: 26, drop: 1.15 }
+  { hp: 1.0, fire: 1.0, shot: 120, cap: 14, drop: 1.0 }, // Brutnest
+  { hp: 1.15, fire: 1.12, shot: 125, cap: 17, drop: 1.0 }, // Tiefenschlund
+  { hp: 1.3, fire: 1.25, shot: 130, cap: 20, drop: 1.0 }, // Station Kerberos
+  { hp: 1.6, fire: 1.5, shot: 140, cap: 26, drop: 1.15 } // Befallener Kern
 ];
+/**
+ * Schwierigkeitsstufe des laufenden Sektors (step aus LV, js/core.js): 0 Brutnest, 0,5 Tiefenschlund,
+ * 1 Kerberos, 2 Kern. Nach dem Sieg (zweite Runde) kommen je Runde 3 Stufen dazu, wie vorher mit drei Sektoren.
+ * Bosse (G.D, Trefferpunkte) und einige Wellenwerte rechnen damit statt mit der reinen Sektornummer.
+ */
+function lvStep() {
+  return LV[G.level % LV.length].step + Math.floor(G.level / LV.length) * 3;
+}
 /** Balance-Werte des aktuellen Sektors; nach dem Sieg (zweite Runde) wird jede Runde etwas härter. */
 function bal() {
   const b = BAL[G.level % BAL.length],
@@ -315,7 +326,19 @@ const WAVES = [
     '109 beetle m', '112 split l', '116 worm cross', '119 brood twin', '122 darts m big', '126 jelly twin',
     '129 spitter m', '133 split r'
   ],
-  // Sektor 2 · Station Kerberos: Raketen, Geschütztürme, Minenleger, Panzerdrohnen und Schildträger;
+  // Sektor 2 · Tiefenschlund: Sturmrochen, Gasblasen, Funkenquallen und Tintenfische in den Wolken eines Gasriesen;
+  // Schwebefelsen (rocks), Leuchtkapseln (crates) und Blitzschranken (laser). Mini-Boss Leitrochen, danach Sturmfront.
+  [
+    '2 jelly m', '5 ray l', '9 bloat', '12 spores twin', '15 rocks', '18 arc m', '21 ray r', '24 darts m', '27 squid m',
+    '30 bloat big', '33 worm cross', '36 laser', '39 arc twin', '42 jelly twin', '45 squid l', '48 ray twin', '51 crates',
+    '54 split m', '57 bloat', '60 arc m', '63 darts twin', '67 squid r', '70 rocks big',
+    // Atempause, dann Mini-Boss
+    '80 mini',
+    '86 event', '89 ray twin', '93 bloat big', '96 arc twin', '99 squid m', '102 jelly m', '105 laser', '108 darts m big',
+    '111 ray l', '114 split twin', '117 squid twin', '120 bloat', '123 arc m', '126 worm cross', '129 ray twin',
+    '133 jelly twin'
+  ],
+  // Sektor 3 · Station Kerberos: Raketen, Geschütztürme, Minenleger, Panzerdrohnen und Schildträger;
   // Stahlträger (rocks) und Laserschranken (laser). Mini-Boss Panzerzug, danach Ereignis Alarm mit Schotten.
   [
     '2 darts m', '5 rocks', '8 turret m', '12 barn', '15 darts l', '18 miner l', '22 spores twin', '25 laser',
@@ -327,7 +350,7 @@ const WAVES = [
     '107 shieldm m', '108 darts twin', '112 worm cross', '115 turret twin', '118 adrone m', '121 jelly twin',
     '124 miner r', '127 laser', '129 split twin', '133 darts m'
   ],
-  // Sektor 3 · Befallener Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten zwischen allem Bekannten;
+  // Sektor 4 · Befallener Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten zwischen allem Bekannten;
   // Trümmer (rocks) und Wucherungen (crates). Mini-Boss Säurespeier, danach Ereignis Trümmerfeld.
   [
     '2 worm twin', '5 rocks', '8 host m', '10 darts twin', '14 jelly m', '17 parasite m', '20 split l', '23 hybrid',
@@ -385,8 +408,7 @@ function updWaves(dt) {
 
 /** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
 function spawnWave(k, o = new Set()) {
-  const L = G.level,
-    big = o.has('big') ? 1 : 0,
+  const big = o.has('big') ? 1 : 0,
     i0 = G.en.length; // ab hier neu erzeugte Gegner können Elite werden
   // Neue Arten, Hindernisse, Ereignis und Mini-Boss stehen in js/sector.js
   if (sectorSpawn(k, o)) return sectorElite(i0);
@@ -428,11 +450,11 @@ function spawnWave(k, o = new Set()) {
       G.en.push(mkE('spore', { x: x0, y: -30 - i * 38, x0, t: i * 0.4, vy }));
   } else if (k == 'jelly') {
     // Quallen: schweben ein, bleiben eine Weile stehen und feuern Ringe
-    for (let i = 0; i < 1 + (L >= 1 ? 1 : 0) + big; i++)
+    for (let i = 0; i < 1 + (lvStep() >= 1 ? 1 : 0) + big; i++)
       G.en.push(mkE('jelly', { x: wavePos(o), y: -40 - i * 40, ty: R(110, 230), t: 0, fireT: 1.5 }));
   } else if (k == 'darts') {
     // Pfeile: V-Formation (Spitze vorn), dann stürzen sie sich einzeln auf die Piloten
-    const n = 5 + (L > 0 ? 1 : 0) + big * 2,
+    const n = 5 + (lvStep() > 0 ? 1 : 0) + big * 2,
       cx = o.has('l') ? R(220, 300) : o.has('r') ? R(W - 300, W - 220) : R(W / 2 - 60, W / 2 + 60);
     for (let i = 0; i < n; i++) {
       const off = i - (n - 1) / 2;
@@ -499,7 +521,7 @@ function updEnemies(dt) {
         e.fireT -= dt;
         if (e.fireT <= 0 && e.t < 7) {
           e.fireT = 3.4 / D + 1;
-          waveRing(e, 6 + G.level);
+          waveRing(e, 6 + Math.floor(lvStep()));
         }
         if (e.y > H + 50) e.dead = 1;
         break;
@@ -580,7 +602,7 @@ function comboBreak() {
 function killE(e, by) {
   e.dead = 1;
   const big = e.r > 18;
-  explode(e.x, e.y, big ? 30 : 14, PAL.th == 'mech' ? '#ffb02e' : '#b85a6f', big);
+  explode(e.x, e.y, big ? 30 : 14, PAL.th == 'mech' ? '#ffb02e' : PAL.th == 'deep' ? '#9a7aff' : '#b85a6f', big);
   sfx('boom', big);
   comboHit(e.x, e.y);
   const m = comboMult();
@@ -594,5 +616,5 @@ function killE(e, by) {
       const a = (j / 5) * TAU + 0.3;
       G.en.push(mkE('mini', { x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 }));
     }
-  sectorKill(e); // Elite-Belohnung, Wracks, Lähmung, Mini-Boss (js/sector.js)
+  sectorKill(e, by); // Elite-Belohnung, Wracks, Lähmung, Gasblase, Mini-Boss (js/sector.js)
 }

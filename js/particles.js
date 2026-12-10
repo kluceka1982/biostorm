@@ -43,6 +43,7 @@ const PFX_CFG = {
 /** Material je Sektor-Thema: Trümmer-Sprite, Rauchfarbe, Funkenfarbe, Tropfenfarbe. */
 const PFX_MAT = {
   bio: { debris: 'debrisB', smoke: '#7f9172', spark: '#c6ff5e', drop: '#9cff6a' },
+  deep: { debris: 'debrisB', smoke: '#6f6a9c', spark: '#8fe8ff', drop: '#b08aff' }, // Tiefenschlund: Wolkenwesen
   mech: { debris: 'debrisM', smoke: '#8a909c', spark: '#ffc24a', drop: null },
   hive: { debris: 'debrisH', smoke: '#977a72', spark: '#ff9a7a', drop: '#ff3b6b' }
 };
@@ -463,6 +464,7 @@ function pfxBossAmbient(b, chance, M) {
   for (const p of b.parts) {
     if (p.alive) continue;
     if (p.k == 'vein' && chance(8)) pfxDrops(p.x, p.y, 1, '#b85a6f', Math.PI / 2, 0.6, 20, 80);
+    if (p.k == 'gill' && chance(10)) pfxDrops(p.x, p.y, 1, '#b08aff', Math.PI / 2, 0.6, 20, 80);
     if (p.k == 'pylon') {
       if (chance(6)) pfxSparks(p.x, p.y, 2, '#fff08a', -Math.PI / 2, 1.4, 60, 200, 0.5);
       if (chance(5)) pfxSmoke(p.x, p.y, 1, M.smoke, 6, 0.6, 1.0);

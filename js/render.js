@@ -364,6 +364,7 @@ function reticle(p, c) {
 /** Zeichnet den Boss: verteilt auf eine Funktion je Bosstyp, dazu Wut-Rauch für alle. */
 function drawBoss(b) {
   if (b.k == 'mother') drawMother(b);
+  else if (b.k == 'levi') drawLevi(b);
   else if (b.k == 'bastion') drawBastion(b);
   else drawHeart(b);
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
@@ -437,6 +438,63 @@ function drawMotherBeam(b, ey) {
   gxGlowLine(ox, oy, ex, ey2, 16, '#c6ff5e', 0.7);
   gxGlow(ox, oy, 30, '#fff8c0', 0.7);
   gxHeat(ox, oy, 40, 1.2);
+}
+
+/**
+ * Leviathan: Schwanz aus den Wolken oben, Kopf mit Kiemen links und rechts, Maul unten, Sog und Blitze.
+ * Offene Kieme: leuchtet und pulsiert (verwundbar). Geschlossen: dunkle Hautfalten. Zerstört: abgedunkelt.
+ */
+function drawLevi(b) {
+  const C = BOSS_CFG.levi,
+    fl = b.flash > 0 || rageBlink(b),
+    my = b.y + C.mouthDy;
+  // Schwanz: drei Stützpunkte schwingen gegeneinander versetzt, oben weit außerhalb des Bildes
+  chain(
+    [
+      [b.x + Math.sin(tt * 0.7) * 50, -160],
+      [b.x + Math.sin(tt * 0.7 + 1.2) * 30, b.y - 120],
+      [b.x, b.y - 60]
+    ],
+    SP.leviSeg,
+    0,
+    '#7ff0e0'
+  );
+  spr(SP.leviBody, b.x, b.y, { sh: 12, fl });
+  // Augen: zwei Reihen Leuchtpunkte seitlich über dem Maul, sie blinzeln gemeinsam
+  const blink = (tt * 0.4) % 1 < 0.04;
+  if (!blink)
+    for (const s of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        const ex = lx(b.x + s * (44 + j * 14)),
+          ey = lx(b.y + 34 - j * 8);
+        gxRect(ex - 0.5, ey - 0.5, 1.5, 1.5, '#ffe14a');
+        gxGlow(ex, ey, 5, '#ffe14a', 0.45);
+      }
+  for (const g of b.parts) {
+    const open = g.alive && !g.shut;
+    spr(open ? SP.leviGillOpen : SP.leviGill, g.x, g.y, { flip: g.i == 1, fl: g.flash > 0 });
+    if (open) gxGlow(lx(g.x), lx(g.y), 16, '#ff6ad5', 0.45 + 0.25 * Math.sin(tt * 8));
+    if (!g.alive) {
+      // Zerstört: zweimal Schatten darüber, dazu tropft es violett (js/particles.js)
+      const s = SP.leviGill,
+        X = lx(g.x) - (s.w >> 1),
+        Y = lx(g.y) - (s.h >> 1);
+      gxImg(s.sh, X, Y, { flip: g.i == 1 });
+      gxImg(s.sh, X, Y, { flip: g.i == 1 });
+    }
+  }
+  if (b.open > 0 || b.dying) {
+    // Offenes Maul mit glühendem Schlund
+    spr(SP.leviMaw, b.x, my, { fl });
+    gxGlow(lx(b.x), lx(my), 22, '#ffe14a', 0.55 + 0.2 * Math.sin(tt * 6));
+  }
+  if (b.suck > 0)
+    for (let j = 0; j < 3; j++) {
+      const r = 70 - ((tt * 60 + j * 23) % 70);
+      gxRing(lx(b.x), lx(my), r, r * 0.6, '#bfefff', 0.4);
+    }
+  for (const bo of b.bolts) drawBolt(bo, b.y + 60);
+  if (b.bolts.some(bo => bo.t < BOLT_WARN) && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#bfefff' : '#ffe14a');
 }
 
 /** Bastion-7: Schienen, Pylone mit Energiestrahl, Rumpf, Linse, Schildring, Zielmarkierung. */

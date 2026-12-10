@@ -34,6 +34,11 @@ window.BIOSTORM_ASSETS = {
     reactor: { file: 'sprites/boss_schwarmherz_reactor.png', frames: 1 },
     hoseSeg: { file: 'sprites/boss_schwarmherz_hose.png', frames: 1 },
     valve: { file: 'sprites/boss_schwarmherz_valve.png', frames: 1 },
+    leviBody: { file: 'sprites/boss_leviathan_body.png', frames: 1 },
+    leviGill: { file: 'sprites/boss_leviathan_gill.png', frames: 1 },
+    leviGillOpen: { file: 'sprites/boss_leviathan_gill_open.png', frames: 1 },
+    leviMaw: { file: 'sprites/boss_leviathan_maw.png', frames: 1 },
+    leviSeg: { file: 'sprites/boss_leviathan_tail.png', frames: 1 },
     gem: { file: 'sprites/pickup_credit.png', frames: 4 },
     capP: { file: 'sprites/pickup_power.png', frames: 1 },
     capE: { file: 'sprites/pickup_shield.png', frames: 1 },
@@ -45,6 +50,10 @@ window.BIOSTORM_ASSETS = {
     en_spitter: { file: 'sprites/enemy_spitter_bio.png', frames: 1 },
     en_beetle: { file: 'sprites/enemy_beetle_bio.png', frames: 1 },
     en_beetleBelly: { file: 'sprites/enemy_beetle_belly_bio.png', frames: 1 },
+    en_ray: { file: 'sprites/enemy_stormray_deep.png', frames: 1 },
+    en_bloat: { file: 'sprites/enemy_gasbladder_deep.png', frames: 1 },
+    en_arc: { file: 'sprites/enemy_sparkjelly_deep.png', frames: 1 },
+    en_squid: { file: 'sprites/enemy_inksquid_deep.png', frames: 1 },
     en_turret: { file: 'sprites/enemy_turret_mech.png', frames: 1 },
     en_miner: { file: 'sprites/enemy_minelayer_mech.png', frames: 1 },
     en_mine: { file: 'sprites/enemy_proxmine_mech.png', frames: 1 },
@@ -58,11 +67,15 @@ window.BIOSTORM_ASSETS = {
     en_cell: { file: 'sprites/enemy_guardcell_hive.png', frames: 1 },
     en_mother: { file: 'sprites/miniboss_broodmother.png', frames: 1 },
     en_motherOpen: { file: 'sprites/miniboss_broodmother_open.png', frames: 1 },
+    en_manta: { file: 'sprites/miniboss_manta_deep.png', frames: 1 },
+    en_mantaOpen: { file: 'sprites/miniboss_manta_open_deep.png', frames: 1 },
     en_train: { file: 'sprites/miniboss_armortrain_car.png', frames: 1 },
     en_maw: { file: 'sprites/miniboss_acidmaw.png', frames: 1 },
     en_mawOpen: { file: 'sprites/miniboss_acidmaw_open.png', frames: 1 },
     rockB: { file: 'sprites/obstacle_tissue_bio.png', frames: 1 },
     rockH: { file: 'sprites/obstacle_debris_hive.png', frames: 1 },
+    rockD: { file: 'sprites/obstacle_rock_deep.png', frames: 1 },
+    cratedeep: { file: 'sprites/obstacle_pod_deep.png', frames: 1 },
     cratebio: { file: 'sprites/obstacle_growth_bio.png', frames: 1 },
     cratemech: { file: 'sprites/obstacle_crate_mech.png', frames: 1 },
     cratehive: { file: 'sprites/obstacle_growth_hive.png', frames: 1 },
@@ -90,6 +103,9 @@ window.BIOSTORM_ASSETS = {
     bio_far: 'backgrounds/bio_far.png',
     bio_mid: 'backgrounds/bio_mid.png',
     bio_fg: 'backgrounds/bio_fg.png',
+    deep_far: 'backgrounds/deep_far.png',
+    deep_mid: 'backgrounds/deep_mid.png',
+    deep_fg: 'backgrounds/deep_fg.png',
     mech_far: 'backgrounds/mech_far.png',
     mech_mid: 'backgrounds/mech_mid.png',
     mech_fg: 'backgrounds/mech_fg.png',
@@ -98,7 +114,12 @@ window.BIOSTORM_ASSETS = {
     hive_fg: 'backgrounds/hive_fg.png'
   },
   // Wand-Texturen: nahtlos kachelbar, 128x192 (64x96 Spielpixel, doppelte Pixeldichte). Licht und Kanten rechnet das Spiel darüber.
-  textures: { bio: 'textures/wall_bio.png', mech: 'textures/wall_mech.png', hive: 'textures/wall_hive.png' },
+  textures: {
+    bio: 'textures/wall_bio.png',
+    deep: 'textures/wall_deep.png',
+    mech: 'textures/wall_mech.png',
+    hive: 'textures/wall_hive.png'
+  },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
     shot: 'sfx/shot.wav',
@@ -113,6 +134,8 @@ window.BIOSTORM_ASSETS = {
     no: 'sfx/no.wav',
     tick: 'sfx/tick.wav',
     warn: 'sfx/warn.wav',
+    thunder: 'sfx/thunder.wav',
+    gust: 'sfx/gust.wav',
     clink: 'sfx/clink.wav',
     node: 'sfx/node.wav',
     open: 'sfx/open.wav',
@@ -152,12 +175,13 @@ window.BIOSTORM_ASSETS = {
     glow: 'sfx/glow.wav',
     ping: 'sfx/ping.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0..lv2=Sektor 1..3, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, boss=alle Bosse, shop=Händler, over=Game Over, win=Sieg.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
     lv1: 'music/lv1.wav',
     lv2: 'music/lv2.wav',
+    lv3: 'music/lv3.wav',
     boss: 'music/boss.wav',
     shop: 'music/shop.wav',
     over: 'music/over.wav',

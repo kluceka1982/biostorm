@@ -14,6 +14,17 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.7: vierter Sektor Tiefenschlund
+  'Neuer Sektor 2: Tiefenschlund in den Wolken eines Gasriesen, mit eigener Musik, Kulisse und Wolkenbänken':
+    "New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks",
+  'Tiefenschlund: Sturmrochen, Gasblasen (platzen in einer Feuerwolke), Funkenquallen mit Lichtbogen und Tintenfische':
+    'The Abyss: storm rays, gas bladders (burst into a fireball), spark jellies with an arc between them and ink squids',
+  'Blitzschranken, Schwebefelsen und Leuchtkapseln; Ereignis Sturmfront mit Böen und Blitzeinschlägen':
+    'Lightning gates, floating rocks and glow pods; storm front event with gusts and lightning strikes',
+  'Mini-Boss Leitrochen und Boss Leviathan: Kiemen atmen im Wechsel, Gasblasen reißen sie auf':
+    'Mini-boss Lead Ray and boss Leviathan: its gills breathe in turns, gas bladders tear them open',
+  'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade':
+    'End credits with Abyss scenery and its enemies in the parade',
   // Etappe 2: Sektoren (js/sector.js)
   'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik':
     'Twelve new enemy types, four per sector, each with its own tactic',
@@ -208,6 +219,8 @@ const I18N = {
   AUS: 'OUT',
   // Sektoren und Bosse
   Brutnest: 'Brood Nest',
+  Tiefenschlund: 'The Abyss',
+  Sturmfront: 'Storm front',
   'Station Kerberos': 'Kerberos Station',
   'Befallener Kern': 'Infested Core',
   Mutterkern: 'Mother Core',

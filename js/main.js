@@ -480,7 +480,7 @@ function continueFromCheckpoint() {
 
 /** Testmodus an? Nur zum Ausprobieren, z. B. direkt zu Sektor 3 oder zum Boss springen. */
 const DEBUG = /debug/i.test(location.hash);
-/** Titel im Testmodus: 7, 8, 9 starten solo direkt in Sektor 1, 2, 3. Gibt true zurück, wenn gestartet. */
+/** Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Sektor 1, 2, 3, 4. Gibt true zurück, wenn gestartet. */
 function debugTitleKeys() {
   // C: Abspann direkt ansehen (zwei Schiffe, ohne Bestwert)
   if (pr(['KeyC'])) {
@@ -489,7 +489,7 @@ function debugTitleKeys() {
     winGame();
     return true;
   }
-  const k = ['Digit7', 'Digit8', 'Digit9'].findIndex(c => pressed.has(c));
+  const k = ['Digit7', 'Digit8', 'Digit9', 'Digit0'].findIndex(c => pressed.has(c));
   if (k < 0) return false;
   newGame(1);
   G.level = k;

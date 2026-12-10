@@ -1,4 +1,4 @@
-/* Biostorm · Hintergründe und Wandtexturen der drei Sektoren, prozedural erzeugt.
+/* Biostorm · Hintergründe und Wandtexturen der vier Sektoren, prozedural erzeugt.
 
    Wird nur gebraucht, wenn die passende PNG in assets/backgrounds/ bzw. assets/textures/ fehlt,
    und von tools/export.mjs, um genau diese PNGs zu schreiben.
@@ -12,8 +12,8 @@
    sonst gäbe es sichtbare Nähte. Die Vordergrund-Ebene (fg) kachelt nur senkrecht.
 
    Ebenen je Sektor:
-   - far  Boden ganz hinten (Gewebe, Rumpfplatten, überwucherte Platten), deckend
-   - mid  schwebende Teile darüber (Ranken, Träger, Sporen) mit Schatten, sonst durchsichtig
+   - far  Boden ganz hinten (Gewebe, Wolkenmeer, Rumpfplatten, überwucherte Platten), deckend
+   - mid  schwebende Teile darüber (Ranken, Himmelsquallen, Träger, Sporen) mit Schatten, sonst durchsichtig
    - fg   Ranken oder Streben am linken und rechten Rand, über den Schiffen */
 
 /* ---------- Leinwand-Helfer ---------- */
@@ -276,7 +276,65 @@ function bioMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Sektor 2: Station Kerberos (Mech) ---------- */
+/* ---------- Sektor 2: Tiefenschlund (Gasriese) ---------- */
+
+/**
+ * Wolkenmeer eines Gasriesen von oben: verwirbelte Bänder aus Sturm-Violett, dazwischen türkise Strömungen.
+ * Die Verwirbelung verschiebt die Leseposition des Rauschens um ein zweites Rauschen (domain warping);
+ * weil beide periodisch sind, bleibt die Ebene nahtlos. Licht kommt von oben links, wie überall.
+ * Einzelne Wolkenkerne leuchten von innen (Blitze tief unten), dazu winziges Leuchtplankton.
+ */
+function deepFar(u, v, x, y, W, H) {
+  const wx = (bgFbm(u, v, 160, 3, W, H, 61) - 0.5) * 90,
+    wy = (bgFbm(u, v, 160, 3, W, H, 62) - 0.5) * 60,
+    cloud = (a, b) => bgFbm(a + wx, b + wy, 80, 4, W, H, 63) * 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(((b + wy) / H) * TAU * 4)),
+    n = cloud(u, v),
+    light = (n - cloud(u - 1.5, v - 1.5)) * 6, // > 0: Wolkenhang zeigt zum Licht
+    zone = bgFbm(u + wx * 0.5, v, 160, 2, W, H, 64),
+    ramp = zone > 0.6 ? RGB.teal : RGB.storm;
+  // Leuchtplankton: einzelne helle Punkte
+  if (hash(Math.floor(u * 2) + 400, Math.floor(v * 2)) > 0.9985) return [...BG_LIT.cyanHot];
+  // Wolkenkerne, die von innen aufleuchten
+  const c = bgCell(u, v, 80, W, H, 65);
+  if (hash(c.id, 66) > 0.86) {
+    const lit = bgLamp(c.d1, 3 + hash(c.id, 67) * 3, BG_LIT.cyan, BG_LIT.cyanHot, rampPick(ramp, n, x, y), x, y);
+    if (lit) return lit;
+  }
+  return rampPick(ramp, 0.05 + n * 0.45 + light * 0.5, x, y, 0, 4);
+}
+
+/**
+ * Schwebende Ebene des Tiefenschlunds: dünne Wolkenschleier und Himmelsquallen (leuchtende Glocke mit
+ * Fäden darunter), jeweils mit einem Schatten auf dem Wolkenmeer.
+ */
+function deepJelly(u, v, W, H) {
+  const c = bgCell(u, v, 80, W, H, 73);
+  if (hash(c.id, 74) < 0.82) return null;
+  const r = 4 + hash(c.id, 75) * 5;
+  // Glocke: obere Halbellipse
+  if (c.dy < 0.5 && Math.hypot(c.dx, c.dy * 1.3) < r) return { k: 'bell', t: 1 - Math.hypot(c.dx, c.dy * 1.3) / r, dx: c.dx / r, dy: c.dy / r };
+  // Fäden: wellige senkrechte Linien unter der Glocke
+  if (c.dy >= 0.5 && c.dy < r * 2.6 && Math.abs(c.dx) < r * 0.8) {
+    const wave = c.dx + Math.sin(c.dy * 0.6 + c.id) * 1.2;
+    if (Math.abs(((wave + r) % 2.6) - 1.3) < 0.35) return { k: 'thread', t: 1 - c.dy / (r * 2.6) };
+  }
+  return null;
+}
+function deepMid(u, v, x, y, W, H) {
+  const j = deepJelly(u, v, W, H);
+  if (j) {
+    if (j.k == 'thread') return [...rampPick(RGB.teal, 0.3 + j.t * 0.4, x, y, 1, 5), 200];
+    if (j.t > 0.75 && j.dy > -0.4) return [...BG_LIT.cyanHot, 255];
+    return [...rampPick(RGB.teal, 0.2 + j.t * 0.5 + (-j.dx - j.dy) * 0.25, x, y, 1, 5), 235];
+  }
+  if (deepJelly(u - 5, v - 7, W, H)) return [0, 0, 0, 110];
+  // Wolkenschleier
+  const m = bgFbm(u, v, 160, 3, W, H, 71);
+  if (m > 0.62) return [...rampPick(RGB.storm, 0.2 + (m - 0.62) * 3, x, y, 1, 5), 120];
+  return null;
+}
+
+/* ---------- Sektor 3: Station Kerberos (Mech) ---------- */
 
 /** Plattenraster des Stationsrumpfs: Plattenbreite und -höhe in Spielpixeln (teilen 480 x 640 glatt). */
 const BG_PLATE_W = 48,
@@ -442,7 +500,7 @@ function mechMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Sektor 3: Befallener Kern (Hive) ---------- */
+/* ---------- Sektor 4: Befallener Kern (Hive) ---------- */
 
 /** Wie stark die Station bei (u, v) überwuchert ist (0 frei, > 0.55 ganz von Biomasse bedeckt). */
 const bgInfest = (u, v, W, H) => bgFbm(u, v, 160, 3, W, H, 31) + (bgFbm(u, v, 40, 2, W, H, 32) - 0.5) * 0.3;
@@ -510,10 +568,11 @@ function fgLayer(th, u, v, x, y, W, H) {
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
-    on = hash(band * 2 + (right ? 1 : 0), th == 'mech' ? 7 : 3) > 0.35;
+    on = hash(band * 2 + (right ? 1 : 0), { mech: 7, deep: 5 }[th] || 3) > 0.35;
   if (!on || yy < 60 || yy > 210) return null;
-  const rim = th == 'bio' ? rgbOf('#9cff6a') : th == 'mech' ? rgbOf('#7fd8ff') : rgbOf('#ff9a7a');
-  if (th == 'bio' || (th == 'hive' && hash(band, 61) > 0.5)) {
+  const rim = rgbOf({ bio: '#9cff6a', mech: '#7fd8ff', deep: '#7ff0e0' }[th] || '#ff9a7a');
+  // Organisch: Brutnest, Tiefenschlund (lange Fangfäden von Wolkenwesen) und teils der Kern
+  if (th == 'bio' || th == 'deep' || (th == 'hive' && hash(band, 61) > 0.5)) {
     // Organisch: gewundener Fangarm mit Dornen, dicker in der Mitte des Abschnitts
     const swell = Math.sin(((yy - 60) / 150) * Math.PI),
       prof = 4 + swell * (10 + Math.sin(yy * 0.08 + band) * 5) + (pn(yy / 6, band, 40, 99) - 0.5) * 3,
@@ -523,8 +582,10 @@ function fgLayer(th, u, v, x, y, W, H) {
     if (edge > p - 0.5) return [...rim.map(c => c * 0.8), 255];
     if (edge > p - 1.5) return [...rampPick(RGB.flesh, 0.35, x, y), 255];
     // Glimmende Pusteln
-    if (hash(Math.floor(u / 2), Math.floor(v / 2) + band) > 0.992) return [...(th == 'bio' ? BG_LIT.acid : BG_LIT.coral), 255];
-    return [...rampPick(th == 'bio' ? RGB.chitin : RGB.flesh, 0.05 + (pn(u / 4, v / 4, 120, 240) - 0.5) * 0.2, x, y, 0, 1), 255];
+    if (hash(Math.floor(u / 2), Math.floor(v / 2) + band) > 0.992)
+      return [...{ bio: BG_LIT.acid, deep: BG_LIT.cyan }[th] || BG_LIT.coral, 255];
+    const base = { bio: RGB.chitin, deep: RGB.storm }[th] || RGB.flesh;
+    return [...rampPick(base, 0.05 + (pn(u / 4, v / 4, 120, 240) - 0.5) * 0.2, x, y, 0, 1), 255];
   }
   // Technisch: Haltestrebe mit breiterem Fuß an beiden Enden, Bolzen und Warnstreifen
   const prof = yy < 82 || yy > 188 ? 20 : 13;
@@ -548,6 +609,7 @@ const LFILE = {},
 /** Erzeuger der fernen und mittleren Ebene je Thema. */
 const BG_GEN = {
   bio: { far: bioFar, mid: bioMid },
+  deep: { far: deepFar, mid: deepMid },
   mech: { far: mechFar, mid: mechMid },
   hive: { far: hiveFar, mid: hiveMid }
 };
@@ -622,9 +684,26 @@ function wallHive(u, v, x, y) {
   return wallMech(u, v, x, y, m > 0.4 ? RGB.rust : RGB.metal);
 }
 
+/**
+ * Wand im Tiefenschlund: dichte Wolkenbank aus gewölbten Ballen (Zellrauschen), Licht von oben links,
+ * in den Furchen tiefes Violett, vereinzelt türkise Leuchtpunkte von Plankton.
+ */
+function wallDeep(u, v, x, y) {
+  const W = WALL_TW,
+    H = WALL_TH,
+    c = bgCell(u, v, 16, W, H, 57),
+    cl = bgCell(u - 0.6, v - 0.6, 16, W, H, 57),
+    e = c.d2 - c.d1,
+    h = bgBulge(e, 5),
+    light = (h - bgBulge(cl.d2 - cl.d1, 5)) * 2.4;
+  if (e < 0.8) return rampPick(RGB.storm, 0.05, x, y, 0, 2);
+  if (hash(c.id, 58) > 0.88 && c.d1 < 0.9) return c.d1 < 0.45 ? BG_LIT.cyanHot : BG_LIT.cyan;
+  return rampPick(RGB.storm, 0.18 + h * 0.32 + light * 0.5 + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.1, x, y, 0, 5);
+}
+
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
-  const gen = th == 'bio' ? wallBio : th == 'hive' ? wallHive : wallMech;
+  const gen = { bio: wallBio, hive: wallHive, deep: wallDeep }[th] || wallMech;
   return mkLayerHi(WALL_TW, WALL_TH, (u, v, x, y) => gen(u, v, x, y));
 }
 

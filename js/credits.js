@@ -1,7 +1,7 @@
 /* Biostorm · Abspann nach dem Sieg: Die Credits laufen, im Hintergrund fliegen beide Spielerschiffe
    über den Mode-7-Boden und wechseln mehrmals im Sturzflug die Richtung (wie nach einem Boss).
    Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt den Sektor.
-   Dazu ziehen alle Gegner der drei Biome langsam an den Rändern vorbei (Gegner-Parade).
+   Dazu ziehen alle Gegner der vier Biome langsam an den Rändern vorbei (Gegner-Parade).
    Reihenfolge: vier Credit-Zeilen, Phils persönlicher Text (Satz für Satz, mit viel Zeit zum Lesen),
    zum Schluss das BIOSTORM-Logo mit "Thanks for playing" und ein großer Sturzflug. Danach der Sieg-Bildschirm.
 
@@ -20,11 +20,13 @@
  *   sub   optional 'tech': darunter die Liste der verwendeten Technologien (CRED_TECH).
  */
 const CRED_CARDS = [
+  // Kulissen der Reihe nach: Brutnest, Tiefenschlund, Kerberos, Kern, wieder Tiefenschlund (ruhig für den
+  // langen Text), zum Schluss zurück ins Brutnest. Jedes Biom kommt mindestens einmal vor (Gegner-Parade).
   { kind: 'line', text: 'A game by chleb and claude', col: '#e8f1f4', theme: 0, len: 7.2, turn: 1.9 },
   { kind: 'line', text: 'Dedicated to my friends', col: '#ffd9a8', theme: 1, len: 7.2, turn: -2.6 },
   { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 10, turn: 2.2, sub: 'tech' },
-  { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 1, len: 7.2, turn: -1.7 },
-  { kind: 'note', theme: 2, len: 32, turn: 2.0 },
+  { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 3, len: 7.2, turn: -1.7 },
+  { kind: 'note', theme: 1, len: 32, turn: 2.0 },
   { kind: 'end', theme: 0, len: 9, turn: null }
 ];
 /**
@@ -58,7 +60,7 @@ const CRED_TECH = [
 const CRED_NOTE_STEP = 2.8;
 
 /**
- * Gegner-Parade: alle Gegner der drei Biome ziehen während des Abspanns langsam an den Rändern vorbei
+ * Gegner-Parade: alle Gegner der vier Biome ziehen während des Abspanns langsam an den Rändern vorbei
  * (rein dekorativ, keine Treffer). Je Biom die Sprite-Namen aus SP; worm = Wurm mit Segmenten dahinter,
  * frame = Bild aus einem Bildstreifen (Raketen/Pfeile: Bild 4 zeigt nach unten).
  * Jedes Biom zieht vorbei, während der Boden seinen Sektor zeigt (Karten mit passendem theme).
@@ -77,6 +79,14 @@ const CRED_PARADE_KINDS = [
     { k: 'en_spitter' },
     { k: 'en_beetle' },
     { k: 'en_mother' }
+  ],
+  // Tiefenschlund
+  [
+    { k: 'en_ray' },
+    { k: 'en_bloat' },
+    { k: 'en_arc' },
+    { k: 'en_squid' },
+    { k: 'en_manta' }
   ],
   // Station Kerberos
   [

@@ -222,21 +222,46 @@ function shade(c, k) {
   return (shc[key] = `rgb(${rgb})`);
 }
 
-/** Die drei Sektoren: Name, Boss, Thema (bio/mech/hive) und Farben. */
+/**
+ * Die vier Sektoren in Spielreihenfolge: Name, Boss, Thema (bio/deep/mech/hive) und Farben.
+ * song   Musikstück des Sektors (Name in SONGS, js/audio.js, und in assets/manifest.js)
+ * boss   Bossname für die Anzeige, bk Bossart (js/boss.js)
+ * step   Schwierigkeitsstufe für Bosse und einige Wellenwerte (lvStep in js/game.js); der Tiefenschlund
+ *        liegt als neuer Sektor 2 zwischen Brutnest (0) und Kerberos (1), damit die alten Bosse ihre
+ *        bewährte Abstimmung behalten.
+ */
 const LV = [
   {
     name: 'Brutnest',
     boss: 'Mutterkern',
+    bk: 'mother',
     th: 'bio',
+    song: 'lv0',
+    step: 0,
     rim: '#9cff6a',
     acc: '#c6ff5e',
     eb: '#ff3b6b',
     space: ['#020504', '#07140f']
   },
   {
+    name: 'Tiefenschlund',
+    boss: 'Leviathan',
+    bk: 'levi',
+    th: 'deep',
+    song: 'lv3',
+    step: 0.5,
+    rim: '#7ff0e0',
+    acc: '#b08aff',
+    eb: '#ffe14a',
+    space: ['#03020a', '#120a26']
+  },
+  {
     name: 'Station Kerberos',
     boss: 'Bastion-7',
+    bk: 'bastion',
     th: 'mech',
+    song: 'lv1',
+    step: 1,
     rim: '#7fd8ff',
     acc: '#ffb02e',
     eb: '#ff5a2a',
@@ -245,7 +270,10 @@ const LV = [
   {
     name: 'Befallener Kern',
     boss: 'Schwarmherz',
+    bk: 'heart',
     th: 'hive',
+    song: 'lv2',
+    step: 2,
     rim: '#ff9a7a',
     acc: '#ff3b6b',
     eb: '#c6ff5e',

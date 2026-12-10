@@ -342,7 +342,26 @@ const SONGS = {
     ]
   },
 
-  /* Sektor 2 · Station Kerberos: kalt und maschinell. Treibender Bass, Metallschläge, Alarm-Melodie. */
+  /* Sektor 2 · Tiefenschlund: schwerelos und weit, unter einem Sturm. Wal-artige Chöre, tiefe Halbzeit-Pauken,
+     schwebendes Arpeggio und Wind. (Heißt lv3, weil lv1/lv2 schon Kerberos und Kern gehören.) */
+  lv3: {
+    bpm: 84,
+    lead: 'triangle',
+    cut: 1500,
+    parts: [
+      { ch: 'C#m C#m A A', play: 'drone pad choir wind bell' },
+      {
+        ch: 'C#m A F#m G#m C#m A B G#',
+        play: 'kickHalf hatSoft bass pad arp wind lead',
+        mel:
+          'G#5 - - - E5 - C#5 - | B4 - - - - - . . | A4 - C#5 - E5 - - - | D#5 - - - - - . . |' +
+          'E5 - - - G#5 - B5 - | A5 - - - E5 - - - | F#5 - - - D#5 - B4 - | G#4 - - - - - - -'
+      },
+      { ch: 'A B C#m C#m', play: 'drone pad choir bell tom riser' }
+    ]
+  },
+
+  /* Sektor 3 · Station Kerberos: kalt und maschinell. Treibender Bass, Metallschläge, Alarm-Melodie. */
   lv1: {
     bpm: 120,
     lead: 'square',
@@ -360,7 +379,7 @@ const SONGS = {
     ]
   },
 
-  /* Sektor 3 · Befallener Kern: Station und Schwarm verschmolzen. Herzschlag trifft Metall, schwere Halbzeit-Trommeln. */
+  /* Sektor 4 · Befallener Kern: Station und Schwarm verschmolzen. Herzschlag trifft Metall, schwere Halbzeit-Trommeln. */
   lv2: {
     bpm: 104,
     lead: 'sawtooth',
@@ -915,6 +934,18 @@ const SFX = {
   warn: (t, o) => {
     for (let j = 0; j < 4; j++) tone(440, t + j * 0.4, 0.25, 'square', 0.08, o, 330);
   },
+  thunder: (t, o, rev) => {
+    // Blitzeinschlag (Tiefenschlund): heller Knall, danach langes, tiefes Grollen mit Hall
+    noise(t, 0.08, 0.9, 'highpass', 2000, o);
+    noise(t + 0.02, 1.6, 0.7, 'lowpass', 300, o);
+    noise(t + 0.02, 1.6, 0.4, 'lowpass', 500, rev);
+    tone(55, t, 1.2, 'sawtooth', 0.15, o, 30);
+  },
+  gust: (t, o) => {
+    // Sturmböe: anschwellendes Pfeifen und Rauschen
+    sweep(t, 0.9, 0.3, 300, 1400, o);
+    noise(t, 0.9, 0.25, 'bandpass', 800, o);
+  },
 
   /* --- Bosse (gemeinsam für alle drei) --- */
   phase: (t, o, rev) => {
@@ -1013,6 +1044,8 @@ const SFX_TRIM = {
   connect: 6.9,
   disconnect: 6.6,
   warn: 5.9,
+  thunder: 0,
+  gust: 0,
   phase: 6.4,
   bossRoar: -9.3,
   bossRage: 6.4,
