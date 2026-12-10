@@ -97,23 +97,19 @@ function volFromMouse(k, fx) {
   if (want != VOL[k]) setVol(k, want - VOL[k]);
 }
 
-/** HUD: Punkte, Energie, Leben, Sektor, Kasse, Boss-Status und Taktik-Hinweis. */
+/**
+ * HUD im Spielfeld während des Bosskampfs: nur ein schmaler Zeitbalken für offene Fenster (Auge offen,
+ * Schild unten, Hälfte regeneriert). Bosse zeigen bewusst keinen Text (Phil, 2026-12-10).
+ */
 function drawHUD() {
-  // Boss-Status und Taktik-Hinweis bleiben im Spielfeld, alles andere steht in den Seitenleisten
   const b = G.boss;
-  if (!b || b.dying) return;
-  if (b.status) {
-    ctx.fillStyle = '#04060acc';
-    ctx.fillRect(W / 2 - 130, 8, 260, 22);
-    txt(b.status, W / 2, 24, 12, '#ffd0a0', undefined, 600);
-  }
-  if (b.hintT > 0 && (b.hintT > 1 || ((tt * 6) | 0) % 2)) {
-    ctx.globalAlpha = Math.min(1, b.hintT);
-    ctx.fillStyle = '#04060add';
-    ctx.fillRect(W / 2 - 300, H - 120, 600, 30);
-    txt(b.hint, W / 2, H - 100, 15, PAL.acc, undefined, 700, 580);
-    ctx.globalAlpha = 1;
-  }
+  if (!b || b.dying || !b.gOn || !(b.gMax > 0)) return;
+  const k = clamp(b.gT / b.gMax, 0, 1),
+    blink = k < 0.3 && ((tt * 8) | 0) % 2; // kurz vor Ende blinkt der Balken
+  ctx.fillStyle = '#04060acc';
+  ctx.fillRect(W / 2 - 124, 12, 248, 10);
+  ctx.fillStyle = blink ? '#ffffff' : PAL.acc;
+  ctx.fillRect(W / 2 - 120, 15, 240 * k, 4);
 }
 
 /* ---------- Seitenleisten (HTML neben dem Spielfeld) ---------- */
@@ -215,7 +211,7 @@ function sideInfo() {
     `<span class="lab dim">${tr(PAL.name).toUpperCase()}</span>` +
     (boss
       ? `<span class="lab" style="color:#ff3b6b">${tr(PAL.boss).toUpperCase()}</span>`
-      : sideMeter(Math.min(1, G.t / G.len), PAL.rim)) +
+      : sideMeter(Math.min(1, G.wt / G.len), PAL.rim)) + // Skriptzeit: steht beim Mini-Boss still
     `<span class="lab cash">◆ ${G.cash}</span>` +
     // Kombo-Multiplikator mit verbleibender Zeit (erst ab x2 sichtbar)
     (comboMult() > 1
@@ -298,7 +294,8 @@ function drawPlay() {
   }
   ctx.globalAlpha = 1;
   drawHUD();
-  if (G.boss) drawBossBar(G.boss);
+  drawSectorHUD(); // Lebensbalken des Mini-Bosses
+  if (G.boss) drawBossBar(G.boss); // Boss-Energie über dem Boss
   if (G.banner > 0) {
     ctx.globalAlpha = Math.min(1, G.banner);
     txt('SEKTOR ' + (G.level + 1), W / 2, H / 2 - 30, 32, '#fff');

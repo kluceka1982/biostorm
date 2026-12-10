@@ -14,11 +14,12 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Alle Skripte teilen den globalen Scope; neue globale Namen vorher auf Kollisionen prüfen.
 
 ## Struktur
-- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → gfx → sprites → particles → backgrounds → render → mode7 → ui → intro → credits → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
+- `index.html` · `css/style.css` · `lib/pixi.min.js` → `js/`: core → controls → i18n → audio → game → boss → player → weapons → shop → gfx → sprites → particles → backgrounds → render → sector → mode7 → ui → intro → credits → net → `assets/manifest.js` → `assets/packed.js` → assets → main.
 - Zwei Canvases: `#lo` WebGL-Bühne von PixiJS (js/gfx.js), `#g` 2D-Overlay für Text/HUD/Menüs (scharf). Logik rechnet in 960×640, `lx()` halbiert auf Spielpixel.
 - Welt zeichnen nur über die `gx*`-Funktionen aus `js/gfx.js` (gxImg, gxRect, gxLine, gxGlow, gxHeat, gxWave, gxGroup, gxMode7 …), Bild für Bild zwischen `gxBegin()` und `gxEnd()` in `frame()`. Welt 480×320 Spielpixel mit Pixeldichte `PXS` (2): Sprites werden doppelt fein erzeugt (`canvas._res`).
 - Lichter, Bloom, Hitzeflimmern und Druckwellen nur bei Grafik "Modern"; "Klassisch" muss ohne sie gut aussehen.
 - Hintergründe und Wandtexturen entstehen in `js/backgrounds.js` (periodisches Rauschen, damit der Mode-7-Boden in beide Richtungen nahtlos kachelt), in doppelter Pixeldichte (960 breit). Nach Änderungen `node tools/export.mjs backgrounds/` und `textures/`.
+- Sektor-Inhalte (eigene Gegnerarten, Hindernisse `G.ob`, Ereignisse, Mini-Bosse, Elite) stehen in `js/sector.js` und hängen über kleine Haken in game/main/render/ui. Neue Sektor-Gegner dort eintragen und im Wellenskript `WAVES` (js/game.js) einplanen.
 - Partikel (Funken, Rauch, Trümmer) nur über `js/particles.js` (`pfx*`), nie im Spielzustand `G`. Einmalige Effekte als Gastgeber mit `pfxNet()` auslösen (gehen als Ereignis an den Gast), dauerhafte in `pfxAmbient()` aus dem synchronisierten Zustand ableiten.
 - `assets/`: alle Grafiken (PNG) und Sounds (WAV) als austauschbare Dateien; fehlt eine, erzeugt der Code sie selbst. Neue Grafik/neuer Sound: im Code erzeugen, in `manifest.js` eintragen, mit `node tools/export.mjs <teilpfad>` exportieren, `assets/README.md` aktuell halten.
 - `tools/export.mjs` überschreibt `assets/`. Nicht blind laufen lassen, wenn eigene Dateien eingesetzt wurden.
@@ -26,6 +27,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 ## Spieldesign (bestätigt)
 - 3 Sektoren: Brutnest (Bio), Station Kerberos (Mech), Befallener Kern (Hive), danach Sieg. Gemeinsame Kasse, Händler zwischen Sektoren.
 - Bosse nur mit Taktik, Koop hilft, solo schaffbar: Mutterkern, Bastion-7, Schwarmherz.
+- Bosse und Mini-Bosse zeigen im Spiel keine Text-Hinweise, die man lesen muss: Taktik nur über Leuchten an Schwachstellen, Blinken, Bewegung und Klänge. Zeitfenster höchstens als schmaler Balken ohne Schrift.
 - Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Händler, Sieg und Game Over getrennt. SFX für alles.
 - Eingabe (Standard, alles umbelegbar): P1 WASD + Leertaste, Bombe Shift links; P2 Pfeile + Enter, Bombe Strg rechts; Gamepads (Standard-Mapping, Bombe B/○). Esc/P/Start Pause, F Vollbild, M Musik.
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.

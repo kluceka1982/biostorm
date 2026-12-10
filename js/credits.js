@@ -1,30 +1,56 @@
 /* Biostorm · Abspann nach dem Sieg: Die Credits laufen, im Hintergrund fliegen beide Spielerschiffe
    über den Mode-7-Boden und wechseln mehrmals im Sturzflug die Richtung (wie nach einem Boss).
-   Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt in den nächsten Sektor:
-   Brutnest → Station Kerberos → Befallener Kern → zurück ins Brutnest. Danach folgt der Sieg-Bildschirm.
+   Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt den Sektor.
+   Reihenfolge: vier Credit-Zeilen, Phils persönlicher Text (Satz für Satz, mit viel Zeit zum Lesen),
+   zum Schluss das BIOSTORM-Logo mit "Thanks for playing" und ein großer Sturzflug. Danach der Sieg-Bildschirm.
 
    Ablauf und Online: Der Gastgeber (oder das lokale Spiel) zählt G.credT hoch und entscheidet,
    wann der Abspann endet oder übersprungen wird. Das Bild selbst leitet sich nur aus der lokalen
    Zeit seit Beginn des Abspanns ab (screenAge), damit es auch beim Gast flüssig läuft, obwohl
    Snapshots nur ~30-mal pro Sekunde und gerundet ankommen. Es werden keine Extra-Daten übertragen. */
 
-/** Die Zeilen des Abspanns, wörtlich und in beiden Sprachen gleich (stehen deshalb nicht in I18N). */
-const CRED_LINES = ['A game by chleb and claude', 'Dedicated to my friends', 'An experiment', 'Glowishcoding 2026'];
-/** Farbe jeder Zeile (die letzte im Grün des Glowishcoding-Logos). */
-const CRED_COLORS = ['#e8f1f4', '#ffd9a8', '#bfe9ff', '#c6ff5e'];
-/** Sektor-Kulisse während jeder Zeile (Index in LV): die Reise noch einmal im Schnelldurchlauf. */
-const CRED_THEMES = [0, 1, 2, 0];
-/** Richtung und Stärke der Kurve nach jeder Zeile (Bogenmaß; + = rechts herum, - = links herum). */
-const CRED_TURNS = [1.9, -2.6, 2.2];
+/**
+ * Die Karten des Abspanns, nacheinander. Alle Texte wörtlich von Phil und in beiden Sprachen gleich
+ * (stehen deshalb nicht in I18N). Jede Karte:
+ *   kind  'line' = eine große Zeile, 'note' = Phils persönlicher Text, 'end' = Logo und Dank
+ *   theme Sektor-Kulisse (Index in LV), len Dauer in Sekunden inklusive der Kurve an ihrem Ende,
+ *   turn  Richtung und Stärke der Kurve danach (Bogenmaß; + = rechts herum, - = links herum),
+ *         null = großer Sturzflug zum Schluss.
+ */
+const CRED_CARDS = [
+  { kind: 'line', text: 'A game by chleb and claude', col: '#e8f1f4', theme: 0, len: 7.2, turn: 1.9 },
+  { kind: 'line', text: 'Dedicated to my friends', col: '#ffd9a8', theme: 1, len: 7.2, turn: -2.6 },
+  { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 7.2, turn: 2.2 },
+  { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 0, len: 7.2, turn: -1.7 },
+  { kind: 'note', theme: 1, len: 25, turn: 2.0 },
+  { kind: 'end', theme: 0, len: 9, turn: null }
+];
+/**
+ * Phils persönlicher Text, wörtlich, Satz für Satz (mit Leerzeichen verbunden ergibt sich genau sein Original).
+ * Jeder Satz blendet einzeln ein und bleibt dann stehen.
+ */
+const CRED_NOTE = [
+  'Gaming helped me survive mentally in my life.',
+  'Claude helped me realize my ideas and learn how to create something little myself.',
+  'I dreamt of that in the 80s as a child.',
+  'And now its real.',
+  'Thanks for reading.',
+  '- Bread'
+];
+/** Abstand zwischen zwei Sätzen des persönlichen Texts (Sekunden), danach bleibt alles noch lange stehen. */
+const CRED_NOTE_STEP = 2.6;
 
 /** Auftauchen aus dem Sturzflug zu Beginn (Sekunden). */
 const CRED_EMERGE = 2.2;
-/** Länge eines Abschnitts mit einer Zeile, inklusive der Kurve an seinem Ende (Sekunden). */
-const CRED_LEG = 7.2;
-/** Dauer einer Kurve bzw. des Sturzflugs am Ende jedes Abschnitts (Sekunden). */
+/** Dauer einer Kurve bzw. des Sturzflugs am Ende jeder Karte (Sekunden). */
 const CRED_TURN = 2;
-/** Gesamtlänge: Auftauchen, vier Abschnitte (der letzte endet im großen Sturzflug), kurzer Ausklang. */
-const CRED_END = CRED_EMERGE + CRED_LINES.length * CRED_LEG + 0.6;
+/** Startzeit jeder Karte (Sekunden seit Beginn des Abspanns), aus den Längen aufsummiert. */
+const CRED_START = CRED_CARDS.reduce((list, c, i) => {
+  list.push(i ? list[i - 1] + CRED_CARDS[i - 1].len : CRED_EMERGE);
+  return list;
+}, []);
+/** Gesamtlänge: Auftauchen, alle Karten (die letzte endet im großen Sturzflug), kurzer Ausklang im Weiß. */
+const CRED_END = CRED_START[CRED_CARDS.length - 1] + CRED_CARDS[CRED_CARDS.length - 1].len + 0.6;
 /** Ab wann sich der Abspann überspringen lässt (Sekunden), damit ein letzter Schuss ihn nicht sofort beendet. */
 const CRED_SKIP_AFTER = 1;
 /** Grundtempo über dem Boden in Bodenpixeln pro Sekunde. */
@@ -70,13 +96,14 @@ function endCredits() {
 
 /**
  * In welcher Kurve steckt der Abspann zur Zeit t?
- * Liefert { i: Nummer der Kurve, u: Fortschritt 0..1 } oder null, wenn gerade geradeaus geflogen wird.
- * Kurve i liegt am Ende von Abschnitt i; die letzte (i == Anzahl Zeilen - 1) ist der große Sturzflug.
+ * Liefert { i: Nummer der Karte, u: Fortschritt 0..1, dive: großer Sturzflug? } oder null beim Geradeausflug.
+ * Die Kurve einer Karte liegt in ihren letzten CRED_TURN Sekunden.
  */
 function credTurnAt(t) {
-  for (let i = 0; i < CRED_LINES.length; i++) {
-    const start = CRED_EMERGE + (i + 1) * CRED_LEG - CRED_TURN;
-    if (t >= start && t < start + CRED_TURN) return { i, u: (t - start) / CRED_TURN };
+  for (let i = 0; i < CRED_CARDS.length; i++) {
+    const start = CRED_START[i] + CRED_CARDS[i].len - CRED_TURN;
+    if (t >= start && t < start + CRED_TURN)
+      return { i, u: (t - start) / CRED_TURN, dive: CRED_CARDS[i].turn == null };
   }
   return null;
 }
@@ -84,18 +111,20 @@ function credTurnAt(t) {
 /** Blickrichtung über dem Boden zur Zeit t: Summe aller bereits geflogenen Kurven (Bogenmaß). */
 function credHeading(t) {
   let h = 0;
-  CRED_TURNS.forEach((ang, i) => {
-    const start = CRED_EMERGE + (i + 1) * CRED_LEG - CRED_TURN;
+  CRED_CARDS.forEach((card, i) => {
+    if (card.turn == null) return;
+    const start = CRED_START[i] + card.len - CRED_TURN;
     // Die Kamera dreht etwas verzögert mit (erst ab 15 % der Kurve), die Schiffe ziehen vorweg
-    h += ang * credSmooth((t - start) / CRED_TURN * 1.15 - 0.15);
+    h += card.turn * credSmooth(((t - start) / CRED_TURN) * 1.15 - 0.15);
   });
   return h;
 }
 
-/** Welcher Abschnitt (und damit welche Zeile und welcher Sektor) gilt zur Zeit t? Wechsel mitten in der Kurve. */
-function credLegAt(t) {
-  const i = Math.floor((t - CRED_EMERGE + CRED_TURN / 2) / CRED_LEG);
-  return clamp(i, 0, CRED_LINES.length - 1);
+/** Welche Karte (und damit welcher Text und welcher Sektor) gilt zur Zeit t? Wechsel mitten in der Kurve. */
+function credCardAt(t) {
+  let i = 0;
+  while (i + 1 < CRED_CARDS.length && t >= CRED_START[i + 1] - CRED_TURN / 2) i++;
+  return i;
 }
 
 /**
@@ -120,7 +149,7 @@ function credCamera(t) {
   }
 
   const turn = credTurnAt(t);
-  if (turn && turn.i < CRED_TURNS.length) {
+  if (turn && !turn.dive) {
     // Kurve: Glockenkurve 0 → 1 → 0, Höhepunkt in der Mitte, dort wechselt auch der Sektor
     const bell = Math.sin(Math.PI * turn.u);
     tilt = M7_TILT + (0.85 - M7_TILT) * bell;
@@ -135,7 +164,7 @@ function credCamera(t) {
     rot += a * a * 2.2;
     zoom = 1 + a * 1.5;
     flash = clamp((turn.u - 0.8) / 0.2, 0, 1);
-  } else if (t >= CRED_EMERGE + CRED_LINES.length * CRED_LEG) {
+  } else if (t >= CRED_END - 0.6) {
     flash = 1; // Ausklang: bleibt weiß, der Sieg-Bildschirm blendet aus dem Weiß heraus ein
   }
   return { tilt, rot, zoom, boost, flash };
@@ -157,9 +186,14 @@ function credShip(k, t) {
   // Einflug: von unten heran
   if (t < CRED_EMERGE) y += (1 - m7Ease(t / CRED_EMERGE)) * 260;
 
+  // Während Phils Text fliegen die Schiffe etwas tiefer, damit der Text frei steht (weich hin und zurück)
+  const ni = CRED_CARDS.findIndex(c => c.kind == 'note'),
+    noteEnd = CRED_START[ni] + CRED_CARDS[ni].len;
+  y += 40 * fadeIn(t - CRED_START[ni], 0, 1.5) * (1 - fadeIn(t, noteEnd - CRED_TURN, CRED_TURN));
+
   const turn = credTurnAt(t);
-  if (turn && turn.i < CRED_TURNS.length) {
-    const dir = Math.sign(CRED_TURNS[turn.i]);
+  if (turn && !turn.dive) {
+    const dir = Math.sign(CRED_CARDS[turn.i].turn);
     // P2 fliegt die Kurve ein Stück später als P1 (wie in einer Formation hintereinander)
     const u = clamp(turn.u - k * 0.1, 0, 1),
       bell = Math.sin(Math.PI * u);
@@ -251,6 +285,81 @@ function credDrawLine(s, col, a, rise) {
   ctx.globalAlpha = 1;
 }
 
+/**
+ * Text zentriert umbrechen: zerlegt s an Leerzeichen in Zeilen, die höchstens mw breit sind.
+ * Schrift muss vorher in ctx.font gesetzt sein. Liefert die Zeilen als Liste.
+ */
+function credWrapLines(s, mw) {
+  const lines = [];
+  let line = '';
+  for (const word of s.split(' ')) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > mw && line) {
+      lines.push(line);
+      line = word;
+    } else line = test;
+  }
+  lines.push(line);
+  return lines;
+}
+
+/**
+ * Phils persönlicher Text: Satz für Satz einblenden, ruhig und gut lesbar in einer klaren Schrift
+ * (nicht der Pixel-Schrift). Dahinter ein weicher dunkler Schleier über die ganze Breite.
+ * age = Sekunden seit Beginn der Karte, a = Deckkraft der ganzen Karte.
+ */
+function credDrawNote(age, a) {
+  if (a <= 0) return;
+  const size = 22,
+    lineH = 32,
+    gap = 12;
+  ctx.font = `600 ${size}px ${FONT}`;
+  // Zeilen aller Sätze vorab berechnen, um den Block senkrecht zu zentrieren
+  const blocks = CRED_NOTE.map(s => credWrapLines(s, 640));
+  const total = blocks.reduce((h, b) => h + b.length * lineH, 0) + gap * (blocks.length - 1);
+  let y = 250 - total / 2 + lineH * 0.7;
+
+  // Weicher Schleier hinter dem Text (waagerechtes Band, oben und unten ausgeblendet)
+  const top = y - lineH * 1.6,
+    bottom = y + total + lineH * 0.4,
+    veil = ctx.createLinearGradient(0, top, 0, bottom);
+  veil.addColorStop(0, 'rgba(5,7,11,0)');
+  veil.addColorStop(0.2, 'rgba(5,7,11,0.6)');
+  veil.addColorStop(0.8, 'rgba(5,7,11,0.6)');
+  veil.addColorStop(1, 'rgba(5,7,11,0)');
+  ctx.globalAlpha = a;
+  ctx.fillStyle = veil;
+  ctx.fillRect(0, top, W, bottom - top);
+
+  ctx.textAlign = 'center';
+  blocks.forEach((lines, k) => {
+    // Jeder Satz blendet einzeln ein und gleitet dabei ein kleines Stück nach oben
+    const show = fadeIn(age, 0.8 + k * CRED_NOTE_STEP, 1.2),
+      last = k == blocks.length - 1;
+    ctx.globalAlpha = a * show;
+    ctx.fillStyle = last ? '#c6ff5e' : '#e8f1f4'; // die Unterschrift im Glowishcoding-Grün
+    lines.forEach(line => {
+      ctx.fillText(line, W / 2, y + (1 - show) * 8);
+      y += lineH;
+    });
+    y += gap;
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** Schlusskarte: BIOSTORM-Logo wie im Titel (mit Farbversatz) und darunter "Thanks for playing". */
+function credDrawEnd(age, a) {
+  if (a <= 0) return;
+  const jit = Math.sin(tt * 7) > 0.97 ? 3 : 1; // gelegentliches Zucken wie im Titel
+  ctx.globalAlpha = a * fadeIn(age, 0.4, 1.2);
+  txt('BIOSTORM', W / 2 - jit, 230, 48, '#ff3b6b88');
+  txt('BIOSTORM', W / 2 + jit, 230, 48, '#38e8ff88');
+  txt('BIOSTORM', W / 2, 230, 48, '#c6ff5e');
+  ctx.globalAlpha = a * fadeIn(age, 1.8, 1.2);
+  txt('Thanks for playing', W / 2, 296, 24, '#e8f1f4');
+  ctx.globalAlpha = 1;
+}
+
 /** Abspann zeichnen (Gastgeber und Gast gleich). */
 function drawCredits() {
   const t = screenAge();
@@ -259,21 +368,26 @@ function drawCredits() {
   CRED.lastAge = t;
 
   const cam = credCamera(t),
-    leg = credLegAt(t);
+    ci = credCardAt(t),
+    card = CRED_CARDS[ci];
   CRED.dist += (CRED_SPEED + cam.boost) * dt;
 
   // Welt: Boden des aktuellen Sektors, darüber die beiden Schiffe und der Blitz der Kurven
-  credDrawFloor(cam, CRED_THEMES[leg]);
+  credDrawFloor(cam, card.theme);
   credDrawShips(t);
   if (cam.flash > 0) gxRect(0, 0, LW, LH, '#ffffff', Math.min(1, cam.flash));
 
-  // Text: jede Zeile blendet nach der vorigen Kurve ein und vor der nächsten wieder aus
-  const legStart = CRED_EMERGE + leg * CRED_LEG,
-    inLeg = t - legStart,
-    fadeOutAt = CRED_LEG - CRED_TURN - 0.2,
-    a = Math.min(fadeIn(inLeg, 0.5, 1), 1 - fadeIn(inLeg, fadeOutAt - 0.6, 0.6)),
-    rise = (1 - fadeIn(inLeg, 0.5, 1)) * -14 + fadeIn(inLeg, fadeOutAt - 0.6, 0.6) * 14;
-  credDrawLine(CRED_LINES[leg], CRED_COLORS[leg], a, rise);
+  // Text: jede Karte blendet nach der vorigen Kurve ein und vor ihrer eigenen Kurve wieder aus.
+  // Die Schlusskarte bleibt bis in den Sturzflug hinein stehen.
+  const age = t - CRED_START[ci],
+    fadeOutAt = card.kind == 'end' ? card.len - 0.6 : card.len - CRED_TURN - 0.2,
+    out = fadeIn(age, fadeOutAt - 0.6, 0.6),
+    a = Math.min(fadeIn(age, 0.5, 1), 1 - out);
+  if (card.kind == 'line') {
+    const rise = (1 - fadeIn(age, 0.5, 1)) * -14 + out * 14;
+    credDrawLine(card.text, card.col, a, rise);
+  } else if (card.kind == 'note') credDrawNote(age, a);
+  else credDrawEnd(age, a);
 
   // Hinweis zum Überspringen (nicht beim Gast: dort entscheidet der Gastgeber)
   const host = !(NET && NET.role == 'guest');

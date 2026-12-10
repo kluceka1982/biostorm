@@ -44,10 +44,15 @@ const BOSS_CFG = {
 
 /* ---------- 2. Gemeinsame Helfer ---------- */
 
-/** Zeigt einen Taktik-Hinweis unten im Spielfeld für 4 Sekunden. */
-function setHint(b, s) {
-  b.hint = s;
-  b.hintT = 4;
+/**
+ * Bosse erklären sich nie mit Text (Phil, 2026-12-10): Taktik nur über Leuchten, Blinken und Klänge.
+ * Zeitfenster (Auge offen, Schild unten, Hälfte regeneriert) zeigt ein schmaler Balken oben ohne Schrift.
+ * gauge(b, v) pro Frame mit der Restzeit v aufrufen; der größte Wert seit Beginn des Fensters ist 100 %.
+ */
+function gauge(b, v) {
+  if (!(b.gT > 0) || v > b.gMax) b.gMax = v;
+  b.gT = Math.max(0, v);
+  b.gOn = 1;
 }
 
 /** Lässt die Welt kurz beben. Stärke a in Welt-Pixeln, klingt von selbst ab (siehe updBoss). */
@@ -81,13 +86,12 @@ function nextLock(b) {
 const rageK = b => (b.rage ? BOSS_CFG.rageSpeed : 1);
 
 /** Prüft den Wechsel in die Wut-Phase (einmalig, sobald die Energie unter rageAt fällt). */
-function checkRage(b, text) {
+function checkRage(b) {
   if (b.rage || b.hp > b.max * BOSS_CFG.rageAt) return;
   b.rage = 1;
   addShake(4);
   sfx('bossRage');
   pfxNet('burst', b.x, b.y, 1.5, '#ff3b30');
-  setHint(b, text);
 }
 
 /** Schusskanal: Liegt der Schuss genau unterhalb einer Schwachstelle (cx, cy) mit Radius r?
@@ -135,13 +139,10 @@ function mkBoss() {
     tw,
     hk,
     parts: [],
-    hint: '',
-    hintT: 0,
     lock: 0,
     lockT: 0,
     beam: null,
     beamT: 1.5,
-    status: '',
     burst: 0,
     bt: 0
   };
@@ -158,7 +159,7 @@ function updBoss(dt) {
   const b = G.boss;
   b.t += dt;
   b.flash = Math.max(0, b.flash - dt);
-  b.hintT -= dt;
+  b.gOn = 0; // Zeitbalken nur, solange ein Fenster läuft
   G.shake = Math.max(0, (G.shake || 0) - dt * 8);
   for (const p of b.parts) p.flash = Math.max(0, p.flash - dt);
   if (b.dying) return updBossDeath(b, dt);
@@ -168,7 +169,6 @@ function updBoss(dt) {
   if (b.intro > 0) {
     b.intro -= dt;
     if (b.intro > 1.2) addShake(2); // Grollen beim Einschweben
-    b.status = '';
     return;
   }
   if (b.k == 'mother') updMother(b, dt);
@@ -215,6 +215,12 @@ function updBossDeath(b, dt) {
   const bonus = G.players.filter(p => !p.out).length * (200 + G.level * 60);
   G.cash += bonus;
   fText(W / 2, H / 2 + 60, '+' + bonus + ' Bonus', '#ffe9a8');
+  // Zeitbonus: wer den Boss unter 150 s besiegt, bekommt 10 Credits je gesparter Sekunde (auf 10 gerundet)
+  const fast = Math.max(0, Math.round(150 - (b.killT || 150)) * 10);
+  if (fast) {
+    G.cash += fast;
+    fText(W / 2, H / 2 + 84, 'Zeitbonus +' + fast, '#9cf0ff');
+  }
   G.boss = null;
   G.phase = 'clear';
   G.clearT = 3.5;
@@ -224,6 +230,7 @@ function updBossDeath(b, dt) {
 function bossDie(b, by) {
   b.dying = true;
   b.dieT = 2.8;
+  b.killT = b.t; // Kampfdauer für den Zeitbonus
   if (by) by.score += 5000;
   G.eb.length = 0;
   b.beam = null;
@@ -259,7 +266,6 @@ function mkMother(b) {
     i,
     flash: 0
   }));
-  setHint(b, 'Zerstört die Nährstränge an den Seiten! Teilt euch links und rechts auf.');
 }
 
 /** Wo ein Nährstrang am Körper andockt (links oder rechts unten am Panzer). */
@@ -278,7 +284,7 @@ function updMother(b, dt) {
   const al = b.parts.filter(v => v.alive).length;
   if (b.open > 0) {
     b.open -= dt;
-    b.status = 'Auge offen: ' + Math.max(0, b.open).toFixed(1) + ' s';
+    gauge(b, b.open);
     updMotherBeam(b, dt);
     if (b.open <= 0) {
       b.parts.forEach(v => {
@@ -287,20 +293,17 @@ function updMother(b, dt) {
       });
       b.beam = null;
       sfx('regrow');
-      setHint(b, 'Die Stränge wachsen nach. Noch einmal!');
     }
   } else {
-    b.status = 'Nährstränge: ' + al + ' / 4';
     if (al == 0) {
       b.open = C.openTime * b.tw;
       b.beamT = 1.2;
       addShake(4);
       sfx('open');
       pfxNet('burst', b.x, b.y + BOSS_CFG.mother.eyeDy, 1.5);
-      setHint(b, 'Der Panzer ist offen: aufs Auge! Der Blick jagt euch abwechselnd.');
     }
   }
-  checkRage(b, 'Der Mutterkern rast! Er feuert schneller.');
+  checkRage(b);
 
   b.atk -= dt;
   if (b.atk > 0) return;
@@ -442,7 +445,6 @@ function mkBastion(b) {
     re: 0, // Zeit bis zum Neuladen nach der Zerstörung
     flash: 0
   }));
-  setHint(b, 'Schild aktiv: die Reaktor-Pylone an den Schienen zerstören!');
 }
 
 /** Bastion-7 pro Frame: Pylone fahren und schießen, Schild an/aus, Zielmarkierung, Salven. */
@@ -464,13 +466,12 @@ function updBastion(b, dt) {
         p.alive = 1;
         p.hp = p.max;
         sfx('shieldUp');
-        setHint(b, 'Pylon neu geladen. Beide müssen kurz nacheinander fallen!');
       }
     }
   }
   if (!b.shield) {
     b.down -= dt;
-    b.status = 'Schild unten: ' + Math.max(0, b.down).toFixed(1) + ' s';
+    gauge(b, b.down);
     if (b.down <= 0) {
       b.shield = 1;
       b.parts.forEach(p => {
@@ -478,20 +479,17 @@ function updBastion(b, dt) {
         p.hp = p.max;
       });
       sfx('shieldUp');
-      setHint(b, 'Schild wieder oben!');
     }
   } else {
-    b.status = 'Schild aktiv · Pylone ' + b.parts.filter(p => p.alive).length + ' / 2';
     if (b.parts.every(p => !p.alive)) {
       b.shield = 0;
       b.down = C.downTime * b.tw;
       addShake(4);
       sfx('shieldDown');
       pfxNet('burst', b.x, b.y, 2, '#7fd8ff');
-      setHint(b, 'Schild unten: alle auf den Kern!');
     }
   }
-  checkRage(b, 'Bastion-7 überlastet: Schild dreht schneller, Salven werden länger!');
+  checkRage(b);
 
   // Zielmarkierung wechselt alle 4 s zum anderen Spieler
   b.lockT -= dt;
@@ -582,7 +580,6 @@ function mkHeart(b) {
     flash: 0
   }));
   b.hp = b.max = b.parts.reduce((a, p) => a + p.max, 0);
-  setHint(b, 'Kappt die drei Kühlschläuche an den Ventilen!');
 }
 
 /** Lage der Ventile am Reaktor: links, unten, rechts. Alle drei sind von unten erreichbar. */
@@ -609,7 +606,6 @@ function updHeart(b, dt) {
   // Überhitzung: kurzes Beben und Explosionen, dann zerbricht der Reaktor
   if (b.split > 0) {
     b.split -= dt;
-    b.status = 'Überhitzung!';
     addShake(2);
     if (Math.random() < dt * 10) {
       explode(b.x + R(-60, 60), b.y + R(-50, 50), 10, '#ff6a3d', 0);
@@ -633,15 +629,12 @@ function updHeart(b, dt) {
       addShake(6);
       sfx('split');
       pfxNet('burst', b.x, b.y, 2, '#ff6a3d');
-      setHint(b, 'Beide Hälften kurz nacheinander zerstören, sonst heilen sie sich!');
     }
     return;
   }
-  b.status = 'Kühlschläuche: ' + al + ' / 3';
   if (al == 0) {
     b.split = C.splitTime;
     sfx('overheat');
-    setHint(b, 'Der Reaktor überhitzt!');
     return;
   }
   b.atk -= dt;
@@ -690,14 +683,13 @@ function updHeartHalves(b, dt) {
   if (dead.length == 1) {
     const h = dead[0];
     h.rev -= dt;
-    b.status = 'Fenster: ' + Math.max(0, h.rev).toFixed(1) + ' s';
+    gauge(b, h.rev);
     if (h.rev <= 0) {
       h.alive = 1;
       h.hp = h.max * 0.5;
       sfx('revive');
-      setHint(b, 'Die Hälfte hat sich regeneriert!');
     }
-  } else b.status = 'Hälften: beide aktiv';
+  }
 
   // Lichtbogen zwischen den Hälften: Abstand jedes Spielers zur Verbindungsstrecke
   if (hs.every(h => h.alive)) {
@@ -758,7 +750,7 @@ function hitHeart(b, bl) {
       sfx('node');
       bl.o.score += 1500;
       if (b.halves.every(x => !x.alive)) bossDie(b, bl.o);
-      else setHint(b, 'Schnell, die andere Hälfte!');
+      else sfx('lock'); // Signal: jetzt schnell die andere Hälfte
     }
     return 1;
   }
@@ -791,7 +783,7 @@ function bossHit(b, bl) {
   return hitHeart(b, bl);
 }
 
-/** Ein Bossteil wurde zerstört: Explosion, Punkte, Hinweis. */
+/** Ein Bossteil wurde zerstört: Explosion, Beben, Klang und Punkte (kein Text). */
 function destroyPart(b, p, by) {
   p.alive = 0;
   explode(p.x, p.y, 24, p.k == 'vein' ? '#b85a6f' : '#ffb02e', 1);
@@ -800,9 +792,6 @@ function destroyPart(b, p, by) {
   sfx('node');
   by.score += 500;
   if (p.k == 'pylon') p.re = BOSS_CFG.bastion.pylonRespawn * b.tw;
-  const left = b.parts.filter(v => v.alive).length;
-  if (b.k == 'mother' && b.open <= 0 && left) setHint(b, 'Strang gekappt! Noch ' + left + '.');
-  if (b.k == 'heart' && left) setHint(b, 'Schlauch gekappt! Noch ' + left + '.');
 }
 
 /** Schaden, wenn ein Spieler den Boss berührt (Körper bzw. die beiden Hälften). */

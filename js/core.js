@@ -1,11 +1,46 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.7.0';
+const VERSION = '0.10.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.10.0',
+    date: '2026-12-10',
+    notes: [
+      'Seitenleisten zeigen je Pilot Schild in Segmenten, Leben, Bomben, Hauptwaffe mit Stufe und Ladebalken',
+      'Seitenleisten zeigen die drei Modul-Steckplätze und Zustände wie Schnellfeuer, Verbund, Reflektor und Schildgenerator',
+      'Zerstört oder in der Rettungskapsel: Wiedereinstieg und Bergung sind in der Seitenleiste zu sehen',
+      'Boss-Energie steht jetzt direkt über dem Boss, mit Schadensspur und Marke für die Wutphase'
+    ]
+  },
+  {
+    v: '0.9.0',
+    date: '2026-12-10',
+    notes: [
+      'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet',
+      'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing'
+    ]
+  },
+  {
+    v: '0.8.0',
+    date: '2026-12-10',
+    notes: [
+      'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik',
+      'Brutnest: Brutsäcke, Schleimspucker, Ranken und Panzerkäfer',
+      'Kerberos: Geschütztürme, Minenleger, Panzerdrohnen und Schildträger',
+      'Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten',
+      'Hindernisse: Felsen und Träger blockieren, Kisten lassen sich zerstören',
+      'Laserschranken, die auf- und zugehen; ihre Sender lassen sich abschießen',
+      'Je Sektor ein Ereignis: Gewebefeld, Alarm mit Schotten, Trümmerfeld',
+      'Mini-Boss zur Sektormitte: Brutmutter, Panzerzug, Säurespeier',
+      'Seltene Elite-Gegner mit goldenem Schein: zäher, aber mit sicherem Pickup',
+      'Zeitbonus für schnelle Bosskämpfe',
+      'Bosse ohne Text-Hinweise: Taktik zeigen nur Leuchten, Blinken und Klänge, Zeitfenster ein schmaler Balken'
+    ]
+  },
   {
     v: '0.7.0',
     date: '2026-12-10',

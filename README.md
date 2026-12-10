@@ -34,6 +34,29 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump the patch number (0.1.1), new features the minor number (0.2.0).
 
+### 0.10.0
+- Side panels show each pilot's segmented shield, lives, bombs, main weapon with level and charge meter
+- Side panels show the three module slots and states like rapid fire, link, reflector and shield generator
+- Destroyed or in the rescue pod: respawn and rescue progress are shown in the side panel
+- Boss health now sits right above the boss, with a damage trail and a marker for the rage phase
+
+### 0.9.0
+- End credits: a personal note from Bread, faded in sentence by sentence
+- End credits close with the BIOSTORM logo and Thanks for playing
+
+### 0.8.0
+- Twelve new enemy types, four per sector, each with its own tactic
+- Brood Nest: brood sacs, slime spitters, vines and armoured beetles
+- Kerberos: turrets, mine layers, armoured drones and shield bearers
+- Core: hosts, hybrid turrets, parasites and nerve nodes
+- Obstacles: rocks and girders block your way, crates can be destroyed
+- Laser gates that switch on and off; their emitters can be shot down
+- One event per sector: tissue field, alarm with bulkheads, debris field
+- Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw
+- Rare elite enemies with a golden glow: tougher, but always drop a pickup
+- Time bonus for fast boss fights
+- Bosses without text hints: glows, blinking and sounds show the tactic, time windows a thin bar
+
 ### 0.7.0
 - Three main weapons to choose from: plasma, lance and swarm needles
 - The weapon capsule changes colour, collecting it gives you the weapon shown
