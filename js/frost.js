@@ -24,7 +24,7 @@ Object.assign(ENEMY, {
   mirror: { r: 13, hp: 6, val: 12, pts: 350, drop: 0.06 },
   comet: { r: 17, hp: 8, val: 10, pts: 300, drop: 0.06 },
   cbit: { r: 7, hp: 1.5, val: 2, pts: 60, drop: 0 },
-  crab: { r: 40, hp: 65, val: 120, pts: 3000, drop: 1 }
+  crab: { r: 46, hp: 65, val: 120, pts: 3000, drop: 1 }
 });
 for (const k of ['spinner', 'mirror', 'comet']) ELITE_OK.add(k);
 

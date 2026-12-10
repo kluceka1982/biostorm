@@ -23,7 +23,7 @@ Object.assign(ENEMY, {
   dturret: { r: 14, hp: 9, val: 11, pts: 330, drop: 0.08 },
   dmine: { r: 10, hp: 2, val: 4, pts: 120, drop: 0.02 },
   boarder: { r: 11, hp: 5, val: 8, pts: 260, drop: 0.05 },
-  tow: { r: 46, hp: 85, val: 120, pts: 3000, drop: 1 },
+  tow: { r: 52, hp: 85, val: 120, pts: 3000, drop: 1 },
   thook: { r: 12, hp: 7, val: 0, pts: 200, drop: 0 }
 });
 for (const k of ['salv', 'dturret', 'boarder']) ELITE_OK.add(k);

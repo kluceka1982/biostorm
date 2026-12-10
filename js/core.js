@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.36';
+const VERSION = '0.4.37';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.37',
+    date: '2026-12-10',
+    notes: [
+      'Mini-Bosse größer und bedrohlicher: Brutmutter mit Chitinbeinen und Fangfäden, Leitrochen mit Stachelschwanz und knisternden Schwingen, Panzerzug mit Geschützkuppeln (Lok und Schlusswagen mit Rammpflug), Säurespeier mit Hörnern und Säure-Fangarmen, Gletscherkrabbe mit Stelzbeinen und Eisnadelkamm, Abschleppkreuzer mit Kasematten, Feuerwalze mit Stachelreihen und Sichelklingen, Ereigniswächter mit Dornen und Scherbenring. Trefferzonen und Koop-Punkte angepasst'
+    ]
+  },
   {
     v: '0.4.36',
     date: '2026-12-10',

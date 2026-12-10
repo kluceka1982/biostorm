@@ -191,8 +191,28 @@ function buildIceSprites() {
       : null;
     return Un(plate, claw, leg);
   };
-  SP.en_crab = mkSpr(48, 36, crab(0));
-  SP.en_crabOpen = mkSpr(48, 36, crab(1));
+  // Anbauten der Gletscherkrabbe (ab v0.4.36): drei lange Stelzbeine je Seite mit Eisdornen an den Gelenken
+  // und Spitzen aus Kerneis, dazu ein Kamm aus Eisnadeln, der vom Panzerrücken nach hinten (oben) ragt
+  const crabExtra = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const ky = -0.5 + i * 0.3,
+          leg = sprLimb(u, v, [[s * 0.55, ky], [s * 0.86, ky - 0.26], [s * 0.99, ky + 0.14]], 0.05, 5, 0.3);
+        if (leg) best = Un(best, Pt(leg.h, leg.t > 0.75 ? RAMP.ice : RAMP.frost, { t: leg.t > 0.75 ? 1 : 0 }));
+        // Eisdorn am Kniegelenk
+        best = Un(best, Pt(artShard(u, v, s * 0.86, ky - 0.26, -Math.PI / 2 + s * 0.5, 0.2, 0.05, 6), RAMP.frost, { t: 1 }));
+      }
+    // Eisnadelkamm: sieben Nadeln, in der Mitte am längsten
+    for (let i = -3; i <= 3; i++) {
+      const sh = artShard(u, v, i * 0.09, -0.45, -Math.PI / 2 + i * 0.16, 0.55 - Math.abs(i) * 0.06, 0.05, 10);
+      if (sh) best = Un(best, sh > 6 ? { h: sh, c: '#d4f2ff' } : Pt(sh, RAMP.ice, { t: 1 }));
+    }
+    return best;
+  };
+  const crabBig = open => sprGrow(crab(open), { kx: 0.76, ky: 0.74, oy: 0.08 }, crabExtra);
+  SP.en_crab = mkSpr(68, 52, crabBig(0));
+  SP.en_crabOpen = mkSpr(68, 52, crabBig(1));
 
   // Kryokoloss: gebückter Koloss von oben. Breite Schultern mit Kristallbündeln, Rückenkamm aus Eisnadeln,
   // Arme nach vorn (unten) mit Eisfäusten, Kopf mit leuchtendem Sehschlitz. Der Leib ist mit Eisplatten bedeckt,
@@ -363,7 +383,7 @@ function buildGraveSprites() {
 
   // Abschleppkreuzer (Mini-Boss): breiter Rumpf mit Warnstreifen, zwei Triebwerke hinten (oben),
   // Kranausleger in der Mitte vorn (der Haken hängt im Spiel an einer Kette darunter), Scheinwerfer vorn
-  SP.en_tow = mkSpr(56, 32, (u, v) => {
+  const towBody = (u, v) => {
     for (const s of [-1, 1]) {
       if (Math.hypot((u - s * 0.84) * 1.7, v - 0.48) < 0.11) return { h: 9, c: '#fffbe8' };
       if (Math.abs(u - s * 0.55) < 0.14 && v < -0.78) return { h: 6, c: '#ffb02e' };
@@ -387,7 +407,25 @@ function buildGraveSprites() {
       Pt(bridge, RAMP.hull, { t: 1 }),
       Pt(eng, RAMP.metal)
     );
-  });
+  };
+  // Anbauten des Abschleppkreuzers (ab v0.4.36): Geschützkasematten an beiden Flanken mit Doppelrohren nach vorn
+  // (unten), Antennenmasten mit roten Positionslichtern hinten (oben) und Rammsporne an den Bugecken
+  const towExtra = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1]) {
+      // Kasematte: gepanzerter Kasten außen am Rumpf, Warnstreifen an der Vorderkante
+      const cas = artBox(u - s * 0.86, v - 0.02, 0.13, 0.34, 8);
+      if (cas) best = Pt(cas, v > 0.26 ? RAMP.hazard : RAMP.hull, { t: Math.abs(u - s * 0.86) > 0.09 ? -1 : 1 });
+      for (const gx of [0.82, 0.9]) if (Math.abs(u - s * gx) < 0.022 && v > 0.2 && v < 0.82) best = Un(best, Pt(9, RAMP.metal, { t: 1 }));
+      // Antennenmast mit Positionslicht
+      if (Math.abs(u - s * 0.3) < 0.015 && v < -0.6 && v > -0.95) best = Un(best, Pt(9, RAMP.steel));
+      if (Math.hypot((u - s * 0.3) * 2.2, v + 0.95) < 0.06) best = Un(best, { h: 10, c: '#ff3b30' });
+      // Rammsporn an der Bugecke
+      best = Un(best, Pt(sprSpike(u, v, s * 0.66, 0.6, s * 0.76, 0.99, 0.07, 6), RAMP.steel, { t: 1 }));
+    }
+    return best;
+  };
+  SP.en_tow = mkSpr(72, 44, sprGrow(towBody, { kx: 0.78, ky: 0.74, oy: -0.05 }, towExtra));
   // Abschlepphaken: Schaft mit Öse oben und drei gebogenen Zinken unten
   SP.en_towHook = mkSpr(12, 16, (u, v) => {
     if (Math.abs(Math.hypot(u, v + 0.8) - 0.15) < 0.07) return Pt(3, RAMP.metal);
@@ -671,8 +709,27 @@ function buildForgeSprites() {
     // Stachelreihe oben und unten (Walze rollt über den Boden)
     return Pt(cyl, RAMP.iron, { t: Math.abs(v) > 0.8 ? -1 : ring > 0.85 ? -1 : 0 });
   };
-  SP.en_roller = mkSpr(64, 28, roller(0));
-  SP.en_rollerOpen = mkSpr(64, 28, roller(1));
+  // Anbauten der Feuerwalze (ab v0.4.36): Stachelreihen oben und unten auf jedem Panzerring (glühende Spitzen)
+  // und gebogene Sichelklingen an den Achsnaben
+  const rollerExtra = (u, v) => {
+    let best = null;
+    for (let i = 0; i < 12; i++) {
+      const sx = (-0.84 + 0.07 + i * 0.14) * 0.82; // Ringmitte im vergrößerten Bild
+      for (const s of [-1, 1]) {
+        const sp = sprSpike(u, v, sx, s * 0.6, sx, s * 0.99, 0.035, 6);
+        if (sp) best = Un(best, sp < 1.8 ? { h: sp + 1, c: artGlow(0.7) } : Pt(sp, RAMP.iron, { t: 1 }));
+      }
+    }
+    for (const s of [-1, 1])
+      for (const t of [-1, 1]) {
+        const blade = sprLimb(u, v, [[s * 0.74, 0], [s * 0.9, t * 0.34], [s * 0.98, t * 0.8]], 0.035, 5, 0.2);
+        if (blade) best = Un(best, Pt(blade.h, RAMP.steel2, { t: blade.t > 0.5 ? 1 : 0 }));
+      }
+    return best;
+  };
+  const rollerBig = open => sprGrow(roller(open), { kx: 0.82, ky: 0.68 }, rollerExtra);
+  SP.en_roller = mkSpr(88, 40, rollerBig(0));
+  SP.en_rollerOpen = mkSpr(88, 40, rollerBig(1));
 
   // Ambossfürst: Schmiedekoloss von oben. Breite Schultern mit Schornsteinen (oben), ein Amboss-Rumpf, der
   // nach vorn (unten) in eine Hornspitze ausläuft, in der Mitte eine Mulde, in der Brustpanzer und Kern sitzen.
@@ -884,8 +941,26 @@ function buildVoidSprites() {
       rib = Math.abs(sec - 0.5) < 0.04;
     return Pt(h, rib ? RAMP.aether : RAMP.abyss, { t: rib ? 1 : r > 0.85 ? -1 : 0 });
   };
-  SP.en_warden = mkSpr(48, 48, warden(0));
-  SP.en_wardenOpen = mkSpr(48, 48, warden(1));
+  // Anbauten des Ereigniswächters (ab v0.4.36): sechs Dornen in den Plattenfugen, dazwischen ein zerbrochener
+  // Ring aus Ätherscherben, der den Leib wie ein Halo umschließt
+  const wardenExtra = (u, v) => {
+    let best = null;
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    for (let k = 0; k < 6; k++) {
+      const da = (k / 6) * TAU,
+        th = artShard(u, v, Math.cos(da) * 0.6, Math.sin(da) * 0.6, da, 0.4, 0.09, 9);
+      if (th) best = Un(best, th < 2.5 ? { h: th + 1, c: '#e4d8ff' } : Pt(th, RAMP.abyss, { t: 1 }));
+    }
+    // Scherbenring: zwölf Bruchstücke zwischen den Dornen
+    const seg = ((((a / TAU + 1) * 12) % 1) + 1) % 1;
+    if (Math.abs(r - 0.9) < 0.04 && seg > 0.2 && seg < 0.8 && Math.floor((a / TAU + 1) * 12) % 2)
+      best = Un(best, Pt(4, RAMP.aether, { t: 1 }));
+    return best;
+  };
+  const wardenBig = open => sprGrow(warden(open), { kx: 0.76, ky: 0.76 }, wardenExtra);
+  SP.en_warden = mkSpr(68, 68, wardenBig(0));
+  SP.en_wardenOpen = mkSpr(68, 68, wardenBig(1));
 
   // Horizontfresser: Wesen um das Schwarze Loch. Ein Kranz aus Panzerplatten mit acht gekrümmten
   // Fangarmen, die sich in die Scheibe drehen; in der Mitte bleibt ein Loch frei (dort zeichnet das Spiel

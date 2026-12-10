@@ -27,7 +27,7 @@ Object.assign(ENEMY, {
   lens: { r: 14, hp: 8, val: 14, pts: 380, drop: 0.07 },
   rift: { r: 11, hp: 5, val: 12, pts: 320, drop: 0.06 },
   collapsar: { r: 13, hp: 7, val: 12, pts: 320, drop: 0.06 },
-  warden: { r: 38, hp: 60, val: 120, pts: 3000, drop: 1 }
+  warden: { r: 44, hp: 60, val: 120, pts: 3000, drop: 1 }
 });
 for (const k of ['lens', 'rift', 'collapsar']) ELITE_OK.add(k);
 
@@ -716,7 +716,7 @@ function drawWarden(e, x, y, fl) {
   const n = Math.min(24, e.cap);
   for (let j = 0; j < n; j++) {
     const a = tt * (j % 2 ? 3 : -2.4) + (j / Math.max(1, n)) * TAU,
-      r = j % 2 ? 30 : 36;
+      r = j % 2 ? 38 : 44; // außerhalb der Dornen (Sprite ab v0.4.36 größer)
     gxRect(snap(x + Math.cos(a) * r), snap(y + Math.sin(a) * r * 0.85), 1.5, 1.5, '#ffffff', 0.9);
   }
 }

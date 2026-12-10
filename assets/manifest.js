@@ -74,6 +74,7 @@ window.BIOSTORM_ASSETS = {
     en_manta: { file: 'sprites/miniboss_manta_deep.png', frames: 1 },
     en_mantaOpen: { file: 'sprites/miniboss_manta_open_deep.png', frames: 1 },
     en_train: { file: 'sprites/miniboss_armortrain_car.png', frames: 1 },
+    en_trainEnd: { file: 'sprites/miniboss_armortrain_end.png', frames: 1 },
     en_maw: { file: 'sprites/miniboss_acidmaw.png', frames: 1 },
     en_mawOpen: { file: 'sprites/miniboss_acidmaw_open.png', frames: 1 },
     rockB: { file: 'sprites/obstacle_tissue_bio.png', frames: 1 },

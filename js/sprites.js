@@ -164,6 +164,64 @@ const Un = (...ps) => {
 };
 /** Dreht (u, v) um Winkel a. */
 const rot = (u, v, a) => [u * Math.cos(a) + v * Math.sin(a), -u * Math.sin(a) + v * Math.cos(a)];
+
+/* ---------- Bausteine für große, bedrohliche Leiber (Mini-Bosse, ab v0.4.36) ---------- */
+
+/**
+ * Vergrößert einen vorhandenen Leib fn(u, v) und schafft Platz für Anbauten: Der Leib liegt gestaucht auf dem
+ * Anteil kx × ky des neuen Bildes (Mitte um ox, oy verschoben), seine Höhen wachsen mit hk, damit die
+ * Schattierung zur größeren Form passt. extra(u, v) zeichnet Beine, Stacheln oder Ranken in den frei gewordenen
+ * Rand; überlappen sich Leib und Anbau, gewinnt das höhere Teil (wie bei Un).
+ * o = { kx, ky, ox, oy, hk } (fehlende Werte: k 0.78, Versatz 0, hk 1.2).
+ */
+const sprGrow = (fn, o, extra) => (u, v) => {
+  const kx = o.kx || 0.78,
+    ky = o.ky || 0.78,
+    bu = (u - (o.ox || 0)) / kx, // Koordinaten im alten Leib
+    bv = (v - (o.oy || 0)) / ky;
+  let body = null;
+  if (Math.abs(bu) <= 1 && Math.abs(bv) <= 1) {
+    const r = fn(bu, bv);
+    if (r) body = Object.assign({}, r, { h: r.h * (o.hk || 1.2) });
+  }
+  return Un(body, extra ? extra(u, v) : null);
+};
+
+/** Abstand von (u, v) zur Strecke (x0, y0)–(x1, y1) und Lage t (0 am Anfang, 1 am Ende) des nächsten Punkts. */
+const sprSegT = (u, v, x0, y0, x1, y1) => {
+  const dx = x1 - x0,
+    dy = y1 - y0,
+    t = clamp(((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return [Math.hypot(u - x0 - dx * t, v - y0 - dy * t), t];
+};
+
+/**
+ * Spitzer Stachel von (x0, y0) zur Spitze (x1, y1): am Fuß halbe Breite wd, zur Spitze hin null.
+ * Liefert die Höhe (Grat in der Mitte, zur Spitze flacher) oder 0.
+ */
+const sprSpike = (u, v, x0, y0, x1, y1, wd, hh) => {
+  const [d, t] = sprSegT(u, v, x0, y0, x1, y1),
+    half = wd * (1 - t);
+  return d < half ? (1 - d / half) * hh * (0.55 + 0.45 * (1 - t)) : 0;
+};
+
+/**
+ * Gelenkiges Glied entlang der Punktliste pts ([[u, v], ...]): halbe Breite wd am Anfang, wd * taper am Ende.
+ * Liefert { h, t } (Höhe als runder Schlauch, t = Lage entlang des ganzen Glieds 0..1) oder null.
+ */
+const sprLimb = (u, v, pts, wd, hh, taper = 0.4) => {
+  let best = null;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [d, t] = sprSegT(u, v, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]),
+      k = (i + t) / (pts.length - 1), // Lage entlang aller Glieder
+      w = wd * (1 - (1 - taper) * k);
+    if (d < w) {
+      const h = Math.sqrt(1 - (d / w) ** 2) * hh;
+      if (!best || h > best.h) best = { h, t: k };
+    }
+  }
+  return best;
+};
 /** Kleine Pixel-Symbole (z. B. auf Pickups). */
 /** Leuchtfarbe der Pickup-Kapseln: Power, Schild (Energie), Schnellfeuer, Pulsbombe. */
 /** Waffenkapsel W0/W1/W2 = Plasma, Lanze, Schwarmnadeln in deren Farben (js/weapons.js). */

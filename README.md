@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.37
+- Mini-bosses bigger and more menacing: the brood mother has chitin legs and dangling tendrils, the storm ray a stinger tail and crackling wings, the armored train gun domes (engine and last car with a ram plow), the acid maw horns and acid-dripping tentacles, the glacier crab stilt legs and a crest of ice needles, the tow cruiser gun casemates, the fire roller rows of spikes and sickle blades, the event warden thorns and a ring of shards. Hit zones and co-op weak spots adjusted
+
 ### 0.4.36
 - Bosses more menacing, with dramatic entrances and exits: during the boss warning the light dims, the edges pulse red and the boss's huge shadow sweeps over the pilots. After spinning up from the depths it lands with a shockwave, awakens glowing, and its name and title appear large on screen. During the fight the edges darken, it casts a ground shadow and each boss has its own aura (lightning, searchlights, frost mist, ghost light, embers, a light-eating halo). Each boss dies differently (bursting, sinking, shattering, melting, meltdown, collapsing): cracks break open, explosions grow denser, it glows white, slow motion, then a flash and a shockwave. New sounds for the landing and the final blast
 

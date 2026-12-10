@@ -69,13 +69,13 @@ Object.assign(ENEMY, {
   nerve: { r: 13, hp: 6, val: 30, pts: 600, drop: 0.3 },
   cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
   // Mini-Bosse im Balance-Durchgang v0.3.9 zäher (zu zweit lagen sie im Bot-Test nach 7–9 s)
-  mother: { r: 38, hp: 60, val: 120, pts: 3000, drop: 1 },
-  manta: { r: 40, hp: 65, val: 120, pts: 3000, drop: 1 },
+  mother: { r: 44, hp: 60, val: 120, pts: 3000, drop: 1 },
+  manta: { r: 46, hp: 65, val: 120, pts: 3000, drop: 1 },
   // Panzerzug: Wagen-Radius 24 statt 30, Kupplung 12 statt 10. Vorher fingen die Wagen fast jeden Schuss ab
   // (die Kupplung war nur ein 8 px breiter Spalt bei 120 px/s Fahrt), jetzt ist die Lücke gut 20 px breit
   train: { r: 24, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
   coupling: { r: 12, hp: 14, val: 40, pts: 800, drop: 0.5 },
-  maw: { r: 36, hp: 70, val: 120, pts: 3000, drop: 1 }
+  maw: { r: 42, hp: 70, val: 120, pts: 3000, drop: 1 }
 });
 
 /** Chance, dass ein normaler Gegner als Elite (golden, dreifache Energie, sicheres Pickup) erscheint. */
@@ -1386,8 +1386,16 @@ function drawSectorEnemy(e) {
       return true;
     case 'manta':
       // Aufgebäumt: leuchtender Bauch (verwundbar), sonst dunkler Rücken mit schwachen Leuchtpunkten
-      if (e.rear > 0) gxGlow(x, y, 26, '#7ff0e0', 0.6);
+      if (e.rear > 0) gxGlow(x, y + 4, 30, '#7ff0e0', 0.6);
       spr(e.rear > 0 ? SP.en_mantaOpen : S, e.x, e.y, { sh: 10, fl });
+      // Knisternde Entladungen an den Schwingenspitzen (feste Pixel, auch bei "Klassisch" sichtbar)
+      if (((tt * 9 + e.x * 0.01) | 0) % 3 == 0)
+        for (const s of [-1, 1]) {
+          const wx = x + s * 34,
+            wy = y + 2;
+          gxLine(wx, wy, wx + s * R(2, 7), wy + R(-6, 6), 1, '#bffcff', 0.8);
+          gxGlow(wx, wy, 6, '#7ff0e0', 0.5);
+        }
       return true;
     case 'turret': {
       spr(S, e.x, e.y, { fl });
@@ -1441,13 +1449,16 @@ function drawSectorEnemy(e) {
       spr(S, e.x, e.y, { fl });
       return true;
     case 'mother':
-      if (e.open > 0) gxGlow(x, y + 8, 18, '#ff3b30', 0.7);
+      if (e.open > 0) gxGlow(x, y + 10, 22, '#ff3b30', 0.7);
       spr(e.open > 0 ? SP.en_motherOpen : S, e.x, e.y, { sh: 8, fl });
       return true;
-    case 'train':
-      spr(S, e.x, e.y, { sh: 6 });
-      gxGlow(x, y - 6, 6, '#ffb02e', 0.3);
+    case 'train': {
+      // Lok (j 0) und Schlusswagen (j 3) mit Rammpflug nach außen, der Schlusswagen gespiegelt
+      const end = e.j == 0 || e.j == 3;
+      spr(end ? SP.en_trainEnd : S, e.x, e.y, { sh: 6, flip: e.j == 3 });
+      gxGlow(x, y - 2, 7, '#ffb02e', 0.3);
       return true;
+    }
     case 'coupling':
       gxRect(x - 6, y - 1, 12, 2, '#3d4859');
       gxCircle(x, y, 4, fl ? '#ffffff' : '#ffb02e');
@@ -1676,8 +1687,30 @@ function buildSectorSprites() {
       plate = v < 0.05 && Math.cos(ang * 9) > -0.55 ? Pt(ell(u, v, 0, -0.15, 0.98, 0.82, 15) - 2, RAMP.chitin) : null;
     return Un(plate, Pt(ell(u, v, 0, 0.05, 0.92, 0.88, 11), vein(u, v) ? RAMP.red : RAMP.flesh, { t: v > 0.6 ? -1 : 0 }));
   };
-  SP.en_mother = mkSpr(40, 36, (u, v) => motherBody(u, v, 0));
-  SP.en_motherOpen = mkSpr(40, 36, (u, v) => motherBody(u, v, 1));
+  // Anbauten der Brutmutter (ab v0.4.36): vier gelenkige Chitinbeine je Seite mit roten Klauen, ein Kranz aus
+  // Knochenstacheln oben und Fangfäden, die unter dem Maul herabhängen und an den Spitzen glühen
+  const motherExtra = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const ly = -0.42 + i * 0.27,
+          leg = sprLimb(u, v, [[s * 0.55, ly], [s * 0.9, ly - 0.2], [s * 0.99, ly + 0.16 + i * 0.03]], 0.055, 5, 0.45);
+        if (leg) best = Un(best, leg.t > 0.82 ? Pt(leg.h + 1, RAMP.red, { t: 1 }) : Pt(leg.h, RAMP.chitin, { t: leg.t > 0.48 && leg.t < 0.55 ? 1 : 0 }));
+      }
+    // Knochenkranz: fünf Stacheln, die vom Rücken nach oben und außen ragen
+    for (let i = -2; i <= 2; i++) best = Un(best, Pt(sprSpike(u, v, i * 0.2, -0.62, i * 0.3, -0.99 + Math.abs(i) * 0.08, 0.07, 9), RAMP.bone));
+    // Fangfäden: wellig, nach unten dünner, Spitzen glühen rot
+    for (const fx of [-0.42, -0.18, 0.18, 0.42]) {
+      if (v < 0.5) continue;
+      const wob = fx + Math.sin(v * 11 + fx * 9) * 0.05,
+        w = 0.05 * (1 - (v - 0.5) / 0.55);
+      if (Math.abs(u - wob) < w) best = Un(best, v > 0.9 ? { h: 3, c: '#ff3b30' } : Pt(3, RAMP.flesh, { t: Math.abs(u - wob) < w * 0.4 ? 1 : 0 }));
+    }
+    return best;
+  };
+  const motherBig = open => sprGrow((u, v) => motherBody(u, v, open), { kx: 0.78, ky: 0.74, oy: -0.04 }, motherExtra);
+  SP.en_mother = mkSpr(60, 54, motherBig(0));
+  SP.en_motherOpen = mkSpr(60, 54, motherBig(1));
   // Leitrochen: breite Schwingen, Kopf nach unten. Rücken dunkel mit Leuchtpunkten; aufgebäumt der helle Bauch
   const mantaBody = (u, v, open) => {
     const wing = Math.abs(u) / 0.98 + ((v + 0.1) / 0.75) ** 2 * (0.4 + Math.abs(u) * 0.6);
@@ -1696,12 +1729,60 @@ function buildSectorSprites() {
     if (hash(Math.floor((u + 1) * 26), Math.floor((v + 1) * 16)) > 0.94 && Math.abs(u) > 0.2) return { h, c: '#7ff0e0' };
     return Pt(h, Math.abs(u) < 0.18 ? RAMP.teal : RAMP.storm, { t: Math.abs(u) > 0.7 ? -1 : 0 });
   };
-  SP.en_manta = mkSpr(52, 32, (u, v) => mantaBody(u, v, 0));
-  SP.en_mantaOpen = mkSpr(52, 32, (u, v) => mantaBody(u, v, 1));
-  SP.en_train = mkSpr(32, 20, (u, v) => {
-    if (Math.abs(v - 0.1) < 0.12 && Math.abs(u) < 0.7 && Math.floor((u + 1) * 6) % 2) return { h: 5, c: '#ffb02e' };
-    return Pt(secBox(u, v, 0.95, 0.85, 6), Math.abs(v) > 0.6 ? RAMP.steel : RAMP.metal);
-  });
+  // Anbauten des Leitrochens (ab v0.4.36): langer Stachelschwanz nach hinten (oben) mit Widerhaken und leuchtender
+  // Giftspitze, Hakendornen an den Schwingenspitzen und lange Kopfhörner vorn mit türkis glühenden Enden
+  const mantaExtra = (u, v) => {
+    let best = null;
+    // Schwanz: leicht geschwungen, nach hinten dünner
+    const tail = sprLimb(u, v, [[0, -0.2], [0.03, -0.55], [-0.02, -0.8], [0, -0.92]], 0.08, 5, 0.3);
+    if (tail) best = Pt(tail.h, RAMP.storm, { t: tail.t > 0.5 ? 1 : 0 });
+    for (let i = 0; i < 3; i++) {
+      const ty = -0.45 - i * 0.15;
+      for (const s of [-1, 1]) best = Un(best, Pt(sprSpike(u, v, 0, ty, s * 0.16, ty + 0.12, 0.05, 6), RAMP.bone));
+    }
+    const sting = sprSpike(u, v, 0, -0.88, 0, -1, 0.06, 5);
+    if (sting) best = Un(best, { h: sting + 1, c: '#7ff0e0' });
+    // Hakendornen an den Schwingenspitzen, nach hinten gebogen
+    for (const s of [-1, 1]) {
+      best = Un(best, Pt(sprSpike(u, v, s * 0.8, 0.16, s * 0.99, -0.12, 0.06, 5), RAMP.storm, { t: 1 }));
+      best = Un(best, Pt(sprSpike(u, v, s * 0.62, 0.0, s * 0.74, -0.24, 0.05, 4), RAMP.storm, { t: 1 }));
+      // Kopfhörner vorn (unten), Spitzen leuchten
+      const horn = sprSpike(u, v, s * 0.12, 0.74, s * 0.24, 1, 0.06, 6);
+      if (horn) best = Un(best, horn < 2.2 ? { h: horn + 1, c: '#7ff0e0' } : Pt(horn, RAMP.storm, { t: 1 }));
+    }
+    return best;
+  };
+  const mantaBig = open => sprGrow((u, v) => mantaBody(u, v, open), { kx: 0.84, ky: 0.62, oy: 0.2 }, mantaExtra);
+  SP.en_manta = mkSpr(76, 52, mantaBig(0));
+  SP.en_mantaOpen = mkSpr(76, 52, mantaBig(1));
+  // Panzerzug (ab v0.4.36 größer): Panzerwagen mit Geschützkuppel, Kettenschürzen oben und unten, Warnstreifen.
+  // Die beiden Endwagen (Lok und Schlusswagen) tragen dazu einen Rammpflug nach außen (rechts; der Schlusswagen
+  // wird gespiegelt gezeichnet) und eine schwere Doppelkanone.
+  const trainCar = end => (u, v) => {
+    // Rammpflug: Keil nach rechts mit Warnstreifen
+    if (end && u > 0.62) {
+      const half = 0.85 * (1 - (u - 0.62) / 0.38);
+      if (Math.abs(v) > half) return null;
+      return Pt(4 + 4 * (1 - Math.abs(v) / (half + 0.01)), Math.floor((u * 3 + v) * 5) % 2 ? RAMP.hazard : RAMP.steel, { t: 1 });
+    }
+    const bx = end ? u + 0.18 : u, // Wagenkasten beim Endwagen nach links gerückt
+      rx = end ? 0.8 : 0.95;
+    // Kettenschürzen oben und unten: dunkle Glieder
+    if (Math.abs(v) > 0.72 && Math.abs(bx) < rx * 0.96) return Pt(4, RAMP.metal, { t: Math.floor((u + 1) * 14) % 2 ? -1 : 0 });
+    // Geschützkuppel mit Rohr(en) nach vorn (unten)
+    const dome = ell(bx, v, 0, -0.05, 0.34, 0.5, 9);
+    for (const gx of end ? [-0.07, 0.07] : [0]) if (Math.abs(bx - gx) < 0.045 && v > 0 && v < 0.75) return Pt(10, RAMP.steel, { t: 1 });
+    if (dome) return Math.hypot(bx * 2.4, v + 0.15) < 0.16 ? { h: dome + 1, c: '#ffb02e' } : Pt(dome + 6, RAMP.steel);
+    // Wagenkasten: Bernstein-Schlitze, Warnstreifen an den Enden, Nieten
+    if (Math.abs(v - 0.1) < 0.1 && Math.abs(bx) > 0.42 && Math.abs(bx) < rx * 0.85 && Math.floor((u + 1) * 7) % 2) return { h: 6, c: '#ffb02e' };
+    const box = secBox(bx, v * 1.1, rx, 0.78, 6);
+    if (!box) return null;
+    const stripe = Math.abs(bx) > rx * 0.86 && Math.floor((v + 1) * 6) % 2,
+      rivet = Math.abs(Math.abs(v) - 0.55) < 0.06 && Math.floor((u + 1) * 8) % 2 && Math.abs(((u + 1) * 8) % 1 - 0.5) < 0.2;
+    return Pt(box + (rivet ? 1 : 0), stripe ? RAMP.hazard : Math.abs(v) > 0.5 ? RAMP.steel : RAMP.metal, { t: rivet ? 2 : 0 });
+  };
+  SP.en_train = mkSpr(34, 26, trainCar(0));
+  SP.en_trainEnd = mkSpr(36, 26, trainCar(1));
   // Säurespeier: violetter Schlauchleib mit Rostplatten, Zahnkranz um das Maul (offen: grüne Säure)
   const mawBody = (u, v, open) => {
     const mr = open ? 0.42 : 0.2,
@@ -1711,8 +1792,29 @@ function buildSectorSprites() {
     const plates = Math.floor((v + 1) * 3.5) % 2 && Math.abs(u) > 0.45;
     return Pt(ell(u, v, 0, 0, 0.95, 0.9, 10), plates ? RAMP.rust : RAMP.purple, { t: plates ? 0 : Math.sin(u * 14) > 0.7 ? 1 : 0 });
   };
-  SP.en_maw = mkSpr(40, 32, (u, v) => mawBody(u, v, 0));
-  SP.en_mawOpen = mkSpr(40, 32, (u, v) => mawBody(u, v, 1));
+  // Anbauten des Säurespeiers (ab v0.4.36): zwei geschwungene Knochenhörner oben, Rostdornen an den Flanken und
+  // vier Fangarme unter dem Maul, an deren Spitzen Säure tropft
+  const mawExtra = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1]) {
+      const horn = sprLimb(u, v, [[s * 0.42, -0.5], [s * 0.66, -0.78], [s * 0.94, -0.84], [s * 0.99, -0.99]], 0.09, 7, 0.15);
+      if (horn) best = Un(best, Pt(horn.h, RAMP.bone, { t: horn.t > 0.6 ? 1 : 0 }));
+      for (let i = 0; i < 3; i++) best = Un(best, Pt(sprSpike(u, v, s * 0.72, -0.3 + i * 0.3, s * 0.99, -0.42 + i * 0.32, 0.07, 6), RAMP.rust, { t: 1 }));
+    }
+    for (const [fx, ph] of [[-0.5, 0], [-0.22, 2], [0.22, 4], [0.5, 1]]) {
+      if (v < 0.5) continue;
+      const wob = fx + Math.sin(v * 9 + ph) * 0.07 + fx * (v - 0.5) * 0.4,
+        w = 0.07 * (1 - (v - 0.5) / 0.6),
+        d = Math.abs(u - wob);
+      if (d >= w) continue;
+      if (v > 0.9) best = Un(best, { h: 3, c: '#9cff6a' });
+      else best = Un(best, Pt(3.5, Math.sin(v * 40) > 0.6 && d < w * 0.5 ? RAMP.flesh : RAMP.purple, { t: d < w * 0.4 ? 1 : 0 }));
+    }
+    return best;
+  };
+  const mawBig = open => sprGrow((u, v) => mawBody(u, v, open), { kx: 0.76, ky: 0.72 }, mawExtra);
+  SP.en_maw = mkSpr(60, 50, mawBig(0));
+  SP.en_mawOpen = mkSpr(60, 50, mawBig(1));
   // Hindernisse und Wracks
   SP.rockB = mkSpr(24, 24, (u, v) => Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 3, v * 4)), RAMP.chitin));
   SP.rockH = mkSpr(24, 24, (u, v) =>

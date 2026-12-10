@@ -41,10 +41,10 @@
  * einem gefangenen Ladeschuss offen.
  */
 const COOP_MINI = {
-  mother: { win: 1, open: 3.2, dmg: 2, openSolo: 1.8, rest: 1.5, restSolo: 3, sacX: 28, fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2 },
+  mother: { win: 1, open: 3.2, dmg: 2, openSolo: 1.8, rest: 1.5, restSolo: 3, sacX: 32, fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2 },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
-  roller: { wheelX: 24, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
+  roller: { wheelX: 27, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
   tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
@@ -593,7 +593,7 @@ function coopDraw(e, x, y) {
       if (e.j == 0 || e.j == 3) {
         const T = G.train || {},
           lit = T.pair && T.pair.t[e.j ? 1 : 0] > 0;
-        coopSpot(x + (e.j ? -10 : 10), y + 4, 2, lit || e.brk > 0 ? '#ffffff' : '#ff3b30', lit ? 1 : 0.6 + 0.25 * Math.sin(tt * 6));
+        coopSpot(x + (e.j ? -12 : 12), y + 4, 2, lit || e.brk > 0 ? '#ffffff' : '#ff3b30', lit ? 1 : 0.6 + 0.25 * Math.sin(tt * 6));
       }
       return;
     case 'coupling':

@@ -28,7 +28,7 @@ Object.assign(ENEMY, {
   magma: { r: 12, hp: 5, val: 12, pts: 300, drop: 0.05 },
   mseg: { r: 9, hp: 2, val: 2, pts: 60, drop: 0 },
   hammer: { r: 14, hp: 7, val: 14, pts: 350, drop: 0.07 },
-  roller: { r: 42, hp: 52, val: 120, pts: 3000, drop: 1 }
+  roller: { r: 48, hp: 52, val: 120, pts: 3000, drop: 1 }
 });
 for (const k of ['slag', 'sparker', 'hammer']) ELITE_OK.add(k);
 
