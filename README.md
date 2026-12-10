@@ -45,6 +45,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Fixes bump th
 - Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw
 - Rare elite enemies with a golden glow: tougher, but always drop a pickup
 - Time bonus for fast boss fights
+- Bosses without text hints: glows, blinking and sounds show the tactic, time windows a thin bar
 
 ### 0.7.0
 - Three main weapons to choose from: plasma, lance and swarm needles

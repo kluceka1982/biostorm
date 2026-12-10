@@ -35,6 +35,8 @@ const I18N = {
     'Rare elite enemies with a golden glow: tougher, but always drop a pickup',
   'Zeitbonus für schnelle Bosskämpfe':
     'Time bonus for fast boss fights',
+  'Bosse ohne Text-Hinweise: Taktik zeigen nur Leuchten, Blinken und Klänge, Zeitfenster ein schmaler Balken':
+    'Bosses without text hints: glows, blinking and sounds show the tactic, time windows a thin bar',
   Gewebefeld: 'Tissue field',
   Trümmerfeld: 'Debris field',
   'ALARM!': 'ALERT!',
@@ -42,9 +44,6 @@ const I18N = {
   'Gelähmt!': 'Paralysed!',
   'Abgeschüttelt!': 'Shaken off!',
   'Parasit!': 'Parasite!',
-  Brutmutter: 'Brood Mother',
-  Panzerzug: 'Armoured Train',
-  Säurespeier: 'Acid Maw',
   // Menüs
   'Ein Pilot': 'One pilot',
   'Zwei Piloten · lokal': 'Two pilots · local',
@@ -210,29 +209,6 @@ const I18N = {
   'Befallener Kern': 'Infested Core',
   Mutterkern: 'Mother Core',
   Schwarmherz: 'Swarm Heart',
-  // Boss-Hinweise
-  'Zerstört die Nährstränge an den Seiten! Teilt euch links und rechts auf.':
-    'Destroy the feeding veins on the sides! Split up left and right.',
-  'Die Stränge wachsen nach. Noch einmal!': 'The veins grow back. Again!',
-  'Der Panzer ist offen: aufs Auge! Der Blick jagt euch abwechselnd.':
-    'The shell is open: hit the eye! Its gaze hunts you in turns.',
-  'Der Mutterkern rast! Er feuert schneller.': 'The Mother Core is enraged! It fires faster.',
-  'Schild aktiv: die Reaktor-Pylone an den Schienen zerstören!':
-    'Shield active: destroy the reactor pylons on the rails!',
-  'Pylon neu geladen. Beide müssen kurz nacheinander fallen!':
-    'Pylon recharged. Both must fall close together!',
-  'Schild wieder oben!': 'Shield back up!',
-  'Schild unten: alle auf den Kern!': 'Shield down: everyone on the core!',
-  'Bastion-7 überlastet: Schild dreht schneller, Salven werden länger!':
-    'Bastion-7 overloaded: shield spins faster, volleys get longer!',
-  'Kappt die drei Kühlschläuche an den Ventilen!': 'Cut the three cooling hoses at the valves!',
-  'Überhitzung!': 'Overheating!',
-  'Beide Hälften kurz nacheinander zerstören, sonst heilen sie sich!':
-    'Destroy both halves close together, or they heal!',
-  'Der Reaktor überhitzt!': 'The reactor is overheating!',
-  'Die Hälfte hat sich regeneriert!': 'The half has regenerated!',
-  'Hälften: beide aktiv': 'Halves: both active',
-  'Schnell, die andere Hälfte!': 'Quick, the other half!',
   // Händler
   'QUOLL · WAFFENHÄNDLER': 'QUOLL · ARMS DEALER',
   'ohne Schiff': 'no ship',
@@ -396,14 +372,6 @@ const I18N_PAT = [
   [/^Erreicht: Sektor (\d+) · (.+)$/, m => `Reached: sector ${m[1]} · ${tr(m[2])}`],
   [/^BESTER TEAMSCORE (.+)$/, m => 'BEST TEAM SCORE ' + m[1]],
   [/^TEAMSCORE (.+)$/, m => 'TEAM SCORE ' + m[1]],
-  [/^Auge offen: (.+)$/, m => 'Eye open: ' + m[1]],
-  [/^Nährstränge: (.+)$/, m => 'Feeding veins: ' + m[1]],
-  [/^Schild unten: (.+ s)$/, m => 'Shield down: ' + m[1]],
-  [/^Schild aktiv · Pylone (.+)$/, m => 'Shield active · pylons ' + m[1]],
-  [/^Kühlschläuche: (.+)$/, m => 'Cooling hoses: ' + m[1]],
-  [/^Fenster: (.+)$/, m => 'Window: ' + m[1]],
-  [/^Strang gekappt! Noch (\d+)\.$/, m => `Vein cut! ${m[1]} left.`],
-  [/^Schlauch gekappt! Noch (\d+)\.$/, m => `Hose cut! ${m[1]} left.`],
   [/^\+(\d+) Bonus$/, m => `+${m[1]} bonus`],
   [/^Zeitbonus \+(\d+)$/, m => `Time bonus +${m[1]}`],
   [/^(.+)-Controller verbunden$/, m => m[1] + ' controller connected'],

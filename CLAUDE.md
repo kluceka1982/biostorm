@@ -27,6 +27,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 ## Spieldesign (bestätigt)
 - 3 Sektoren: Brutnest (Bio), Station Kerberos (Mech), Befallener Kern (Hive), danach Sieg. Gemeinsame Kasse, Händler zwischen Sektoren.
 - Bosse nur mit Taktik, Koop hilft, solo schaffbar: Mutterkern, Bastion-7, Schwarmherz.
+- Bosse und Mini-Bosse zeigen im Spiel keine Text-Hinweise, die man lesen muss: Taktik nur über Leuchten an Schwachstellen, Blinken, Bewegung und Klänge. Zeitfenster höchstens als schmaler Balken ohne Schrift.
 - Musik: Titel, je Sektor eigene, ein gemeinsames Boss-Thema, Händler, Sieg und Game Over getrennt. SFX für alles.
 - Eingabe (Standard, alles umbelegbar): P1 WASD + Leertaste, Bombe Shift links; P2 Pfeile + Enter, Bombe Strg rechts; Gamepads (Standard-Mapping, Bombe B/○). Esc/P/Start Pause, F Vollbild, M Musik.
 - Keine rechteckigen Rahmen/Kästen um oder unter den Schiffen.

@@ -19,7 +19,8 @@ const CHANGELOG = [
       'Je Sektor ein Ereignis: Gewebefeld, Alarm mit Schotten, Trümmerfeld',
       'Mini-Boss zur Sektormitte: Brutmutter, Panzerzug, Säurespeier',
       'Seltene Elite-Gegner mit goldenem Schein: zäher, aber mit sicherem Pickup',
-      'Zeitbonus für schnelle Bosskämpfe'
+      'Zeitbonus für schnelle Bosskämpfe',
+      'Bosse ohne Text-Hinweise: Taktik zeigen nur Leuchten, Blinken und Klänge, Zeitfenster ein schmaler Balken'
     ]
   },
   {

@@ -1074,18 +1074,16 @@ function drawSectorAbove() {
   if (G.ev && G.ev.k == 'alarm') gxRect(0, 0, LW, LH, '#ff1a1a', 0.08 + 0.06 * Math.sin(tt * 6));
 }
 
-/** Text-Ebene: Lebensbalken des Mini-Bosses oben im Spielfeld. */
+/** Text-Ebene: schmaler Lebensbalken des Mini-Bosses oben im Spielfeld (ohne Schrift, wie bei den Bossen). */
 function drawSectorHUD() {
   const list = G.en.filter(e => e.mini && !e.dead);
   if (!list.length) return;
   const hp = list.reduce((a, e) => a + Math.max(0, e.hp), 0),
-    max = list.reduce((a, e) => a + (e.max || e.hp), 0),
-    name = { bio: 'Brutmutter', mech: 'Panzerzug', hive: 'Säurespeier' }[PAL.th];
+    max = list.reduce((a, e) => a + (e.max || e.hp), 0);
   ctx.fillStyle = '#04060acc';
-  ctx.fillRect(W / 2 - 150, 8, 300, 26);
+  ctx.fillRect(W / 2 - 124, 12, 248, 10);
   ctx.fillStyle = '#ff3b6b';
-  ctx.fillRect(W / 2 - 140, 26, 280 * clamp(hp / max, 0, 1), 4);
-  txt(name, W / 2, 22, 12, '#ffd0a0', undefined, 600);
+  ctx.fillRect(W / 2 - 120, 15, 240 * clamp(hp / max, 0, 1), 4);
 }
 
 /* ---------- Sprites der neuen Gegner und Hindernisse (in assets/manifest.js als austauschbare PNGs) ---------- */
