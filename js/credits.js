@@ -31,7 +31,7 @@ const CRED_CARDS = [
  */
 const CRED_NOTE = [
   'Gaming helped me survive mentally in my life.',
-  'Claude helped me realize my ideas and learn how to create something little myself.',
+  'Claude helped me realise my ideas and learn how to create something little myself.',
   'I dreamt of that in the 80s as a child.',
   'And now its real.',
   'Thanks for reading.',
