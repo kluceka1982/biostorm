@@ -40,6 +40,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Every release
 - Lightning gates, floating rocks and glow pods; storm front event with gusts and lightning strikes
 - Mini-boss Lead Ray and boss Leviathan: its gills breathe in turns, gas bladders tear them open
 - End credits with Abyss scenery and its enemies in the parade
+- Slime spitters in the Brood Nest now leave after their time instead of hanging around
 
 ### 0.3.7
 - Side panels redesigned: larger, readable text and one card per pilot

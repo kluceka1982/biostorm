@@ -25,6 +25,8 @@ const I18N = {
     'Mini-boss Lead Ray and boss Leviathan: its gills breathe in turns, gas bladders tear them open',
   'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade':
     'End credits with Abyss scenery and its enemies in the parade',
+  'Schleimspucker im Brutnest ziehen nach ihrer Zeit wieder ab, statt im Bild hängen zu bleiben':
+    'Slime spitters in the Brood Nest now leave after their time instead of hanging around',
   // Etappe 2: Sektoren (js/sector.js)
   'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik':
     'Twelve new enemy types, four per sector, each with its own tactic',

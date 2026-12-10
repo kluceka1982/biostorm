@@ -14,7 +14,8 @@ const CHANGELOG = [
       'Tiefenschlund: Sturmrochen, Gasblasen (platzen in einer Feuerwolke), Funkenquallen mit Lichtbogen und Tintenfische',
       'Blitzschranken, Schwebefelsen und Leuchtkapseln; Ereignis Sturmfront mit Böen und Blitzeinschlägen',
       'Mini-Boss Leitrochen und Boss Leviathan: Kiemen atmen im Wechsel, Gasblasen reißen sie auf',
-      'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade'
+      'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade',
+      'Schleimspucker im Brutnest ziehen nach ihrer Zeit wieder ab, statt im Bild hängen zu bleiben'
     ]
   },
   {
