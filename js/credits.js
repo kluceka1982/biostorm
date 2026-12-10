@@ -1,6 +1,7 @@
 /* Biostorm · Abspann nach dem Sieg: Die Credits laufen, im Hintergrund fliegen beide Spielerschiffe
    über den Mode-7-Boden und wechseln mehrmals im Sturzflug die Richtung (wie nach einem Boss).
    Bei jedem Richtungswechsel blitzt es kurz auf und der Boden wechselt den Sektor.
+   Dazu ziehen alle Gegner der drei Biome langsam an den Rändern vorbei (Gegner-Parade).
    Reihenfolge: vier Credit-Zeilen, Phils persönlicher Text (Satz für Satz, mit viel Zeit zum Lesen),
    zum Schluss das BIOSTORM-Logo mit "Thanks for playing" und ein großer Sturzflug. Danach der Sieg-Bildschirm.
 
@@ -21,26 +22,79 @@ const CRED_CARDS = [
   { kind: 'line', text: 'A game by chleb and claude', col: '#e8f1f4', theme: 0, len: 7.2, turn: 1.9 },
   { kind: 'line', text: 'Dedicated to my friends', col: '#ffd9a8', theme: 1, len: 7.2, turn: -2.6 },
   { kind: 'line', text: 'An experiment', col: '#bfe9ff', theme: 2, len: 7.2, turn: 2.2 },
-  { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 0, len: 7.2, turn: -1.7 },
-  { kind: 'note', theme: 1, len: 25, turn: 2.0 },
+  { kind: 'line', text: 'Glowishcoding 2026', col: '#c6ff5e', theme: 1, len: 7.2, turn: -1.7 },
+  { kind: 'note', theme: 2, len: 32, turn: 2.0 },
   { kind: 'end', theme: 0, len: 9, turn: null }
 ];
 /**
- * Phils persönlicher Text, wörtlich, Satz für Satz (mit Leerzeichen verbunden ergibt sich genau sein Original, inkl. seiner Korrekturen realise und it's).
- * Jeder Satz blendet einzeln ein und bleibt dann stehen.
+ * Phils persönlicher Abschlusstext, Satz für Satz (von Phil freigegeben am 2026-12-10).
+ * Wie alle Texte im Code auf Deutsch; die englische Fassung steht in I18N (js/i18n.js) und
+ * erscheint über tr() je nach eingestellter Sprache. Jeder Satz blendet einzeln ein und bleibt dann stehen.
  */
 const CRED_NOTE = [
-  'Gaming helped me survive mentally in my life.',
-  'Claude helped me realise my ideas and learn how to create something little myself.',
-  'I dreamt of that in the 80s as a child.',
-  'And now it\'s real.',
-  'Thanks for reading.',
+  'Spiele haben mir geholfen, die schwersten Zeiten meines Lebens zu überstehen.',
+  'Wenn alles zu schwer wurde, wartete auf dem Bildschirm eine andere Welt auf mich.',
+  'Als Kind in den 80ern saß ich vor einem flimmernden Monitor und träumte davon, eines Tages selbst so ein Spiel zu machen.',
+  'Lange blieb dieser Traum ein Traum.',
+  'Claude hat mir geholfen, meine Ideen Wirklichkeit werden zu lassen, und unterwegs habe ich gelernt, selbst etwas Kleines zu erschaffen.',
+  'Jetzt ist es da. Ein kleines Spiel, mit Herz gemacht.',
+  'Danke fürs Spielen und danke fürs Lesen.',
   '- Bread'
 ];
 /** Abstand zwischen zwei Sätzen des persönlichen Texts (Sekunden), danach bleibt alles noch lange stehen. */
-const CRED_NOTE_STEP = 2.6;
+const CRED_NOTE_STEP = 2.8;
 
-/** Auftauchen aus dem Sturzflug zu Beginn (Sekunden). */
+/**
+ * Gegner-Parade: alle Gegner der drei Biome ziehen während des Abspanns langsam an den Rändern vorbei
+ * (rein dekorativ, keine Treffer). Je Biom die Sprite-Namen aus SP; worm = Wurm mit Segmenten dahinter,
+ * frame = Bild aus einem Bildstreifen (Raketen/Pfeile: Bild 4 zeigt nach unten).
+ * Jedes Biom zieht vorbei, während der Boden seinen Sektor zeigt (Karten mit passendem theme).
+ */
+const CRED_PARADE_KINDS = [
+  // Brutnest
+  [
+    { k: 'headB', worm: 'segB' },
+    { k: 'sporeB' },
+    { k: 'jellyB' },
+    { k: 'dartB', frame: 4 },
+    { k: 'splitB' },
+    { k: 'miniB' },
+    { k: 'en_brood' },
+    { k: 'en_larva' },
+    { k: 'en_spitter' },
+    { k: 'en_beetle' },
+    { k: 'en_mother' }
+  ],
+  // Station Kerberos
+  [
+    { k: 'headM', worm: 'segM' },
+    { k: 'sporeM' },
+    { k: 'jellyM' },
+    { k: 'dartM', frame: 4 },
+    { k: 'splitM' },
+    { k: 'miniM' },
+    { k: 'en_turret' },
+    { k: 'en_miner' },
+    { k: 'en_mine' },
+    { k: 'en_adrone' },
+    { k: 'en_shieldm' },
+    { k: 'en_train' }
+  ],
+  // Befallener Kern
+  [
+    { k: 'en_host' },
+    { k: 'en_husk' },
+    { k: 'en_hybrid' },
+    { k: 'en_parasite' },
+    { k: 'en_nerve' },
+    { k: 'en_cell' },
+    { k: 'en_maw' }
+  ]
+];
+/** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */
+const CRED_PARADE_LIFE = 11;
+
+
 const CRED_EMERGE = 2.2;
 /** Dauer einer Kurve bzw. des Sturzflugs am Ende jeder Karte (Sekunden). */
 const CRED_TURN = 2;
@@ -51,6 +105,38 @@ const CRED_START = CRED_CARDS.reduce((list, c, i) => {
 }, []);
 /** Gesamtlänge: Auftauchen, alle Karten (die letzte endet im großen Sturzflug), kurzer Ausklang im Weiß. */
 const CRED_END = CRED_START[CRED_CARDS.length - 1] + CRED_CARDS[CRED_CARDS.length - 1].len + 0.6;
+
+/**
+ * Fahrplan der Gegner-Parade, einmal beim Laden berechnet: Für jedes Biom werden die Zeitfenster
+ * aller Karten mit diesem Sektor aneinandergereiht und seine Gegner gleichmäßig darauf verteilt.
+ * Jeder Eintrag: Art, Startzeit t0, Seite (abwechselnd links/rechts, damit die Mitte für den Text frei bleibt)
+ * und ein fester Zufallswert für Spur und Pendeln (hash, damit Gastgeber und Gast dasselbe sehen).
+ */
+const CRED_PARADE = (() => {
+  const list = [];
+  CRED_PARADE_KINDS.forEach((kinds, theme) => {
+    // Zeitfenster dieses Bioms: jeweils von kurz nach Kartenbeginn bis zum Beginn der Kurve
+    const spans = [];
+    CRED_CARDS.forEach((card, i) => {
+      if (card.theme == theme) spans.push([CRED_START[i] + 0.3, CRED_START[i] + card.len - CRED_TURN - 1]);
+    });
+    const total = spans.reduce((sum, [a, b]) => sum + (b - a), 0);
+    kinds.forEach((kind, n) => {
+      // Position n auf der aneinandergereihten Zeitachse in eine echte Startzeit umrechnen
+      let at = ((n + 0.5) / kinds.length) * total,
+        t0 = spans[0][0];
+      for (const [a, b] of spans) {
+        if (at <= b - a) {
+          t0 = a + at;
+          break;
+        }
+        at -= b - a;
+      }
+      list.push({ ...kind, t0, side: list.length % 2, seed: hash(list.length, 31) });
+    });
+  });
+  return list;
+})();
 /** Ab wann sich der Abspann überspringen lässt (Sekunden), damit ein letzter Schuss ihn nicht sofort beendet. */
 const CRED_SKIP_AFTER = 1;
 /** Grundtempo über dem Boden in Bodenpixeln pro Sekunde. */
@@ -245,6 +331,36 @@ function credDrawFloor(cam, theme) {
   gxRect(0, 0, LW, LH, '#000', 0.18);
 }
 
+/**
+ * Zeichnet die Gegner-Parade zur Zeit t: jeder Gegner zieht in seiner Spur langsam von oben nach unten,
+ * pendelt leicht und wird in den Kurven zur Seite getragen (gegen die Richtung der Schiffe).
+ * Während Phils Text sind die Gegner etwas blasser, damit der Text im Vordergrund bleibt.
+ */
+function credDrawParade(t) {
+  const turn = credTurnAt(t);
+  let drift = 0;
+  if (turn && !turn.dive) drift = -Math.sign(CRED_CARDS[turn.i].turn) * 160 * Math.sin(Math.PI * turn.u);
+  const card = CRED_CARDS[credCardAt(t)],
+    alpha = card.kind == 'note' ? 0.55 : 0.9;
+
+  for (const p of CRED_PARADE) {
+    const age = t - p.t0;
+    if (age < 0 || age > CRED_PARADE_LIFE) continue;
+    const S = p.frame != null ? SP[p.k] && SP[p.k][p.frame] : SP[p.k];
+    if (!S) continue; // Sprite fehlt (z. B. älterer Stand): einfach auslassen
+    // Spur: links zwischen 70 und 230, rechts zwischen 730 und 890 (Logik-Koordinaten), dazu leichtes Pendeln
+    const lane = p.side ? W - 70 - p.seed * 160 : 70 + p.seed * 160,
+      x = lane + Math.sin(age * 0.7 + p.seed * 6) * 22 + drift,
+      y = -50 + (age / CRED_PARADE_LIFE) * (H + 100);
+    gxGroup({ a: alpha });
+    // Wurm: drei Segmente hängen versetzt hinter (über) dem Kopf
+    if (p.worm && SP[p.worm])
+      for (let j = 3; j >= 1; j--) spr(SP[p.worm], x + Math.sin(age * 2 - j * 0.8) * 8, y - j * 16, { sh: 5 });
+    spr(S, x, y, { sh: 6 });
+    gxEndGroup();
+  }
+}
+
 /** Zeichnet beide Spielerschiffe (bei einem Spieler trotzdem beide: der Abspann gehört beiden Schiffen). */
 function credDrawShips(t) {
   for (let k = 0; k < 2; k++) {
@@ -310,14 +426,14 @@ function credWrapLines(s, mw) {
  */
 function credDrawNote(age, a) {
   if (a <= 0) return;
-  const size = 22,
-    lineH = 32,
-    gap = 12;
+  const size = 20,
+    lineH = 28,
+    gap = 9;
   ctx.font = `600 ${size}px ${FONT}`;
   // Zeilen aller Sätze vorab berechnen, um den Block senkrecht zu zentrieren
-  const blocks = CRED_NOTE.map(s => credWrapLines(s, 640));
+  const blocks = CRED_NOTE.map(s => credWrapLines(tr(s), 680)); // erst übersetzen, dann umbrechen
   const total = blocks.reduce((h, b) => h + b.length * lineH, 0) + gap * (blocks.length - 1);
-  let y = 250 - total / 2 + lineH * 0.7;
+  let y = 245 - total / 2 + lineH * 0.7;
 
   // Weicher Schleier hinter dem Text (waagerechtes Band, oben und unten ausgeblendet)
   const top = y - lineH * 1.6,
@@ -374,6 +490,7 @@ function drawCredits() {
 
   // Welt: Boden des aktuellen Sektors, darüber die beiden Schiffe und der Blitz der Kurven
   credDrawFloor(cam, card.theme);
+  credDrawParade(t);
   credDrawShips(t);
   if (cam.flash > 0) gxRect(0, 0, LW, LH, '#ffffff', Math.min(1, cam.flash));
 

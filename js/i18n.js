@@ -264,6 +264,25 @@ const I18N = {
   'Warte auf den Gastgeber': 'Waiting for the host',
   'Feuer: weiterfliegen (schwerer) · Esc: Titel': 'Fire: fly on (harder) · Esc: title',
   'Feuer: überspringen': 'Fire: skip',
+  // Abspann: Phils Abschlusstext (js/credits.js, CRED_NOTE)
+  'Spiele haben mir geholfen, die schwersten Zeiten meines Lebens zu überstehen.':
+    'Games helped me survive the hardest times of my life.',
+  'Wenn alles zu schwer wurde, wartete auf dem Bildschirm eine andere Welt auf mich.':
+    'Whenever things got too heavy, there was another world waiting for me on the screen.',
+  'Als Kind in den 80ern saß ich vor einem flimmernden Monitor und träumte davon, eines Tages selbst so ein Spiel zu machen.':
+    'As a kid in the 80s, I sat in front of a flickering monitor and dreamt of making a game like this one day.',
+  'Lange blieb dieser Traum ein Traum.':
+    'For a long time, that dream stayed a dream.',
+  'Claude hat mir geholfen, meine Ideen Wirklichkeit werden zu lassen, und unterwegs habe ich gelernt, selbst etwas Kleines zu erschaffen.':
+    'Claude helped me turn my ideas into something real, and along the way I learned to create something small of my own.',
+  'Jetzt ist es da. Ein kleines Spiel, mit Herz gemacht.':
+    'Now it\'s here. A little game, made with heart.',
+  'Danke fürs Spielen und danke fürs Lesen.':
+    'Thank you for playing, and thank you for reading.',
+  'Abspann: Abschlusstext von Bread überarbeitet, ausführlicher und auf Deutsch und Englisch':
+    'End credits: reworked closing note from Bread, longer and in English and German',
+  'Abspann: alle Gegner der drei Biome ziehen langsam vorbei':
+    'End credits: all enemies of the three biomes slowly drift past',
   // 0.5.0: Tastenbelegung, Pulsbombe, Kombo, Rettungskapsel, Checkpoint
   'Hoch': 'Up',
   'Runter': 'Down',
