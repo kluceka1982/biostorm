@@ -15,7 +15,7 @@ in a browser (a double-click is enough).
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
 - Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
-- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses
+- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
 - Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
@@ -43,6 +43,12 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.21
+- Clearer hit feedback: the ship flashes several times, a shield ring bursts with sparks, the screen edge pulses red briefly (online only for your own ship) and the shield bar in the side panel flickers
+- A shield bubble surrounds the ship while it is invulnerable after a hit, a respawn or a pulse bomb
+- Gamepad rumble (Xbox, PlayStation, Switch Pro), scaled by event: wall, hit, low shield, ship lost, pulse bomb, boss arrival and boss explosion; in local co-op per gamepad, online only for your own ship
+- New "Rumble" option in the options menu (Off, Soft, Full), with a short test pulse when switching
 
 ### 0.4.20
 - Frame around the playfield in the colour of the current sector: soft glow, star dust at the sides, steel bezel with pixel corner brackets; the colour glides over when the sector changes

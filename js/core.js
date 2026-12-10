@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.20';
+const VERSION = '0.4.21';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.21',
+    date: '2026-12-10',
+    notes: [
+      'Deutlicheres Treffer-Feedback: Das Schiff blinkt mehrmals auf, ein Schildring platzt mit Funken, der Bildrand pulsiert kurz rot (online nur beim eigenen Schiff) und der Schildbalken in der Seitenleiste flackert',
+      'Schildblase um das Schiff, solange es nach einem Treffer, dem Wiedereinstieg oder einer Pulsbombe unverwundbar ist',
+      'Rumble am Gamepad (Xbox, PlayStation, Switch Pro), gestaffelt nach Ereignis: Wand, Treffer, Schild knapp, Abschuss, Pulsbombe, Boss-Auftritt und Boss-Explosion; zu zweit lokal pro Gamepad, online nur für das eigene Schiff',
+      'Neue Option "Rumble" im Optionsmenü (Aus, Sanft, Voll), beim Umschalten mit kurzem Testpuls'
+    ]
+  },
   {
     v: '0.4.20',
     date: '2026-12-10',

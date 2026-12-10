@@ -14,6 +14,18 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.21: Treffer-Feedback und Rumble
+  'Deutlicheres Treffer-Feedback: Das Schiff blinkt mehrmals auf, ein Schildring platzt mit Funken, der Bildrand pulsiert kurz rot (online nur beim eigenen Schiff) und der Schildbalken in der Seitenleiste flackert':
+    'Clearer hit feedback: the ship flashes several times, a shield ring bursts with sparks, the screen edge pulses red briefly (online only for your own ship) and the shield bar in the side panel flickers',
+  'Schildblase um das Schiff, solange es nach einem Treffer, dem Wiedereinstieg oder einer Pulsbombe unverwundbar ist':
+    'A shield bubble surrounds the ship while it is invulnerable after a hit, a respawn or a pulse bomb',
+  'Rumble am Gamepad (Xbox, PlayStation, Switch Pro), gestaffelt nach Ereignis: Wand, Treffer, Schild knapp, Abschuss, Pulsbombe, Boss-Auftritt und Boss-Explosion; zu zweit lokal pro Gamepad, online nur für das eigene Schiff':
+    'Gamepad rumble (Xbox, PlayStation, Switch Pro), scaled by event: wall, hit, low shield, ship lost, pulse bomb, boss arrival and boss explosion; in local co-op per gamepad, online only for your own ship',
+  'Neue Option "Rumble" im Optionsmenü (Aus, Sanft, Voll), beim Umschalten mit kurzem Testpuls':
+    'New "Rumble" option in the options menu (Off, Soft, Full), with a short test pulse when switching',
+  Rumble: 'Rumble',
+  Sanft: 'Soft',
+  Voll: 'Full',
   // v0.4.9: Grafik und Musik Glutschmiede/Singularität
   'Grafik für die kommenden Sektoren Glutschmiede und Singularität: Gegner, Mini-Bosse, Ambossfürst und Horizontfresser, Hindernisse, Lava- und Akkretionsboden, Wände, Vordergrund und Kartensymbole':
     'Graphics for the upcoming sectors The Forge and The Maelstrom: enemies, mini-bosses, Anvil Lord and Horizon Eater, obstacles, lava and accretion floors, walls, foreground and map icons',

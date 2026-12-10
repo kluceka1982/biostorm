@@ -243,6 +243,7 @@ function drawBombWave(f) {
 function drawPlayer(p) {
   if (p.out && G.n > 1) return drawCapsule(p);
   if (!alive(p)) return;
+  fbDrawShield(p); // Schildblase, solange unverwundbar (js/feedback.js), auch in den Blink-Lücken
   if (p.inv > 0.5 && ((tt * 16) | 0) % 2) return;
   for (let j = 0; j < p.drone; j++) {
     const a = p.da + j * Math.PI,
@@ -256,7 +257,8 @@ function drawPlayer(p) {
   // Trudeln in der Bonus-Etappe: das Schiff dreht sich um sich selbst (js/bonus.js)
   const spin = p.stun > 0;
   if (spin) gxGroup({ x: lx(p.x), y: lx(p.y), px: lx(p.x), py: lx(p.y), rot: p.stun * 14 });
-  drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0, p.rapid > 0);
+  // Aufblitzen: kurzer Blitz vom Gastgeber (p.hf) plus mehrmaliges Blinken nach Treffern (js/feedback.js)
+  drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0 || fbShipFlash(p.i), p.rapid > 0);
   if (spin) gxEndGroup();
   // Trefferzone sichtbar machen, sobald eine Gegnerkugel nahe kommt (nur der Kern zählt, siehe HIT_CORE)
   let near = 1e9;

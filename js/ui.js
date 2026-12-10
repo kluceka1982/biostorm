@@ -198,7 +198,7 @@ const chip = (icon, c, label, val = '') =>
 function sidePilot(p, i) {
   if (!p) return '';
   return (
-    `<div class="card" style="--pc:${p.c}">` +
+    `<div class="card${fbCardClass(i)}" style="--pc:${p.c}">` +
     `<div class="head"><span class="name">${tr('PILOT ' + (i + 1))}</span>` +
     `<span class="score">${String(p.score).padStart(7, '0')}</span></div>` +
     sideHull(p) +
@@ -484,6 +484,7 @@ function drawBossBar(b) {
 /** Overlay während des Spiels: HUD, Warnung, Sektor-Titel, schwebende Texte. */
 function drawPlay() {
   drawWorld();
+  fbDrawVignette(); // roter Rand nach Treffern (js/feedback.js)
   for (const f of G.ft) {
     ctx.globalAlpha = Math.min(1, f.t * 2);
     txt(f.s, f.x, f.y, 12, f.c);

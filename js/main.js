@@ -80,6 +80,8 @@ const OPTION_ITEMS = () => [
   { grp: 'Eingabe', ic: 'key', n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
   { grp: 'Eingabe', ic: 'mouse', n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
   { grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
+  // Rumble am Gamepad bei Treffern, Bomben und Bossen (js/feedback.js)
+  { grp: 'Eingabe', ic: 'rumble', n: 'Rumble', val: rumbleName, a: toggleRumble },
   { grp: 'Ton', ic: 'note', n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { grp: 'Ton', ic: 'speaker', n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { grp: 'Anzeige', ic: 'screen', n: 'Vollbild', a: toggleFS },
@@ -671,6 +673,7 @@ function frame(now) {
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
     // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
     if (!paused) pfxUpdate(dt);
+    fbTick(dt); // Treffer-Feedback und Rumble aus dem Spielzustand ableiten (js/feedback.js)
   } catch (err) {
     console.error(err);
   }

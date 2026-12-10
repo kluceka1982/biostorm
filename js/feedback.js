@@ -1,0 +1,308 @@
+/* Biostorm · Treffer-Feedback und Rumble (ab v0.4.21, Phil 2026-12-10)
+   Spieler sollen deutlich spüren, wenn sie getroffen werden: Das Schiff blitzt mehrmals auf, ein Schildring
+   platzt mit Funken, der Bildrand pulsiert kurz rot, der Schildbalken in der Seitenleiste flackert, und
+   solange das Schiff unverwundbar ist, liegt eine dünne Schildblase darum. Dazu Rumble am Gamepad, gestaffelt
+   nach Ereignis (Wand, Treffer, Schild knapp, Abschuss, Pulsbombe, Boss-Auftritt, Boss-Explosion).
+
+   Wie es funktioniert: fbTick() vergleicht jedes Bild Schild, Leben und Bomben der Piloten mit dem letzten
+   Bild und leitet daraus die Ereignisse ab. Weil der Gast den ganzen Spielzustand G bekommt, läuft das bei
+   Gastgeber und Gast gleich, ohne neue Netz-Ereignisse, und erfasst auch Treffer, die nicht über hurt()
+   laufen (Boss-Strahlen, Bonus-Etappen, Fangranken). Es ist rein optisch/haptisch und ändert G nie.
+
+   Zuordnung der Gamepads: lokal gehört Gamepad i zu Pilot i (wie readPads in js/core.js), solo also das
+   erste Gamepad zu Pilot 1. Online lenkt das erste Gamepad das eigene Schiff, also rumpelt es nur bei
+   Ereignissen dieses Schiffs. Der rote Bildrand erscheint online nur für das eigene Schiff.
+
+   Haken: fbTick in frame() (js/main.js), fbShipFlash/fbDrawShield in drawPlayer (js/render.js),
+   fbDrawVignette in drawPlay und fbCardClass in sidePilot (js/ui.js), Option "Rumble" in OPTION_ITEMS
+   (js/main.js), Flacker-Stil .card.hit in css/style.css. Globale Namen beginnen mit fb/FB_. */
+
+/* ---------- Einstellungen ---------- */
+
+/** Schlüssel im localStorage für die Rumble-Option. */
+const FB_RUMBLE_KEY = 'biostorm-rumble';
+/** Stufen der Rumble-Option: Name im Menü und Stärkefaktor. */
+const FB_RUMBLE_LEVELS = [
+  { n: 'Aus', k: 0 },
+  { n: 'Sanft', k: 0.5 },
+  { n: 'Voll', k: 1 }
+];
+/** Gewählte Rumble-Stufe (Index in FB_RUMBLE_LEVELS), Standard "Voll". */
+let FB_RUMBLE = (() => {
+  try {
+    const v = localStorage.getItem(FB_RUMBLE_KEY);
+    return v == null ? 2 : clamp(+v || 0, 0, 2);
+  } catch (e) {
+    return 2;
+  }
+})();
+
+/**
+ * Rumble-Muster je Ereignis: strong = schwerer Motor (tiefes Brummen), weak = leichter Motor (feines
+ * Surren), jeweils 0–1, ms = Dauer. Treffer werden zusätzlich nach Schaden skaliert (fbHit).
+ */
+const FB_RUMBLE_FX = {
+  scrape: { strong: 0, weak: 0.22, ms: 70 }, // Schrammen an der Wand, Lava, Sog (laufender Schaden)
+  hit: { strong: 0.35, weak: 0.55, ms: 150 }, // normaler Treffer (16 Schaden), stärker bei mehr Schaden
+  low: { strong: 0.55, weak: 0.7, ms: 260 }, // Schild fällt unter 30 %
+  death: { strong: 1, weak: 1, ms: 520 }, // Schiff zerstört
+  bomb: { strong: 0.6, weak: 0.85, ms: 320 }, // eigene Pulsbombe
+  bossIn: { strong: 0.3, weak: 0.15, ms: 700 }, // Boss taucht auf (Warnung)
+  bossDie: { strong: 1, weak: 0.9, ms: 900 } // Boss explodiert (für beide)
+};
+
+/** Ab so viel Schildverlust in einem Bild zählt es als Treffer; darunter ist es laufender Schaden (Wand). */
+const FB_HIT_MIN = 8;
+/** Schildwert, unter dem die Warnung "Schild knapp" rumpelt (wie der Alarmton in hurt()). */
+const FB_LOW = 30;
+/** Dauer der Effekte in Sekunden: Aufblitzen des Schiffs, Schildring, roter Rand, Flackern der Seitenleiste. */
+const FB_FLASH_T = 0.32,
+  FB_VIG_T = 0.45,
+  FB_CARD_T = 0.4;
+
+/* ---------- Zustand (nur lokal, nie in G) ---------- */
+
+/**
+ * last: Werte des letzten Bildes je Pilot (Schild, Leben, Bomben, aus/zerstört), null = neu einlesen.
+ * flash/card: Restzeit des Aufblitzens und Seitenleisten-Flackerns je Pilot.
+ * vig/vigK: Restzeit und Stärke des roten Bildrands.
+ * pad: je Gamepad bis wann (ms) welches Rumble läuft, damit ein schwaches kein starkes abschneidet.
+ * scrapeT: Sperrzeit fürs Wand-Rumble je Pilot. boss: letzter bekannter Boss-Zustand.
+ */
+const FB = {
+  last: [null, null],
+  flash: [0, 0],
+  card: [0, 0],
+  vig: 0,
+  vigK: 0,
+  pad: [
+    { until: 0, k: 0 },
+    { until: 0, k: 0 }
+  ],
+  scrapeT: [0, 0],
+  boss: ''
+};
+
+/* ---------- Rumble ---------- */
+
+/** Gamepads in derselben Reihenfolge wie readPads (js/core.js): nur belegte Plätze, höchstens zwei. */
+function fbPads() {
+  try {
+    return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean).slice(0, 2);
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * Spielt ein Rumble auf Gamepad padIdx. Nutzt die Gamepad-API vibrationActuator ("dual-rumble", Chrome/Edge,
+ * Xbox, PlayStation, Switch Pro) und als Ersatz hapticActuators[0].pulse (ältere Firefox-Versionen).
+ * Ein schwächeres Rumble unterbricht kein stärkeres, das noch läuft.
+ */
+function fbRumblePad(padIdx, fx, scale = 1) {
+  const lvl = FB_RUMBLE_LEVELS[FB_RUMBLE].k;
+  if (!lvl || document.hidden) return;
+  const gp = fbPads()[padIdx];
+  if (!gp) return;
+  const strong = clamp(fx.strong * scale * lvl, 0, 1),
+    weak = clamp(fx.weak * scale * lvl, 0, 1),
+    k = Math.max(strong, weak),
+    now = performance.now(),
+    slot = FB.pad[padIdx];
+  if (now < slot.until && k < slot.k) return; // stärkeres Rumble läuft noch
+  slot.until = now + fx.ms;
+  slot.k = k;
+  try {
+    const va = gp.vibrationActuator;
+    if (va && va.playEffect) {
+      const pr = va.playEffect(va.effects && !va.effects.includes('dual-rumble') ? va.effects[0] : 'dual-rumble', {
+        startDelay: 0,
+        duration: fx.ms,
+        strongMagnitude: strong,
+        weakMagnitude: weak
+      });
+      if (pr && pr.catch) pr.catch(() => {}); // abgelehnte Effekte (z. B. ohne Fokus) still ignorieren
+      return;
+    }
+    const ha = gp.hapticActuators && gp.hapticActuators[0];
+    if (ha && ha.pulse) {
+      const pr = ha.pulse(k, fx.ms);
+      if (pr && pr.catch) pr.catch(() => {});
+    }
+  } catch (e) {}
+}
+
+/** Stoppt das Rumble an allen Gamepads (Pause, Titel). */
+function fbRumbleStop() {
+  for (const gp of fbPads())
+    try {
+      const va = gp.vibrationActuator;
+      if (va && va.reset) {
+        const pr = va.reset();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (e) {}
+  FB.pad.forEach(s => (s.until = s.k = 0));
+}
+
+/**
+ * Welches Gamepad gehört zu Pilot i? Online nur das erste Gamepad, und nur für das eigene Schiff
+ * (Gastgeber Pilot 1, Gast Pilot 2). Lokal Gamepad i für Pilot i. -1 = keins.
+ */
+function fbPadOf(i) {
+  if (NET && NET.on) return i == (NET.role == 'guest' ? 1 : 0) ? 0 : -1;
+  return i;
+}
+
+/** Rumble für das Gamepad von Pilot i. */
+function fbRumble(i, fx, scale) {
+  const pad = fbPadOf(i);
+  if (pad >= 0) fbRumblePad(pad, fx, scale);
+}
+
+/** Rumble für alle Gamepads, die zu einem Piloten dieses Rechners gehören (große Ereignisse). */
+function fbRumbleAll(fx, scale) {
+  if (NET && NET.on) fbRumblePad(0, fx, scale);
+  else for (let i = 0; i < 2; i++) fbRumblePad(i, fx, scale);
+}
+
+/** Option "Rumble" weiterschalten (Aus → Sanft → Voll), speichern und mit einem kurzen Testpuls zeigen. */
+function toggleRumble() {
+  FB_RUMBLE = (FB_RUMBLE + 1) % FB_RUMBLE_LEVELS.length;
+  try {
+    localStorage.setItem(FB_RUMBLE_KEY, String(FB_RUMBLE));
+  } catch (e) {}
+  sfx('select');
+  if (FB_RUMBLE) for (let i = 0; i < 2; i++) fbRumblePad(i, FB_RUMBLE_FX.hit);
+}
+/** Anzeige der Rumble-Option im Menü. */
+const rumbleName = () => FB_RUMBLE_LEVELS[FB_RUMBLE].n;
+
+/* ---------- Ereignisse aus dem Spielzustand ableiten ---------- */
+
+/** Ist Pilot i das Schiff dieses Rechners? Lokal sind beide eigene Schiffe. */
+const fbMine = i => !(NET && NET.on) || i == (NET.role == 'guest' ? 1 : 0);
+
+/**
+ * Pilot p hat dmg Schild verloren: Aufblitzen, Schildring, Seitenleiste, roter Rand, Rumble.
+ * low = der Schild ist dabei unter 30 % gerutscht: dann ein längeres, kräftigeres Rumble als Warnung.
+ */
+function fbHit(p, dmg, low) {
+  const i = p.i;
+  FB.flash[i] = FB_FLASH_T;
+  FB.card[i] = FB_CARD_T;
+  // Schildring in Pilotenfarbe und ein weißer Aufprallring (rein optisch, bei beiden Rechnern gleich)
+  pfxRing(p.x, p.y, 26, p.c, 0.3);
+  pfxRing(p.x, p.y, 14, '#ffffff', 0.18);
+  pfxSparks(p.x, p.y, 5, '#ffffff', null, 0, 80, 200, 0.3);
+  // Stärke 0,6 (kleiner Treffer) bis 1,6 (Rammstoß, Boss), Bezug: ein Kugeltreffer mit 16 Schaden
+  const k = clamp(dmg / 16, 0.6, 1.6);
+  if (fbMine(i)) fbVignette(0.55 * k);
+  if (low) {
+    // Treffer und Warnung in einem Stoß, sonst würde das kürzere Treffer-Rumble die Warnung verschlucken
+    const h = FB_RUMBLE_FX.hit,
+      w = FB_RUMBLE_FX.low;
+    fbRumble(i, { strong: Math.max(h.strong * k, w.strong), weak: Math.max(h.weak * k, w.weak), ms: w.ms });
+  } else fbRumble(i, FB_RUMBLE_FX.hit, k);
+}
+
+/** Roter Bildrand: der stärkere Puls gewinnt, wenn zwei kurz nacheinander kommen. */
+function fbVignette(k) {
+  if (FB.vig > 0 && FB.vigK * (FB.vig / FB_VIG_T) > k) return;
+  FB.vig = FB_VIG_T;
+  FB.vigK = Math.min(1, k);
+}
+
+/** Liest die Werte von Pilot p, die fbTick vergleicht. */
+const fbSnap = p => ({ e: p.energy, l: p.lives, b: p.bombs, a: alive(p), s: p.stun > 0 });
+
+/**
+ * Jedes Bild: Effekte abklingen lassen und Änderungen am Spielzustand in Feedback übersetzen.
+ * Außerhalb des Flugs und in der Pause wird nur zurückgesetzt bzw. angehalten.
+ */
+function fbTick(dt) {
+  FB.flash = FB.flash.map(t => Math.max(0, t - dt));
+  FB.card = FB.card.map(t => Math.max(0, t - dt));
+  FB.vig = Math.max(0, FB.vig - dt);
+  FB.scrapeT = FB.scrapeT.map(t => Math.max(0, t - dt));
+  if (!G || state != 'play') {
+    FB.last = [null, null];
+    FB.boss = '';
+    return;
+  }
+  if (paused) return;
+  for (const p of G.players) {
+    const now = fbSnap(p),
+      was = FB.last[p.i];
+    FB.last[p.i] = now;
+    if (!was) continue;
+    const drop = was.e - now.e;
+    if (now.l < was.l || (was.a && !now.a)) {
+      // Abschuss: stärkstes Rumble, kräftiger roter Rand
+      FB.card[p.i] = FB_CARD_T * 2;
+      if (fbMine(p.i)) fbVignette(1);
+      fbRumble(p.i, FB_RUMBLE_FX.death);
+    } else if (now.a && drop >= FB_HIT_MIN) {
+      fbHit(p, drop, was.e > FB_LOW && now.e <= FB_LOW);
+    } else if (now.a && now.s && !was.s) {
+      // Bonus-Etappe: Treffer kosten keinen Schild, das Schiff trudelt (js/bonus.js); fühlt sich wie ein Treffer an
+      fbHit(p, 16);
+    } else if (now.a && drop > 0.2 && !FB.scrapeT[p.i]) {
+      // Laufender Schaden (Wand, Lava, Sog, Boss-Strahl): leises Surren und ein schwacher roter Rand, gedrosselt
+      FB.scrapeT[p.i] = 0.12;
+      FB.card[p.i] = Math.max(FB.card[p.i], 0.15);
+      if (fbMine(p.i)) fbVignette(0.25);
+      fbRumble(p.i, FB_RUMBLE_FX.scrape);
+    }
+    if (now.b < was.b) fbRumble(p.i, FB_RUMBLE_FX.bomb);
+  }
+  // Boss: leichtes Grollen beim Auftritt, kräftiges Rumble für alle bei der Explosion
+  const b = G.boss,
+    bs = b ? (b.dying ? 'dying' : 'on') : G.phase == 'warn' ? 'warn' : '';
+  if (bs != FB.boss) {
+    if (bs == 'warn') fbRumbleAll(FB_RUMBLE_FX.bossIn);
+    if (bs == 'dying') fbRumbleAll(FB_RUMBLE_FX.bossDie);
+    FB.boss = bs;
+  }
+}
+
+/* ---------- Zeichnen ---------- */
+
+/** Blitzt das Schiff von Pilot i gerade auf? Mehrmaliges Blinken (alle 0,05 s an/aus) statt eines Frames. */
+const fbShipFlash = i => FB.flash[i] > 0 && ((FB.flash[i] * 20) | 0) % 2 == 0;
+
+/**
+ * Schildblase um Pilot p, solange er unverwundbar ist (nach Treffer, Wiedereinstieg, Bombe): dünner Ring
+ * in Pilotenfarbe, der mit der Restzeit verblasst und leicht pulsiert. Kurz nach dem Treffer heller.
+ */
+function fbDrawShield(p) {
+  if (!(p.inv > 0)) return;
+  const x = lx(p.x),
+    y = lx(p.y),
+    fade = Math.min(1, p.inv / 0.4), // die letzten 0,4 s blendet die Blase aus
+    pulse = 0.75 + 0.25 * Math.sin(tt * 18),
+    hit = FB.flash[p.i] / FB_FLASH_T, // 1 direkt nach dem Treffer, dann 0
+    r = 12 + hit * 3;
+  gxRing(x, y, r, r * 0.92, p.c, (0.35 + 0.4 * hit) * fade * pulse);
+  gxRing(x, y, r - 1.5, (r - 1.5) * 0.92, '#ffffff', (0.12 + 0.5 * hit) * fade);
+  if (GX.modern) gxGlow(x, y, r + 4, p.c, 0.18 * fade * pulse);
+}
+
+/**
+ * Roter Rand um das Spielfeld nach einem Treffer (2D-Overlay, auch bei Grafik "Klassisch"): zieht sich
+ * von außen herein und verblasst. Die Mitte bleibt frei, damit man weiter sieht, wo man fliegt.
+ */
+function fbDrawVignette() {
+  if (FB.vig <= 0) return;
+  const k = FB.vig / FB_VIG_T,
+    a = FB.vigK * k * 0.7,
+    g = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.62);
+  g.addColorStop(0, 'rgba(255,40,50,0)');
+  g.addColorStop(0.7, `rgba(255,40,50,${(a * 0.5).toFixed(3)})`);
+  g.addColorStop(1, `rgba(255,30,40,${a.toFixed(3)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/** Zusatzklasse für die Pilotenkarte in der Seitenleiste: lässt den Schildbalken flackern (css .card.hit). */
+const fbCardClass = i => (FB.card[i] > 0 ? ' hit' : '');
