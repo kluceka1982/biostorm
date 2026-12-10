@@ -35,6 +35,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Bildschirmwackeln in allen Sektoren schwach und nur bei großen Ereignissen (Boss-Auftritt, Phasenwechsel, große Explosion, Pulsbombe): immer über `addShake()` (js/boss.js, ignoriert alles unter `SHAKE_MIN`), Auslenkung höchstens 2 Spielpixel (drawWorld in js/render.js). Kein Dauerwackeln.
 - Tasten nie fest verdrahten: Spielaktionen über `BIND` aus `js/controls.js` (im Optionsmenü frei belegbar, gespeichert).
 - Balance an einer Stelle: Wellen-Gegner über `BAL` und `ENEMY` (js/game.js), Händlerpreise in `ITEMS` (js/shop.js), Hauptwaffen, Module, Verbundschuss und Sektor-Wertung (`WPN`, `RATE`) in js/weapons.js. Upgrades eher teuer und nicht übermächtig halten.
+- Balance-Änderungen mit `node tools/balance.mjs` nachmessen (ganzer Lauf, `boss N`, `mini N`; Bot-Zeiten × 1,5–2 ≈ Mensch). Bot wird kaum getroffen: Treffer/Tode nicht als Maß nehmen.
 - Alle Menüs auch mit der Maus bedienbar: anklickbare Flächen beim Zeichnen mit `hot()` (js/ui.js) eintragen.
 - Hauptmenü zeigt unten rechts die Version (Klick öffnet die Änderungshistorie) und die Creator-Zeile "a bready game experiment - Glowishcoding 2026".
 

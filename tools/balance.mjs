@@ -1,0 +1,387 @@
+// Biostorm · Balance-Messung: Ein Bot spielt das Spiel headless (ohne Zeichnen) und misst Zeiten und Wirtschaft.
+//
+// Aufruf (braucht Node.js und Playwright mit Chromium, wie tools/export.mjs):
+//   node tools/balance.mjs                    ganzer Lauf solo, 4 Wiederholungen
+//   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
+//   node tools/balance.mjs boss 2             nur der Boss von Sektor 3 (0 = Brutnest … 3 = Kern), solo und koop
+//   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 3, solo und koop
+// Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
+//           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
+//
+// So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
+// Danach ruft der Bot update(1/60) in einer Schleife im Browser auf und setzt die Eingaben IN[i] selbst.
+// Eine Spielminute dauert so nur Bruchteile einer Sekunde.
+//
+// Was die Zahlen taugen: Der Bot sieht jede Kugel voraus und wird daher fast nie getroffen. Treffer und Tode
+// sind also kein Maß für Menschen. Zeiten (Wellen, Mini-Boss, Boss), Kanonenstufen und Kasse dagegen schon.
+// Faustregel: Ein Mensch braucht für einen Boss etwa 1,5- bis 2-mal so lange wie der Bot ("avg").
+import { chromium } from 'playwright';
+import path from 'path';
+import url from 'url';
+
+const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+
+/* ---------- Befehlszeile lesen ---------- */
+
+const args = process.argv.slice(2);
+/** Wert einer Option wie --runs 6 (oder def, wenn sie fehlt). */
+const opt = (name, def) => {
+  const i = args.indexOf('--' + name);
+  return i >= 0 ? args[i + 1] : def;
+};
+const mode = ['run', 'boss', 'mini'].includes(args[0]) ? args[0] : 'run';
+const level = mode == 'run' ? -1 : +(args[1] || 0);
+const runs = +opt('runs', 4);
+const skill = opt('skill', 'avg');
+const loadout = opt('loadout', '') ? opt('loadout').split(',').map(Number) : null;
+// Ganzer Lauf: solo oder --coop; Boss und Mini-Boss: immer beides zum Vergleich
+const crews = mode == 'run' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
+
+/* ---------- Der Bot (läuft im Browser) ---------- */
+
+/**
+ * Spielt einen Lauf (oder nur einen Boss/Mini-Boss) und gibt die Messwerte je Sektor zurück.
+ * Läuft komplett per page.evaluate im Browser, deshalb nur Spiel-Globale und keine Node-Variablen darin.
+ * cfg: n Piloten, skill, mode, level, loadout.
+ */
+function playInBrowser(cfg) {
+  const dt = 1 / 60;
+  // Ton aus: Klänge würden headless nur Zeit kosten
+  window.sfx = () => {};
+  window.setSong = () => {};
+
+  // Bot-Stärke: wie oft er neu entscheidet (s), wie weit er Kugeln vorausberechnet (s), Zufall in der Bewertung
+  const SKILL = {
+    good: { react: 0.05, look: 0.45, noise: 0 },
+    avg: { react: 0.15, look: 0.3, noise: 0.3 },
+    weak: { react: 0.25, look: 0.22, noise: 0.6 }
+  }[cfg.skill] || { react: 0.15, look: 0.3, noise: 0.3 };
+  // Übliche Ausrüstung je Sektor für Boss/Mini-Boss allein: [Kanone, Flanke, Suchsporen] (aus ganzen Bot-Läufen)
+  const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
+
+  newGame(cfg.n);
+  if (cfg.mode != 'run') {
+    G.level = cfg.level;
+    startLevel();
+    const lo = cfg.loadout || LOADOUT[cfg.level];
+    G.players.forEach(p => {
+      p.power = lo[0];
+      p.side = lo[1];
+      p.homing = lo[2];
+    });
+    if (cfg.mode == 'boss') {
+      // Wellen überspringen: Skript zu Ende, gleich kommt die Bosswarnung
+      G.wi = G.script.length;
+      G.wt = G.len + 1;
+    } else {
+      // Kurz vor den Mini-Boss springen
+      G.wi = G.script.findIndex(w => w.k == 'mini');
+      G.wt = G.script[G.wi].t - 0.01;
+    }
+  }
+  const miniIndex = G.script.findIndex(w => w.k == 'mini');
+
+  /* --- Messwerte je Sektor --- */
+  const sectors = [];
+  let cur = null;
+  const newSector = () => {
+    cur = { name: PAL.name, wave: 0, mini: 0, boss: 0, hits: 0, deaths: 0, pickupCr: 0, powerCaps: 0, ebSum: 0, ebN: 0 };
+    sectors.push(cur);
+  };
+  newSector();
+  // Credits und Kanonen-Kapseln beim Einsammeln mitzählen
+  const collectOrig = collect;
+  window.collect = (p, k) => {
+    if (k.k == 'P') cur.powerCaps++;
+    if (k.k == 'c') cur.pickupCr += k.v;
+    collectOrig(p, k);
+  };
+
+  /* --- Ziel und Gefahr --- */
+  const prevPos = new Map(); // Gegnerpositionen im letzten Bild, um ihr Tempo zu schätzen
+
+  /** Wohin will Pilot p? Unter die nächste Schwachstelle des Bosses, sonst unter den nächsten Gegner. */
+  function goal(p) {
+    let tx = W / 2,
+      ty = H - 110;
+    const b = G.boss;
+    if (b && !b.dying) {
+      const t = bossTargets(b);
+      if (t.length) {
+        t.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
+        tx = t[p.i % t.length].x;
+      } else tx = b.x + (p.i ? 120 : -120);
+      return [tx, H - 90];
+    }
+    let best = null,
+      bestScore = 1e9;
+    for (const e of G.en) {
+      if (e.dead || e.hid || e.y < 0 || e.y > p.y - 60 || e.k == 'train') continue;
+      // Mini-Boss-Teile haben Vorrang
+      const score = Math.abs(e.x - p.x) + (p.y - e.y) * 0.3 - (e.mini ? 400 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = e;
+      }
+    }
+    if (best) tx = best.x;
+    // Pickups (außer Credits) holen, wenn sie schon tief genug sind
+    const pk = G.pk.find(k => k.k != 'c' && k.y > 200);
+    if (pk) {
+      tx = pk.x;
+      ty = Math.max(pk.y, 200);
+    }
+    if (G.n == 2) tx += p.i ? 40 : -40; // zu zweit leicht versetzt
+    return [tx, ty];
+  }
+
+  /** Gefahr an Punkt (x, y): Kugeln und Gegner in naher Zukunft, Hindernisse, Wände, Boss, Laserblick, Lichtbogen. */
+  function danger(x, y) {
+    let d = 0;
+    for (let t = 0.05; t <= SKILL.look; t += 0.08) {
+      for (const b of G.eb) {
+        const q = (b.x + b.vx * t - x) ** 2 + (b.y + b.vy * t - y) ** 2;
+        if (q < 900) d += (900 - q) / (t + 0.1);
+      }
+      for (const e of G.en) {
+        if (e.dead || e.hid || e.att >= 0) continue;
+        const pv = prevPos.get(e) || [e.x, e.y],
+          ex = e.x + ((e.x - pv[0]) / dt) * t,
+          ey = e.y + ((e.y - pv[1]) / dt) * t,
+          r = e.r + 16,
+          q = (ex - x) ** 2 + (ey - y) ** 2;
+        if (q < r * r) d += ((r * r - q) * 3) / (t + 0.1);
+      }
+    }
+    for (const o of G.ob || []) {
+      if (o.dead) continue;
+      const r = (o.r || 20) + 14,
+        q = ((o.x || 0) - x) ** 2 + ((o.y || 0) - y) ** 2;
+      if (q < r * r) d += (r * r - q) * 2;
+    }
+    const wl = wallL(y),
+      wr = W - wallR(y);
+    if (x - 24 < wl) d += (wl - x + 24) * 400;
+    if (x + 24 > wr) d += (x + 24 - wr) * 400;
+    const b = G.boss;
+    if (b && !b.dying) {
+      // Laserblick des Mutterkerns: Abstand zum Strahl
+      if (b.beam) {
+        const ox = b.x,
+          oy = b.y + 8,
+          dx = b.beam.tx - ox,
+          dy = b.beam.ty - oy,
+          dl = Math.hypot(dx, dy) || 1,
+          s = ((x - ox) * dx + (y - oy) * dy) / dl;
+        if (s > 0) {
+          const q = Math.hypot(x - ox - (dx / dl) * s, y - oy - (dy / dl) * s);
+          if (q < 26) d += (26 - q) * 2000;
+        }
+      }
+      // Lichtbogen zwischen den Hälften des Schwarmherzens
+      if (b.halves && b.halves.every(h => h.alive)) {
+        const [a, c] = b.halves,
+          dx = c.x - a.x,
+          dy = c.y - a.y,
+          s = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1),
+          q = Math.hypot(x - a.x - dx * s, y - a.y - dy * s);
+        if (q < 35) d += (35 - q) * 2000;
+      }
+      // Rumpf nicht rammen
+      const r = (b.k == 'bastion' ? 80 : b.r) + 30,
+        q = (b.x - x) ** 2 + (b.y - y) ** 2;
+      if (q < r * r) d += (r * r - q) * 5;
+      for (const h of b.halves || []) {
+        const q2 = (h.x - x) ** 2 + (h.y - y) ** 2;
+        if (h.alive && q2 < 3600) d += (3600 - q2) * 5;
+      }
+    }
+    return d;
+  }
+
+  /* --- Steuerung je Bild --- */
+  const choice = [null, null];
+  let frame = 0;
+  const decideEvery = Math.max(1, Math.round(SKILL.react / dt));
+
+  /** Setzt die Eingaben von Pilot i: immer feuern, alle react Sekunden die beste von 9 Richtungen wählen. */
+  function steer(p, i) {
+    const o = IN[i];
+    for (const k of 'udlrfb') o[k] = o['p' + k] = false;
+    o.f = true;
+    if (!alive(p)) return;
+    if (frame % decideEvery == 0) {
+      const [tx, ty] = goal(p),
+        step = (190 + p.speed * 40) * 0.15;
+      let best = null,
+        bestScore = Infinity;
+      for (const dx of [-1, 0, 1])
+        for (const dy of [-1, 0, 1]) {
+          const nx = p.x + dx * step,
+            ny = clamp(p.y + dy * step, 64, H - 24);
+          let s = danger(nx, ny) + Math.abs(nx - tx) * 2 + Math.abs(ny - ty) * 1.2;
+          if (SKILL.noise) s *= 1 + (Math.random() - 0.5) * SKILL.noise;
+          if (s < bestScore) {
+            bestScore = s;
+            best = { dx, dy };
+          }
+        }
+      // Bombe nur in echter Not: viel Gefahr und wenig Schild
+      best.bomb = p.bombs > 0 && p.energy < 40 && danger(p.x, p.y) > 40000;
+      choice[i] = best;
+    }
+    const c = choice[i];
+    if (!c) return;
+    o.l = c.dx < 0;
+    o.r = c.dx > 0;
+    o.u = c.dy < 0;
+    o.d = c.dy > 0;
+    if (c.bomb) {
+      o.pb = true;
+      c.bomb = false;
+    }
+    // Rettungskapsel des Partners einsammeln (nicht im Bosskampf)
+    const mate = G.players[1 - i];
+    if (G.n == 2 && mate && mate.out && !G.boss) {
+      o.l = mate.cx < p.x - 10;
+      o.r = mate.cx > p.x + 10;
+      o.u = mate.cy < p.y - 10;
+      o.d = mate.cy > p.y + 10;
+    }
+  }
+
+  /* --- Händler: kauft in fester Reihenfolge, was die Kasse hergibt --- */
+  const shopLog = [];
+  function shop() {
+    const order = ['life', 'energy', 'power', 'speed', 'side', 'bombs', 'power', 'regen', 'homing', 'power'];
+    G.players.forEach((p, i) => {
+      for (const id of order) {
+        const j = ITEMS.findIndex(it => it.id == id),
+          cost = price(p, ITEMS[j]);
+        if (cost == null || cost > G.cash) continue;
+        if (id == 'life' && p.lives > 1 && !p.out) continue;
+        if (id == 'energy' && p.energy >= 80) continue;
+        if (id == 'bombs' && p.bombs >= 2) continue;
+        G.shop.cur[i] = j;
+        const before = G.cash;
+        shopConfirm(i);
+        if (G.cash < before) shopLog.push(G.level + 1 + ':' + id);
+      }
+      G.shop.cur[i] = ITEMS.length - 1; // "Weiter"
+      shopConfirm(i);
+    });
+  }
+
+  /* --- Hauptschleife: höchstens eine Stunde Spielzeit --- */
+  let total = 0,
+    result = 'Zeit abgelaufen',
+    last = state;
+  const lastP = [];
+  while (total < 3600) {
+    frame++;
+    if (state == 'play') {
+      G.players.forEach(steer);
+      for (const e of G.en) prevPos.set(e, [e.x, e.y]);
+    }
+    if (state == 'shop') shop();
+    update(dt);
+    total += dt;
+    if (frame % 4 == 0) PFX.list.length = 0; // Partikel nicht anhäufen (pfxUpdate läuft hier nicht)
+
+    if (state == 'play') {
+      // Treffer und Tode am Schild bzw. an den Leben ablesen
+      G.players.forEach((p, i) => {
+        const prev = lastP[i] || [p.lives, p.energy];
+        if (p.lives < prev[0]) cur.deaths++;
+        else if (p.energy < prev[1] - 1) cur.hits++;
+        lastP[i] = [p.lives, p.energy];
+      });
+      if (G.phase == 'waves') {
+        cur.wave += dt;
+        cur.ebSum += G.eb.length;
+        cur.ebN++;
+      }
+      if (G.phase == 'boss') cur.boss += dt;
+      if (miniAlive()) cur.mini += dt;
+    }
+    // Ende der Einzelmessungen
+    if (cfg.mode == 'boss' && G.phase == 'clear') return { result: 'geschafft', total, sectors };
+    if (cfg.mode == 'mini' && G.wi > miniIndex && !miniAlive()) return { result: 'geschafft', total, sectors };
+    // Sektorwechsel und Ende des ganzen Laufs
+    if (state == 'shop' && last == 'play') {
+      cur.cash = G.cash;
+      cur.power = G.players.map(p => p.power).join('/');
+    }
+    if (state == 'play' && last == 'shop') {
+      newSector();
+      lastP.length = 0;
+    }
+    if (state == 'over') {
+      result = 'Game Over in ' + PAL.name;
+      break;
+    }
+    if (state == 'credits' || state == 'win') {
+      result = 'geschafft';
+      cur.cash = G.cash;
+      break;
+    }
+    last = state;
+  }
+  return { result, total, sectors, shop: shopLog };
+}
+
+/* ---------- Läufe starten und auswerten ---------- */
+
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const avg = list => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+const r0 = v => Math.round(v);
+
+for (const n of crews) {
+  const results = [];
+  for (let k = 0; k < runs; k++) {
+    const page = await browser.newPage();
+    page.on('pageerror', e => console.error('Fehler im Spiel:', e.message));
+    await page.addInitScript(() => {
+      window.requestAnimationFrame = () => 0; // frame() nie aufrufen, wir rechnen selbst
+    });
+    await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
+    await page.waitForTimeout(300);
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout }));
+    await page.close();
+  }
+
+  const crew = n == 1 ? 'solo' : 'zu zweit';
+  const ok = results.filter(r => r.result == 'geschafft').length;
+  console.log(`\n=== ${mode == 'run' ? 'Ganzer Lauf' : mode == 'boss' ? 'Boss' : 'Mini-Boss'} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
+  for (const r of results) if (r.result != 'geschafft') console.log('  ' + r.result);
+
+  if (mode != 'run') {
+    const key = mode == 'boss' ? 'boss' : 'mini';
+    const times = results.map(r => r.sectors[0][key]);
+    console.log(`  ${results[0].sectors[0].name}: Ø ${r0(avg(times))} s  (einzeln: ${times.map(r0).join(', ')})`);
+    continue;
+  }
+  console.log(`  Spielzeit Ø ${(avg(results.map(r => r.total)) / 60).toFixed(1)} Min. (mit Bonus-Etappen, ohne Händler-Bedienung)`);
+  console.log('  Sektor              Wellen  Mini  Boss  Treffer  Tode  Kapsel-Cr  Kasse  Kanonen-Kapseln  Kugeln Ø  Kanone');
+  for (let s = 0; s < 4; s++) {
+    const list = results.map(r => r.sectors[s]).filter(Boolean);
+    if (!list.length) continue;
+    const a = key => avg(list.map(x => x[key] || 0));
+    const line = [
+      list[0].name.padEnd(18),
+      String(r0(a('wave'))).padStart(7),
+      String(r0(a('mini'))).padStart(5),
+      String(r0(a('boss'))).padStart(5),
+      a('hits').toFixed(1).padStart(8),
+      a('deaths').toFixed(1).padStart(5),
+      String(r0(a('pickupCr'))).padStart(10),
+      String(r0(a('cash'))).padStart(6),
+      a('powerCaps').toFixed(1).padStart(16),
+      avg(list.map(x => x.ebSum / Math.max(1, x.ebN))).toFixed(1).padStart(9),
+      '  ' + list.map(x => x.power || '-').join(' ')
+    ];
+    console.log('  ' + line.join(' '));
+  }
+  console.log('  Käufe (Sektor:Artikel), erster Lauf: ' + results[0].shop.join(' '));
+}
+await browser.close();

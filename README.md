@@ -35,6 +35,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.3.11
+- New tool tools/balance.mjs: a bot plays runs, bosses or mini-bosses without graphics and measures times and credits
+
 ### 0.3.10
 - Balance: cannon capsules only raise the main weapon up to level 3, levels 4 and 5 come from the dealer (a lost level can always be picked up again)
 - Balance: bosses last much longer (Leviathan, Bastion-7, Swarm Heart), Mother Core a bit easier solo
@@ -169,7 +172,8 @@ css/              layout
 js/               game code, one file per topic (gfx.js = PixiJS stage, particles.js = particle effects, backgrounds.js = sector backgrounds, i18n.js = all translations)
 lib/              PixiJS (WebGL graphics) and PeerJS (online co-op)
 assets/           all graphics and sounds as replaceable files (see assets/README.md)
-tools/            export tool that regenerates assets/, pack.mjs packs graphics for double-click
+tools/            export tool that regenerates assets/, pack.mjs packs graphics for double-click,
+                  balance.mjs lets a bot play headless and reports times and credits
 CLAUDE.md         project rules
 ```
 

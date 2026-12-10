@@ -14,6 +14,9 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.3.11: Balance-Werkzeug
+  'Neues Werkzeug tools/balance.mjs: ein Bot spielt Läufe, Bosse oder Mini-Bosse ohne Grafik durch und misst Zeiten und Kasse':
+    'New tool tools/balance.mjs: a bot plays runs, bosses or mini-bosses without graphics and measures times and credits',
   // v0.3.10: Balance-Durchgang
   'Balance: Kanonen-Kapseln heben die Hauptwaffe nur noch bis Stufe 3, Stufe 4 und 5 gibt es beim Händler (eine verlorene Stufe holt man immer zurück)':
     'Balance: cannon capsules only raise the main weapon up to level 3, levels 4 and 5 come from the dealer (a lost level can always be picked up again)',
