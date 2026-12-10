@@ -26,6 +26,7 @@ const I18N = {
     'Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)',
   'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse':
     'Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events',
+  'Hauptmenü erscheint wieder: Der Herzschlag-Wandeinzug brach den Titelbildschirm ab, solange noch kein Spiel lief': 'Main menu shows again: the heartbeat wall squeeze crashed the title screen while no game was running',
   'Die Sektor-Wertung nach dem Boss blendet vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist; dafür bleibt sie eine Sekunde länger lesbar stehen': 'The sector rating after the boss fades out before the dive so the dive is clearly visible; in return it stays readable one second longer',
   'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen': 'Balance bot knows the events; full runs over all routes measured again',
   // v0.4.4: Sternenkarte und neue Sektoren spielbar

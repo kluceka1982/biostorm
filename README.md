@@ -41,6 +41,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.8
+- Main menu shows again: the heartbeat wall squeeze crashed the title screen while no game was running
+
 ### 0.4.7
 - The sector rating after the boss fades out before the dive so the dive is clearly visible; in return it stays readable one second longer
 
