@@ -193,6 +193,26 @@ window.BIOSTORM_ASSETS = {
     rockXLV: { file: 'sprites/obstacle_debris_big_void.png', frames: 1 },
     cratevoid: { file: 'sprites/obstacle_stasispod_void.png', frames: 1 },
     gatevoid: { file: 'sprites/obstacle_gate_void.png', frames: 1 },
+    // Trugbild-Bastion (holo, js/holoart.js)
+    en_mimic: { file: 'sprites/enemy_mirrorship_holo.png', frames: 1 },
+    en_mimicOpen: { file: 'sprites/enemy_mirrorship_open_holo.png', frames: 1 },
+    en_blink: { file: 'sprites/enemy_glitchdrone_holo.png', frames: 1 },
+    en_projector: { file: 'sprites/enemy_projector_holo.png', frames: 1 },
+    en_scan: { file: 'sprites/enemy_scanner_holo.png', frames: 1 },
+    en_prism: { file: 'sprites/miniboss_mirrorwarden_holo.png', frames: 1 },
+    en_prismShield: { file: 'sprites/miniboss_mirrorwarden_shield_holo.png', frames: 1 },
+    mirBody: { file: 'sprites/boss_manyfaced_body.png', frames: 1 },
+    mirEye: { file: 'sprites/boss_manyfaced_eye.png', frames: 1 },
+    mirMask: { file: 'sprites/boss_manyfaced_mask.png', frames: 1 },
+    holoPlate: { file: 'sprites/obstacle_plate_holo.png', frames: 1 },
+    holoPlateFake: { file: 'sprites/obstacle_plate_fake_holo.png', frames: 1 },
+    holoPacket: { file: 'sprites/bonus_packet_holo.png', frames: 1 },
+    holoPacketFake: { file: 'sprites/bonus_packet_fake_holo.png', frames: 1 },
+    rockQ: { file: 'sprites/obstacle_debris_holo.png', frames: 1 },
+    rockXLQ: { file: 'sprites/obstacle_debris_big_holo.png', frames: 1 },
+    crateholo: { file: 'sprites/obstacle_datapod_holo.png', frames: 1 },
+    gateholo: { file: 'sprites/obstacle_gate_holo.png', frames: 1 },
+    debrisQ: { file: 'sprites/fx_debris_holo.png', frames: 4 },
     // Story-Bilder (js/storyart.js)
     stStation: { file: 'sprites/story_station.png', frames: 1 },
     stGiant: { file: 'sprites/story_gasgiant.png', frames: 1 },
@@ -205,6 +225,7 @@ window.BIOSTORM_ASSETS = {
     map_grave: { file: 'sprites/map_sector_grave.png', frames: 1 },
     map_forge: { file: 'sprites/map_sector_forge.png', frames: 1 },
     map_void: { file: 'sprites/map_sector_void.png', frames: 1 },
+    map_holo: { file: 'sprites/map_sector_holo.png', frames: 1 },
     map_hive: { file: 'sprites/map_sector_hive.png', frames: 1 }
   },
   // Hintergrund-Ebenen: 960 x 1280 (fg 960 x 1920) = 480 x 640 Spielpixel in doppelter Pixeldichte.
@@ -234,6 +255,9 @@ window.BIOSTORM_ASSETS = {
     void_far: 'backgrounds/void_far.png',
     void_mid: 'backgrounds/void_mid.png',
     void_fg: 'backgrounds/void_fg.png',
+    holo_far: 'backgrounds/holo_far.png',
+    holo_mid: 'backgrounds/holo_mid.png',
+    holo_fg: 'backgrounds/holo_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
     map_far: 'backgrounds/map_far.png',
     map_mid: 'backgrounds/map_mid.png'
@@ -247,7 +271,8 @@ window.BIOSTORM_ASSETS = {
     ice: 'textures/wall_ice.png',
     grave: 'textures/wall_grave.png',
     forge: 'textures/wall_forge.png',
-    void: 'textures/wall_void.png'
+    void: 'textures/wall_void.png',
+    holo: 'textures/wall_holo.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -329,9 +354,12 @@ window.BIOSTORM_ASSETS = {
     warp: 'sfx/warp.wav',
     implode: 'sfx/implode.wav',
     timeslow: 'sfx/timeslow.wav',
+    glitch: 'sfx/glitch.wav',
+    holo: 'sfx/holo.wav',
+    scan: 'sfx/scan.wav',
     type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -342,6 +370,7 @@ window.BIOSTORM_ASSETS = {
     lv5: 'music/lv5.wav',
     lv6: 'music/lv6.wav',
     lv7: 'music/lv7.wav',
+    lv11: 'music/lv11.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',
     final1: 'music/final1.wav',

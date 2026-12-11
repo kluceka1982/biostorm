@@ -233,9 +233,16 @@ function updTerrain() {
   G.tr = G.tr.filter(t => SC - (t.a + t.len) < H + 60);
 }
 
+/**
+ * Bauteile, die weitere Sektoren in ihrer eigenen Datei anlegen: Schlüssel = k im Bauplan, Wert = Funktion(p),
+ * die das Bauteil aus dem Eintrag p baut (z. B. TER_PARTS.holo für die Holo-Riegel der Trugbild-Bastion).
+ */
+const TER_PARTS = {};
+
 /** Legt einen Bauabschnitt aus dem Bauplan an (oberer Bildrand ist Strecke SC, der Abschnitt beginnt knapp darüber). */
 function buildPart(p) {
   const a = SC + 20;
+  if (TER_PARTS[p.k]) return TER_PARTS[p.k](p); // Bauteile weiterer Sektoren (z. B. Holo-Riegel in js/holo.js)
   if (p.k == 'gate') return addGate(-GATE_H, -1);
   if (p.k == 'isles') return addIsles(p.n);
   const t = { k: p.k, a, len: p.len };

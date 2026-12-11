@@ -872,6 +872,111 @@ function voidMid(u, v, x, y, W, H) {
   return null;
 }
 
+/* ---------- Trugbild-Bastion (Festung einer Maschinen-KI, ab v0.4.42) ---------- */
+
+/* Rampen RGB.neon (Festungsmetall) und RGB.holo (Cyan-Licht) stehen in js/holoart.js; die Ebenen entstehen erst
+   beim ersten Zeichnen, dann sind sie da. */
+const BG_HOLO = { tile: 40, neon: rgbOf('#ff5ad8'), neonHot: rgbOf('#ffd0f4'), cyan: rgbOf('#78fff0') };
+
+/**
+ * Boden der Trugbild-Bastion: dunkle Bodenplatten im 40er-Raster mit Fase (Licht von oben links). In den Fugen
+ * laufen Neonleitungen, die abschnittsweise leuchten; dazwischen Leiterbahnen in Cyan mit Lötpunkten, und ab und
+ * zu ein Projektionsring auf dem Boden (dort entstehen die Trugbilder).
+ */
+function holoFar(u, v, x, y, W, H) {
+  const T = BG_HOLO.tile,
+    tc = Math.floor(u / T),
+    tr = Math.floor(v / T),
+    lu = u - tc * T,
+    lv = v - tr * T;
+  // Projektionsring: Kreis aus Cyan mit Strichen nach innen
+  const c = bgCell(u, v, 80, W, H, 231);
+  if (hash(c.id, 232) > 0.75) {
+    const r = 10 + hash(c.id, 233) * 6,
+      d = Math.hypot(c.dx, c.dy);
+    if (Math.abs(d - r) < 0.6) return BG_HOLO.cyan;
+    if (d < r && Math.abs(((Math.atan2(c.dy, c.dx) / TAU) * 16 + 16) % 1 - 0.5) < 0.08 && d > r - 3)
+      return rampPick(RGB.holo, 0.5, x, y, 1, 4);
+  }
+  // Fugen mit Neonleitung: leuchtet in Abschnitten (Rauschen entlang der Fuge)
+  if (lu < 1.2 || lv < 1.2) {
+    const along = lu < 1.2 ? v : u,
+      on = pn(along / 20, (lu < 1.2 ? tc : tr + 40) * 3.7, (lu < 1.2 ? H : W) / 20, 99) > 0.55;
+    if (on) return lu < 0.6 || lv < 0.6 ? BG_HOLO.neonHot : BG_HOLO.neon;
+    return rampPick(RGB.neon, 0, x, y, 0, 0);
+  }
+  // Fase: obere und linke Kante hell, untere und rechte dunkel
+  if (lu < 2.2 || lv < 2.2) return rampPick(RGB.neon, 0.45, x, y, 2, 4);
+  if (lu > T - 1.2 || lv > T - 1.2) return rampPick(RGB.neon, 0.05, x, y, 0, 1);
+  // Leiterbahnen: je Platte eine waagerechte und eine senkrechte Bahn an zufälliger Stelle, mit Lötpunkt
+  const hy = 6 + Math.floor(hash(tc, tr + 60) * (T - 12)),
+    hx = 6 + Math.floor(hash(tc + 60, tr) * (T - 12));
+  if (Math.hypot(lu - hx, lv - hy) < 1.4) return BG_HOLO.cyan;
+  if ((Math.abs(lv - hy) < 0.4 && lu > 4 && lu < hx) || (Math.abs(lu - hx) < 0.4 && lv > hy && lv < T - 4))
+    return hash(tc, tr + 61) > 0.5 ? rampPick(RGB.holo, 0.35, x, y, 1, 3) : rampPick(RGB.neon, 0.55, x, y, 2, 4);
+  const tone = hash(tc * 3, tr + 62) - 0.5,
+    grime = bgFbm(u, v, 40, 2, W, H, 234) - 0.5;
+  return rampPick(RGB.neon, 0.16 + tone * 0.12 + grime * 0.15, x, y, 0, 3);
+}
+
+/**
+ * Schwebende Ebene der Trugbild-Bastion: Holo-Tafeln (durchscheinende Rechtecke mit Rahmen, Scanlinien und
+ * Zeichenreihen) und einzelne echte Träger. Auch hier gilt die Regel des Sektors: Nur die Träger werfen
+ * Schatten, die Tafeln nicht.
+ */
+function holoMid(u, v, x, y, W, H) {
+  const c = bgCell(u, v, 80, W, H, 241),
+    kind = hash(c.id, 242);
+  // Echter Träger: schmaler Balken quer, mit Schatten nach unten rechts
+  const beam = (dx, dy) => kind < 0.3 && Math.abs(dy) < 2.2 && Math.abs(dx) < 14 + hash(c.id, 243) * 10;
+  if (beam(c.dx, c.dy)) return [...rampPick(RGB.neon, c.dy < -1 ? 0.6 : 0.3, x, y, 1, 5), 255];
+  const cs = bgCell(u - 5, v - 7, 80, W, H, 241);
+  if (hash(cs.id, 242) < 0.3 && beam(cs.dx, cs.dy)) return [0, 0, 0, 120];
+  if (kind < 0.62) return null;
+  // Holo-Tafel: Rahmen hell, Inneres sehr blass mit Scanlinien und kurzen Zeichenreihen
+  const w = 10 + hash(c.id, 244) * 10,
+    h = 6 + hash(c.id, 245) * 6;
+  if (Math.abs(c.dx) > w || Math.abs(c.dy) > h) return null;
+  const col = hash(c.id, 246) > 0.5 ? BG_HOLO.cyan : BG_HOLO.neon;
+  if (Math.abs(c.dx) > w - 0.6 || Math.abs(c.dy) > h - 0.6) return [...col, 170];
+  const row = Math.floor((c.dy + h) / 2.5),
+    glyph = Math.abs((c.dy + h) % 2.5) < 1 && hash(Math.floor((c.dx + w) / 1.5), row + c.id) > 0.45 && c.dx < w * (0.2 + hash(row, c.id) * 0.7);
+  if (glyph) return [...col, 140];
+  return [...col, (y & 3) < 1 ? 40 : 18];
+}
+
+/**
+ * Vordergrund der Trugbild-Bastion: Neonstreben ragen vom Rand herein, mit Lichtleiste an der Unterkante und
+ * einer flimmernden Holo-Verlängerung (gestrichelt), die weiter ins Bild reicht als die echte Strebe.
+ */
+function fgHolo(edge, right, u, v, x, y) {
+  const k = Math.floor(v / 36),
+    on = hash(k, right ? 251 : 252) > 0.35,
+    len = 8 + hash(k, right ? 253 : 254) * 12,
+    y0 = k * 36 + 18,
+    dy = v - y0;
+  if (edge < 2) return [...rampPick(RGB.neon, 0.3, x, y, 0, 3), 255];
+  if (!on || Math.abs(dy) > 3) return null;
+  if (edge < len) {
+    if (dy > 2.2) return [...BG_HOLO.neon, 255];
+    return [...rampPick(RGB.neon, dy < -1.5 ? 0.6 : 0.25, x, y, 0, 4), 255];
+  }
+  // Holo-Verlängerung: nur Umriss, gestrichelt
+  if (edge < len + 8 && Math.abs(Math.abs(dy) - 2.6) < 0.4 && Math.floor(edge) % 3 != 0) return [...BG_HOLO.cyan, 150];
+  return null;
+}
+
+/**
+ * Wand der Trugbild-Bastion: Metallplatten wie in Kerberos im dunklen Festungsviolett, in den Fugen ab und zu
+ * eine Neonnaht, auf manchen Platten Lüftungsgitter in Cyan.
+ */
+function wallHolo(u, v, x, y) {
+  const lu = u % 16,
+    lv = v % 24;
+  if ((lu < 0.5 || lv < 0.5) && pn(u / 8, v / 8, WALL_TW / 8, WALL_TH / 8) > 0.55) return BG_HOLO.neon;
+  return wallMech(u, v, x, y, RGB.neon);
+}
+
 /* ---------- Sternenkarte ---------- */
 
 /**
@@ -931,6 +1036,7 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (th == 'grave') return fgGrave(edge, right, u, v, x, y);
   if (th == 'forge') return fgForge(edge, right, u, v, x, y);
   if (th == 'void') return fgVoid(edge, right, u, v, x, y);
+  if (th == 'holo') return fgHolo(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -1065,6 +1171,7 @@ const BG_GEN = {
   grave: { far: graveFar, mid: graveMid },
   forge: { far: forgeFar, mid: forgeMid },
   void: { far: voidFar, mid: voidMid },
+  holo: { far: holoFar, mid: holoMid },
   map: { far: mapFar, mid: mapMid } // Sternenkarte
 };
 /** Liefert die Hintergrund-Ebene th/n: aus assets/ geladen (LFILE), sonst einmal erzeugt (LGEN). */
@@ -1228,7 +1335,7 @@ function wallVoid(u, v, x, y) {
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
   const gen =
-    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid }[
+    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo }[
       th
     ] || wallMech;
   return mkLayerHi(WALL_TW, WALL_TH, (u, v, x, y) => gen(u, v, x, y));

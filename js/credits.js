@@ -124,8 +124,11 @@ const CRED_PARADE_KINDS = [
   // Singularität (läuft am langen Text mit)
   [{ k: 'en_orbiter' }, { k: 'en_lens' }, { k: 'en_rift' }, { k: 'en_collapsar' }, { k: 'en_warden' }]
 ];
+// Trugbild-Bastion (LV 11, läuft auf der Karte von Station Kerberos mit: beide sind Maschinenfestungen).
+// Eigene Zeile statt Literal-Eintrag, weil LV 8–10 dazwischen liegen (Lücken überspringt forEach).
+CRED_PARADE_KINDS[11] = [{ k: 'en_mimic' }, { k: 'en_blink' }, { k: 'en_projector' }, { k: 'en_scan' }, { k: 'en_prism' }];
 /** Biome ohne eigene Karte ziehen während der Karten eines anderen Bioms vorbei (Index in LV → Index in LV). */
-const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5 };
+const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5, 11: 2 };
 /** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
 const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */

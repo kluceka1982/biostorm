@@ -323,7 +323,22 @@ function bossShowDyingFx(x, y, k, a) {
       pfxSparks(px, py, 5, '#ffc24a', -Math.PI / 2, 1.0, 120, 320, 0.6);
       pfxSmoke(px, py, 1, '#8a909c', 8, 0.8, 1.2);
       break;
+    case 'glitch':
+      // Bildfehler: eckige Pixel in Magenta und Cyan springen waagerecht weg (Trugbild-Bastion)
+      bossShowGlitchPix(px, py, 5, S, 180);
+      break;
   }
+}
+
+/** Eckige Bildfehler-Pixel (Todesart 'glitch'): n Stück, die mit bis zu v px/s waagerecht wegspringen. */
+function bossShowGlitchPix(x, y, n, S, v) {
+  for (let i = 0; i < pfxN(n); i++)
+    pfxAdd(PK.SPARK, x + R(-8, 8), y + R(-6, 6), R(-v, v), R(-v, v) * 0.15, R(0.25, 0.7), {
+      c: pick([S.col, '#78fff0', '#ffffff']),
+      g: 0,
+      d: 2.5,
+      s: 2
+    });
 }
 
 /** Schlussknall: Weißblitz, Druckwelle, Nachglühen, Trümmerkranz und Teilchen je Todesart. */
@@ -354,6 +369,10 @@ function bossShowEndFx(x, y, k) {
   } else if (S.die == 'meltdown') {
     pfxSparks(x, y, 60, '#ffc24a', -Math.PI / 2, 1.4, 200, 520, 1.4);
     pfxSmoke(x, y, 10, '#8a909c', s, 1.8, 2.2);
+  } else if (S.die == 'glitch') {
+    // Zerfällt in Bildpunkte: breite Streifen aus Pixeln quer übers Bild
+    for (let j = 0; j < 6; j++) bossShowGlitchPix(x, y + (j - 2.5) * s * 0.3, 12, S, 520);
+    pfxRing(x, y, 220, '#78fff0', 1);
   }
 }
 
@@ -513,6 +532,9 @@ function bossShowPose(b) {
   } else if (S.die == 'melt') {
     pose.dy += a * 6;
     pose.scale = 1 - a * 0.06;
+  } else if (S.die == 'glitch') {
+    // springt ruckartig waagerecht (Bildfehler), immer öfter und weiter
+    if ((tt * (4 + a * 16)) % 1 < 0.2 + a * 0.3) pose.dx += Math.round(R(-1, 1) * (3 + a * 12));
   }
   return pose;
 }
@@ -556,6 +578,12 @@ function bossShowDrawBoss(b) {
   if (glow > 0) bossShowCopy(b, draw, { ...o, col: glow > 0.6 ? '#ffffff' : S.hot, a: glow });
   if (S.die == 'melt') bossShowCopy(b, draw, { ...o, col: '#ff6a2a', a: a * 0.5 });
   if (S.die == 'meltdown' && (tt * 4) % 1 < 0.5) bossShowCopy(b, draw, { ...o, col: '#ff3b30', a: 0.3 + a * 0.3 });
+  if (S.die == 'glitch') {
+    // Farbkanäle laufen auseinander (Magenta links, Cyan rechts)
+    const sp = 1 + a * 5;
+    bossShowCopy(b, draw, { ...o, x: x - sp, col: S.col, a: 0.25 + a * 0.35 });
+    bossShowCopy(b, draw, { ...o, x: x + sp, col: '#78fff0', a: 0.25 + a * 0.35 });
+  }
   bossShowCracks(b, x, y, s * pose.scale, a, S);
   gxGlow(x, y, s * (1 + a * 0.5), S.col, 0.15 + a * 0.3);
   if (S.die == 'implode') gxHeat(x, y, s * 1.6, 1 + a * 3);
@@ -948,6 +976,7 @@ function bossShowMiniPop(g, S) {
   else if (S.die == 'burst' || S.die == 'melt') pfxDrops(x, y, 24, S.die == 'melt' ? '#ffb02e' : M.drop || S.col, null, 0, 100, 300);
   else if (S.die == 'implode') pfxEmbers(x, y, 18, '#ffe8c0', 80);
   else if (S.die == 'sink') pfxSmoke(x, y, 8, M.smoke, 30, 1.4, 2);
+  else if (S.die == 'glitch') for (let j = 0; j < 4; j++) bossShowGlitchPix(x, y + (j - 1.5) * 12, 10, S, 380);
   else pfxSparks(x, y, 30, '#ffc24a', -Math.PI / 2, 1.3, 150, 400, 1);
 }
 
@@ -1003,11 +1032,17 @@ function bossShowMiniGhosts() {
       rot = a * a * 0.4;
     } else if (S.die == 'implode') scale = 1 - a * a * 0.8;
     else if (S.die == 'burst') scale = 1 + a * 0.12;
+    const glitch = S.die == 'glitch' && (tt * (5 + a * 14)) % 1 < 0.25 ? Math.round(R(-1, 1) * (2 + a * 8)) : 0;
     const draw = () => drawEnemy(e);
-    gxGroup({ x, y, px, py, rot, scale });
+    gxGroup({ x: x + glitch, y, px, py, rot, scale });
     draw();
     gxEndGroup();
-    const o = { x, y, rot, scale, add: true };
+    const o = { x: x + glitch, y, rot, scale, add: true };
+    if (S.die == 'glitch') {
+      // Farbsaum wie beim großen Bildfehler-Abgang
+      bossShowCopy(e, draw, { ...o, x: o.x - 1 - a * 3, col: S.col, a: 0.3 + a * 0.3 });
+      bossShowCopy(e, draw, { ...o, x: o.x + 1 + a * 3, col: '#78fff0', a: 0.3 + a * 0.3 });
+    }
     if ((tt * (4 + a * 12)) % 1 < 0.3) bossShowCopy(e, draw, { ...o, col: '#ffffff', a: 0.35 + a * 0.3 });
     if (a > 0.6) bossShowCopy(e, draw, { ...o, col: '#ffffff', a: (a - 0.6) / 0.4 });
     const s = lx(e.r || 20) * scale;

@@ -14,6 +14,13 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.42: Trugbild-Bastion
+  'Neuer Sektor Trugbild-Bastion (Ebene 2 der Sternenkarte), eine Maschinenfestung, die der Schwarm übernommen hat. Regel des Sektors: Nur Echtes wirft einen Schatten. Holo-Wände zum Durchfliegen und Durchschießen neben echten, die blockieren; Spiegelschiffe, die die Bewegung eines Piloten spiegeln und nur beim Feuern verwundbar sind, Glitch-Drohnen mit flackernder Vorwarnung, Projektor-Türme, die Trugbilder anderer Gegner ins Feld werfen (ein Lichtfaden verrät sie), Scanner mit Suchkegeln':
+    'New sector Mirage Bastion (layer 2 of the star map), a machine fortress taken over by the swarm. Rule of the sector: only real things cast a shadow. Holo walls you can fly and shoot through next to real ones that block you; mirror ships that copy a pilot\'s moves and are only vulnerable while firing, glitch drones that hop with a flickering warning, projector towers that throw decoys of other enemies into the field (a light thread gives them away), scanners with search cones',
+  'Ereignisse Systemabsturz (Holo-Wände werden im Takt massiv, Gegnerkugeln frieren ein) und Spiegelsaal (die Mitte wird zum Spiegel, jeder Gegner bekommt ein Trugbild; spiegelbildlich fliegen bricht ihn), Mini-Boss Spiegelwächter mit drehbarem Spiegelschild (Koop: zwei Treffer aus zwei Winkeln zugleich), Boss Der Vielgesichtige, "Das Echo der Maschine": teilt sich in drei Körper; kreuzen sich die Peilstrahlen beider Piloten auf dem echten, ist er entlarvt, allein schafft das ein Ladeschuss. Neue Todesart Bildfehler':
+    'Events System crash (holo walls turn solid in a beat, enemy bullets freeze) and Hall of mirrors (the centre becomes a mirror, every enemy gets a decoy; flying mirrored to each other shatters it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots\' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch',
+  'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor':
+    'Co-op manoeuvres Cross bearing and Hall of mirrors, bonus stage Data stream (catch the real packets, fakes cast no shadow), own music, map symbol, backgrounds, badges Untouched: The Many-Faced and Cross bearing, paint job Neon phantom; boss rush and credits parade include the new sector',
   // v0.4.41: Karte 1-5-5-1, vier neue Sektoren angelegt
   'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion':
     'Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up and will appear once they are finished: Solar Corona, Echo Grotto, Precursor Crypt and Mirage Bastion',
@@ -150,13 +157,11 @@ const I18N = {
   'Seite an Seite': 'Side by side',
   'In einem Sektor beide Koop-Manöver zu zweit schaffen': 'Pull off both co-op manoeuvres of a sector together',
   Eingespielt: 'In sync',
-  'Jedes Koop-Manöver aller acht Sektoren einmal schaffen': 'Pull off every co-op manoeuvre of all eight sectors once',
   Zwillingsstern: 'Twin star',
   // Koop-Züge der Mini-Bosse (js/coop.js)
   Doppelschlag: 'Double strike',
   'Einen Mini-Boss zu zweit mit seinem Koop-Zug besiegen': 'Defeat a mini-boss together using its co-op move',
   Eingeschworen: 'Sworn crew',
-  'Alle acht Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen': 'Defeat all eight mini-bosses together using their co-op moves',
   Gespann: 'Tandem',
   Essenglut: 'Forge glow',
   Ereignishorizont: 'Event horizon',
@@ -1008,6 +1013,21 @@ const I18N = {
   VERBUND: 'LINK',
   LÄDT: 'CHARGING',
   'Keine Medaille': 'No medal',
+  // Trugbild-Bastion (js/holo.js, ab v0.4.42)
+  Systemabsturz: 'System crash',
+  Spiegelsaal: 'Hall of mirrors',
+  Spiegelwächter: 'Mirror Warden',
+  'Das Echo der Maschine': 'Echo of the Machine',
+  Datenstrom: 'Data stream',
+  'Fang die echten Pakete · Fälschungen werfen keinen Schatten': 'Catch the real packets · Fakes cast no shadow',
+  'Fangt die echten Pakete · Fälschungen werfen keinen Schatten': 'Catch the real packets · Fakes cast no shadow',
+  'Unberührt: Der Vielgesichtige': 'Untouched: The Many-Faced',
+  'Den Vielgesichtigen ohne Treffer besiegen': 'Defeat the Many-Faced without getting hit',
+  Kreuzpeilung: 'Cross bearing',
+  'Den echten Vielgesichtigen zu zweit mit gekreuzten Peilstrahlen entlarven': 'Unmask the real Many-Faced together by crossing your bearing beams',
+  Neonphantom: 'Neon phantom',
+  'Jedes Koop-Manöver aller Sektoren einmal schaffen': 'Pull off every co-op manoeuvre of every sector once',
+  'Alle Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen': 'Defeat every mini-boss together using its co-op move',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */

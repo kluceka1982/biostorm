@@ -25,24 +25,29 @@ in a browser (a double-click is enough).
 
 ## Game
 
-- Eight sectors on a star map: after every sector the pilots pick the next one, so each run takes its own path of four sectors to the core: Brood Nest (bio) → The Abyss (gas giant), Comet Tail (ice) or The Forge (lava moon) → Kerberos Station (mech), Graveyard Fleet (wrecks in the dark) or The Maelstrom (black hole, gravity bends every shot) → Infested Core (hive). Each run only some routes are open, and sectors you have never cleared stay hidden as shadows. Some map nodes carry an extra (more elites, denser swarms, faster fire, fewer capsules) for 10 % more credits
+- Eight sectors on a star map: after every sector the pilots pick the next one, so each run takes its own path of four sectors to the core: Brood Nest (bio) → The Abyss (gas giant), Comet Tail (ice) or The Forge (lava moon) → Kerberos Station (mech), Graveyard Fleet (wrecks in the dark), The Maelstrom (black hole, gravity bends every shot) or Mirage Bastion (a fortress of holograms where only real things cast a shadow) → Infested Core (hive). Each run only some routes are open, and sectors you have never cleared stay hidden as shadows. Some map nodes carry an extra (more elites, denser swarms, faster fire, fewer capsules) for 10 % more credits
 - Shared credits for both pilots, spent at Quoll the arms dealer between sectors
-- After each boss a 60-second bonus stage: one of nine co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
+- After each boss a 60-second bonus stage: one of ten co-op minigames where objects fly in from the depths (Mode 7), with a medal and extra credits
 - Each pilot picks a main weapon (plasma, lance, swarm needles) and up to three modules; fly close together in co-op for a link shot
 - Every mini-boss has a co-op move: two pilots who work together open it up faster (solo stays possible)
-- Replay value: local high scores (per mode and per bonus mini-game), 34 badges that unlock paint jobs, ship shapes and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
+- Replay value: local high scores (per mode and per bonus mini-game), 36 badges that unlock paint jobs, ship shapes and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
 - Flight school: a short playable tutorial, offered first in the main menu
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
 - Every sector also has two co-op manoeuvres in flight that reward teamwork: hit both knots of a membrane at once, catch lightning in the energy link, open the bulkhead for your partner with crossed switches, carry the only lamp in a blackout, hold a forge press up while your partner grabs the glowing ingot, anchor your partner near the black hole. The old way stays open but is slower, and solo pilots get a stand-in
 - Each sector ends with a boss that is beaten by tactics, not by shooting at it:
-  Mother Core, Leviathan, Cryo Colossus, Anvil Lord, Bastion-7, Dead Admiral, Horizon Eater and Swarm Heart. Co-op helps, solo stays winnable.
+  Mother Core, Leviathan, Cryo Colossus, Anvil Lord, Bastion-7, Dead Admiral, Horizon Eater, The Many-Faced and Swarm Heart. Co-op helps, solo stays winnable.
 - The finale boss, the Swarm Heart, fights in three phases with its own theme: an overgrown reactor, two halves joined by an arc, and the bare heart that only opens between beats while its tendrils grab a pilot
 
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.42
+- New sector Mirage Bastion (layer 2 of the star map), a machine fortress taken over by the swarm. Rule of the sector: only real things cast a shadow. Holo walls you can fly and shoot through next to real ones that block you; mirror ships that copy a pilot's moves and are only vulnerable while firing, glitch drones that hop with a flickering warning, projector towers that throw decoys of other enemies into the field (a light thread gives them away), scanners with search cones
+- Events System crash (holo walls turn solid in a beat, enemy bullets freeze in mid-air) and Hall of mirrors (the centre becomes a mirror and every enemy gets a mirrored decoy; fly mirrored to each other to shatter it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once shatter it), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch
+- Co-op manoeuvres Cross bearing and Hall of mirrors, bonus stage Data stream (catch the real packets, fakes cast no shadow), own music, map symbol, backgrounds, badges Untouched: The Many-Faced and Cross bearing, paint job Neon phantom, boss rush and credits parade include the new sector
 
 ### 0.4.41
 - Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up (Solar Corona, Echo Grotto, Precursor Crypt, Mirage Bastion) and stay hidden until they are finished (`wip` in `LV`, test with `index.html#debug-wip`)

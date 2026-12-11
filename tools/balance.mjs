@@ -7,7 +7,7 @@
 //                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof,
 //                                             6 Glutschmiede, 7 Singularität), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
-//   node tools/balance.mjs rush [--coop]      Bossjagd: alle acht Bosse am Stück mit Startkasse (RUSH_ROUTE)
+//   node tools/balance.mjs rush [--coop]      Bossjagd: alle Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
@@ -140,7 +140,8 @@ function playInBrowser(cfg) {
         // Totenadmiral: beide unter dieselbe Schwachstelle (der Bot kennt ihre Plätze, Menschen suchen mit dem Licht)
         const w = b.weak.slice().sort((a, c) => Math.abs(a.x - b.x) - Math.abs(c.x - b.x))[0];
         tx = w.x + (twoActive() ? (p.i == b.lamp ? 0 : p.i ? 24 : -24) : 0);
-      } else if (t.length) {
+      } else if (b.k == 'mirage') tx = holoBotBossX(b, p, H - 90); // Kreuzpeilung zu zweit (js/holo.js)
+      else if (t.length) {
         t.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
         tx = t[p.i % t.length].x;
       } else tx = b.x + (p.i ? 120 : -120);
@@ -222,6 +223,9 @@ function playInBrowser(cfg) {
         // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke
         if (!duo || m.ph == 'open') return null;
         return [m.x + side * 26, low];
+      case 'prism':
+        // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
+        return holoBotPrism(m, p, low);
       case 'maw':
         // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
         if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;
@@ -291,6 +295,7 @@ function playInBrowser(cfg) {
       if (ev.k == 'lava' && y > H - lavaLevel(ev, x) - 40) d += 4e5;
     }
     d += forgeVoidDanger(x, y) + flyDanger(x, y); // Koop-Manöver: Presse, Sogzone (js/coopfly.js)
+    d += holoBotDanger(x, y); // Trugbild-Bastion: echte Holo-Platten, Suchkegel, Scanbalken (js/holo.js)
     const wl = wallL(y),
       wr = W - wallR(y);
     if (x - 24 < wl) d += (wl - x + 24) * 400;
@@ -364,6 +369,9 @@ function playInBrowser(cfg) {
     // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
     const bz = G.boss;
     if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
+    // Trugbild-Bastion allein: Ladeschuss gegen Spiegelschild und zum Entlarven des Vielgesichtigen (js/holo.js)
+    const hc = holoBotCharge(frame);
+    if (hc !== null) o.f = hc;
     // Koop-Züge der Mini-Bosse: Feuerpausen im Takt der Schwachstellen, Ladeschuss als Köder (js/coop.js)
     const mf = cfg.nocoop ? null : miniFire(p);
     if (mf !== null) o.f = mf;

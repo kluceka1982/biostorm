@@ -586,6 +586,26 @@ const SONGS = {
     ]
   },
 
+  /* Sektor · Trugbild-Bastion: kalter Synthwave, C-Moll. Treibendes Sechzehntel-Arpeggio und Galoppbass,
+     dazu Bildfehler im Klang: Töne stottern (glitch) und brechen kurz ab. Der Mittelteil holt Chor und
+     Glocken dazu, als zeige die Maschine ein schöneres Gesicht, als sie hat. */
+  lv11: {
+    bpm: 118,
+    lead: 'square',
+    cut: 1700,
+    parts: [
+      { ch: 'Cm Cm Ab Bb', play: 'drone arp16 hatSoft glitch wind' },
+      {
+        ch: 'Cm Ab Eb Bb Cm Ab Fm G',
+        play: 'kick snare hat16 bass16 arp16 pad glitch lead',
+        mel:
+          'G5 - - - Eb5 - C5 - | Ab5 - - - - - . . | G5 - - - Bb5 - G5 - | F5 - - - - - . . |' +
+          'Eb5 - - - G5 - C6 - | Ab5 - - - - - G5 - | F5 - - - Ab5 - F5 - | G5 - - - - - - -'
+      },
+      { ch: 'Ab Bb Cm Cm', play: 'drone pad choir bell glitch kickHalf riser' }
+    ]
+  },
+
   /* Sternenkarte: Weite und Aufbruch, E-Dur. Ruhige Flächen, Glocken und langsames Arpeggio, dazu eine
      offene Melodie; der zweite Teil bringt Chor und gläserne Töne, ohne Schlagzeug, damit man in Ruhe wählt. */
   map: {
@@ -826,7 +846,8 @@ const MIX = {
   gpulse: 0.45,
   stretch: 0.03,
   dist: 0.06,
-  stab: 0.045
+  stab: 0.045,
+  glitch: 0.03
 };
 
 /** MIX mit allen Lautstärken mal k (für Teile, die ausblenden). */
@@ -962,6 +983,14 @@ function playStep(name, i, t) {
   if (on('stretch') && st == 0)
     for (const n of iv)
       tone(mtof(root + 12 + n), t, barLen * 1.05, 'sawtooth', MX.stretch, padF, mtof(root + 11 + n), barLen * 0.3);
+
+  // Bildfehler (Trugbild-Bastion): ab und zu stottert ein hoher Akkordton dreimal schnell hintereinander,
+  // manchmal mit einem kurzen Rauschknacken danach (wie ein hängendes Bild)
+  if (on('glitch') && hash(barNo * 3 + 1, st) > 0.8) {
+    const f = mtof(root + 24 + iv[(st + barNo) % 3]);
+    for (let k = 0; k < 3; k++) tone(f * (k == 2 ? 2 : 1), t + (k * dur) / 3, dur / 4, 'square', MX.glitch, leadF);
+    if (hash(st, barNo * 5) > 0.6) noise(t + dur, dur * 0.4, MX.glitch * 1.5, 'bandpass', 3200, padF);
+  }
 
   // Finale: verzerrter Bass-Drone, zwei leicht verstimmte Sägezähne eine Oktave unter dem Bass,
   // die am Taktende ein Stück nach unten knurren
@@ -1105,6 +1134,9 @@ function seqTick() {
 const last = {};
 /** Mindestabstand in Sekunden: so oft hintereinander darf ein Effekt höchstens starten. */
 const SFX_GAP = {
+  glitch: 0.12, // Trugbild-Bastion: Bildfehler und Hologramme nicht stapeln
+  holo: 0.08,
+  scan: 0.2,
   shot: 0.07,
   hit: 0.04,
   scrape: 0.15,
@@ -1444,6 +1476,25 @@ const SFX = {
     [55, 58, 62].forEach(n => tone(mtof(n + 12), t, 1.2, 'triangle', 0.06, o, mtof(n)));
     sweep(t, 1.2, 0.15, 2000, 300, rev);
   },
+  // Trugbild-Bastion (v0.4.42)
+  glitch: (t, o) => {
+    // Bildfehler: drei abgehackte Rechteck-Pieper auf springenden Tönen, dazwischen hartes Knacken
+    [1320, 660, 1980].forEach((f, j) => tone(f, t + j * 0.045, 0.03, 'square', 0.08, o));
+    noise(t + 0.02, 0.03, 0.4, 'bandpass', 3500, o);
+    noise(t + 0.11, 0.02, 0.3, 'highpass', 6000, o);
+  },
+  holo: (t, o, rev) => {
+    // Hologramm erscheint oder zerfällt: heller Gleitton nach oben mit Flirren, leise verhallend
+    tone(500, t, 0.25, 'triangle', 0.1, o, 1800);
+    tone(1500, t + 0.05, 0.2, 'sine', 0.05, rev, 2600);
+    noise(t, 0.2, 0.12, 'highpass', 5000, o);
+  },
+  scan: (t, o, rev) => {
+    // Scanner hat etwas erfasst: zwei kurze, hohe Pieptöne, dann ein fallender Ton
+    tone(1760, t, 0.06, 'square', 0.06, o);
+    tone(1760, t + 0.1, 0.06, 'square', 0.06, o);
+    tone(1400, t + 0.2, 0.25, 'sine', 0.06, rev, 700);
+  },
 
   /* --- Bosse (gemeinsam für alle drei) --- */
   phase: (t, o, rev) => {
@@ -1608,7 +1659,11 @@ const SFX_TRIM = {
   gravity: -15.0,
   warp: 8.6,
   implode: -11.5,
-  timeslow: 4.9
+  timeslow: 4.9,
+  // Trugbild-Bastion (v0.4.42, gemessen wie oben; Bildfehler und Hologramme kommen oft, daher etwa -16 dB)
+  glitch: 6.4,
+  holo: 8.2,
+  scan: 6.7
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

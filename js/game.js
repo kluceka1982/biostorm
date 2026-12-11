@@ -90,7 +90,7 @@ function newGame(n, mode = '', start = true) {
   G = { n, mode, level: 0, cash: 0, players: [], conts: CONTINUES, contUsed: 0, note: [] };
   // Geflogener Weg (Sektor-Indizes je Ebene): normal ab Brutnest, die Sternenkarte trägt die Wahl ein;
   // die Bossjagd fliegt alle Sektoren in fester Reihenfolge (js/starmap.js)
-  G.route = mode == 'rush' ? RUSH_ROUTE.filter(k => LV[k]) : [0];
+  G.route = mode == 'rush' ? RUSH_ROUTE.filter(secOn) : [0]; // Sektoren im Bau (wip) fehlen
   G.xtra = ''; // Extra des laufenden Sektors von der Sternenkarte (STAR_XTRA)
   G.cut = mode == 'rush' ? [] : starCuts(); // fehlende Verbindungen der Sternenkarte in diesem Lauf (js/starmap.js)
   for (let i = 0; i < n; i++) {

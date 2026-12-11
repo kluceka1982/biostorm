@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.41';
+const VERSION = '0.4.42';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.42',
+    date: '2026-12-11',
+    notes: [
+      'Neuer Sektor Trugbild-Bastion (Ebene 2 der Sternenkarte), eine Maschinenfestung, die der Schwarm übernommen hat. Regel des Sektors: Nur Echtes wirft einen Schatten. Holo-Wände zum Durchfliegen und Durchschießen neben echten, die blockieren; Spiegelschiffe, die die Bewegung eines Piloten spiegeln und nur beim Feuern verwundbar sind, Glitch-Drohnen mit flackernder Vorwarnung, Projektor-Türme, die Trugbilder anderer Gegner ins Feld werfen (ein Lichtfaden verrät sie), Scanner mit Suchkegeln',
+      'Ereignisse Systemabsturz (Holo-Wände werden im Takt massiv, Gegnerkugeln frieren ein) und Spiegelsaal (die Mitte wird zum Spiegel, jeder Gegner bekommt ein Trugbild; spiegelbildlich fliegen bricht ihn), Mini-Boss Spiegelwächter mit drehbarem Spiegelschild (Koop: zwei Treffer aus zwei Winkeln zugleich), Boss Der Vielgesichtige, "Das Echo der Maschine": teilt sich in drei Körper; kreuzen sich die Peilstrahlen beider Piloten auf dem echten, ist er entlarvt, allein schafft das ein Ladeschuss. Neue Todesart Bildfehler',
+      'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor'
+    ]
+  },
   {
     v: '0.4.41',
     date: '2026-12-11',
@@ -827,20 +836,19 @@ const LV = [
     wip: true
   },
   {
+    // Ab v0.4.42 fertig: eigene Gegner, Ereignisse, Boss und Bonus in js/holo.js, Grafik in js/holoart.js
     name: 'Trugbild-Bastion',
-    boss: 'Der Vielgesichtige', // eigener Schlüssel später: bk 'mirage', th 'holo', song 'lv11'
-    bk: 'bastion', // leiht: Bastion-7
-    th: 'mech', // leiht: Station Kerberos
-    lend: 2,
+    boss: 'Der Vielgesichtige',
+    bk: 'mirage',
+    th: 'holo',
     layer: 2,
-    song: 'lv1', // leiht
+    song: 'lv11',
     step: 1,
-    bonus: ['locks'], // leiht; eigene Bonus-Etappe: Datenstrom
+    bonus: ['stream'],
     rim: '#ff5ad8',
     acc: '#78fff0',
     eb: '#ffe07a',
-    space: ['#06030c', '#1a0a22'],
-    wip: true
+    space: ['#06030c', '#1a0a22']
   }
 ];
 /** Testschalter: index.html#wip zeigt auch Sektoren, die noch gebaut werden (LV[k].wip). */
@@ -850,7 +858,7 @@ const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
-const RUSH_ROUTE = [0, 1, 4, 6, 2, 5, 7, 3];
+const RUSH_ROUTE = [0, 1, 4, 6, 2, 5, 7, 11, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),
