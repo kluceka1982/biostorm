@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.52';
+const VERSION = '0.4.53';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.53',
+    date: '2026-12-11',
+    notes: [
+      'Bossjagd mit sechs zufälligen Bossen (Phil): Jeder Lauf fliegt das Brutnest, je zwei zufällige Sektoren der Ebenen 1 und 2 (leichtere zuerst) und den Befallenen Kern, statt alle zwölf am Stück. Die Bossjagd-Aufträge sind an die kürzere Strecke angepasst (drei Bosse ohne Pulsbombe, zwei Bosse unter 60 Sekunden, Gold in zwei Boss-Wertungen, Resonanz 6-mal bzw. zu zweit 12-mal)'
+    ]
+  },
   {
     v: '0.4.52',
     date: '2026-12-11',
@@ -928,7 +935,8 @@ const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /**
- * Bossjagd: alle Bosse in fester Reihenfolge, je Ebene nach Schwierigkeit sortiert (Indizes in LV).
+ * Bossjagd: alle Bosse, je Ebene nach Schwierigkeit sortiert (Indizes in LV). Ab v0.4.53 fliegt eine Bossjagd
+ * nur sechs davon (rushRoute in js/meta.js), in dieser Reihenfolge.
  * v0.4.52 (Schritt 6) nach Bot-Bosszeiten der Bossjagd neu geordnet (solo/zu zweit, Sekunden):
  * Ebene 1 Tiefenschlund 65/55, Glutschmiede 74/64, Echogrotte 99/60, Sonnenkorona 69/40, Frostschweif 140/87;
  * Ebene 2 Trugbild-Bastion 57/38, Vorläufergruft 69/51, Singularität 75/61, Schiffsfriedhof 83/54, Kerberos 67/90.

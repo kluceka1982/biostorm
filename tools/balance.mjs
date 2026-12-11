@@ -8,7 +8,7 @@
 //                                             6 Glutschmiede, 7 Singularität, 8 Sonnenkorona, 9 Echogrotte,
 //                                             10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
-//   node tools/balance.mjs rush [--coop]      Bossjagd: alle Bosse am Stück mit Startkasse (RUSH_ROUTE)
+//   node tools/balance.mjs rush [--coop]      Bossjagd: sechs zufällige Bosse am Stück mit Startkasse (rushRoute)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)

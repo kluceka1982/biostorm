@@ -11,7 +11,7 @@
  * Ort höchstens STAR_KEEP Wege nach oben, auch der Start (G.cut, starCuts).
  *
  * Ablauf: Boss → Bonus-Etappe → Sternenkarte → Händler → nächster Sektor. Die Wahl steht in G.route
- * (Sektor-Index je Ebene). Die Bossjagd fliegt ohne Karte alle Sektoren in fester Reihenfolge (RUSH_ROUTE).
+ * (Sektor-Index je Ebene). Die Bossjagd fliegt ohne Karte sechs zufällige Sektoren (rushRoute, js/meta.js).
  *
  * Extras: Ein Knoten kann ein Extra tragen (mehr Elite, dichtere Wellen …). Dafür gibt es am Sektorende
  * 10 % der im Sektor verdienten Credits obendrauf (Phil: "nur 10 % mehr Credits").

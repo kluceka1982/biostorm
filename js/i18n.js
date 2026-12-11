@@ -394,16 +394,18 @@ const I18N = {
   '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
   'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal':
     'Boss rush and contracts tuned (step 6): boss rush has its own contracts (six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance, new: one boss without taking a hit), gold is possible there again (pulse bombs instead of combo in the rating), the twelve bosses come in order of their measured fight times (Cryo Colossus no longer third). Stricter in a normal run: six elite enemies, two bosses in under 45 seconds, resonance 40 times with two pilots',
+  'Bossjagd mit sechs zufälligen Bossen (Phil): Jeder Lauf fliegt das Brutnest, je zwei zufällige Sektoren der Ebenen 1 und 2 (leichtere zuerst) und den Befallenen Kern, statt alle zwölf am Stück. Die Bossjagd-Aufträge sind an die kürzere Strecke angepasst (drei Bosse ohne Pulsbombe, zwei Bosse unter 60 Sekunden, Gold in zwei Boss-Wertungen, Resonanz 6-mal bzw. zu zweit 12-mal)':
+    'Boss rush with six random bosses: each run flies the Brood Nest, two random sectors each from layers 1 and 2 (easier ones first) and the Infested Core, instead of all twelve in a row. The boss rush contracts fit the shorter route (three bosses without a pulse bomb, two bosses in under 60 seconds, gold in two boss ratings, resonance 6 times or 12 times with two pilots)',
   // Aufträge ab v0.4.52 (Schritt 6): strengere Ziele im Lauf, eigene Ziele in der Bossjagd
   'Zwei Bosse in unter 45 Sekunden': 'Two bosses in under 45 seconds',
   'Sechs Elite-Gegner abschießen': 'Destroy six elite enemies',
-  'Sechs Bosse ohne Pulsbombe': 'Six bosses without a pulse bomb',
-  'Drei Bosse in unter 60 Sekunden': 'Three bosses in under 60 seconds',
-  'Gold in drei Boss-Wertungen': 'Gold in three boss ratings',
   'Resonanz 40-mal zünden': 'Ignite resonance 40 times',
-  'Resonanz 10-mal zünden': 'Ignite resonance 10 times',
-  'Resonanz 20-mal zünden': 'Ignite resonance 20 times',
   'Einen Boss ohne Treffer': 'One boss without taking a hit',
+  'Drei Bosse ohne Pulsbombe': 'Three bosses without a pulse bomb',
+  'Zwei Bosse in unter 60 Sekunden': 'Two bosses in under 60 seconds',
+  'Gold in zwei Boss-Wertungen': 'Gold in two boss ratings',
+  'Resonanz 6-mal zünden': 'Ignite resonance 6 times',
+  'Resonanz 12-mal zünden': 'Ignite resonance 12 times',
   // Lizenz ab v0.4.40: Alle Rechte vorbehalten
   'Neue Lizenz: Biostorm ist jetzt "Alle Rechte vorbehalten" (Copyright 2026 Philipp Kluck). Der Code bleibt einsehbar, Nutzung, Kopie, Änderung und Weitergabe nur mit schriftlicher Erlaubnis; PixiJS und PeerJS behalten ihre MIT-Lizenz':
     'New license: Biostorm is now "All rights reserved" (Copyright 2026 Philipp Kluck). The code stays visible, but use, copying, changes and distribution need written permission; PixiJS and PeerJS keep their MIT license',

@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.53
+- Boss rush with six random bosses: each run flies the Brood Nest, two random sectors each from layers 1 and 2 (easier ones first, `rushRoute()` in `js/meta.js`) and the Infested Core, instead of all twelve in a row
+- Boss rush contracts fit the shorter route: three bosses without a pulse bomb, two bosses in under 60 seconds, gold in two boss ratings, resonance 6 times (12 with two pilots)
+
 ### 0.4.52
 - Boss rush and contracts tuned with the balance bot (step 6). Boss rush now has its own contracts: six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance 10 times (20 with two pilots) and the new "one boss without taking a hit" (`TASKS` with `rush`/`duo` values, `taskDef()` in `js/meta.js`)
 - Boss rush rating: without waves there is no combo, so gold was impossible; the third goal there is now "no pulse bomb"

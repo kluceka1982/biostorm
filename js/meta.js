@@ -342,7 +342,7 @@ function drawNotes() {
  * v0.4.52 (Schritt 6) nachgemessen: "Elite" und "Boss unter 45 s" schaffte der Bot schon nach 6–8 Minuten,
  * deshalb sechs Elite-Gegner und zwei schnelle Bosse.
  *
- * Bossjagd (v0.4.52): Ein Eintrag mit rush: { n, goal, cash } gilt dort mit eigenem Text und Ziel (zwölf Bosse am
+ * Bossjagd (v0.4.52): Ein Eintrag mit rush: { n, goal, cash } gilt dort mit eigenem Text und Ziel (sechs Bosse am
  * Stück sind etwas anderes als ein Lauf mit vier), only: 'rush' gibt es nur in der Bossjagd, RUSH_NO_TASKS nie dort.
  * Immer über taskDef(id) lesen, nie direkt aus TASKS.
  */
@@ -353,19 +353,19 @@ const TASKS = {
     n: 'Zwei Sektoren ohne Pulsbombe',
     goal: 2,
     cash: 250,
-    rush: { n: 'Sechs Bosse ohne Pulsbombe', goal: 6, cash: 250 }
+    rush: { n: 'Drei Bosse ohne Pulsbombe', goal: 3, cash: 250 }
   },
   bossfast: {
     n: 'Zwei Bosse in unter 45 Sekunden',
     goal: 2,
     cash: 300,
-    rush: { n: 'Drei Bosse in unter 60 Sekunden', goal: 3, cash: 300 } // zählt über taskProgress('boss60')
+    rush: { n: 'Zwei Bosse in unter 60 Sekunden', goal: 2, cash: 300 } // zählt über taskProgress('boss60')
   },
   silver: {
     n: 'Silber oder Gold in einer Sektor-Wertung',
     goal: 1,
     cash: 250,
-    rush: { n: 'Gold in drei Boss-Wertungen', goal: 3, cash: 300 } // zählt über taskProgress('gold')
+    rush: { n: 'Gold in zwei Boss-Wertungen', goal: 2, cash: 300 } // zählt über taskProgress('gold')
   },
   bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 200 },
   wcap: { n: 'Drei Waffenkapseln einsammeln', goal: 3, cash: 200 },
@@ -376,7 +376,7 @@ const TASKS = {
     goal: 25,
     cash: 250,
     duo: { n: 'Resonanz 40-mal zünden', goal: 40 },
-    rush: { n: 'Resonanz 10-mal zünden', goal: 10, cash: 250, duo: { n: 'Resonanz 20-mal zünden', goal: 20 } }
+    rush: { n: 'Resonanz 6-mal zünden', goal: 6, cash: 250, duo: { n: 'Resonanz 12-mal zünden', goal: 12 } }
   },
   // Nur Bossjagd: ein Boss ganz ohne Treffer (der Bot wird kaum getroffen und schafft es fast immer,
   // für Menschen ist es das schwerste Ziel der Liste)
@@ -584,7 +584,7 @@ const MODES = {
   arcade: { need: () => Object.keys(META.bonus).length > 0, hint: 'Erst eine Bonus-Etappe im Spiel erreichen' }
 };
 /** Bossarten, die man für die Bossjagd einmal besiegt haben muss (bleibt bei den ersten sechs, damit niemand die
-    schon freigeschaltete Bossjagd verliert; gejagt werden trotzdem alle Bosse aus RUSH_ROUTE). */
+    schon freigeschaltete Bossjagd verliert; gejagt werden je Lauf sechs zufällige Bosse aus RUSH_ROUTE, siehe rushRoute). */
 const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1, cryo: 1, admiral: 1 };
 const modeOpen = id => MODES[id].need() || (DEBUG && /unlock/i.test(location.hash));
 
@@ -710,7 +710,26 @@ function mkCheckpoint(boss) {
 /** Startkasse der Bossjagd: genug für zwei, drei Upgrades beim ersten Händler
     (v0.4.1: 2000 statt 1500, passend zu den teureren Händlerpreisen; der Bot stand sonst mit Kanone 2 vor dem Kern). */
 const RUSH_CASH = 2000;
-/** Bossjagd: alle zwölf Bosse nacheinander (RUSH_ROUTE), dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
+/** Bossjagd-Bosse je Wahl-Ebene (Phil, 2026-12-11: sechs zufällige statt aller zwölf, etwa so lang wie früher). */
+const RUSH_PER_LAYER = 2;
+/**
+ * Weg einer Bossjagd: Brutnest, je RUSH_PER_LAYER zufällige Sektoren der Ebenen 1 und 2, Befallener Kern.
+ * Innerhalb einer Ebene bleibt die Reihenfolge aus RUSH_ROUTE (leichtere Bosse zuerst, js/core.js).
+ * Sektoren im Bau (wip) fehlen.
+ */
+function rushRoute() {
+  const route = RUSH_ROUTE.filter(secOn),
+    pick = [];
+  for (let l = 1; l <= 2; l++) {
+    const row = route.filter(k => LV[k].layer == l);
+    // zufällige Auswahl ziehen, danach wieder in die Reihenfolge der Schwierigkeit bringen
+    const chosen = [];
+    while (chosen.length < RUSH_PER_LAYER && row.length) chosen.push(row.splice((Math.random() * row.length) | 0, 1)[0]);
+    pick.push(...chosen.sort((a, b) => route.indexOf(a) - route.indexOf(b)));
+  }
+  return [...route.filter(k => LV[k].layer == 0), ...pick, ...route.filter(k => LV[k].layer == 3)];
+}
+/** Bossjagd: sechs Bosse nacheinander (rushRoute), dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
 function startRush(n) {
   newGame(n, 'rush', false);
   G.cash = RUSH_CASH;
