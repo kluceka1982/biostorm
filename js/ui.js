@@ -788,7 +788,7 @@ function drawPause() {
   else if (G && G.mode != 'school') txt(curSec().name, lx0, ly + 42, 15, '#c9d4e2', 'left', 600);
 
   // Liste links: Pausenmenü oder Optionen (gleiche Einträge wie im Titel)
-  if (OPT) groupList(OPTION_ITEMS(), OPT, 'popt', 48, 196, 380);
+  if (OPT) groupList(OPTION_ITEMS(), OPT, 'popt', 48, 196, 380, MENU_ACCENT, OPT_ROW_H);
   else groupList(PAUSE_ITEMS(), PM, 'pause', 48, 206, 380);
 
   // Rechts: Aufträge dieses Laufs (js/meta.js) als Tafel mit Akzentkante, nur im Pausenmenü selbst
@@ -1023,7 +1023,7 @@ function drawTitle() {
     main = TM.mode == 'menu' && !OPT && !XMENU;
   // Extras, Hangar, Bestenliste (js/meta.js); etwas tiefer, weil darüber noch der Titel des Untermenüs steht
   if (TM.mode == 'menu' && XMENU && !OPT) drawExtras(mx, my + 20);
-  else if (TM.mode == 'menu' && OPT) groupList(OPTION_ITEMS(), OPT, 'opt', mx, my - 10, mw);
+  else if (TM.mode == 'menu' && OPT) groupList(OPTION_ITEMS(), OPT, 'opt', mx, my - 10, mw, MENU_ACCENT, OPT_ROW_H);
   else if (TM.mode == 'menu') groupList(TITLE_ITEMS(), MENU, 'title', mx, my, mw);
   else drawOnlineBox(mx, my, mw);
 

@@ -335,8 +335,47 @@ const mouseMoves = () => MOUSE_MODE == 'move' && mouseLive();
  */
 const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, reso: false, unlockT: 0, wake: 0 };
 
-/** Empfindlichkeit: logische Spielpunkte je Bildschirmpixel Mausbewegung. */
-const MOUSE_SENS = 0.9;
+/**
+ * Empfindlichkeit der eingefangenen Maus (Schritt 5, v0.4.50): logische Spielpunkte je Bildschirmpixel Mausbewegung.
+ * Fünf Stufen im Optionsmenü, Standard "Normal" (0.9, der alte feste Wert). Die Leine (MOUSE_LEASH) bleibt gleich,
+ * das Schiff fliegt also nie schneller als mit Tasten; höhere Stufen brauchen nur weniger Weg auf dem Tisch.
+ */
+const MOUSE_SENS_STEPS = [
+  { n: 'Sehr langsam', k: 0.45 },
+  { n: 'Langsam', k: 0.65 },
+  { n: 'Normal', k: 0.9 },
+  { n: 'Schnell', k: 1.25 },
+  { n: 'Sehr schnell', k: 1.7 }
+];
+const MOUSE_SENS_KEY = 'biostorm-mouse-sens';
+/** Gewählte Stufe (Index in MOUSE_SENS_STEPS), im Browser gespeichert. */
+let MOUSE_SENS_I = (() => {
+  try {
+    const v = localStorage.getItem(MOUSE_SENS_KEY);
+    return v === null ? 2 : clamp(Math.round(+v) || 0, 0, MOUSE_SENS_STEPS.length - 1);
+  } catch (e) {
+    return 2;
+  }
+})();
+
+/** Aktueller Faktor der Mausbewegung. */
+const mouseSens = () => MOUSE_SENS_STEPS[MOUSE_SENS_I].k;
+
+/** Anzeigename der Stufe im Optionsmenü (deutsch, tr() übersetzt). */
+const mouseSensName = () => MOUSE_SENS_STEPS[MOUSE_SENS_I].n;
+
+/**
+ * Optionsmenü: Stufe ändern und speichern. dir = -1 (links) oder +1 (rechts);
+ * ohne Richtung (Bestätigen, Klick) geht es eine Stufe weiter und nach "Sehr schnell" wieder zu "Sehr langsam".
+ */
+function stepMouseSens(dir) {
+  const n = MOUSE_SENS_STEPS.length;
+  MOUSE_SENS_I = dir ? clamp(MOUSE_SENS_I + dir, 0, n - 1) : (MOUSE_SENS_I + 1) % n;
+  try {
+    localStorage.setItem(MOUSE_SENS_KEY, String(MOUSE_SENS_I));
+  } catch (e) {}
+  sfx('select');
+}
 /** Leine: so weit (logische Punkte) darf das unsichtbare Ziel dem Schiff vorauslaufen. Kurz = direktes Gefühl. */
 const MOUSE_LEASH = 40;
 /**
@@ -408,8 +447,8 @@ function mouseSteer(o, p) {
   }
   if (locked && MSTEER.on) {
     // Relativ: Bewegung schiebt das Ziel, die Leine hält es nah am Schiff
-    MSTEER.x += MSTEER.mvx * MOUSE_SENS;
-    MSTEER.y += MSTEER.mvy * MOUSE_SENS;
+    MSTEER.x += MSTEER.mvx * mouseSens();
+    MSTEER.y += MSTEER.mvy * mouseSens();
     if (p) {
       const vx = MSTEER.x - p.x,
         vy = MSTEER.y - p.y,

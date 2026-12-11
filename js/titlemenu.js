@@ -88,6 +88,8 @@ function flyEase(age, row) {
 const ROW_H = 28,
   ROW_H_SUB = 46,
   GROUP_H = 26;
+/** Engere Zeilen für das Optionsmenü (zwölf Einträge in drei Gruppen, ab v0.4.50 mit Mausempfindlichkeit). */
+const OPT_ROW_H = 25;
 
 /**
  * Höhe, die groupList für diese Einträge braucht (zum Platzieren von Tafeln darunter).
@@ -110,9 +112,10 @@ function groupListHeight(items) {
  *   grp = Überschrift der Gruppe (erscheint, wenn sie wechselt), ic = Icon aus MENU_ICONS,
  *   sub() = zweite, kleinere Zeile (z. B. Spielstand), tag = Farbe für val (z. B. "NEU" in Gelb),
  *   vol = Lautstärke-Regler wie in menuList (js/ui.js).
- * key = Name der Liste für den Einflug. Liefert die Unterkante der Liste.
+ * key = Name der Liste für den Einflug. rowH = Höhe einer normalen Zeile (lange Listen wie die Optionen
+ * rücken etwas enger, damit "Zurück" nicht in die Tastenhilfe rutscht). Liefert die Unterkante der Liste.
  */
-function groupList(items, menu, key, x, y0, w, col = MENU_ACCENT) {
+function groupList(items, menu, key, x, y0, w, col = MENU_ACCENT, rowH = ROW_H) {
   const age = menuFly(key);
   let y = y0,
     grp = null;
@@ -133,7 +136,7 @@ function groupList(items, menu, key, x, y0, w, col = MENU_ACCENT) {
     grp = it.grp || null;
 
     const sub = it.sub ? it.sub() : '',
-      h = sub ? ROW_H_SUB : ROW_H;
+      h = sub ? ROW_H_SUB : rowH;
     drawGroupRow(it, j, menu, x + (flyEase(age, j) - 1) * 40, y, w, h, col, sub, flyEase(age, j));
     y += h;
   });

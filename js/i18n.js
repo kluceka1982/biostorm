@@ -275,6 +275,15 @@ const I18N = {
   'Auch im Modus "Lenken + Feuer" lässt sich mit Tasten lenken und mit der Maus schießen: leichtes Zittern beim Klicken holt die Steuerung nicht mehr zur Maus, erst eine deutliche Bewegung':
     'In "Steer + fire" mode you can also steer with keys and shoot with the mouse: slight jitter while clicking no longer hands steering to the mouse, only a clear movement does',
   Mausmodus: 'Mouse mode',
+  // v0.4.50: Mausempfindlichkeit (js/controls.js, MOUSE_SENS_STEPS)
+  'Neue Option Mausempfindlichkeit (Optionen → Eingabe): fünf Stufen von Sehr langsam bis Sehr schnell, Standard Normal wie bisher; links/rechts stuft ab und auf. Das Schiff fliegt nie schneller als mit Tasten, höhere Stufen brauchen nur weniger Mausweg. Optionsliste rückt etwas enger zusammen':
+    'New option Mouse sensitivity (Options → Input): five levels from Very slow to Very fast, default Normal as before; left/right steps down and up. The ship never flies faster than with keys, higher levels just need less mouse travel. The options list is slightly more compact',
+  Mausempfindlichkeit: 'Mouse sensitivity',
+  'Sehr langsam': 'Very slow',
+  Langsam: 'Slow',
+  Normal: 'Normal',
+  Schnell: 'Fast',
+  'Sehr schnell': 'Very fast',
   'Nur Feuer': 'Fire only',
   'Lenken + Feuer': 'Steer + fire',
   'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe': 'Keys steer · left click fire · right click bomb',

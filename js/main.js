@@ -80,6 +80,8 @@ const OPTION_ITEMS = () => [
   { grp: 'Eingabe', ic: 'key', n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
   { grp: 'Eingabe', ic: 'mouse', n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
   { grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
+  // Empfindlichkeit der eingefangenen Maus (js/controls.js), links/rechts stuft ab und auf
+  { grp: 'Eingabe', ic: 'mouse', n: 'Mausempfindlichkeit', val: mouseSensName, lr: stepMouseSens, a: () => stepMouseSens(0) },
   // Rumble am Gamepad bei Treffern, Bomben und Bossen (js/feedback.js)
   { grp: 'Eingabe', ic: 'rumble', n: 'Rumble', val: rumbleName, a: toggleRumble },
   { grp: 'Ton', ic: 'note', n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
@@ -224,9 +226,10 @@ function navMenu(m, items) {
   m.cur %= items.length;
   const it = items[m.cur];
   if (it.val && (k.left || k.right)) {
-    // Umschalter (z. B. Sprache): links/rechts wie Bestätigen
+    // Umschalter (z. B. Sprache): links/rechts wie Bestätigen; Stufenregler (lr) gehen in die gedrückte Richtung
     sfx('tick');
-    it.a();
+    if (it.lr) it.lr(k.left ? -1 : 1);
+    else it.a();
     return k;
   }
   if (it.vol && (k.left || k.right)) {
