@@ -14,6 +14,11 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // v0.4.45: Sektor Echogrotte
+  'Neuer Sektor Echogrotte (Ebene 1): ein hohler Kristall-Asteroid, in dem alles singt. Eigene Schüsse prallen an Kristall ab (Wände, Bildränder, Kristallbrocken, Spaltwand), höchstens dreimal, und treffen über Bande härter; beide Schiffe senden im Takt Sonarringe aus. Schallflatterer (nur im Sonar sichtbar), Stimmgabeltürme (Ringwellen, im leisen Halbtakt durchfliegen), Kristallschnecken (nach einem Treffer kurz weich) und Drusenaugen in der Wand (nur über Bande zu treffen)':
+    'New sector Echo Grotto (layer 1): a hollow crystal asteroid where everything sings. Your own shots bounce off crystal (walls, screen edges, crystal rocks, the split wall) up to three times and hit harder as bank shots; both ships send out sonar rings on the beat. Sound flutterers (only visible in the sonar), tuning fork towers (ring waves, fly through on the quiet half-beat), crystal snails (briefly soft after a hit) and geode eyes in the wall (only reachable with bank shots)',
+  'Ereignisse Resonanzbeben (Splitter regnen in Bahnen) und Stille (die Musik bricht ab, nur die Sonarringe zeigen die Grotte), Mini-Boss Kristallweber (Koop-Zug: die Zinken seiner Stimmgabel im Takt abwechselnd treffen), Boss Glockenwurm "Der singende Abgrund" (in den Liedpausen leuchten Risse, Schulterrisse nur über Bande, zu zweit gleichzeitig = Gleichklang), Koop-Manöver Klangdruse und Echopaar, Bonus-Etappe Klangtunnel, eigene Musik, Abzeichen Unberührt: Glockenwurm und Über Bande, Lackierung Amethyst':
+    'Events Resonance quake (shards rain down in lanes) and Silence (the music stops, only the sonar rings show the cave), mini-boss Crystal Weaver (co-op move: hit the prongs of its tuning fork alternately on the beat), boss Bell Wyrm "The Singing Abyss" (cracks glow in the pauses of its song, shoulder cracks only via bank shots, hitting together = unison), co-op manoeuvres Chord druse and Echo pair, bonus stage Sound Tunnel, own music, badges Untouched: Bell Wyrm and Bank shot, paint Amethyst',
   // v0.4.42: Trugbild-Bastion
   'Neuer Sektor Trugbild-Bastion (Ebene 2 der Sternenkarte), eine Maschinenfestung, die der Schwarm übernommen hat. Regel des Sektors: Nur Echtes wirft einen Schatten. Holo-Wände zum Durchfliegen und Durchschießen neben echten, die blockieren; Spiegelschiffe, die die Bewegung eines Piloten spiegeln und nur beim Feuern verwundbar sind, Glitch-Drohnen mit flackernder Vorwarnung, Projektor-Türme, die Trugbilder anderer Gegner ins Feld werfen (ein Lichtfaden verrät sie), Scanner mit Suchkegeln':
     'New sector Mirage Bastion (layer 2 of the star map), a machine fortress taken over by the swarm. Rule of the sector: only real things cast a shadow. Holo walls you can fly and shoot through next to real ones that block you; mirror ships that copy a pilot\'s moves and are only vulnerable while firing, glitch drones that hop with a flickering warning, projector towers that throw decoys of other enemies into the field (a light thread gives them away), scanners with search cones',
@@ -1065,6 +1070,20 @@ const I18N = {
   'Eine Sonneneruption ohne Treffer überstehen': 'Survive a solar flare without getting hit',
   Korona: 'Corona',
   Sonnenfinsternis: 'Eclipse',
+  // v0.4.42: Sektor Echogrotte (js/echo.js)
+  Resonanzbeben: 'Resonance quake',
+  Stille: 'Silence',
+  Kristallweber: 'Crystal Weaver',
+  'Der singende Abgrund': 'The Singing Abyss',
+  Klangtunnel: 'Sound Tunnel',
+  'Fliege im Takt durch die Klangringe · Splittern ausweichen': 'Fly through the sound rings on the beat · dodge the shards',
+  'Fliegt im Takt durch die Klangringe · Zusammen im selben Ring zählt mehr':
+    'Fly through the sound rings on the beat · passing the same ring together counts more',
+  'Den Glockenwurm ohne Treffer besiegen': 'Beat the Bell Wyrm without getting hit',
+  'Über Bande': 'Bank shot',
+  'Einen Gegner mit einem Schuss erledigen, der zweimal abgeprallt ist':
+    'Destroy an enemy with a shot that has bounced twice',
+  Amethyst: 'Amethyst',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */

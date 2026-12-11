@@ -1260,7 +1260,7 @@ function drawObstacle(b) {
   if (b.k == 'laser') {
     const l = wallX(0, b.y) / 2,
       r = wallX(1, b.y) / 2,
-      deep = PAL.th == 'deep' || PAL.th == 'ice', // Tiefenschlund und Frostschweif: Blitzschranke zwischen Kristallen
+      deep = PAL.th == 'deep' || PAL.th == 'ice' || PAL.th == 'echo', // Tiefenschlund, Frostschweif, Echogrotte: Blitzschranke zwischen Kristallen
       col = deep ? '#8fe8ff' : '#ff3b30';
     for (const s of [0, 1]) {
       const ex = s ? r : l;

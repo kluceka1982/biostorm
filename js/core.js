@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.44';
+const VERSION = '0.4.45';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.45',
+    date: '2026-12-11',
+    notes: [
+      'Neuer Sektor Echogrotte (Ebene 1): ein hohler Kristall-Asteroid, in dem alles singt. Eigene Schüsse prallen an Kristall ab (Wände, Bildränder, Kristallbrocken, Spaltwand), höchstens dreimal, und treffen über Bande härter; beide Schiffe senden im Takt Sonarringe aus. Schallflatterer (nur im Sonar sichtbar), Stimmgabeltürme (Ringwellen, im leisen Halbtakt durchfliegen), Kristallschnecken (nach einem Treffer kurz weich) und Drusenaugen in der Wand (nur über Bande zu treffen)',
+      'Ereignisse Resonanzbeben (Splitter regnen in Bahnen) und Stille (die Musik bricht ab, nur die Sonarringe zeigen die Grotte), Mini-Boss Kristallweber (Koop-Zug: die Zinken seiner Stimmgabel im Takt abwechselnd treffen), Boss Glockenwurm "Der singende Abgrund" (in den Liedpausen leuchten Risse, Schulterrisse nur über Bande, zu zweit gleichzeitig = Gleichklang), Koop-Manöver Klangdruse und Echopaar, Bonus-Etappe Klangtunnel, eigene Musik, Abzeichen Unberührt: Glockenwurm und Über Bande, Lackierung Amethyst'
+    ]
+  },
   {
     v: '0.4.44',
     date: '2026-12-11',
@@ -820,19 +828,17 @@ const LV = [
   },
   {
     name: 'Echogrotte',
-    boss: 'Glockenwurm', // eigener Schlüssel später: bk 'bell', th 'echo', song 'lv9'
-    bk: 'cryo', // leiht: Kryokoloss
-    th: 'ice', // leiht: Frostschweif
-    lend: 4,
+    boss: 'Glockenwurm',
+    bk: 'bell',
+    th: 'echo', // ab v0.4.42 fertig: eigene Datei js/echo.js, Grafik/Musik js/echoart.js
     layer: 1,
-    song: 'lv4', // leiht
+    song: 'lv9',
     step: 0.5,
-    bonus: ['aurora'], // leiht; eigene Bonus-Etappe: Klangtunnel
-    rim: '#9fe8ff',
+    bonus: ['tunnel'],
+    rim: '#c89aff',
     acc: '#ff8af0',
-    eb: '#ffe07a',
-    space: ['#03020a', '#0e0a2e'],
-    wip: true
+    eb: '#9fe8ff',
+    space: ['#03020a', '#0e0a2e']
   },
   {
     name: 'Vorläufergruft',
@@ -871,7 +877,7 @@ const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
-const RUSH_ROUTE = [0, 1, 4, 6, 8, 2, 5, 7, 11, 3];
+const RUSH_ROUTE = [0, 1, 4, 6, 8, 9, 2, 5, 7, 11, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),

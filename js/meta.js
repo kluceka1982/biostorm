@@ -250,6 +250,9 @@ const BADGES = [
   // Trugbild-Bastion (js/holo.js, ab v0.4.42)
   { id: 'nh_mirage', n: 'Unberührt: Der Vielgesichtige', d: 'Den Vielgesichtigen ohne Treffer besiegen' },
   { id: 'crosslock', n: 'Kreuzpeilung', d: 'Den echten Vielgesichtigen zu zweit mit gekreuzten Peilstrahlen entlarven' },
+  // Echogrotte (js/echo.js, ab v0.4.42)
+  { id: 'nh_bell', n: 'Unberührt: Glockenwurm', d: 'Den Glockenwurm ohne Treffer besiegen' },
+  { id: 'bank', n: 'Über Bande', d: 'Einen Gegner mit einem Schuss erledigen, der zweimal abgeprallt ist' },
   { id: 'atlas', n: 'Sternenatlas', d: 'Jeden Sektor der Sternenkarte einmal säubern' },
   { id: 'dare', n: 'Wagemut', d: 'Einen Sektor mit Extra von der Sternenkarte in Gold säubern' },
   { id: 'bgold', n: 'Bonusjäger', d: 'Gold in einer Bonus-Etappe' },
@@ -463,6 +466,7 @@ const PAINTS = [
   { n: 'Neonphantom', tint: '#f0c8ff', acc: '#ff5ad8', need: 'nh_mirage' },
   { n: 'Korona', tint: '#fff0b8', acc: '#ffd25a', need: 'nh_helio' },
   { n: 'Sonnenfinsternis', tint: '#a89a90', acc: '#fff2b0', need: 'shade' },
+  { n: 'Amethyst', tint: '#e4ccff', acc: '#ff8af0', need: 'nh_bell' },
   { n: 'Kartograph', tint: '#c8f0ff', acc: '#ffd25e', need: 'atlas' },
   { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
   { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },

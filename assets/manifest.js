@@ -263,6 +263,24 @@ window.BIOSTORM_ASSETS = {
     gatesun: { file: 'sprites/obstacle_gate_sun.png', frames: 1 },
     debrisS: { file: 'sprites/fx_debris_sun.png', frames: 4 },
     map_sun: { file: 'sprites/map_sector_sun.png', frames: 1 },
+    // Echogrotte (echo, js/echoart.js)
+    en_flutter: { file: 'sprites/enemy_soundflutter_echo.png', frames: 1 },
+    en_fork: { file: 'sprites/enemy_tuningfork_echo.png', frames: 1 },
+    en_snail: { file: 'sprites/enemy_crystalsnail_echo.png', frames: 1 },
+    en_snailSoft: { file: 'sprites/enemy_crystalsnail_soft_echo.png', frames: 1 },
+    en_geode: { file: 'sprites/enemy_geodeeye_echo.png', frames: 1 },
+    en_weaver: { file: 'sprites/miniboss_crystalweaver_echo.png', frames: 1 },
+    en_weaverOpen: { file: 'sprites/miniboss_crystalweaver_open_echo.png', frames: 1 },
+    bellBody: { file: 'sprites/boss_bellwyrm_bell.png', frames: 1 },
+    bellSeg: { file: 'sprites/boss_bellwyrm_segment.png', frames: 1 },
+    bellHead: { file: 'sprites/boss_bellwyrm_head.png', frames: 1 },
+    echoDruse: { file: 'sprites/fx_chorddruse_echo.png', frames: 1 },
+    echoShard: { file: 'sprites/fx_shard_echo.png', frames: 1 },
+    rockE: { file: 'sprites/obstacle_crystalrock_echo.png', frames: 1 },
+    rockXLE: { file: 'sprites/obstacle_crystalrock_big_echo.png', frames: 1 },
+    crateecho: { file: 'sprites/obstacle_crystalcrate_echo.png', frames: 1 },
+    gateecho: { file: 'sprites/obstacle_gate_echo.png', frames: 1 },
+    debrisE: { file: 'sprites/fx_debris_echo.png', frames: 4 },
     // Story-Bilder (js/storyart.js)
     stStation: { file: 'sprites/story_station.png', frames: 1 },
     stGiant: { file: 'sprites/story_gasgiant.png', frames: 1 },
@@ -276,6 +294,7 @@ window.BIOSTORM_ASSETS = {
     map_forge: { file: 'sprites/map_sector_forge.png', frames: 1 },
     map_void: { file: 'sprites/map_sector_void.png', frames: 1 },
     map_holo: { file: 'sprites/map_sector_holo.png', frames: 1 },
+    map_echo: { file: 'sprites/map_sector_echo.png', frames: 1 },
     map_hive: { file: 'sprites/map_sector_hive.png', frames: 1 }
   },
   // Hintergrund-Ebenen: 960 x 1280 (fg 960 x 1920) = 480 x 640 Spielpixel in doppelter Pixeldichte.
@@ -314,6 +333,9 @@ window.BIOSTORM_ASSETS = {
     sun_far: 'backgrounds/sun_far.png',
     sun_mid: 'backgrounds/sun_mid.png',
     sun_fg: 'backgrounds/sun_fg.png',
+    echo_far: 'backgrounds/echo_far.png',
+    echo_mid: 'backgrounds/echo_mid.png',
+    echo_fg: 'backgrounds/echo_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
     map_far: 'backgrounds/map_far.png',
     map_mid: 'backgrounds/map_mid.png'
@@ -330,7 +352,8 @@ window.BIOSTORM_ASSETS = {
     void: 'textures/wall_void.png',
     holo: 'textures/wall_holo.png',
     relic: 'textures/wall_relic.png',
-    sun: 'textures/wall_sun.png'
+    sun: 'textures/wall_sun.png',
+    echo: 'textures/wall_echo.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -421,9 +444,18 @@ window.BIOSTORM_ASSETS = {
     flare: 'sfx/flare.wav',
     beam: 'sfx/beam.wav',
     flutter: 'sfx/flutter.wav',
+    chime: 'sfx/chime.wav',
+    toll: 'sfx/toll.wav',
+    echoPing: 'sfx/echoPing.wav',
+    shatter: 'sfx/shatter.wav',
+    echoTone0: 'sfx/echoTone0.wav',
+    echoTone1: 'sfx/echoTone1.wav',
+    echoTone2: 'sfx/echoTone2.wav',
+    echoTone3: 'sfx/echoTone3.wav',
+    echoTone4: 'sfx/echoTone4.wav',
     type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv9=Echogrotte, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -434,6 +466,7 @@ window.BIOSTORM_ASSETS = {
     lv5: 'music/lv5.wav',
     lv6: 'music/lv6.wav',
     lv7: 'music/lv7.wav',
+    lv9: 'music/lv9.wav',
     lv10: 'music/lv10.wav',
     lv11: 'music/lv11.wav',
     lv8: 'music/lv8.wav',

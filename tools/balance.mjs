@@ -5,7 +5,8 @@
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
 //   node tools/balance.mjs boss 2             nur der Boss von Sektor 2 (Index in LV: 0 Brutnest, 1 Tiefenschlund,
 //                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof,
-//                                             6 Glutschmiede, 7 Singularität, 8 Sonnenkorona, 10 Vorläufergruft), solo und koop
+//                                             6 Glutschmiede, 7 Singularität, 8 Sonnenkorona, 9 Echogrotte,
+//                                             10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
 //   node tools/balance.mjs rush [--coop]      Bossjagd: alle Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
@@ -236,6 +237,13 @@ function playInBrowser(cfg) {
         if (!duo) return null;
         if (p.i == 0) return m.ph == 'fly' ? [m.x, m.y + COOP_MINI.moth.reachY - 50] : [m.x - 70, low];
         return [m.x + 30, low];
+      case 'weaver': {
+        // Kristallweber (js/echo.js): zu zweit je eine Zinke der Stimmgabel, allein immer unter die leuchtende;
+        // Vorhalt für das Pendeln, weil die Schüsse eine halbe Sekunde brauchen
+        if (m.open > 0 || m.lit < 0) return null;
+        const P = weaverProng(m, duo ? p.i : m.lit);
+        return [P.x + Math.cos(m.sw) * 40, low];
+      }
       case 'maw':
         // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
         if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;
@@ -250,9 +258,17 @@ function playInBrowser(cfg) {
    * Ereigniswächter: Pilot 1 feuert in Stößen (Ladeschuss als Köder), solange die Lücke zu ist.
    */
   function miniFire(p) {
-    if (!coopDuo()) return null;
     const m = G.en.find(e => e.mini && !e.dead && e.y > 0);
     if (!m) return null;
+    // Kristallweber: nur auf die leuchtende Zinke schießen und rechtzeitig aufhören, bevor sie dunkel wird (ein Treffer
+    // auf die dunkle Zinke kostet ein Glied der Kette); die Schüsse brauchen gut eine halbe Sekunde. Allein wie zu zweit.
+    if (m.k == 'weaver' && !cfg.nocoop && !(m.open > 0) && m.lit >= 0) {
+      const C = COOP_MINI.weaver,
+        mine = coopDuo() ? p.i : m.lit,
+        P = weaverProng(m, mine);
+      return m.lit == mine && m.litAge < ECHO_BEAT * C.litBeats - 0.55 && Math.abs(p.x - P.x) < 34;
+    }
+    if (!coopDuo()) return null;
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
     if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;

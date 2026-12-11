@@ -287,7 +287,7 @@ function addIsles(n) {
       y: -60 - i * R(110, 150),
       r: R(40, 56),
       vx: R(18, 34) * pick([-1, 1]),
-      th: ['ice', 'void', 'sun'].includes(PAL.th) ? PAL.th : 'deep', // Eisbrocken, Trümmer, Schildfelsen der Korona
+      th: ['ice', 'void', 'sun', 'echo'].includes(PAL.th) ? PAL.th : 'deep', // Eisbrocken, Trümmer, Schildfelsen der Korona, Kristallbrocken der Echogrotte
       sd: (Math.random() * 1000) | 0
     });
 }

@@ -134,6 +134,9 @@ const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5, 8: 5, 11: 2 };
 // Vorläufergruft (LV 10, Gegner aus js/relicart.js) läuft ebenfalls am langen Text mit
 CRED_PARADE_KINDS[10] = [{ k: 'en_rdrone' }, { k: 'en_obelisk' }, { k: 'en_maskOpen' }, { k: 'en_tombOpen' }, { k: 'en_statue' }, { k: 'en_scarab' }];
 CRED_PARADE_ON[10] = 5;
+// Echogrotte (ab v0.4.42): zieht mit den Gegnern des Tiefenschlunds vorbei (dessen Karte ist sonst nur mit einem Biom belegt)
+CRED_PARADE_KINDS[9] = [{ k: 'en_flutter' }, { k: 'en_fork' }, { k: 'en_snail' }, { k: 'en_geode' }, { k: 'en_weaver' }];
+CRED_PARADE_ON[9] = 1;
 /** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
 const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */

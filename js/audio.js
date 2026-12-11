@@ -891,6 +891,13 @@ const MIX = {
   shine: 0.03
 };
 
+/**
+ * Zusätzliche Instrumente aus Sektordateien (ab v0.4.42): fn(on, c) wird in playStep je Sechzehntel gerufen,
+ * on(name) sagt, ob das Instrument im Takt spielt, c = { t, st, dur, barLen, barNo, root, bass, iv, MX }.
+ * Lautstärken tragen die Dateien selbst in MIX ein.
+ */
+const INSTR_EXT = [];
+
 /** MIX mit allen Lautstärken mal k (für Teile, die ausblenden). */
 function mixScaled(k) {
   const out = {};
@@ -1049,6 +1056,11 @@ function playStep(name, i, t) {
   if (on('shine') && st % 2 == 1 && hash(barNo * 5, st) > 0.55)
     bell(mtof(root + 36 + iv[(st + barNo) % 3]), t, dur * 3, MX.shine, bellG);
   if (on('shine') && st == 0) tone(mtof(root + 48), t, barLen * 0.8, 'sine', MX.shine * 0.4, bellG, 0, barLen * 0.2);
+  /* --- Instrumente aus Sektordateien (INSTR_EXT, z. B. js/echoart.js) --- */
+  if (INSTR_EXT.length) {
+    const ctx = { t, st, dur, barLen, barNo, root, bass, iv, MX };
+    for (const fn of INSTR_EXT) fn(on, ctx);
+  }
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
