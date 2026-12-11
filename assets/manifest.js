@@ -213,6 +213,33 @@ window.BIOSTORM_ASSETS = {
     crateholo: { file: 'sprites/obstacle_datapod_holo.png', frames: 1 },
     gateholo: { file: 'sprites/obstacle_gate_holo.png', frames: 1 },
     debrisQ: { file: 'sprites/fx_debris_holo.png', frames: 4 },
+    // Vorläufergruft (relic, js/relicart.js)
+    en_rdrone: { file: 'sprites/enemy_runedrone_relic.png', frames: 1 },
+    en_obelisk: { file: 'sprites/enemy_obelisk_relic.png', frames: 1 },
+    en_mask: { file: 'sprites/enemy_mask_relic.png', frames: 1 },
+    en_maskOpen: { file: 'sprites/enemy_mask_open_relic.png', frames: 1 },
+    en_tomb: { file: 'sprites/enemy_tombbeetle_relic.png', frames: 1 },
+    en_tombOpen: { file: 'sprites/enemy_tombbeetle_open_relic.png', frames: 1 },
+    en_statue: { file: 'sprites/enemy_statue_relic.png', frames: 1 },
+    en_scarab: { file: 'sprites/miniboss_scarab_relic.png', frames: 1 },
+    en_scarabRear: { file: 'sprites/miniboss_scarab_rear_relic.png', frames: 1 },
+    scarabDisc: { file: 'sprites/miniboss_scarab_disc_relic.png', frames: 1 },
+    obsBody: { file: 'sprites/boss_obsidian_body.png', frames: 1 },
+    obsFace: { file: 'sprites/boss_obsidian_face.png', frames: 1 },
+    obsHand: { file: 'sprites/boss_obsidian_hand.png', frames: 1 },
+    obsStone: { file: 'sprites/boss_obsidian_runestone.png', frames: 1 },
+    rockR: { file: 'sprites/obstacle_rock_relic.png', frames: 1 },
+    rockXLR: { file: 'sprites/obstacle_rock_big_relic.png', frames: 1 },
+    craterelic: { file: 'sprites/obstacle_urn_relic.png', frames: 1 },
+    gaterelic: { file: 'sprites/obstacle_gate_relic.png', frames: 1 },
+    sealL: { file: 'sprites/obstacle_seal_left_relic.png', frames: 1 },
+    sealR: { file: 'sprites/obstacle_seal_right_relic.png', frames: 1 },
+    runePlate: { file: 'sprites/obstacle_runeplate_relic.png', frames: 1 },
+    runeTime: { file: 'sprites/obstacle_timerune_relic.png', frames: 1 },
+    debrisR: { file: 'sprites/fx_debris_relic.png', frames: 4 },
+    runeCoin: { file: 'sprites/bonus_runecoin_relic.png', frames: 1 },
+    shaftSpike: { file: 'sprites/bonus_spike_relic.png', frames: 1 },
+    map_relic: { file: 'sprites/map_sector_relic.png', frames: 1 },
     // Story-Bilder (js/storyart.js)
     stStation: { file: 'sprites/story_station.png', frames: 1 },
     stGiant: { file: 'sprites/story_gasgiant.png', frames: 1 },
@@ -258,6 +285,9 @@ window.BIOSTORM_ASSETS = {
     holo_far: 'backgrounds/holo_far.png',
     holo_mid: 'backgrounds/holo_mid.png',
     holo_fg: 'backgrounds/holo_fg.png',
+    relic_far: 'backgrounds/relic_far.png',
+    relic_mid: 'backgrounds/relic_mid.png',
+    relic_fg: 'backgrounds/relic_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
     map_far: 'backgrounds/map_far.png',
     map_mid: 'backgrounds/map_mid.png'
@@ -272,7 +302,8 @@ window.BIOSTORM_ASSETS = {
     grave: 'textures/wall_grave.png',
     forge: 'textures/wall_forge.png',
     void: 'textures/wall_void.png',
-    holo: 'textures/wall_holo.png'
+    holo: 'textures/wall_holo.png',
+    relic: 'textures/wall_relic.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -357,9 +388,12 @@ window.BIOSTORM_ASSETS = {
     glitch: 'sfx/glitch.wav',
     holo: 'sfx/holo.wav',
     scan: 'sfx/scan.wav',
+    rune: 'sfx/rune.wav',
+    gaze: 'sfx/gaze.wav',
+    crumble: 'sfx/crumble.wav',
     type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -370,6 +404,7 @@ window.BIOSTORM_ASSETS = {
     lv5: 'music/lv5.wav',
     lv6: 'music/lv6.wav',
     lv7: 'music/lv7.wav',
+    lv10: 'music/lv10.wav',
     lv11: 'music/lv11.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',

@@ -21,6 +21,9 @@ const I18N = {
     'Events System crash (holo walls turn solid in a beat, enemy bullets freeze) and Hall of mirrors (the centre becomes a mirror, every enemy gets a decoy; flying mirrored to each other shatters it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots\' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch',
   'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor':
     'Co-op manoeuvres Cross bearing and Hall of mirrors, bonus stage Data stream (catch the real packets, fakes cast no shadow), own music, map symbol, backgrounds, badges Untouched: The Many-Faced and Cross bearing, paint job Neon phantom; boss rush and credits parade include the new sector',
+  // v0.4.43: Sektor Vorläufergruft
+  'Neuer Sektor Vorläufergruft (Ebene 2): uralte Gruft unter einem toten Mond. Rundtore öffnen sich nur über Druckrunen (zu zweit beide gleichzeitig halten sprengt die ganze Mauer, allein eine Zeitrune), Wächterstatuen mit Blickkegeln bremsen und beschießen, wen sie sehen, und öffnen nur dann ihr Auge; Runendrohnen, Obelisken, Wächtermasken und Grabkäfer; Ereignisse Einsturz und Fluch der Wächter, Mini-Boss Skarabäuswächter (Strahl weit zur Seite locken), Boss Obsidiankoloss (Runensteine in der gezeigten Folge treffen, zu zweit paarweise), Bonus-Etappe Grabschacht, eigene Musik, Abzeichen und Lackierung':
+    'New sector Precursor Crypt (layer 2): an ancient crypt beneath a dead moon. Round gates only open via pressure runes (two players holding both at once blast the whole wall, solo there is a time rune), guardian statues with vision cones slow down and shoot whoever they see and only open their eye then; rune drones, obelisks, guardian masks and tomb beetles; events Cave-in and Curse of the Wardens, mini-boss Scarab Warden (lure its beam far to the side), boss Obsidian Colossus (hit the rune stones in the order shown, in pairs when playing together), bonus stage Tomb Shaft, its own music, badge and paint job',
   // v0.4.41: Karte 1-5-5-1, vier neue Sektoren angelegt
   'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion':
     'Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up and will appear once they are finished: Solar Corona, Echo Grotto, Precursor Crypt and Mirage Bastion',
@@ -32,6 +35,19 @@ const I18N = {
   Glockenwurm: 'Bell Wyrm',
   Obsidiankoloss: 'Obsidian Colossus',
   'Der Vielgesichtige': 'The Many-Faced',
+  // Vorläufergruft (js/relic.js)
+  Skarabäuswächter: 'Scarab Warden',
+  'Der Schläfer unter dem Mond': 'The Sleeper Beneath the Moon',
+  Einsturz: 'Cave-in',
+  'Fluch der Wächter': 'Curse of the Wardens',
+  Grabschacht: 'Tomb Shaft',
+  'Fall durch den Schacht · Sammle die Runenmünzen · Weiche den Stacheln aus':
+    'Fall down the shaft · Collect the rune coins · Dodge the spikes',
+  'Fallt durch den Schacht · Münzpaare zählen mehr, wenn jeder eine nimmt':
+    'Fall down the shaft · Coin pairs count more if each of you takes one',
+  'Unberührt: Obsidiankoloss': 'Untouched: Obsidian Colossus',
+  'Den Obsidiankoloss ohne Treffer besiegen': 'Beat the Obsidian Colossus without getting hit',
+  Runenglut: 'Rune glow',
   // v0.4.26: Pausen in der Story
   'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
     'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',

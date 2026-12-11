@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.42';
+const VERSION = '0.4.43';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.43',
+    date: '2026-12-11',
+    notes: [
+      'Neuer Sektor Vorläufergruft (Ebene 2): uralte Gruft unter einem toten Mond. Rundtore öffnen sich nur über Druckrunen (zu zweit beide gleichzeitig halten sprengt die ganze Mauer, allein eine Zeitrune), Wächterstatuen mit Blickkegeln bremsen und beschießen, wen sie sehen, und öffnen nur dann ihr Auge; Runendrohnen, Obelisken, Wächtermasken und Grabkäfer; Ereignisse Einsturz und Fluch der Wächter, Mini-Boss Skarabäuswächter (Strahl weit zur Seite locken), Boss Obsidiankoloss (Runensteine in der gezeigten Folge treffen, zu zweit paarweise), Bonus-Etappe Grabschacht, eigene Musik, Abzeichen und Lackierung'
+    ]
+  },
   {
     v: '0.4.42',
     date: '2026-12-11',
@@ -821,19 +828,17 @@ const LV = [
   },
   {
     name: 'Vorläufergruft',
-    boss: 'Obsidiankoloss', // eigener Schlüssel später: bk 'obsid', th 'relic', song 'lv10'
-    bk: 'admiral', // leiht: Totenadmiral
-    th: 'grave', // leiht: Schiffsfriedhof
-    lend: 5,
+    boss: 'Obsidiankoloss', // Inhalt in js/relic.js, Grafik in js/relicart.js
+    bk: 'obsid',
+    th: 'relic',
     layer: 2,
-    song: 'lv5', // leiht
+    song: 'lv10',
     step: 1,
-    bonus: ['salvage'], // leiht; eigene Bonus-Etappe: Grabschacht
+    bonus: ['shaft'], // Grabschacht
     rim: '#4af0d0',
     acc: '#2af0c8',
     eb: '#ff4a6a',
-    space: ['#020406', '#0a1418'],
-    wip: true
+    space: ['#020406', '#0a1418']
   },
   {
     // Ab v0.4.42 fertig: eigene Gegner, Ereignisse, Boss und Bonus in js/holo.js, Grafik in js/holoart.js

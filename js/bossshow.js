@@ -61,7 +61,8 @@ const BOSS_SHOW_CFG = {
  *   col     Leitfarbe (Leuchten, Risse, Rand), hot heller Kern der Risse
  *   size    halbe Größe des Körpers in Logik-Pixeln (für Risse, Explosionen, Teilchen; sonst b.r)
  *   die     Todesart: 'burst' platzt, 'sink' versinkt kippend in der Tiefe, 'shatter' zerspringt,
- *           'melt' glüht und läuft aus, 'implode' fällt in sich zusammen, 'meltdown' Kernschmelze
+ *           'melt' glüht und läuft aus, 'implode' fällt in sich zusammen, 'meltdown' Kernschmelze,
+ *           'crumble' zerfällt zu Staub (ab v0.4.42, Vorläufergruft)
  *   aura    (b, x, y, s) zeichnet die Bedrohung hinter dem Boss (Spielpixel, s = Größe in Spielpixeln)
  *   amb     (b, chance) erzeugt laufende Teilchen um den Boss (Logik-Koordinaten, wie pfxBossAmbient)
  *   fly     false = kein Schatten-Überflug in der Warnung (Bosse mit eigener Anflugsequenz)
@@ -284,7 +285,8 @@ function bossShowLandFx(x, y, k) {
 /**
  * Laufende Teilchen beim Sterben je Todesart. a = Fortschritt 0–1.
  * burst: Fleisch und Schleim spritzt, sink: Gas und Rauch steigt auf, shatter: Eissplitter brechen ab,
- * melt: glühende Tropfen laufen herab, implode: Licht wird zur Mitte gesogen, meltdown: Funken und Dampf.
+ * melt: glühende Tropfen laufen herab, implode: Licht wird zur Mitte gesogen, meltdown: Funken und Dampf,
+ * crumble: Steinbrocken bröckeln ab und Staub rieselt nach unten.
  */
 function bossShowDyingFx(x, y, k, a) {
   const S = bossShowOf(k),
@@ -326,6 +328,12 @@ function bossShowDyingFx(x, y, k, a) {
     case 'glitch':
       // Bildfehler: eckige Pixel in Magenta und Cyan springen waagerecht weg (Trugbild-Bastion)
       bossShowGlitchPix(px, py, 5, S, 180);
+      break;
+    case 'crumble':
+      // Brocken fallen ab, grauer Staub rieselt, vereinzelt erlischt ein Runenfunke
+      pfxDebris(px, py, 1, M, 20, 90, 1.4);
+      pfxSmoke(px, py + 10, 2, '#7a868c', 10, 0.7, 1.6);
+      if (Math.random() < 0.3) pfxEmbers(px, py, 1, S.col, 20);
       break;
   }
 }
@@ -373,6 +381,11 @@ function bossShowEndFx(x, y, k) {
     // Zerfällt in Bildpunkte: breite Streifen aus Pixeln quer übers Bild
     for (let j = 0; j < 6; j++) bossShowGlitchPix(x, y + (j - 2.5) * s * 0.3, 12, S, 520);
     pfxRing(x, y, 220, '#78fff0', 1);
+  } else if (S.die == 'crumble') {
+    // Zerfällt zu einer Staubwolke, Brocken poltern herab
+    pfxSmoke(x, y, 22, '#7a868c', s * 1.2, 2.4, 3);
+    pfxDebris(x, y, 20, M, 60, 260, 2.4);
+    pfxEmbers(x, y, 20, S.col, 90);
   }
 }
 
@@ -535,6 +548,11 @@ function bossShowPose(b) {
   } else if (S.die == 'glitch') {
     // springt ruckartig waagerecht (Bildfehler), immer öfter und weiter
     if ((tt * (4 + a * 16)) % 1 < 0.2 + a * 0.3) pose.dx += Math.round(R(-1, 1) * (3 + a * 12));
+  } else if (S.die == 'crumble') {
+    // sackt ruckweise in sich zusammen (Stufen statt gleitend, wie brechender Stein)
+    const e = Math.floor(a * 6) / 6;
+    pose.dy += e * 10;
+    pose.scale = 1 - e * e * 0.18;
   }
   return pose;
 }
@@ -584,6 +602,7 @@ function bossShowDrawBoss(b) {
     bossShowCopy(b, draw, { ...o, x: x - sp, col: S.col, a: 0.25 + a * 0.35 });
     bossShowCopy(b, draw, { ...o, x: x + sp, col: '#78fff0', a: 0.25 + a * 0.35 });
   }
+  if (S.die == 'crumble') bossShowCopy(b, draw, { ...o, add: false, col: '#7a868c', a: a * 0.6 }); // vergraut zu Staub
   bossShowCracks(b, x, y, s * pose.scale, a, S);
   gxGlow(x, y, s * (1 + a * 0.5), S.col, 0.15 + a * 0.3);
   if (S.die == 'implode') gxHeat(x, y, s * 1.6, 1 + a * 3);
@@ -977,7 +996,10 @@ function bossShowMiniPop(g, S) {
   else if (S.die == 'implode') pfxEmbers(x, y, 18, '#ffe8c0', 80);
   else if (S.die == 'sink') pfxSmoke(x, y, 8, M.smoke, 30, 1.4, 2);
   else if (S.die == 'glitch') for (let j = 0; j < 4; j++) bossShowGlitchPix(x, y + (j - 1.5) * 12, 10, S, 380);
-  else pfxSparks(x, y, 30, '#ffc24a', -Math.PI / 2, 1.3, 150, 400, 1);
+  else if (S.die == 'crumble') {
+    pfxSmoke(x, y, 12, '#7a868c', 40, 1.6, 2.4);
+    pfxDebris(x, y, 10, M, 60, 220, 1.8);
+  } else pfxSparks(x, y, 30, '#ffc24a', -Math.PI / 2, 1.3, 150, 400, 1);
 }
 
 /** Unter den Gegnern: Bodenschatten und Aura der lebenden Mini-Boss-Teile. */
@@ -1032,6 +1054,7 @@ function bossShowMiniGhosts() {
       rot = a * a * 0.4;
     } else if (S.die == 'implode') scale = 1 - a * a * 0.8;
     else if (S.die == 'burst') scale = 1 + a * 0.12;
+    else if (S.die == 'crumble') scale = 1 - Math.floor(a * 5) * 0.03;
     const glitch = S.die == 'glitch' && (tt * (5 + a * 14)) % 1 < 0.25 ? Math.round(R(-1, 1) * (2 + a * 8)) : 0;
     const draw = () => drawEnemy(e);
     gxGroup({ x: x + glitch, y, px, py, rot, scale });

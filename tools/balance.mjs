@@ -5,7 +5,7 @@
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
 //   node tools/balance.mjs boss 2             nur der Boss von Sektor 2 (Index in LV: 0 Brutnest, 1 Tiefenschlund,
 //                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof,
-//                                             6 Glutschmiede, 7 Singularität), solo und koop
+//                                             6 Glutschmiede, 7 Singularität, 10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
 //   node tools/balance.mjs rush [--coop]      Bossjagd: alle Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
@@ -132,6 +132,11 @@ function playInBrowser(cfg) {
   function goal(p) {
     let tx = W / 2,
       ty = H - 110;
+    // Sektordateien können dem Bot eigene Ziele geben (SEC_EXT[].botGoal, z. B. Druckrunen der Vorläufergruft)
+    for (const x of SEC_EXT) {
+      const g = x.botGoal && x.botGoal(p);
+      if (g) return g;
+    }
     const b = G.boss;
     if (b && !b.dying) {
       const t = bossTargets(b);
@@ -296,6 +301,8 @@ function playInBrowser(cfg) {
     }
     d += forgeVoidDanger(x, y) + flyDanger(x, y); // Koop-Manöver: Presse, Sogzone (js/coopfly.js)
     d += holoBotDanger(x, y); // Trugbild-Bastion: echte Holo-Platten, Suchkegel, Scanbalken (js/holo.js)
+    // Gefahren, die Sektordateien selbst melden (SEC_EXT[].botDanger, z. B. Vorläufergruft)
+    for (const ext of SEC_EXT) if (ext.botDanger) d += ext.botDanger(x, y);
     const wl = wallL(y),
       wr = W - wallR(y);
     if (x - 24 < wl) d += (wl - x + 24) * 400;

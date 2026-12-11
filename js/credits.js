@@ -129,6 +129,9 @@ const CRED_PARADE_KINDS = [
 CRED_PARADE_KINDS[11] = [{ k: 'en_mimic' }, { k: 'en_blink' }, { k: 'en_projector' }, { k: 'en_scan' }, { k: 'en_prism' }];
 /** Biome ohne eigene Karte ziehen während der Karten eines anderen Bioms vorbei (Index in LV → Index in LV). */
 const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5, 11: 2 };
+// Vorläufergruft (LV 10, Gegner aus js/relicart.js) läuft ebenfalls am langen Text mit
+CRED_PARADE_KINDS[10] = [{ k: 'en_rdrone' }, { k: 'en_obelisk' }, { k: 'en_maskOpen' }, { k: 'en_tombOpen' }, { k: 'en_statue' }, { k: 'en_scarab' }];
+CRED_PARADE_ON[10] = 5;
 /** Größe der Gegner in der Parade (1 = Spielgröße); im Abspann etwas größer, damit man sie gut erkennt. */
 const CRED_PARADE_SCALE = 1.7;
 /** Wie lange ein Gegner von oben nach unten durchs Bild braucht (Sekunden). */

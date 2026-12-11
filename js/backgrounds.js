@@ -1037,6 +1037,7 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (th == 'forge') return fgForge(edge, right, u, v, x, y);
   if (th == 'void') return fgVoid(edge, right, u, v, x, y);
   if (th == 'holo') return fgHolo(edge, right, u, v, x, y);
+  if (BG_FG_EXT[th]) return BG_FG_EXT[th](edge, right, u, v, x, y); // Sektoren mit eigener Grafikdatei (z. B. js/relicart.js)
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -1332,12 +1333,22 @@ function wallVoid(u, v, x, y) {
   return rampPick(RGB.abyss, 0.12 + hash(c.id, 224) * 0.25 + g * 0.4, x, y, 0, 4);
 }
 
+/**
+ * Erzeuger für Vordergrund und Wand weiterer Sektoren mit eigener Grafikdatei (z. B. js/relicart.js):
+ * BG_FG_EXT[th](edge, right, u, v, x, y) wie fgVoid, BG_WALL_EXT[th](u, v, x, y) wie wallVoid.
+ * Ferne und mittlere Ebene tragen sie direkt in BG_GEN ein.
+ */
+const BG_FG_EXT = {},
+  BG_WALL_EXT = {};
+
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
   const gen =
     { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo }[
       th
-    ] || wallMech;
+    ] ||
+    BG_WALL_EXT[th] ||
+    wallMech;
   return mkLayerHi(WALL_TW, WALL_TH, (u, v, x, y) => gen(u, v, x, y));
 }
 

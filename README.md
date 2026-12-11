@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.43
+- New sector Precursor Crypt (layer 2): an ancient crypt beneath a dead moon. Round gates only open via pressure runes (two players holding both at once blast the whole wall, solo there is a time rune), guardian statues with vision cones slow down and shoot whoever they see and only open their eye then; rune drones, obelisks, guardian masks and tomb beetles; events Cave-in and Curse of the Wardens, mini-boss Scarab Warden (lure its beam far to the side), boss Obsidian Colossus (hit the rune stones in the order shown, in pairs when playing together), bonus stage Tomb Shaft, its own music, badge and paint job (`js/relic.js`, graphics in `js/relicart.js`)
+
 ### 0.4.42
 - New sector Mirage Bastion (layer 2 of the star map), a machine fortress taken over by the swarm. Rule of the sector: only real things cast a shadow. Holo walls you can fly and shoot through next to real ones that block you; mirror ships that copy a pilot's moves and are only vulnerable while firing, glitch drones that hop with a flickering warning, projector towers that throw decoys of other enemies into the field (a light thread gives them away), scanners with search cones
 - Events System crash (holo walls turn solid in a beat, enemy bullets freeze in mid-air) and Hall of mirrors (the centre becomes a mirror and every enemy gets a mirrored decoy; fly mirrored to each other to shatter it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once shatter it), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch

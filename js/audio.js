@@ -606,6 +606,26 @@ const SONGS = {
     ]
   },
 
+  /* Sektor · Vorläufergruft (ab v0.4.42): uralt und feierlich, D-Phrygisch-Dominant (mit Fis über Es).
+     Tiefe Trommeln wie in einer Grabkammer, ein Chor aus dem Stein, kalte Glocken für die Runen und
+     ein heller, singender Lead über allem; ~100 BPM, der Schlussteil nur Trommeln und Chor. */
+  lv10: {
+    bpm: 100,
+    lead: 'triangle',
+    cut: 1600,
+    parts: [
+      { ch: 'D Eb D Cm', play: 'drone tom choir wind' },
+      {
+        ch: 'D Eb Gm D Cm Eb D D',
+        play: 'kickHalf tom bass choir bell pad lead',
+        mel:
+          'A5 - - - Bb5 - A5 - | F#5 - - - - - . . | G5 - - - Bb5 - A5 - | F#5 - Eb5 - D5 - . . |' +
+          'C6 - - - Bb5 - A5 - | Bb5 - - - G5 - - - | A5 - Bb5 - A5 - G5 - | F#5 - - - - - - -'
+      },
+      { ch: 'Gm Eb D D', play: 'drone tom choir glass bell riser' }
+    ]
+  },
+
   /* Sternenkarte: Weite und Aufbruch, E-Dur. Ruhige Flächen, Glocken und langsames Arpeggio, dazu eine
      offene Melodie; der zweite Teil bringt Chor und gläserne Töne, ohne Schlagzeug, damit man in Ruhe wählt. */
   map: {
@@ -1496,6 +1516,26 @@ const SFX = {
     tone(1400, t + 0.2, 0.25, 'sine', 0.06, rev, 700);
   },
 
+  rune: (t, o, rev) => {
+    // Rune leuchtet auf (Vorläufergruft): kalter Glockenton mit Quinte, leises Flirren darüber
+    bell(mtof(74), t, 0.9, 0.08, rev);
+    bell(mtof(81), t + 0.04, 0.7, 0.05, rev);
+    tone(1480, t, 0.25, 'sine', 0.03, o, 1760);
+  },
+  gaze: (t, o, rev) => {
+    // Blick einer Wächterstatue: tiefes, steinernes Brummen, das sich öffnet, dazu ein heller Seufzer
+    tone(70, t, 0.9, 'sawtooth', 0.12, o, 90, 0.2);
+    sweep(t + 0.1, 0.8, 0.12, 400, 1600, rev);
+    tone(620, t + 0.2, 0.6, 'triangle', 0.04, rev, 520);
+  },
+  crumble: (t, o, rev) => {
+    // Stein bricht: Krachen, rieselnde Brocken, dumpfes Poltern
+    noise(t, 0.08, 0.8, 'lowpass', 1800, o);
+    tone(80, t, 0.5, 'sine', 0.4, o, 40, 0.005);
+    for (let i = 0; i < 5; i++) noise(t + 0.12 + i * 0.09, 0.05, 0.25, 'bandpass', 900 + i * 300, rev);
+    noise(t + 0.1, 0.9, 0.15, 'highpass', 2500, rev);
+  },
+
   /* --- Bosse (gemeinsam für alle drei) --- */
   phase: (t, o, rev) => {
     // Boss wechselt die Phase: dumpfes Dröhnen, darüber ein schriller Gleitton
@@ -1663,7 +1703,10 @@ const SFX_TRIM = {
   // Trugbild-Bastion (v0.4.42, gemessen wie oben; Bildfehler und Hologramme kommen oft, daher etwa -16 dB)
   glitch: 6.4,
   holo: 8.2,
-  scan: 6.7
+  scan: 6.7,
+  rune: 4.3, // v0.4.42 Vorläufergruft
+  gaze: 1.2,
+  crumble: -1.5
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */
