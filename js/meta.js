@@ -680,7 +680,7 @@ function startArcade(id, n) {
 let XMENU = null;
 /** Offene Übersicht: { kind: 'hs' | 'badges', tab, scroll } oder null. */
 let XVIEW = null;
-/** Pilotenzahl für Bossjagd, Bonus-Arcade und Flugschule. */
+/** Pilotenzahl für Bossjagd, Bonus-Arcade, Flugschule und Koop-Training. */
 let XPILOTS = 1;
 
 /** Einträge des Menüs Extras. Gesperrte Modi zeigen ein Schloss und ihre Bedingung als Meldung. */
@@ -688,6 +688,7 @@ const EXTRA_ITEMS = () => [
   // grp/ic: Gruppen und Icons der gegliederten Liste (groupList, js/titlemenu.js)
   { grp: 'Spielmodi', ic: 'two', n: 'Piloten', val: () => String(XPILOTS), a: () => (XPILOTS = 3 - XPILOTS) },
   { grp: 'Spielmodi', ic: 'star', n: 'Flugschule', a: () => startSchool(XPILOTS) },
+  { grp: 'Spielmodi', ic: 'two', n: 'Koop-Training', a: () => startSchool(XPILOTS, 'coop') }, // js/school.js, allein mit Solo-Ersatz
   { grp: 'Spielmodi', ic: 'skull', n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
   { grp: 'Spielmodi', ic: 'coin', n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
   ...STORY_ITEMS(), // Vorspann und Epilog (js/story.js)

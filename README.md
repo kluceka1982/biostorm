@@ -32,7 +32,8 @@ in a browser (a double-click is enough).
 - Every mini-boss has a co-op move: two pilots who work together open it up faster (solo stays possible)
 - Replay value: local high scores (per mode and per bonus mini-game), 36 badges that unlock paint jobs, ship shapes and starting weapons in the hangar, three random contracts per run, boss rush and bonus arcade modes
 - A run is saved at every dealer (Resume in the main menu); after game over you get 3 continues per run, which reset the score
-- Flight school: a short playable tutorial, offered first in the main menu, with four co-op drills (double hit, hold and grab, bait and shooter, link as anchor) that also work solo
+- Flight school: a short playable tutorial, offered first in the main menu
+- Co-op training (Extras): four co-op drills (double hit, hold and grab, bait and shooter, link as anchor) that also work solo
 - Online: the guest reconnects automatically after a dropout, and a co-pilot can join a running solo game (pause menu → Invite a co-pilot; locally pilot 2 just presses fire)
 - Every sector has two events (weather, light and a mechanic of their own), e.g. an ice storm, a blackout, a gas vortex or walls that squeeze with a heartbeat
 - Every sector also has two co-op manoeuvres in flight that reward teamwork: hit both knots of a membrane at once, catch lightning in the energy link, open the bulkhead for your partner with crossed switches, carry the only lamp in a blackout, hold a forge press up while your partner grabs the glowing ingot, anchor your partner near the black hole. The old way stays open but is slower, and solo pilots get a stand-in
@@ -43,6 +44,9 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.49
+- Co-op training as its own entry under Extras: the four co-op drills from v0.4.48 now live outside the flight school, which is short again (6 stations with two pilots). Co-op training works with two pilots or alone with the solo fallback and does not count towards the Flight Student badge (`js/school.js`, `js/meta.js`)
 
 ### 0.4.48
 - Flight school: four new co-op drills after the energy link. Double hit (hit two nodes almost at once, one each with two pilots), Hold and grab (one keeps the hatch open by shooting, the other grabs the core), Bait and shooter (one lures the armoured dummy, then it opens up for the partner) and Link as anchor (linked, you barely feel the vortex; touch the edge and it swallows the light orbs again) (`js/school.js`)

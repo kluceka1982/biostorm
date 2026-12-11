@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.48';
+const VERSION = '0.4.49';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.49',
+    date: '2026-12-11',
+    notes: [
+      'Koop-Training als eigener Punkt unter Extras (Phil): Die vier Koop-Übungen aus v0.4.48 sind aus der Flugschule herausgelöst, die Flugschule ist wieder kurz (zu zweit 6 Stationen). Das Koop-Training läuft zu zweit oder allein mit Solo-Ersatz und zählt nicht für das Abzeichen Flugschüler'
+    ]
+  },
   {
     v: '0.4.48',
     date: '2026-12-11',

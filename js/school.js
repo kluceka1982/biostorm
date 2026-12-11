@@ -1,11 +1,13 @@
-/* Biostorm · Flugschule: kurze spielbare Einführung (Fliegen, Schießen, Pulsbombe, Ladeschuss, Resonanz, zu zweit das Energieband)
-   und vier Koop-Übungen (ab v0.4.48: Doppeltreffer, Halten und holen, Köder und Schütze, Band als Anker), allein mit Solo-Ersatz.
+/* Biostorm · Flugschule: kurze spielbare Einführung (Fliegen, Schießen, Pulsbombe, Ladeschuss, Resonanz, zu zweit das Energieband).
+   Dazu das Koop-Training (eigener Punkt unter Extras, ab v0.4.49, Phil): vier Koop-Übungen nach den Grundmustern der
+   Koop-Manöver und Mini-Boss-Züge (Doppeltreffer, Halten und holen, Köder und Schütze, Band als Anker), allein mit Solo-Ersatz.
+   Beide laufen im selben Modus; G.sc.kind wählt die Stationen ('basic' Flugschule, 'coop' Koop-Training).
    Läuft als eigener Modus im ersten Sektor ohne Wellen (G.mode 'school', G.phase 'school'). Die Piloten sind
    unverwundbar, jede Station wartet, bis ihre Aufgabe erfüllt ist. Texte nennen die aktuell belegten Tasten. */
 
 /**
  * Die Stationen der Reihe nach: t Titel, d Aufgabe (Funktion, damit die Tastennamen aktuell sind),
- * start() baut die Station auf, done() meldet erfüllt. coop = nur zu zweit.
+ * start() baut die Station auf, done() meldet erfüllt. coop = nur zu zweit, drill = Station des Koop-Trainings.
  */
 const SCHOOL = [
   {
@@ -86,11 +88,12 @@ const SCHOOL = [
     },
     done: S => S.link >= 3 && !G.en.length
   },
-  // Koop-Übungen (ab v0.4.48): die vier Grundmuster, aus denen die Koop-Manöver im Flug (js/coopfly.js) und die
-  // Koop-Züge der Mini-Bosse (js/coop.js) gebaut sind. Allein läuft jede Station mit dem Solo-Ersatz wie im Spiel.
+  // Koop-Training (ab v0.4.48, eigener Menüpunkt ab v0.4.49): die vier Grundmuster, aus denen die Koop-Manöver im Flug
+  // (js/coopfly.js) und die Koop-Züge der Mini-Bosse (js/coop.js) gebaut sind. Allein gilt der Solo-Ersatz wie im Spiel.
   {
     // Paar-Treffer: zwei Knoten an den Rändern, beide im Fenster treffen (zu zweit je einer)
     t: 'Doppeltreffer',
+    drill: true,
     d: () =>
       G.n > 1
         ? tr('Trefft die beiden Knoten fast gleichzeitig, jeder einen')
@@ -106,6 +109,7 @@ const SCHOOL = [
   {
     // Halten und holen: der Schalter hält das Schott offen, solange er beschossen wird; der Kern liegt dahinter
     t: 'Halten und holen',
+    drill: true,
     d: () =>
       G.n > 1
         ? tr('Einer hält das Schott offen, indem er den Schalter beschießt, der andere holt den Kern')
@@ -122,6 +126,7 @@ const SCHOOL = [
   {
     // Köder und Schütze: wer dicht darunter fliegt, wird gepackt, der Panzer klafft auf, der Partner trifft
     t: 'Köder und Schütze',
+    drill: true,
     d: () =>
       G.n > 1
         ? tr('Einer fliegt dicht unter die Panzerattrappe und lockt sie, dann klappt sie auf und der andere trifft')
@@ -137,6 +142,7 @@ const SCHOOL = [
   {
     // Band als Anker: oben zieht ein Sog; verbunden spürt man ihn kaum, am Rand verschlingt er die Körner wieder
     t: 'Band als Anker',
+    drill: true,
     d: () =>
       G.n > 1
         ? tr('Oben zieht ein Sog. Bleibt verbunden: Das Band hält euch, während ihr die Lichtkörner holt')
@@ -193,13 +199,13 @@ function fireKeys(a) {
   return (k ? tr(keyName(k)) + ' / ' : '') + padText(BIND.pad[0][a].slice(0, 1));
 }
 
-/** Flugschule starten (n Piloten): erster Sektor, keine Wellen, unverwundbar. */
-function startSchool(n) {
+/** Flugschule starten (n Piloten, kind 'basic' Flugschule oder 'coop' Koop-Training): erster Sektor, keine Wellen, unverwundbar. */
+function startSchool(n, kind = 'basic') {
   newGame(n, 'school');
   G.phase = 'school';
   G.god = 1;
   G.banner = 0;
-  G.sc = { i: -1, wait: 0.5, end: 0 }; // Station, Pause davor, Abschluss-Zeit
+  G.sc = { kind, i: -1, wait: 0.5, end: 0 }; // Art, Station, Pause davor, Abschluss-Zeit
   sfx('start');
 }
 /** Legt ein Flugschul-Ziel an: art k (fürs Aussehen), Position, tut 1 = normal, 2 = nur Ladeschuss, hp Treffer. */
@@ -219,8 +225,10 @@ function schoolHit(e, b) {
   clink(b);
   return true;
 }
-/** Stationen, die zu dieser Pilotenzahl passen. */
-const schoolSteps = () => SCHOOL.filter(s => !s.coop || G.n > 1);
+/** Koop-Training statt Flugschule? */
+const schoolDrills = () => G.sc && G.sc.kind == 'coop';
+/** Stationen, die zu dieser Art (Flugschule oder Koop-Training) und Pilotenzahl passen. */
+const schoolSteps = () => SCHOOL.filter(s => !!s.drill == schoolDrills() && (!s.coop || G.n > 1));
 
 /** Ein Bild der Flugschule (aus update(), js/main.js). Gibt true zurück, wenn sie beendet ist. */
 function updSchool(dt) {
@@ -229,8 +237,11 @@ function updSchool(dt) {
   WK = 1;
   if (S.end) {
     if ((S.end -= dt) <= 0) {
-      META.tut = 1;
-      metaSave();
+      if (!schoolDrills()) {
+        // Nur die Flugschule nimmt den Hinweis "NEU" aus dem Hauptmenü
+        META.tut = 1;
+        metaSave();
+      }
       toTitle();
       return true;
     }
@@ -243,7 +254,7 @@ function updSchool(dt) {
         // Alle Stationen geschafft
         S.end = SCHOOL_END;
         G.noRank = 0;
-        badgeGet('school');
+        if (!schoolDrills()) badgeGet('school');
         sfx('victory');
         return false;
       }
@@ -279,8 +290,8 @@ function drawSchool() {
   const S = G.sc,
     steps = schoolSteps();
   if (S.end) {
-    txt('AUSBILDUNG ABGESCHLOSSEN', W / 2, H / 2 - 10, 24, '#c6ff5e');
-    txt('Viel Glück da draußen, Pilot.', W / 2, H / 2 + 24, 16, '#e8f1f4', undefined, 600);
+    txt(schoolDrills() ? 'KOOP-TRAINING ABGESCHLOSSEN' : 'AUSBILDUNG ABGESCHLOSSEN', W / 2, H / 2 - 10, 24, '#c6ff5e');
+    txt(G.n > 1 ? 'Viel Glück da draußen, Piloten.' : 'Viel Glück da draußen, Pilot.', W / 2, H / 2 + 24, 16, '#e8f1f4', undefined, 600);
     return;
   }
   const st = steps[Math.max(0, S.i)];
@@ -291,7 +302,7 @@ function drawSchool() {
   g.addColorStop(1, '#05070b00');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, st.hint ? 150 : 120);
-  txt('FLUGSCHULE ' + (S.i + 1) + '/' + steps.length + ' · ' + tr(st.t).toUpperCase(), W / 2, 34, 12, '#c6ff5e');
+  txt((schoolDrills() ? 'KOOP-TRAINING ' : 'FLUGSCHULE ') + (S.i + 1) + '/' + steps.length + ' · ' + tr(st.t).toUpperCase(), W / 2, 34, 12, '#c6ff5e');
   wrap(st.d(), W / 2 - 300, 62, 600, 20, 16, '#e8f1f4');
   // Koop-Übungen: wo das Muster später wiederkommt (kleiner, gedämpft)
   if (st.hint && !(S.wait > 0)) wrap(st.hint, W / 2 - 300, 110, 600, 16, 12, '#9fb3c8');

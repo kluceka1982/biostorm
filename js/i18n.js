@@ -14,6 +14,9 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // Änderungshistorie v0.4.49 (Koop-Training)
+  'Koop-Training als eigener Punkt unter Extras (Phil): Die vier Koop-Übungen aus v0.4.48 sind aus der Flugschule herausgelöst, die Flugschule ist wieder kurz (zu zweit 6 Stationen). Das Koop-Training läuft zu zweit oder allein mit Solo-Ersatz und zählt nicht für das Abzeichen Flugschüler':
+    'Co-op training as its own entry under Extras: the four co-op drills from v0.4.48 now live outside the flight school, which is short again (6 stations with two pilots). Co-op training works with two pilots or alone with the solo fallback and does not count towards the Flight Student badge',
   // Änderungshistorie v0.4.48 (Koop-Übungen der Flugschule)
   'Flugschule: vier neue Koop-Übungen nach dem Energieband. Doppeltreffer (zwei Knoten fast gleichzeitig treffen, zu zweit jeder einen), Halten und holen (einer hält das Schott per Beschuss offen, der andere holt den Kern), Köder und Schütze (einer lockt die Panzerattrappe, dann klappt sie für den Partner auf) und Band als Anker (verbunden spürt man den Sog kaum, am Rand verschlingt er die Lichtkörner wieder)':
     'Flight school: four new co-op drills after the energy link. Double hit (hit two nodes almost at once, one each with two pilots), Hold and grab (one keeps the hatch open by shooting, the other grabs the core), Bait and shooter (one lures the armoured dummy, then it opens up for the partner) and Link as anchor (linked, you barely feel the vortex; touch the edge and it swallows the light orbs again)',
@@ -420,7 +423,10 @@ const I18N = {
   'Gut gemacht!': 'Well done!',
   'AUSBILDUNG ABGESCHLOSSEN': 'TRAINING COMPLETE',
   'Viel Glück da draußen, Pilot.': 'Good luck out there, pilot.',
-  // v0.4.48: Koop-Übungen der Flugschule
+  // v0.4.48: Koop-Übungen (ab v0.4.49 eigener Menüpunkt Koop-Training)
+  'Koop-Training': 'Co-op training',
+  'KOOP-TRAINING ABGESCHLOSSEN': 'CO-OP TRAINING COMPLETE',
+  'Viel Glück da draußen, Piloten.': 'Good luck out there, pilots.',
   Doppeltreffer: 'Double hit',
   'Halten und holen': 'Hold and grab',
   'Köder und Schütze': 'Bait and shooter',
@@ -1166,6 +1172,7 @@ const I18N_PAT = [
   [/^ABZEICHEN (\d+)\/(\d+)$/, m => `BADGES ${m[1]}/${m[2]}`],
   [/^(\d+)\/(\d+) Abzeichen$/, m => `${m[1]}/${m[2]} badges`],
   [/^FLUGSCHULE (\d+)\/(\d+) · (.+)$/, m => `FLIGHT SCHOOL ${m[1]}/${m[2]} · ${m[3]}`],
+  [/^KOOP-TRAINING (\d+)\/(\d+) · (.+)$/, m => `CO-OP TRAINING ${m[1]}/${m[2]} · ${m[3]}`],
   [/^Gesperrt: (.+)$/, m => 'Locked: ' + tr(m[1])],
   [/^Raumcode (.+)$/, m => 'Room code ' + m[1]],
   [/^(\d+) s · Raum (.+)$/, m => `${m[1]} s · room ${m[2]}`],
