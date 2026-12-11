@@ -14,6 +14,8 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  'Projektregeln und Code-Kommentare auf zwölf Sektoren nachgezogen (keine Änderung im Spiel)':
+    'Project rules and code comments updated for twelve sectors (no change in the game)',
   // v0.4.45: Sektor Echogrotte
   'Neuer Sektor Echogrotte (Ebene 1): ein hohler Kristall-Asteroid, in dem alles singt. Eigene Schüsse prallen an Kristall ab (Wände, Bildränder, Kristallbrocken, Spaltwand), höchstens dreimal, und treffen über Bande härter; beide Schiffe senden im Takt Sonarringe aus. Schallflatterer (nur im Sonar sichtbar), Stimmgabeltürme (Ringwellen, im leisen Halbtakt durchfliegen), Kristallschnecken (nach einem Treffer kurz weich) und Drusenaugen in der Wand (nur über Bande zu treffen)':
     'New sector Echo Grotto (layer 1): a hollow crystal asteroid where everything sings. Your own shots bounce off crystal (walls, screen edges, crystal rocks, the split wall) up to three times and hit harder as bank shots; both ships send out sonar rings on the beat. Sound flutterers (only visible in the sonar), tuning fork towers (ring waves, fly through on the quiet half-beat), crystal snails (briefly soft after a hit) and geode eyes in the wall (only reachable with bank shots)',

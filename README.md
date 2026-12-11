@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.46
+- Project rules and code comments updated for twelve sectors (no change in the game)
+
 ### 0.4.45
 - New sector Echo Grotto (layer 1): a hollow crystal asteroid where everything sings. Your own shots bounce off crystal (walls, screen edges, crystal rocks, the split wall) up to three times and hit harder as bank shots; both ships send out sonar rings on the beat. Sound flutterers (only visible in the sonar), tuning fork towers (ring waves, fly through on the quiet half-beat), crystal snails (briefly soft after a hit) and geode eyes in the wall (only reachable with bank shots).
 - Events Resonance quake (shards rain down in lanes) and Silence (the music stops, only the sonar rings show the cave), mini-boss Crystal Weaver (co-op move: hit the prongs of its tuning fork alternately on the beat), boss Bell Wyrm "The Singing Abyss" (cracks glow in the pauses of its song, shoulder cracks only via bank shots, hitting together = unison), co-op manoeuvres Chord druse and Echo pair, bonus stage Sound Tunnel, own music, badges Untouched: Bell Wyrm and Bank shot, paint Amethyst.

@@ -1,5 +1,5 @@
 /* Biostorm · Koop-Züge der Mini-Bosse (ab v0.4.15, Phil 2026-12-10).
-   Jeder der acht Mini-Bosse hat zu zweit einen Weg, der Zusammenspiel braucht und ihn deutlich schneller
+   Jeder der zwölf Mini-Bosse hat zu zweit einen Weg, der Zusammenspiel braucht und ihn deutlich schneller
    oder länger verwundbar macht. Der alte Weg (Zeitfenster, Haken abschießen, Ladeschuss …) bleibt offen,
    nur langsamer. Allein gibt es je einen Ersatz, damit jeder Mini-Boss solo schaffbar bleibt.
    Keine Text-Hinweise: Leuchten, Lichtfäden, Blitze und Klänge zeigen, was zu tun ist.
