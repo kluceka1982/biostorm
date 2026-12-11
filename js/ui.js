@@ -365,7 +365,7 @@ function sideTasks() {
   if (!G.tasks || !G.tasks.length) return '';
   let list = '';
   for (const t of G.tasks) {
-    const T = TASKS[t.id];
+    const T = taskDef(t.id); // Bossjagd mit eigenen Zielen (js/meta.js)
     if (!T) continue;
     const v = Math.min(t.v, T.goal);
     list +=
@@ -556,14 +556,15 @@ function drawAllLost() {
   if (G.players.every(p => p.out)) txt('Alle Schiffe verloren', W / 2, H / 2, 16, '#ff6b6b');
 }
 /**
- * Sektor-Wertung nach dem Boss (js/weapons.js, rateSector): vier Ziele mit Haken und die Medaille.
+ * Sektor-Wertung nach dem Boss (js/weapons.js, rateSector): vier Ziele mit Haken und die Medaille
+ * (in der Bossjagd zählen Pulsbomben statt der Kombo).
  * Die Zeilen erscheinen nacheinander, damit die Bilanz wie ein Bordbericht hereinläuft.
  */
 function drawRating(r, y) {
   const rows = [
       ['Trefferquote', r.acc + ' %', '≥ ' + Math.round(RATE.acc * 100) + ' %'],
       ['Treffer kassiert', r.hurt, '≤ ' + RATE.hurt * G.players.length],
-      ['Höchste Kombo', 'x' + r.combo, '≥ x' + RATE.combo],
+      r.rush ? ['Pulsbomben', String(r.bomb), '0'] : ['Höchste Kombo', 'x' + r.combo, '≥ x' + RATE.combo],
       ['Zeit am Boss', r.bt + ' s', '≤ ' + RATE.boss + ' s']
     ],
     // Seit Beginn der Bilanz (Boss-Pause 3,5 s + RATE_SHOW) laufen drei Zeilen pro Sekunde herein

@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.51';
+const VERSION = '0.4.52';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.52',
+    date: '2026-12-11',
+    notes: [
+      'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal'
+    ]
+  },
   {
     v: '0.4.51',
     date: '2026-12-11',
@@ -920,8 +927,17 @@ const SEC_WIP = typeof location != 'undefined' && /wip/i.test(location.hash);
 const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
-/** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
-const RUSH_ROUTE = [0, 1, 4, 6, 8, 9, 2, 5, 7, 11, 3];
+/**
+ * Bossjagd: alle Bosse in fester Reihenfolge, je Ebene nach Schwierigkeit sortiert (Indizes in LV).
+ * v0.4.52 (Schritt 6) nach Bot-Bosszeiten der Bossjagd neu geordnet (solo/zu zweit, Sekunden):
+ * Ebene 1 Tiefenschlund 65/55, Glutschmiede 74/64, Echogrotte 99/60, Sonnenkorona 69/40, Frostschweif 140/87;
+ * Ebene 2 Trugbild-Bastion 57/38, Vorläufergruft 69/51, Singularität 75/61, Schiffsfriedhof 83/54, Kerberos 67/90.
+ * Der Kryokoloss stand vorher an dritter Stelle und beendete dort die meisten Solo-Läufe. Der Heliarch ist kurz,
+ * aber zu zweit tödlich (Eruption: beide brauchen Felsschatten, Bot zu zweit ~5 Tode mit Kanone 2), deshalb erst
+ * als vierter Boss, wenn die Kanone meist auf 3 steht.
+ * Ein neuer Sektor trägt sich selbst ein (wie js/relic.js), wenn er hier noch fehlt.
+ */
+const RUSH_ROUTE = [0, 1, 6, 9, 8, 4, 11, 10, 7, 5, 2, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),

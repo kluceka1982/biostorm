@@ -332,6 +332,8 @@ function statsFor() {
 /**
  * Ziele der Wertung, an einer Stelle einstellbar: Trefferquote der Hauptwaffe (Anteil),
  * kassierte Treffer je Pilot, höchste Kombo, Sekunden für den Boss.
+ * Bossjagd (ab v0.4.52): Ohne Wellen gibt es keine Kombo, Gold war dort also unerreichbar. Das dritte Ziel heißt
+ * dort "ohne Pulsbombe" (Zähler G.ms.bomb aus js/meta.js).
  */
 const RATE = { acc: 0.4, hurt: 3, combo: 4, boss: 90 };
 /** Medaillen nach erfüllten Zielen (2 Bronze, 3 Silber, 4 Gold) und ihr Rabatt beim nächsten Händler. */
@@ -356,7 +358,9 @@ function rateSector() {
   const s = statsFor(),
     n = G.players.length,
     acc = s.shots ? s.hits / s.shots : 0,
-    ok = [acc >= RATE.acc, s.hurt <= RATE.hurt * n, s.combo >= RATE.combo, s.bt <= RATE.boss],
+    rush = G.mode == 'rush',
+    third = rush ? !(G.ms && G.ms.bomb) : s.combo >= RATE.combo, // Kombo bzw. in der Bossjagd ohne Pulsbombe
+    ok = [acc >= RATE.acc, s.hurt <= RATE.hurt * n, third, s.bt <= RATE.boss],
     pts = ok.filter(Boolean).length,
     medal = pts - 2; // -1 / -2 = keine Medaille
   G.rate = {
@@ -364,6 +368,8 @@ function rateSector() {
     hurt: s.hurt,
     combo: s.combo,
     bt: Math.round(s.bt),
+    rush: rush ? 1 : 0, // Anzeige (drawRating) zeigt dann die Bomben-Zeile statt der Kombo
+    bomb: rush && G.ms ? G.ms.bomb : 0,
     ok: ok.map(v => (v ? 1 : 0)),
     medal: Math.max(-1, medal)
   };

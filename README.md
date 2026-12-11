@@ -45,6 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.52
+- Boss rush and contracts tuned with the balance bot (step 6). Boss rush now has its own contracts: six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance 10 times (20 with two pilots) and the new "one boss without taking a hit" (`TASKS` with `rush`/`duo` values, `taskDef()` in `js/meta.js`)
+- Boss rush rating: without waves there is no combo, so gold was impossible; the third goal there is now "no pulse bomb"
+- The twelve bosses of the boss rush are ordered by their measured fight times per layer (`RUSH_ROUTE`); the Cryo Colossus no longer ends most solo runs as the third boss
+- Normal run: six elite enemies (was four) and two bosses in under 45 seconds (was one), since the bot finished both after 6–8 minutes; resonance needs 40 ignitions with two pilots
+- Balance tool: contracts use the values of the current mode and show the average progress at the end of the run
+
 ### 0.4.51
 - Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along (`js/controls.js`, `js/player.js`)
 

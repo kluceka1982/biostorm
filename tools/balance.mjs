@@ -92,18 +92,21 @@ function playInBrowser(cfg) {
   }
   const miniIndex = G.script ? G.script.findIndex(w => w.k == 'mini') : -1;
 
-  /* --- Aufträge: alle Aufträge im Schatten mitzählen (ohne Belohnung), um ihre Erfüllungsquote zu sehen --- */
+  /* --- Aufträge: alle Aufträge des Modus im Schatten mitzählen (ohne Belohnung), um ihre Erfüllungsquote zu sehen.
+         Ziele über taskDef (Bossjagd mit eigenen Werten), Haken-Namen über taskHook (js/meta.js). --- */
   const taskDone = {}; // id -> Spielzeit in s, wann der Auftrag erfüllt gewesen wäre
-  const shadow = {};
+  const shadow = {}; // id -> Fortschritt am Ende (auch wenn nicht erfüllt)
+  const taskIds = Object.keys(TASKS).filter(id => taskOk(id, G.mode));
   const taskOrig = taskProgress;
   let clock = 0;
-  window.taskProgress = (id, v) => {
-    const T = TASKS[id];
-    if (T && taskDone[id] == null) {
+  window.taskProgress = (hook, v) => {
+    for (const id of taskIds) {
+      if (taskHook(id) != hook) continue;
+      const T = taskDef(id);
       shadow[id] = T.max ? Math.max(shadow[id] || 0, v) : (shadow[id] || 0) + v;
-      if (shadow[id] >= T.goal) taskDone[id] = Math.round(clock);
+      if (taskDone[id] == null && shadow[id] >= T.goal) taskDone[id] = Math.round(clock);
     }
-    taskOrig(id, v); // die drei echten Aufträge des Laufs zahlen wie im Spiel
+    taskOrig(hook, v); // die drei echten Aufträge des Laufs zahlen wie im Spiel
   };
 
   /* --- Messwerte je Sektor --- */
@@ -544,9 +547,9 @@ function playInBrowser(cfg) {
     }
     last = state;
   }
-  const taskAll = Object.fromEntries(Object.keys(TASKS).map(id => [id, TASKS[id].n + ' (' + TASKS[id].cash + ' Cr)']));
-  const taskCash = G.tasks.filter(t => t.done).reduce((a, t) => a + TASKS[t.id].cash, 0);
-  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll };
+  const taskAll = Object.fromEntries(taskIds.map(id => [id, taskDef(id).n + ' (' + taskDef(id).cash + ' Cr)']));
+  const taskCash = G.tasks.filter(t => t.done).reduce((a, t) => a + taskDef(t.id).cash, 0);
+  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll, taskEnd: shadow };
 }
 
 /* ---------- Läufe starten und auswerten ---------- */
@@ -610,7 +613,12 @@ for (const n of crews) {
   console.log('  Aufträge (erfüllt in x von ' + results.length + ' Läufen, Ø Zeitpunkt), echte Belohnung Ø ' + r0(avg(results.map(r => r.taskCash))) + ' Cr:');
   for (const id of Object.keys(results[0].taskAll)) {
     const ts = results.map(r => r.taskDone[id]).filter(v => v != null);
-    console.log(`    ${id.padEnd(9)} ${results[0].taskAll[id].padEnd(44)} ${ts.length}/${results.length}` + (ts.length ? `  bei ${r0(avg(ts) / 60 * 10) / 10} Min.` : ''));
+    const end = results.map(r => r.taskEnd[id] || 0); // Stand am Ende, auch bei nicht erfüllten Aufträgen
+    console.log(
+      `    ${id.padEnd(9)} ${results[0].taskAll[id].padEnd(44)} ${ts.length}/${results.length}` +
+        (ts.length ? `  bei ${r0((avg(ts) / 60) * 10) / 10} Min.` : '') +
+        `  (Stand am Ende Ø ${r0(avg(end) * 10) / 10})`
+    );
   }
 }
 await browser.close();

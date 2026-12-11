@@ -392,6 +392,18 @@ const I18N = {
   'Drei Waffenkapseln einsammeln': 'Collect three weapon capsules',
   'Vier Elite-Gegner abschießen': 'Destroy four elite enemies',
   '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
+  'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal':
+    'Boss rush and contracts tuned (step 6): boss rush has its own contracts (six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance, new: one boss without taking a hit), gold is possible there again (pulse bombs instead of combo in the rating), the twelve bosses come in order of their measured fight times (Cryo Colossus no longer third). Stricter in a normal run: six elite enemies, two bosses in under 45 seconds, resonance 40 times with two pilots',
+  // Aufträge ab v0.4.52 (Schritt 6): strengere Ziele im Lauf, eigene Ziele in der Bossjagd
+  'Zwei Bosse in unter 45 Sekunden': 'Two bosses in under 45 seconds',
+  'Sechs Elite-Gegner abschießen': 'Destroy six elite enemies',
+  'Sechs Bosse ohne Pulsbombe': 'Six bosses without a pulse bomb',
+  'Drei Bosse in unter 60 Sekunden': 'Three bosses in under 60 seconds',
+  'Gold in drei Boss-Wertungen': 'Gold in three boss ratings',
+  'Resonanz 40-mal zünden': 'Ignite resonance 40 times',
+  'Resonanz 10-mal zünden': 'Ignite resonance 10 times',
+  'Resonanz 20-mal zünden': 'Ignite resonance 20 times',
+  'Einen Boss ohne Treffer': 'One boss without taking a hit',
   // Lizenz ab v0.4.40: Alle Rechte vorbehalten
   'Neue Lizenz: Biostorm ist jetzt "Alle Rechte vorbehalten" (Copyright 2026 Philipp Kluck). Der Code bleibt einsehbar, Nutzung, Kopie, Änderung und Weitergabe nur mit schriftlicher Erlaubnis; PixiJS und PeerJS behalten ihre MIT-Lizenz':
     'New license: Biostorm is now "All rights reserved" (Copyright 2026 Philipp Kluck). The code stays visible, but use, copying, changes and distribution need written permission; PixiJS and PeerJS keep their MIT license',

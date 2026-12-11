@@ -59,7 +59,7 @@ const BOMB_MAX = 3,
  */
 function useBomb(p) {
   p.bombs--;
-  if (G.ms) G.ms.bomb = 1; // Sektor nicht mehr "ohne Pulsbombe" (js/meta.js)
+  if (G.ms) G.ms.bomb = (G.ms.bomb || 0) + 1; // Zahl der Bomben im Sektor: nicht mehr "ohne Pulsbombe" (js/meta.js)
   p.bombT = 1;
   p.inv = Math.max(p.inv, 1);
   for (const b of G.eb) b.dead = 1;

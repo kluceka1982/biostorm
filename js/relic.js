@@ -1780,7 +1780,8 @@ function relicAura(b, x, y, s) {
 }
 
 /* Abspann, Bossjagd, Abzeichen und Lackierung */
-RUSH_ROUTE.splice(RUSH_ROUTE.indexOf(3), 0, 10); // vor dem Finale, nach den übrigen Bossen der Ebene 2
+// vor dem Finale, nach den übrigen Bossen der Ebene 2 (seit v0.4.52 steht die Gruft schon in RUSH_ROUTE, js/core.js)
+if (!RUSH_ROUTE.includes(10)) RUSH_ROUTE.splice(RUSH_ROUTE.indexOf(3), 0, 10);
 BADGES.splice(
   BADGES.findIndex(b => b.id == 'fireproof'),
   0,

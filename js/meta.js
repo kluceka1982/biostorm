@@ -339,36 +339,84 @@ function drawNotes() {
  * v0.4.1 mit tools/balance.mjs abgestimmt: Ein Auftrag soll eine Herausforderung sein, nicht nebenbei im ersten
  * Sektor erfüllt werden. Vorher schaffte der Bot "1500 in der Kasse", "Sektor ohne Bombe" und "zwei Waffenkapseln"
  * in jedem Lauf schon nach 3–5 Minuten. Belohnungen passen zu den teureren Händlerpreisen (v0.3.13).
+ * v0.4.52 (Schritt 6) nachgemessen: "Elite" und "Boss unter 45 s" schaffte der Bot schon nach 6–8 Minuten,
+ * deshalb sechs Elite-Gegner und zwei schnelle Bosse.
+ *
+ * Bossjagd (v0.4.52): Ein Eintrag mit rush: { n, goal, cash } gilt dort mit eigenem Text und Ziel (zwölf Bosse am
+ * Stück sind etwas anderes als ein Lauf mit vier), only: 'rush' gibt es nur in der Bossjagd, RUSH_NO_TASKS nie dort.
+ * Immer über taskDef(id) lesen, nie direkt aus TASKS.
  */
 const TASKS = {
   kills: { n: '400 Gegner abschießen', goal: 400, cash: 300 },
   combo: { n: 'Kombo x5 erreichen', goal: 5, cash: 300, max: true },
-  nobomb: { n: 'Zwei Sektoren ohne Pulsbombe', goal: 2, cash: 250 },
-  bossfast: { n: 'Einen Boss in unter 45 Sekunden', goal: 1, cash: 300 },
-  silver: { n: 'Silber oder Gold in einer Sektor-Wertung', goal: 1, cash: 250 },
+  nobomb: {
+    n: 'Zwei Sektoren ohne Pulsbombe',
+    goal: 2,
+    cash: 250,
+    rush: { n: 'Sechs Bosse ohne Pulsbombe', goal: 6, cash: 250 }
+  },
+  bossfast: {
+    n: 'Zwei Bosse in unter 45 Sekunden',
+    goal: 2,
+    cash: 300,
+    rush: { n: 'Drei Bosse in unter 60 Sekunden', goal: 3, cash: 300 } // zählt über taskProgress('boss60')
+  },
+  silver: {
+    n: 'Silber oder Gold in einer Sektor-Wertung',
+    goal: 1,
+    cash: 250,
+    rush: { n: 'Gold in drei Boss-Wertungen', goal: 3, cash: 300 } // zählt über taskProgress('gold')
+  },
   bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 200 },
   wcap: { n: 'Drei Waffenkapseln einsammeln', goal: 3, cash: 200 },
-  elite: { n: 'Vier Elite-Gegner abschießen', goal: 4, cash: 250 },
+  elite: { n: 'Sechs Elite-Gegner abschießen', goal: 6, cash: 250 },
   bank: { n: '3000 Credits gleichzeitig in der Kasse', goal: 3000, cash: 250, max: true },
-  reso: { n: 'Resonanz 25-mal zünden', goal: 25, cash: 250 } // ab v0.4.47 (js/reso.js), Bot: allein ~13 Min.
+  reso: {
+    n: 'Resonanz 25-mal zünden', // ab v0.4.47 (js/reso.js); jeder Pilot zündet selbst, zu zweit also höheres Ziel
+    goal: 25,
+    cash: 250,
+    duo: { n: 'Resonanz 40-mal zünden', goal: 40 },
+    rush: { n: 'Resonanz 10-mal zünden', goal: 10, cash: 250, duo: { n: 'Resonanz 20-mal zünden', goal: 20 } }
+  },
+  // Nur Bossjagd: ein Boss ganz ohne Treffer (der Bot wird kaum getroffen und schafft es fast immer,
+  // für Menschen ist es das schwerste Ziel der Liste)
+  nohit: { n: 'Einen Boss ohne Treffer', goal: 1, cash: 250, only: 'rush' }
 };
-/** Aufträge, die es in der Bossjagd nicht gibt (dort gibt es keine Wellen, keine Kombo und keine Bonus-Etappen). */
-const RUSH_NO_TASKS = ['kills', 'combo', 'bmedal', 'wcap', 'elite', 'nobomb'];
+/** Aufträge, die es in der Bossjagd nicht gibt (dort gibt es keine Wellen, keine Kombo und keine Bonus-Etappen;
+    die Kasse leert sich vor jedem Boss beim Händler). */
+const RUSH_NO_TASKS = ['kills', 'combo', 'bmedal', 'wcap', 'elite', 'bank'];
 /** Aufträge je Lauf. */
 const TASK_N = 3;
-/** Zieht die Aufträge für einen neuen Lauf (ohne Bonus-Auftrag, wenn es keine Bonus-Etappen gibt). */
+/**
+ * Gültige Werte von Auftrag id im laufenden Lauf: in der Bossjagd mit den rush-Werten überschrieben,
+ * zu zweit zusätzlich mit duo (für Aufträge, die jeder Pilot für sich zählt, wie die Resonanz).
+ */
+function taskDef(id, mode = G && G.mode, n = G && G.n) {
+  let T = TASKS[id];
+  if (!T) return T;
+  if (mode == 'rush' && T.rush) T = { ...T, ...T.rush };
+  if (n == 2 && T.duo) T = { ...T, ...T.duo };
+  return T;
+}
+/** Haken, die in der Bossjagd unter anderem Namen zählen: Gold statt Silber, Bosse unter 60 statt 45 Sekunden. */
+const TASK_RUSH_ID = { silver: 'gold', bossfast: 'boss60' };
+/** Steht Auftrag id im Modus mode zur Wahl? */
+const taskOk = (id, mode) => (mode == 'rush' ? !RUSH_NO_TASKS.includes(id) : TASKS[id].only != 'rush');
+/** Zieht die Aufträge für einen neuen Lauf (passend zum Modus). */
 function pickTasks() {
-  const ids = Object.keys(TASKS).filter(id => !(G.mode == 'rush' && RUSH_NO_TASKS.includes(id)));
+  const ids = Object.keys(TASKS).filter(id => taskOk(id, G.mode));
   const out = [];
   while (out.length < TASK_N && ids.length) out.push(ids.splice((Math.random() * ids.length) | 0, 1)[0]);
   return out.map(id => ({ id, v: 0, done: 0 }));
 }
-/** Fortschritt für Auftrag id melden. Erfüllt: Credits, Meldung, Klang. */
+/** Unter welchem Haken-Namen zählt Auftrag id gerade? (Bossjagd: TASK_RUSH_ID) */
+const taskHook = id => (G.mode == 'rush' && TASK_RUSH_ID[id]) || id;
+/** Fortschritt für Haken id melden. Erfüllt: Credits, Meldung, Klang. */
 function taskProgress(id, v) {
   if (!G || !G.tasks) return;
   for (const t of G.tasks) {
-    if (t.id != id || t.done) continue;
-    const T = TASKS[id];
+    if (taskHook(t.id) != id || t.done) continue;
+    const T = taskDef(t.id);
     t.v = T.max ? Math.max(t.v, v) : t.v + v;
     if (t.v < T.goal) continue;
     t.done = 1;
@@ -383,7 +431,7 @@ function drawTasks(x, y, w) {
   if (!G || !G.tasks) return;
   txt('AUFTRÄGE DIESES LAUFS', x, y, 8, '#6f8794', 'left');
   G.tasks.forEach((t, j) => {
-    const T = TASKS[t.id],
+    const T = taskDef(t.id),
       yy = y + 26 + j * 22,
       c = t.done ? '#c6ff5e' : '#c9d4e2';
     txt(t.done ? '✓' : '○', x, yy, 14, c, 'left', 600);
@@ -428,6 +476,8 @@ function metaBossDown(b) {
   // Nachhall: Ein Pilot war beim letzten Treffer in der Überladung der Resonanz (js/reso.js)
   if (G.players.some(p => p.ro > 0)) badgeGet('reso_boss');
   if (t < 45) taskProgress('bossfast', 1);
+  if (t < 60) taskProgress('boss60', 1); // Bossjagd-Fassung von "bossfast" (TASK_RUSH_ID)
+  if (!G.ms.bh) taskProgress('nohit', 1); // Auftrag nur in der Bossjagd
 }
 /* ---------- Resonanz (js/reso.js) ---------- */
 
@@ -463,6 +513,7 @@ function metaSectorRated(r) {
     if (r.medal == 2 && G.xtra) badgeGet('dare');
   }
   if (r.medal >= 1) taskProgress('silver', 1);
+  if (r.medal == 2) taskProgress('gold', 1); // Bossjagd-Fassung von "silver" (TASK_RUSH_ID)
   if (r.medal == 2) {
     badgeGet('gold');
     G.golds = (G.golds || 0) + 1;
@@ -659,7 +710,7 @@ function mkCheckpoint(boss) {
 /** Startkasse der Bossjagd: genug für zwei, drei Upgrades beim ersten Händler
     (v0.4.1: 2000 statt 1500, passend zu den teureren Händlerpreisen; der Bot stand sonst mit Kanone 2 vor dem Kern). */
 const RUSH_CASH = 2000;
-/** Bossjagd: alle sechs Bosse nacheinander (RUSH_ROUTE), dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
+/** Bossjagd: alle zwölf Bosse nacheinander (RUSH_ROUTE), dazwischen der Händler, keine Wellen und keine Bonus-Etappen. */
 function startRush(n) {
   newGame(n, 'rush', false);
   G.cash = RUSH_CASH;
