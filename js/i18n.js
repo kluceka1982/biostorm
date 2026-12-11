@@ -14,6 +14,11 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // Änderungshistorie v0.4.48 (Koop-Übungen der Flugschule)
+  'Flugschule: vier neue Koop-Übungen nach dem Energieband. Doppeltreffer (zwei Knoten fast gleichzeitig treffen, zu zweit jeder einen), Halten und holen (einer hält das Schott per Beschuss offen, der andere holt den Kern), Köder und Schütze (einer lockt die Panzerattrappe, dann klappt sie für den Partner auf) und Band als Anker (verbunden spürt man den Sog kaum, am Rand verschlingt er die Lichtkörner wieder)':
+    'Flight school: four new co-op drills after the energy link. Double hit (hit two nodes almost at once, one each with two pilots), Hold and grab (one keeps the hatch open by shooting, the other grabs the core), Bait and shooter (one lures the armoured dummy, then it opens up for the partner) and Link as anchor (linked, you barely feel the vortex; touch the edge and it swallows the light orbs again)',
+  'Jede Übung nennt, wo das Muster später wiederkommt (Sektoren und Mini-Bosse). Allein laufen alle vier mit dem Solo-Ersatz wie im Spiel: längeres Fenster, länger offenes Schott, Ladeschuss knackt den Panzer, schwächerer Sog':
+    'Each drill shows where the pattern comes back later (sectors and mini-bosses). Alone, all four use the solo fallback from the game: longer window, hatch stays open longer, the charge shot cracks the armour, weaker vortex',
   // Änderungshistorie v0.4.47 (Resonanz)
   'Neuer dritter Knopf: Resonanz. Abschüsse (mehr mit hoher Kombo) und Schaden an offenen Schwachstellen eines Bosses füllen die Resonanz-Leiste jedes Piloten; ist sie voll, zündet der Knopf 4 Sekunden Überladung: Die Hauptwaffe feuert 1,5-mal so schnell und der Ladeschuss ist sofort bereit. Ein Treffer halbiert die Leiste; zu zweit zählt jeder Abschuss mehr, weil man sich die Gegner teilt':
     "New third button: Resonance. Kills (more with a high combo) and damage on a boss's open weak points fill each pilot's resonance meter; when it is full, the button ignites a 4-second overdrive: the main weapon fires 1.5× as fast and the charge shot is ready at once. A hit halves the meter; with two pilots every kill counts for more, since you share the enemies",
@@ -415,6 +420,34 @@ const I18N = {
   'Gut gemacht!': 'Well done!',
   'AUSBILDUNG ABGESCHLOSSEN': 'TRAINING COMPLETE',
   'Viel Glück da draußen, Pilot.': 'Good luck out there, pilot.',
+  // v0.4.48: Koop-Übungen der Flugschule
+  Doppeltreffer: 'Double hit',
+  'Halten und holen': 'Hold and grab',
+  'Köder und Schütze': 'Bait and shooter',
+  'Band als Anker': 'Link as anchor',
+  'Trefft die beiden Knoten fast gleichzeitig, jeder einen': 'Hit both nodes almost at once, one each',
+  'Triff beide Knoten kurz nacheinander, solange der erste noch leuchtet':
+    'Hit both nodes in quick succession while the first one is still glowing',
+  'Später: Membranen im Brutnest, Nervenkerne im Befallenen Kern, Lavaventile in der Glutschmiede, die Brutsäcke der Brutmutter':
+    "Later: membranes in the Brood Nest, nerve cores in the Infested Core, lava valves in The Forge, the Brood Mother's sacs",
+  'Einer hält das Schott offen, indem er den Schalter beschießt, der andere holt den Kern':
+    'One of you keeps the hatch open by shooting the switch, the other grabs the core',
+  'Schieß auf den Schalter, dann hol den Kern, bevor das Schott zufällt':
+    'Shoot the switch, then grab the core before the hatch slams shut',
+  'Später: die Schmiedepresse in der Glutschmiede, gekreuzte Schalter auf Station Kerberos, die Zeitblase in der Singularität':
+    'Later: the forge press in The Forge, crossed switches on Kerberos Station, the time bubble in The Maelstrom',
+  'Einer fliegt dicht unter die Panzerattrappe und lockt sie, dann klappt sie auf und der andere trifft':
+    'One of you flies close beneath the armoured dummy to bait it, then it opens up and the other one hits it',
+  'Allein knackt nur der Ladeschuss den Panzer: Lass Feuer 1 Sekunde los, dann drück es wieder':
+    'Alone, only the charge shot cracks the armour: release fire for 1 second, then press it again',
+  'Später: Mini-Bosse wie Gletscherkrabbe, Glutmotte und Ereigniswächter':
+    'Later: mini-bosses like the Glacier Crab, the Ember Moth and the Event Warden',
+  'Oben zieht ein Sog. Bleibt verbunden: Das Band hält euch, während ihr die Lichtkörner holt':
+    'A vortex pulls at the top. Stay linked: the link holds you while you collect the light orbs',
+  'Oben zieht ein Sog. Hol die Lichtkörner, ohne an den Rand gerissen zu werden':
+    'A vortex pulls at the top. Collect the light orbs without being dragged to the edge',
+  'Später: das Gegengewicht in der Singularität, die Rettungsleine auf Station Kerberos, der Sonnenschirm in der Sonnenkorona':
+    'Later: the counterweight in The Maelstrom, the lifeline on Kerberos Station, the parasol in the Solar Corona',
   // v0.3.15: Maussteuerung
   'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert':
     'Mouse control: a click into the playfield captures the mouse, moving it pushes the ship (never faster than with keys), hold left click to fire, right click fires the bomb, Esc releases the mouse and pauses',
