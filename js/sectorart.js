@@ -1,4 +1,5 @@
-/* Biostorm · Sprites der Sektoren Frostschweif (ice), Schiffsfriedhof (grave), Glutschmiede (forge) und Singularität (void) sowie
+/* Biostorm · Sprites der Sektoren Frostschweif (ice), Schiffsfriedhof (grave), Glutschmiede (forge), Singularität (void) und
+   Sonnenkorona (sun, ab v0.4.44: en_pjelly/sail/spot/spewer/scomet, en_moth(+Fold), hel* Heliarch, sunPlate) sowie
    die Sektor-Symbole der Sternenkarte.
 
    Nur Grafik: Die Sprites landen in SP (wie in js/sprites.js, js/sector.js, js/terrain.js) und sind über
@@ -1049,6 +1050,311 @@ function buildVoidSprites() {
   );
 }
 
+/* ---------- Sonnenkorona ---------- */
+
+/**
+ * Plasmafarbe für Glut, Segel und Sonnenlicht der Korona: k = 0 (dunkles Rot am Rand des Sterns) bis 1 (Weißgold).
+ * Etwas gelber als artGlow (Schmiedeglut), damit die beiden Sektoren unterscheidbar bleiben.
+ */
+const artSolar = k => RAMP.solar[clamp(Math.round(k * 5), 0, 5)];
+
+/**
+ * Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer der Sonnenkorona. Das Licht kommt hier von unten
+ * (vom Stern): untere Kanten bekommen einen hellen Saum (t + 1 bzw. Plasmafarbe), oben bleibt es dunkel.
+ */
+function buildSunSprites() {
+  // Plasmaqualle: durchscheinende Glocke aus Plasma mit weißem Kern, Fangfäden wehen nach oben (sie sinkt nach unten)
+  const jelly = big => (u, v) => {
+    const bell = ell(u, v, 0, 0.2, 0.82, 0.62, 6);
+    if (bell) {
+      const r = Math.hypot(u, (v - 0.3) * 1.3);
+      if (r < 0.22) return { h: bell + 1, c: r < 0.12 ? '#ffffff' : '#fff2b0' };
+      // Rippen der Glocke: helle Linien strahlenförmig, dazwischen durchscheinend
+      const rib = Math.abs(((Math.atan2(v - 0.75, u) / TAU) * (big ? 14 : 10) + 10) % 1 - 0.5) < 0.1;
+      if (rib) return { h: bell, c: artSolar(0.8) };
+      return { h: bell, c: artSolar(0.35 + (1 - r) * 0.4 + (v > 0.6 ? 0.2 : 0)), a: 210 };
+    }
+    // Fangfäden: wellige Linien nach oben
+    for (let i = 0; i < (big ? 5 : 3); i++) {
+      const fx = (i - (big ? 2 : 1)) * 0.28 + Math.sin(v * 7 + i) * 0.07;
+      if (v < -0.25 && v > -0.98 && Math.abs(u - fx) < 0.05) return { h: 2, c: artSolar(0.55 - (-0.25 - v) * 0.4), a: 200 };
+    }
+    return null;
+  };
+  SP.en_pjelly = mkSpr(20, 20, jelly(1));
+  SP.en_pjellyS = mkSpr(12, 12, jelly(0));
+
+  // Segelmotte: kleiner dunkler Leib, darüber ein weites Sonnensegel aus Goldfolie mit feinen Adern
+  SP.en_sail = mkSpr(22, 18, (u, v) => {
+    const body = ell(u, v, 0, 0.1, 0.14, 0.6, 6);
+    if (body) return Math.hypot(u, v - 0.6) < 0.1 ? { h: body + 1, c: '#fff2b0' } : Pt(body, RAMP.umbra, { t: v > 0.4 ? 1 : 0 });
+    // Segel: Halbmond, vorn (unten) gerade, hinten (oben) bauchig; Adern strahlen vom Leib aus
+    const sail = ell(u, v, 0, 0.05, 0.98, 0.85, 3) && v < 0.45 - Math.abs(u) * 0.2;
+    if (!sail) return null;
+    const vein = Math.abs((((Math.atan2(v - 0.3, u) / TAU) * 12 + 12) % 1) - 0.5) < 0.07;
+    if (vein) return { h: 3, c: artSolar(0.45) };
+    return { h: 2, c: artSolar(0.6 + 0.3 * (1 - Math.hypot(u, v))), a: 230 };
+  });
+  // Gekippte Segelmotte: Segel von der Kante gesehen, der Leib liegt frei
+  SP.en_sailBank = mkSpr(12, 18, (u, v) => {
+    const body = ell(u, v, 0, 0.1, 0.4, 0.62, 6);
+    if (body) return Math.hypot(u, v - 0.6) < 0.18 ? { h: body + 1, c: '#fff2b0' } : Pt(body, RAMP.umbra, { t: v > 0.4 ? 1 : 0 });
+    if (Math.abs(u + 0.6 - v * 0.2) < 0.12 && Math.abs(v) < 0.9) return { h: 2, c: artSolar(0.7) };
+    return null;
+  });
+
+  // Fleckmine: Sonnenfleck, schwarzes Zentrum (Umbra), rotbrauner Hof (Penumbra) aus feinen Fasern, glühender Rand
+  SP.en_spot = mkSpr(16, 16, (u, v) => {
+    const r = Math.hypot(u, v),
+      edge = 0.9 + 0.08 * Math.sin(Math.atan2(v, u) * 9);
+    if (r > edge) return null;
+    if (r < 0.38) return Pt(6 - r * 6, RAMP.umbra, { t: -3 });
+    if (r > edge - 0.12) return { h: 3, c: artSolar(0.55) };
+    const fib = Math.abs(Math.sin(Math.atan2(v, u) * 22 + r * 4)) < 0.35;
+    return Pt(4 - r * 2, RAMP.umbra, { t: fib ? 1 : -1 });
+  });
+
+  // Kometenspeier: dunkler Krustenkopf mit zwei Hörnern, Maul vorn (unten) voller Glut, Panzerplatten
+  SP.en_spewer = mkSpr(20, 20, (u, v) => {
+    for (const s of [-1, 1]) {
+      const horn = sprSpike(u, v, s * 0.45, -0.4, s * 0.85, -0.95, 0.15, 6);
+      if (horn) return horn < 2 ? { h: horn + 1, c: artSolar(0.8) } : Pt(horn, RAMP.umbra, { t: 1 });
+    }
+    const head = ell(u, v, 0, 0.05, 0.85, 0.82, 8);
+    if (!head) return null;
+    const mouth = Math.hypot(u * 1.4, v - 0.55);
+    if (mouth < 0.28) return { h: head - 2, c: artSolar(1 - mouth * 2.2) };
+    const plate = artCell(u, v, 0.5, 21);
+    if (plate.e < 0.06) return { h: head - 1, c: artSolar(0.3 + (v > 0.2 ? 0.25 : 0)) };
+    return Pt(head + plate.e * 3, RAMP.umbra, { t: v > 0.45 ? 2 : v < -0.4 ? -1 : 0 });
+  });
+  // Komet: weißgoldener Kern mit Glutkranz
+  SP.en_scomet = mkSpr(8, 8, (u, v) => {
+    const r = Math.hypot(u, v) / artJag(u, v, 12, 6);
+    if (r > 1) return null;
+    return { h: 3, c: artSolar(1.05 - r * 0.8) };
+  });
+
+  // Glutmotte (Mini-Boss): großer Mottenleib (Brust, gestreifter Hinterleib), vier Sonnensegel-Flügel mit Adern und
+  // Augenflecken, Stacheln am Flügelrand mit glühenden Spitzen, Fühler mit Glutknospen, sechs Beine unter dem Leib
+  const mothBody = (u, v) => {
+    // Kopf vorn (unten) mit Facettenaugen und Rüssel
+    const head = ell(u, v, 0, 0.5, 0.1, 0.1, 7);
+    if (head) return Math.abs(u) > 0.04 && v > 0.48 ? { h: head + 1, c: '#fff2b0' } : Pt(head, RAMP.umbra, { t: 1 });
+    // Brust mit Pelzkragen, Hinterleib in Ringen nach oben (hinten)
+    const thorax = ell(u, v, 0, 0.22, 0.14, 0.2, 9),
+      abd = ell(u, v, 0, -0.32, 0.11, 0.42, 8);
+    if (thorax >= abd && thorax) {
+      const fur = vnoise(u * 30, v * 30) > 0.55;
+      return Pt(thorax, fur ? RAMP.solar : RAMP.umbra, { t: fur ? -2 : 0 });
+    }
+    if (abd) {
+      const ring = Math.abs((((v + 1) * 9) % 1) - 0.5) < 0.12;
+      return ring ? { h: abd, c: artSolar(0.6) } : Pt(abd, RAMP.umbra, { t: 0 });
+    }
+    return null;
+  };
+  const mothWing = (u, v, s, upper) => {
+    // Flügel als gedrehte Ellipse, Ansatz an der Brust
+    const cx = s * (upper ? 0.5 : 0.36),
+      cy = upper ? 0.02 : 0.42,
+      [p, q] = rot(u - cx, v - cy, s * (upper ? -0.35 : 0.45)),
+      rx = upper ? 0.5 : 0.34,
+      ry = upper ? 0.42 : 0.3,
+      e = (p / rx) ** 2 + (q / ry) ** 2;
+    if (e > 1) return null;
+    // Rand: dunkler Saum; Augenfleck; Adern strahlen vom Ansatz aus
+    if (e > 0.82) return Pt(3, RAMP.umbra, { t: 1 });
+    if (upper && Math.hypot(p - s * 0.1, q + 0.05) < 0.12) return { h: 3, c: Math.hypot(p - s * 0.1, q + 0.05) < 0.06 ? '#1a0603' : '#fff2b0' };
+    const ang = Math.atan2(v - 0.2, u - s * 0.08),
+      vein = Math.abs(((ang / TAU) * 16 + 16) % 1 - 0.5) < 0.06;
+    if (vein) return Pt(4, RAMP.umbra, { t: 2 });
+    // Segelhaut: gewölbt (Licht und Schatten wie Goldfolie), zur Wurzel dunkler, zum Rand heller angestrahlt
+    const h = 2 + (1 - e) * 3 + vnoise(p * 9 + s * 3, q * 9) * 1.5;
+    return Pt(h, RAMP.solar, { t: e < 0.25 ? -2 : e > 0.6 ? 1 : 0, a: 240 });
+  };
+  const mothExtra = open => (u, v) => {
+    let best = null;
+    // Fühler: geschwungen nach vorn (unten), Glutknospe an der Spitze
+    for (const s of [-1, 1]) {
+      const f = sprLimb(u, v, [[s * 0.05, 0.56], [s * 0.14, 0.75], [s * 0.24, 0.84]], 0.018, 3, 0.7);
+      if (f) best = Un(best, Pt(f.h + 4, RAMP.umbra, { t: 1 }));
+      if (Math.hypot(u - s * 0.25, v - 0.86) < 0.045) best = Un(best, { h: 8, c: '#fff2b0' });
+    }
+    // Beine: drei Paare, unter dem Leib nach außen geknickt (sieht man zwischen den Flügeln)
+    for (const s of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const y0 = 0.14 + i * 0.1,
+          l = sprLimb(u, v, [[s * 0.1, y0], [s * 0.22, y0 + 0.12], [s * 0.27, y0 + 0.3]], 0.02, 3, 0.6);
+        if (l) best = Un(best, Pt(l.h + 1, RAMP.umbra, { t: l.t > 0.8 ? 1 : 0 }));
+      }
+    if (!open) return best;
+    for (const s of [-1, 1]) {
+      // Vier Flügel, die oberen größer
+      best = Un(best, mothWing(u, v, s, 1), mothWing(u, v, s, 0));
+      // Stacheln am Außenrand der Vorderflügel, Spitzen glühen
+      for (let i = 0; i < 4; i++) {
+        const a = -0.9 + i * 0.45,
+          bx = s * (0.5 + Math.cos(a) * 0.46),
+          by = 0.02 + Math.sin(a) * 0.36,
+          sp = sprSpike(u, v, bx, by, bx + s * 0.1 * Math.cos(a), by + 0.12 * Math.sin(a), 0.035, 5);
+        if (sp) best = Un(best, sp < 1.6 ? { h: sp + 3, c: '#fff2b0' } : Pt(sp + 2, RAMP.umbra, { t: 1 }));
+      }
+    }
+    return best;
+  };
+  SP.en_moth = mkSpr(96, 60, (u, v) => Un(mothBody(u * 0.62, v), mothExtra(1)(u, v)));
+  // Eingeklappt: die Flügel liegen als schmale Bündel am Hinterleib, die Brust glüht offen (Schwachstelle)
+  SP.en_mothFold = mkSpr(60, 60, (u, v) => {
+    const k = 0.62 * 1.6, // gleicher Maßstab des Leibs wie offen (96 / 60 Bildbreite)
+      bu = u * k,
+      core = Math.hypot(u * 2.4, (v - 0.33) * 2.2);
+    if (core < 0.38) return { h: 12, c: artSolar(1.05 - core * 1.6) };
+    let best = Un(mothBody(bu, v), mothExtra(0)(bu, v));
+    // Gefaltete Flügel: zwei schmale, nach hinten (oben) zeigende Bündel, Kante glüht
+    for (const s of [-1, 1]) {
+      const [p, q] = rot(u - s * 0.3, v + 0.08, s * 0.3),
+        e = (p / 0.2) ** 2 + (q / 0.78) ** 2;
+      if (e < 1) best = Un(best, e > 0.7 ? { h: 6, c: artSolar(0.65) } : Pt(7 - e * 3, RAMP.umbra, { t: Math.sin(q * 30) > 0.6 ? 1 : 0 }));
+    }
+    // Stacheln an den Schultern
+    for (const s of [-1, 1]) {
+      const sp = sprSpike(u, v, s * 0.28, 0.1, s * 0.62, -0.18, 0.05, 6);
+      if (sp) best = Un(best, sp < 1.8 ? { h: sp + 3, c: '#fff2b0' } : Pt(sp + 3, RAMP.umbra, { t: 1 }));
+    }
+    return best;
+  });
+
+  // Heliarch: Kathedralen-Wesen. Mittlerer Turm mit Spitzen (oben), Strebebögen links und rechts, gotische Fenster
+  // voller Sonnenlicht, ein Rosenfenster in der Mitte (dort sitzt das Sonnenherz), Glutspalten an den Flanken.
+  SP.helBody = mkSpr(112, 96, (u, v) => {
+    // Turmspitzen: fünf Fialen auf dem Rücken, Spitzen glühen
+    for (const [cx, top, w] of [[0, -0.99, 0.08], [-0.26, -0.84, 0.06], [0.26, -0.84, 0.06], [-0.5, -0.66, 0.05], [0.5, -0.66, 0.05]]) {
+      const sp = sprSpike(u, v, cx, -0.3, cx, top, w, 14);
+      if (sp) return sp < 3 ? { h: sp + 10, c: artSolar(0.8) } : Pt(sp + 8, RAMP.umbra, { t: 1 });
+    }
+    // Leib: Spitzbogen-Umriss (unten breit, nach oben zum Turm schmaler)
+    const half = v > 0.1 ? 0.9 - (v - 0.1) * 0.35 : 0.9 - (0.1 - v) * 0.6;
+    if (v < -0.55 || v > 0.92 || Math.abs(u) > half) return null;
+    const edge = half - Math.abs(u);
+    let h = Math.min(edge * 30, 14, (v + 0.55) * 30, (0.92 - v) * 30) + 8;
+    // Rosenfenster: Kreis mit acht Speichen, hier sitzt Herz bzw. Blende (eigene Sprites darüber)
+    const rose = Math.hypot(u / 0.62, (v - 0.04) / 0.6) * 0.27;
+    if (rose < 0.27) {
+      if (rose > 0.23) return Pt(h + 2, RAMP.umbra, { t: 1 });
+      return { h: h - 2, c: '#160a06' };
+    }
+    // Gotische Fenster: Spitzbogen-Paare links und rechts, innen Sonnenlicht
+    for (const s of [-1, 1])
+      for (const [wx, wy] of [[0.4, -0.18], [0.62, 0.16]]) {
+        const du = u - s * wx,
+          dv = v - wy,
+          win = Math.abs(du) < 0.065 && dv < 0.16 && dv > -0.16 + Math.abs(du) * 1.4;
+        if (win) return { h: h - 1, c: artSolar(0.75 + (dv > 0 ? 0.25 : 0)) };
+      }
+    // Strebebögen: helle Rippen schräg nach außen
+    for (const s of [-1, 1])
+      if (artSegD(u, v, s * 0.2, -0.4, s * 0.85, 0.35) < 0.025) return Pt(h + 3, RAMP.umbra, { t: 2 });
+    // Mauerwerk: Steinplatten, unten vom Stern angeglüht
+    const plate = artCell(u * 1.3, v, 0.24, 31);
+    if (plate.e < 0.03) return v > 0.5 ? { h: h - 1, c: artSolar(0.35 + (v - 0.5)) } : Pt(h - 1, RAMP.umbra, { t: -2 });
+    return Pt(h + plate.e * 3, RAMP.umbra, { t: v > 0.6 ? 2 : v > 0.35 ? 1 : 0 });
+  });
+  // Spiegelflügel (rechte Seite, links spiegelt das Spiel): Gerüst aus dunklen Rippen, Spiegelfelder aus Weißgold
+  SP.helWing = mkSpr(64, 80, (u, v) => {
+    // Umriss: wie ein Kirchenfenster-Segel, am Ansatz (links) schmal, nach außen breit und spitz
+    const w = 0.15 + (u + 1) * 0.42,
+      tip = v < -0.9 + (u + 1) * 0.05;
+    if (Math.abs(v) > w || u > 0.98 || tip) return null;
+    // Rippen: strahlenförmig vom Ansatz, dazu Querstreben
+    const ang = Math.atan2(v, u + 1.1),
+      ray = Math.abs(((ang / TAU) * 22 + 22) % 1 - 0.5) < 0.08,
+      cross = Math.abs((((u + 1) * 3.2) % 1) - 0.5) < 0.05,
+      rim = Math.abs(v) > w - 0.06 || u > 0.92;
+    if (ray || cross || rim) return Pt(rim ? 7 : 5, RAMP.umbra, { t: rim ? 1 : 0 });
+    // Spiegelfeld: Glanz je Feld leicht anders, zur Kante heller (spiegelt den Stern)
+    const cell = hash(Math.floor((u + 1) * 3.2), Math.floor((ang + 2) * 3.5));
+    return { h: 4, c: artSolar(0.6 + cell * 0.35 + (v > 0.3 ? 0.1 : 0)) };
+  });
+  // Rüsselknoten: Glutknolle, in der das getrunkene Sonnenlicht hochsteigt
+  SP.helBulb = mkSpr(18, 18, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.9, 0.9, 7);
+    if (!h) return null;
+    const r = Math.hypot(u, v + 0.1);
+    if (r < 0.45) return { h, c: artSolar(1 - r) };
+    const ring = Math.abs(Math.sin(Math.atan2(v, u) * 6)) < 0.25;
+    return Pt(h, RAMP.umbra, { t: ring ? 1 : v > 0.4 ? 2 : 0 });
+  });
+  // Sonnenherz: pulsierende weißgoldene Kugel mit Granulation
+  SP.helCore = mkSpr(28, 28, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r > 0.95) return null;
+    return { h: 8, c: artSolar(1.05 - r * 0.55 - vnoise(u * 8, v * 8) * 0.25) };
+  });
+  // Blende: Rosette aus acht dunklen Blättern vor dem Herzen, feine Lichtspalten dazwischen
+  SP.helShut = mkSpr(28, 28, (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r > 0.95) return null;
+    const a = (((Math.atan2(v, u) / TAU) * 8 + 8.3 - r * 0.6) % 1 + 1) % 1;
+    if (a < 0.06) return { h: 6, c: artSolar(0.75) };
+    if (r < 0.12) return Pt(9, RAMP.umbra, { t: 2 });
+    return Pt(7 - r * 2 + a, RAMP.umbra, { t: a > 0.8 ? 1 : 0 });
+  });
+  // Glutspalte: Riss in der Flanke mit Wulstrand
+  SP.helVent = mkSpr(14, 14, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.9, 0.9, 6);
+    if (!h) return null;
+    if (Math.abs(u) < 0.22 - Math.abs(v) * 0.15 && Math.abs(v) < 0.75) return { h: h - 2, c: artSolar(0.85 - Math.abs(v) * 0.5) };
+    return Pt(h, RAMP.umbra, { t: Math.abs(u) < 0.4 ? 1 : 0 });
+  });
+
+  // Sonnenschirm: Schildplatte aus Hitzeschild-Kacheln, Griffösen links und rechts, Unterseite glüht im Sternlicht
+  SP.sunPlate = mkSpr(56, 14, (u, v) => {
+    for (const s of [-1, 1]) {
+      const eye = Math.hypot((u - s * 0.9) * 3.5, v + 0.45);
+      if (eye < 0.45 && eye > 0.22) return Pt(5, RAMP.steel2, { t: 1 });
+    }
+    const h = artBox(u, v * 1.1 - 0.1, 0.84, 0.6, 5);
+    if (!h) return null;
+    if (v > 0.5) return { h, c: artSolar(0.55 + (v - 0.5)) };
+    const tile = Math.abs((((u + 1) * 7) % 1) - 0.5) > 0.44;
+    return Pt(h, RAMP.metal, { t: tile ? -1 : v < -0.2 ? 1 : 0 });
+  });
+
+  // Schildfelsen: dunkles Gestein, die Unterseite glüht im Licht des Sterns, oben bleibt es schwarz
+  const sunRock = (seed, hh) => (u, v) => {
+    const r = Math.hypot(u, v) / artJag(u, v, seed, 9);
+    if (r > 1) return null;
+    const h = (1 - r * r) * hh * (0.75 + 0.4 * vnoise(u * 3 + seed, v * 3));
+    if (v > 0.35 && r > 0.72) return { h, c: artSolar(0.4 + (v - 0.35) * 0.9 + (r - 0.72)) };
+    return Pt(h, RAMP.umbra, { t: v > 0.2 ? 1 : v < -0.4 ? -1 : 0 });
+  };
+  SP.rockS = mkSpr(24, 24, sunRock(13, 10));
+  SP.rockXLS = mkSpr(48, 48, (u, v) =>
+    Un(sunRock(17, 15)(u * 1.1 - 0.08, v * 1.1 + 0.06), sunRock(19, 12)((u + 0.42) * 2, (v - 0.4) * 2))
+  );
+  // Sonnenkapsel: Hitzeschild-Kiste, unten glühend
+  SP.cratesun = mkSpr(16, 16, (u, v) => {
+    const h = artBox(u, v, 0.92, 0.92, 6);
+    if (!h) return null;
+    if (v > 0.74) return { h, c: artSolar(0.5 + (v - 0.74) * 2) };
+    if (Math.abs(u) < 0.12 || Math.abs(v) < 0.12) return Pt(h + 1, RAMP.steel2, { t: 1 });
+    return Pt(h, RAMP.umbra, { t: 0 });
+  });
+  // Schrankenglied: Plasmastrang zwischen dunklen Klammern, kachelt nahtlos (Periode 1 in u)
+  SP.gatesun = mkSpr(16, 16, (u, v) => {
+    const p = (((u + 1) % 1) + 1) % 1;
+    if (Math.abs(p - 0.5) > 0.42) return Math.abs(v) < 0.7 ? Pt(5, RAMP.umbra, { t: Math.abs(v) < 0.2 ? 1 : 0 }) : null;
+    const w = Math.abs(v + Math.sin(p * TAU) * 0.2);
+    if (w > 0.55) return null;
+    return { h: 3, c: artSolar(1 - w * 1.4) };
+  });
+  // Trümmer: Gesteinssplitter mit glühender Unterkante
+  SP.debrisS = [0, 1, 2, 3].map(f =>
+    pfxChunk(f + 60, RAMP.umbra, RAMP.solar, (u, v) => (v > 0.45 ? '#ffc040' : null))
+  );
+}
+
 /* ---------- Sternenkarte ---------- */
 
 /**
@@ -1135,6 +1441,22 @@ function buildMapSprites() {
     },
     null
   );
+  // Sonnenkorona: weißgoldene Sonne mit Granulation, dunklem Fleck und Flammenkranz
+  SP.map_sun = mkSpr(
+    32,
+    32,
+    (u, v) => {
+      const r = Math.hypot(u, v);
+      if (r < 0.62) {
+        if (Math.hypot(u - 0.2, v + 0.15) < 0.09) return { h: 6, c: '#3a0a04' };
+        return { h: 8, c: artSolar(1.05 - r * 0.7 - vnoise(u * 9, v * 9) * 0.3) };
+      }
+      const flame = 0.72 + 0.2 * Math.abs(Math.sin(Math.atan2(v, u) * 7));
+      if (r < flame) return { h: 3, c: artSolar(0.8 - (r - 0.62) * 3), a: 220 };
+      return null;
+    },
+    null
+  );
   // Befallener Kern: rot-violette Kugel mit pulsierender Wucherung
   SP.map_hive = mkSpr(32, 32, (u, v) => {
     const h = orb(u, v);
@@ -1150,6 +1472,7 @@ function buildNewSectorSprites() {
   buildGraveSprites();
   buildForgeSprites();
   buildVoidSprites();
+  buildSunSprites();
   buildMapSprites();
 }
 buildNewSectorSprites();

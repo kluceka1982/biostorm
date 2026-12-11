@@ -1,11 +1,20 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.43';
+const VERSION = '0.4.44';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.44',
+    date: '2026-12-11',
+    notes: [
+      'Neuer Sektor Sonnenkorona (Ebene 1): Flug dicht über einem sterbenden Stern, das Licht kommt von unten. Bei einer Sonneneruption rollt eine Strahlungswelle von unten über das Bild, nur der Schatten der Schildfelsen schützt (die Welle löscht auch Gegnerkugeln und versengt Gegner); Plasmaquallen, die sich teilen, Sonnensegler, die Schüsse schlucken, Fleckenminen und Kometenspeier',
+      'Zweites Ereignis Magnetschlinge (Feldlinien legen sich als zähe, brennende Schlingen über das Feld), Mini-Boss Glutmotte (Koop-Zug Schattenwurf: einer fliegt dicht unter ihr, sie klappt die Flügel ein und der andere trifft den Leib), Boss Heliarch, "Der Sonnentrinker": trinkt über drei Rüssel aus dem Stern, Spiegelflügel werfen Schüsse zurück, sein Brennstrahl bleibt an Felsen hängen; ohne Rüssel erstickt er und zeigt den Kern. Neue Todesart Sonnenfinsternis',
+      'Koop-Manöver Sonnenschirm (eine Hitzeschild-Platte zu zweit tragen, ihr Schatten schützt und die Welle lädt eine Lichtlanze) und Schattenbrücke (über das Energieband reicht der Schatten des Partners bis zu dir), Bonus-Etappe Sonnenwind, eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Heliarch und Schattenspringer, Lackierungen Korona und Sonnenfinsternis; Bossjagd und Abspann-Parade mit dem neuen Sektor'
+    ]
+  },
   {
     v: '0.4.43',
     date: '2026-12-11',
@@ -795,20 +804,19 @@ const LV = [
   // Thema, Boss, Musik und Bonus eines fertigen Sektors (Kommentar "leiht"); index.html#wip zeigt ihn zum Testen.
   // Der Thread, der den Sektor baut, ersetzt die geliehenen Werte durch eigene und löscht wip.
   {
+    // Sonnenkorona (ab v0.4.44, js/sun.js): Licht von unten, nur der Schatten der Schildfelsen schützt vor der Eruption
     name: 'Sonnenkorona',
-    boss: 'Heliarch', // eigener Schlüssel später: bk 'helio', th 'sun', song 'lv8'
-    bk: 'anvil', // leiht: Ambossfürst
-    th: 'forge', // leiht: Glutschmiede
-    lend: 6, // leiht Wellenskript und Bauplan von Sektor 6 (WAVES/BAU), bis eigene da sind
-    layer: 1,
-    song: 'lv6', // leiht
+    boss: 'Heliarch',
+    bk: 'helio',
+    th: 'sun',
+    layer: 1, // Wahl auf Ebene 1 neben Tiefenschlund, Frostschweif, Glutschmiede und Echogrotte
+    song: 'lv8',
     step: 0.5,
-    bonus: ['glowrun'], // leiht; eigene Bonus-Etappe: Sonnenwind
+    bonus: ['solarwind'],
     rim: '#ffd25a',
     acc: '#ff8a2a',
     eb: '#7fd0ff',
-    space: ['#0c0203', '#2a0804'],
-    wip: true
+    space: ['#1a0402', '#4a1206']
   },
   {
     name: 'Echogrotte',
@@ -863,7 +871,7 @@ const secOn = k => !!LV[k] && (!LV[k].wip || SEC_WIP);
 /** Ebenen der Sternenkarte je Lauf: Start, zwei Wahl-Ebenen, Finale (Phil, 2026-12-10). */
 const STAGES = 4;
 /** Bossjagd: alle Bosse in fester Reihenfolge, nach Schwierigkeit sortiert (Indizes in LV). */
-const RUSH_ROUTE = [0, 1, 4, 6, 2, 5, 7, 11, 3];
+const RUSH_ROUTE = [0, 1, 4, 6, 8, 2, 5, 7, 11, 3];
 
 /* ---------- Eingabe: pro Spieler ein Zustand, später auch aus dem Netz befüllbar ---------- */
 const keys = new Set(),

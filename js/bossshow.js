@@ -63,6 +63,8 @@ const BOSS_SHOW_CFG = {
  *   die     Todesart: 'burst' platzt, 'sink' versinkt kippend in der Tiefe, 'shatter' zerspringt,
  *           'melt' glüht und läuft aus, 'implode' fällt in sich zusammen, 'meltdown' Kernschmelze,
  *           'crumble' zerfällt zu Staub (ab v0.4.42, Vorläufergruft)
+ *           'eclipse' Sonnenfinsternis (eine schwarze Scheibe schiebt sich vor ihn, das Bild wird dunkel,
+ *           dann bricht die Korona als weißer Blitz hervor)
  *   aura    (b, x, y, s) zeichnet die Bedrohung hinter dem Boss (Spielpixel, s = Größe in Spielpixeln)
  *   amb     (b, chance) erzeugt laufende Teilchen um den Boss (Logik-Koordinaten, wie pfxBossAmbient)
  *   fly     false = kein Schatten-Überflug in der Warnung (Bosse mit eigener Anflugsequenz)
@@ -148,6 +150,19 @@ const BOSS_SHOW = {
     die: 'implode',
     aura: (b, x, y, s) => bossShowAuraVoid(b, x, y, s)
   },
+  helio: {
+    sub: 'Der Sonnentrinker',
+    col: '#ffd25a',
+    hot: '#fffbe0',
+    size: 100,
+    die: 'eclipse',
+    aura: (b, x, y, s) => bossShowAuraCorona(b, x, y, s),
+    amb: (b, chance) => {
+      // Glut steigt vom Stern auf und umspielt ihn wie ein Flammenkranz
+      if (chance(10)) pfxEmbers(b.x + R(-110, 110), b.y + R(-20, 70), 1, pick(['#ffd25a', '#fff2b0', '#ff9a3a']), 70);
+      if (chance(2)) pfxSparks(b.x + R(-60, 60), b.y + R(40, 90), 1, '#fff2b0', -Math.PI / 2, 0.6, 40, 120, 0.5);
+    }
+  },
   // Schwarmherz (js/heart.js): eigene Anflugsequenz im Finale-Thread, deshalb kein Schatten-Überflug
   heart: { sub: 'Herz des Schwarms', col: '#ff3b6b', hot: '#ffd0a0', size: 110, die: 'burst', fly: false }
 };
@@ -222,7 +237,9 @@ function bossShowDeath(b, dt) {
   // Zeitlupe kurz vor dem Knall (wirkt über bossSlow() in js/main.js auf das ganze Spiel)
   b.slow = b.dieT < C.slowAt && !m7ReducedMotion() ? C.slowK : 1;
   // Explosionen am ganzen Körper: anfangs vereinzelt, dann immer dichter; vor dem Knall glüht er nur noch
-  const rate = a < C.glowAt ? 4 + 26 * (a / C.glowAt) : 3;
+  let rate = a < C.glowAt ? 4 + 26 * (a / C.glowAt) : 3;
+  // Sonnenfinsternis: Sobald sich die Scheibe vorschiebt, wird es still und dunkel (kaum noch Explosionen)
+  if (S.die == 'eclipse' && a > 0.4) rate *= 0.12;
   if (Math.random() < dt * rate) {
     const h = b.halves ? pick(b.halves) : b,
       ang = R(0, TAU),
@@ -335,6 +352,13 @@ function bossShowDyingFx(x, y, k, a) {
       pfxSmoke(px, py + 10, 2, '#7a868c', 10, 0.7, 1.6);
       if (Math.random() < 0.3) pfxEmbers(px, py, 1, S.col, 20);
       break;
+    case 'eclipse':
+      // Protuberanzen schießen am Rand der Scheibe hervor, solange noch Licht durchkommt
+      if (a < 0.85) {
+        const ang = R(0, TAU);
+        pfxSparks(x + Math.cos(ang) * s, y + Math.sin(ang) * s * 0.8, 3, pick(['#fff2b0', '#ffd25a']), ang, 0.4, 60, 180, 0.5);
+      }
+      break;
   }
 }
 
@@ -386,6 +410,14 @@ function bossShowEndFx(x, y, k) {
     pfxSmoke(x, y, 22, '#7a868c', s * 1.2, 2.4, 3);
     pfxDebris(x, y, 20, M, 60, 260, 2.4);
     pfxEmbers(x, y, 20, S.col, 90);
+  } else if (S.die == 'eclipse') {
+    // Die Korona bricht hervor: Ring aus Licht, Glut in alle Richtungen
+    pfxRing(x, y, 320, '#fff2b0', 1.6);
+    pfxEmbers(x, y, 40, '#ffd25a', 160);
+    for (let i = 0; i < 36; i++) {
+      const [vx, vy] = pfxDir((i / 36) * TAU, R(220, 460));
+      pfxAdd(PK.SPARK, x, y, vx, vy, R(0.6, 1.2), { c: pick(['#ffffff', '#fff2b0', S.col]), g: 0, d: 1.2, s: 2 });
+    }
   }
 }
 
@@ -592,7 +624,7 @@ function bossShowDrawBoss(b) {
   // Blinken: immer schneller, zum Schluss Weißglut
   const blink = (tt * (3 + a * 14)) % 1 < 0.25;
   if (blink && a < C.glowAt) bossShowCopy(b, draw, { ...o, col: '#ffffff', a: 0.35 + a * 0.3 });
-  const glow = clamp((a - C.glowAt * 0.8) / (1 - C.glowAt * 0.8), 0, 1);
+  const glow = S.die == 'eclipse' ? 0 : clamp((a - C.glowAt * 0.8) / (1 - C.glowAt * 0.8), 0, 1); // Finsternis: keine Weißglut
   if (glow > 0) bossShowCopy(b, draw, { ...o, col: glow > 0.6 ? '#ffffff' : S.hot, a: glow });
   if (S.die == 'melt') bossShowCopy(b, draw, { ...o, col: '#ff6a2a', a: a * 0.5 });
   if (S.die == 'meltdown' && (tt * 4) % 1 < 0.5) bossShowCopy(b, draw, { ...o, col: '#ff3b30', a: 0.3 + a * 0.3 });
@@ -604,8 +636,31 @@ function bossShowDrawBoss(b) {
   }
   if (S.die == 'crumble') bossShowCopy(b, draw, { ...o, add: false, col: '#7a868c', a: a * 0.6 }); // vergraut zu Staub
   bossShowCracks(b, x, y, s * pose.scale, a, S);
-  gxGlow(x, y, s * (1 + a * 0.5), S.col, 0.15 + a * 0.3);
+  // Lichter liegen über allem; bei der Finsternis erlischt das Leuchten, sonst überstrahlt es die dunkle Scheibe
+  const dim = S.die == 'eclipse' ? clamp(1 - a / 0.6, 0, 1) : 1;
+  gxGlow(x, y, s * (1 + a * 0.5), S.col, (0.15 + a * 0.3) * dim);
   if (S.die == 'implode') gxHeat(x, y, s * 1.6, 1 + a * 3);
+}
+
+/**
+ * Sonnenfinsternis (Tod 'eclipse'): Eine schwarze Scheibe schiebt sich von der Seite vor den Boss, bis nur noch
+ * die Korona als Lichtkranz um ihren Rand leuchtet; das ganze Bild wird dunkler (bossShowAbove). x, y, s in
+ * Spielpixeln, a = Fortschritt des Abgangs.
+ */
+function bossShowEclipse(x, y, s, a) {
+  const k = clamp(a / 0.8, 0, 1),
+    e = k * k * (3 - 2 * k), // weich hinein, weich ankommen
+    r = s * 1.05,
+    mx = x + (1 - e) * s * 2.6;
+  // Kranz der Korona: Ringe und Strahlen (keine Lichter, die würden die Scheibe überstrahlen)
+  for (let j = 0; j < 3; j++) gxRing(mx, y, r + 2 + j * 3, r + 2 + j * 3, j ? '#ffb040' : '#fff2b0', (0.6 - j * 0.18) * e);
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * TAU + tt * 0.3,
+      len = r * (0.15 + 0.25 * (0.5 + 0.5 * Math.sin(tt * 5 + i * 1.7))) * e;
+    gxLine(mx + Math.cos(ang) * r, y + Math.sin(ang) * r, mx + Math.cos(ang) * (r + len), y + Math.sin(ang) * (r + len), 1, '#fff2b0', 0.8 * e, true);
+  }
+  gxRing(mx, y, r + 1, r + 1, '#fffbe0', 0.4 + e * 0.6);
+  gxCircle(mx, y, r, '#050100', 0.6 + e * 0.4);
 }
 
 /**
@@ -660,6 +715,13 @@ function bossShowAbove() {
   } else if (b) {
     vig = C.vignette * (b.dying ? 1 - bossShowDieA(b) * 0.5 : Math.min(1, b.t / M7_BOSS_T));
     if (b.rage && !b.dying) red = 0.18 + 0.12 * Math.max(0, Math.sin(tt * 5.5));
+  }
+  // Sonnenfinsternis: das ganze Bild wird mit der Scheibe dunkel (bis zum Schlussblitz), die Scheibe liegt über
+  // allen Explosionen und Teilchen der Welt
+  if (b && b.dying && bossShowOf(b.k).die == 'eclipse') {
+    const a = bossShowDieA(b);
+    gxRect(0, 0, LW, LH, '#000000', 0.7 * clamp(a / 0.85, 0, 1));
+    bossShowEclipse(lx(b.x), lx(b.y), lx(bossShowSize(b)), a);
   }
   if (vig > 0.01) bossShowVignette('#000000', vig);
   if (red > 0.01) bossShowVignette('#ff1a1a', red);
@@ -838,6 +900,30 @@ function bossShowAuraVoid(b, x, y, s) {
   }
 }
 
+/** Heliarch: Flammenkranz der Korona hinter ihm, Protuberanzen-Bögen, Licht von unten. */
+function bossShowAuraCorona(b, x, y, s) {
+  const beat = 0.5 + 0.5 * Math.sin(tt * 2);
+  gxRadial(x, y, s * 1.9, [[0, '#fff2b060'], [0.45, '#ffb04030'], [1, '#ff6a1a00']], 0.8 + beat * 0.2, true);
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * TAU + Math.sin(tt * 0.5 + i) * 0.1,
+      fl = 0.5 + 0.5 * Math.sin(tt * 4 + i * 2.3),
+      r0 = s * 1.05,
+      r1 = s * (1.25 + 0.3 * fl);
+    gxLine(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0 * 0.8, x + Math.cos(ang) * r1, y + Math.sin(ang) * r1 * 0.8, 2, i % 2 ? '#ffd25a' : '#ff9a3a', 0.25 + fl * 0.3, true);
+  }
+  // Zwei Protuberanzen-Bögen links und rechts, die langsam auf- und absteigen
+  for (const sd of [-1, 1]) {
+    const h = s * (0.5 + 0.15 * Math.sin(tt * 0.8 + sd));
+    for (let j = 0; j <= 10; j++) {
+      const u = j / 10,
+        px = x + sd * s * (0.9 + u * 0.7),
+        py = y + s * 0.5 - Math.sin(u * Math.PI) * h;
+      gxCircle(px, py, 1.5, '#ffb040', 0.5);
+    }
+  }
+  gxGlow(x, y + s * 0.6, s * 1.4, '#ffd25a', 0.15 + beat * 0.1);
+}
+
 /* ---------- 6. Mini-Bosse: die kleine Bühne (Phil, 2026-12-10) ----------
    Kürzer und dezenter als bei den Endbossen: roter Randpuls beim Erscheinen, Landestoß, kleiner Namenszug,
    Bodenschatten und Aura im Kampf, und ein kurzer eigener Abgang. Mini-Bosse sind Gegner in G.en und
@@ -874,7 +960,8 @@ const MINI_SHOW = {
   crab: { name: 'Gletscherkrabbe', col: '#bfefff', die: 'shatter' },
   tow: { name: 'Abschleppkreuzer', col: '#7affc0', die: 'sink' },
   roller: { name: 'Feuerwalze', col: '#ff8a2a', die: 'melt' },
-  warden: { name: 'Ereigniswächter', col: '#a57aff', die: 'implode' }
+  warden: { name: 'Ereigniswächter', col: '#a57aff', die: 'implode' },
+  moth: { name: 'Glutmotte', col: '#ffb040', die: 'burst' }
 };
 
 /** Eintrag der Mini-Boss-Art k mit Standardwerten. */

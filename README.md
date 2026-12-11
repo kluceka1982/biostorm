@@ -44,6 +44,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.44
+- New sector Solar Corona (layer 1): a flight just above a dying star, with light coming from below. During a solar flare a radiation wave rolls up the screen and only the shadow of the shield rocks protects you (the wave also wipes out enemy bullets and scorches enemies); plasma jellies that split, solar sails that swallow shots, sunspot mines and comet spewers
+- Second event Magnetic noose (field lines settle on the field as sticky, burning loops), mini-boss Ember Moth (co-op move Shadow cast: one pilot flies just beneath it, it folds its wings and the other hits the body), boss Heliarch, "The Sun Drinker": drinks from the star through three tubes, mirror wings throw shots back, its burning beam gets stuck on rocks; without tubes it chokes and bares its core. New death style eclipse
+- Co-op manoeuvres Parasol (carry a heat shield plate together, its shadow protects you and the wave charges a light lance) and Shadow bridge (your partner's shadow reaches you along the energy link), bonus stage Solar wind, own music, map symbol, backgrounds, badges Untouched: Heliarch and Shadow jumper, paint jobs Corona and Eclipse; boss rush and credits parade include the new sector (`js/sun.js`)
+
 ### 0.4.43
 - New sector Precursor Crypt (layer 2): an ancient crypt beneath a dead moon. Round gates only open via pressure runes (two players holding both at once blast the whole wall, solo there is a time rune), guardian statues with vision cones slow down and shoot whoever they see and only open their eye then; rune drones, obelisks, guardian masks and tomb beetles; events Cave-in and Curse of the Wardens, mini-boss Scarab Warden (lure its beam far to the side), boss Obsidian Colossus (hit the rune stones in the order shown, in pairs when playing together), bonus stage Tomb Shaft, its own music, badge and paint job (`js/relic.js`, graphics in `js/relicart.js`)
 

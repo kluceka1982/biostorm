@@ -243,6 +243,9 @@ const BADGES = [
   { id: 'nh_anvil', n: 'Unberührt: Ambossfürst', d: 'Den Ambossfürsten ohne Treffer besiegen' },
   { id: 'nh_horizon', n: 'Unberührt: Horizontfresser', d: 'Den Horizontfresser ohne Treffer besiegen' },
   { id: 'fireproof', n: 'Feuerfest', d: 'Eine Lavaflut ohne Treffer überstehen' },
+  // Sonnenkorona (js/sun.js, ab v0.4.44)
+  { id: 'nh_helio', n: 'Unberührt: Heliarch', d: 'Den Heliarchen ohne Treffer besiegen' },
+  { id: 'shade', n: 'Schattenspringer', d: 'Eine Sonneneruption ohne Treffer überstehen' },
   { id: 'curve', n: 'Kurvenschütze', d: 'Einen Gegner mit einem Schuss treffen, den die Schwerkraft stark gekrümmt hat' },
   // Trugbild-Bastion (js/holo.js, ab v0.4.42)
   { id: 'nh_mirage', n: 'Unberührt: Der Vielgesichtige', d: 'Den Vielgesichtigen ohne Treffer besiegen' },
@@ -458,6 +461,8 @@ const PAINTS = [
   { n: 'Essenglut', tint: '#ffd0a8', acc: '#ff8a3a', need: 'nh_anvil' },
   { n: 'Ereignishorizont', tint: '#b8a8d8', acc: '#c8b0ff', need: 'nh_horizon' },
   { n: 'Neonphantom', tint: '#f0c8ff', acc: '#ff5ad8', need: 'nh_mirage' },
+  { n: 'Korona', tint: '#fff0b8', acc: '#ffd25a', need: 'nh_helio' },
+  { n: 'Sonnenfinsternis', tint: '#a89a90', acc: '#fff2b0', need: 'shade' },
   { n: 'Kartograph', tint: '#c8f0ff', acc: '#ffd25e', need: 'atlas' },
   { n: 'Glut', tint: '#ffd8b8', acc: '#ff6a3a', need: 'combo8' },
   { n: 'Schatten', tint: '#8a90a0', acc: '#e8f1f4', need: 'iron' },
@@ -465,7 +470,7 @@ const PAINTS = [
   // Finale (js/heart.js, Phil 2026-12-10: die neuen Abzeichen schalten Lackierungen frei)
   { n: 'Herzblut', tint: '#ff9aa0', acc: '#ff2846', need: 'heartstop' },
   { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' },
-  // Koop-Manöver im Flug (js/coopfly.js): alle 16 einmal geschafft
+  // Koop-Manöver im Flug (js/coopfly.js): alle Manöver aller Sektoren einmal geschafft
   { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' },
   { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' }
 ];

@@ -80,7 +80,10 @@ const BG_LIT = {
   lava: rgbOf('#ff7a26'),
   lavaHot: rgbOf('#fff1c4'),
   aether: rgbOf('#a58ae6'),
-  aetherHot: rgbOf('#f0eaff')
+  aetherHot: rgbOf('#f0eaff'),
+  // Sonnenkorona: Plasmagold und weißes Sternlicht
+  sun: rgbOf('#ffc040'),
+  sunHot: rgbOf('#fff2b0')
 };
 
 /**
@@ -977,6 +980,64 @@ function wallHolo(u, v, x, y) {
   return wallMech(u, v, x, y, RGB.neon);
 }
 
+/* ---------- Sonnenkorona (Oberfläche eines sterbenden Sterns) ---------- */
+
+/**
+ * Boden der Sonnenkorona: Granulation der Photosphäre (gewölbte Plasmazellen, innen heller, die Fugen dazwischen
+ * dunkelrot), darüber dunkle Sonnenflecken mit faserigem Hof und lange, dunkle Filamente. Bewusst gedämpft
+ * (Rot bis Orange), damit Kugeln und Schiffe davor gut zu sehen bleiben; das helle Licht von unten legt das
+ * Spiel selbst darüber (js/sun.js).
+ */
+function sunFar(u, v, x, y, W, H) {
+  // Sonnenfleck: schwarze Umbra, darum Penumbra aus radialen Fasern
+  const spot = bgCell(u, v, 160, W, H, 241);
+  if (hash(spot.id, 242) > 0.45) {
+    const r = 6 + hash(spot.id, 243) * 10,
+      d = Math.hypot(spot.dx, spot.dy) / r;
+    if (d < 0.45) return rampPick(RGB.umbra, 0.1 + d * 0.3, x, y, 0, 2);
+    if (d < 1) {
+      const fib = Math.abs(Math.sin(Math.atan2(spot.dy, spot.dx) * 18 + d * 3)) < 0.4;
+      return rampPick(fib ? RGB.solar : RGB.umbra, fib ? 0.15 + d * 0.15 : 0.35, x, y, 0, 3);
+    }
+  }
+  // Filamente: lange, dunkle Fäden aus kühlerem Plasma
+  const fil = bgRidge(u + v * 0.4, v, 80, 3, W, H, 244);
+  if (fil > 0.975) return rampPick(RGB.umbra, 0.45, x, y, 1, 4);
+  // Granulation: Plasmazellen mit heller Mitte, Licht von oben links nur schwach (der Stern leuchtet selbst)
+  const c = bgCell(u, v, 10, W, H, 245),
+    e = c.d2 - c.d1;
+  if (e < 0.7) return rampPick(RGB.solar, 0.05, x, y, 0, 1);
+  const glow = bgFbm(u, v, 160, 2, W, H, 246),
+    val = 0.12 + bgBulge(e, 4) * 0.22 + (glow - 0.5) * 0.3 + hash(c.id, 247) * 0.06;
+  // Einzelne Zellen kochen hell auf (Fackeln)
+  if (hash(c.id, 248) > 0.985 && e > 2) return rampPick(RGB.solar, 0.55 + bgBulge(e, 4) * 0.3, x, y, 2, 5);
+  return rampPick(RGB.solar, val, x, y, 0, 3);
+}
+
+/**
+ * Schwebende Ebene der Sonnenkorona: Protuberanzen als leuchtende Bögen (halbdurchsichtig), dunkle Gesteinsbrocken
+ * mit glühender Unterkante und ihrem Schatten nach oben (das Licht kommt vom Stern), dazu helle Funken.
+ */
+function sunMid(u, v, x, y, W, H) {
+  // Gesteinsbrocken: Unterseite glüht, Schatten fällt nach oben (Versatz nach unten prüfen)
+  const c = bgCell(u, v, 64, W, H, 251);
+  if (hash(c.id, 252) > 0.74) {
+    const r = 3 + hash(c.id, 253) * 5,
+      d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 83, 7));
+    if (d < 1) return [...(c.dy > r * 0.35 && d > 0.6 ? rampPick(RGB.solar, 0.75, x, y, 3, 5) : rampPick(RGB.umbra, 0.3 - c.dy * 0.04, x, y, 0, 4)), 255];
+  }
+  const sh = bgCell(u, v + 8, 64, W, H, 251);
+  if (hash(sh.id, 252) > 0.74) {
+    const r = 3 + hash(sh.id, 253) * 5;
+    if (Math.abs(sh.dx) < r * 0.9 && sh.dy < 0 && sh.dy > -r * 3) return [0, 0, 0, 90];
+  }
+  if (hash(Math.floor(u), Math.floor(v) + 2500) > 0.998) return [...BG_LIT.sunHot, 230];
+  // Protuberanzen: Bogen-Rauschen (gestreckte Grate), außen rot, innen gold, halbdurchsichtig
+  const arc = bgRidge(u * 0.7 + Math.sin(v / 40) * 8, v, 80, 2, W, H, 254);
+  if (arc > 0.95) return [...rampPick(RGB.solar, 0.4 + (arc - 0.95) * 10, x, y, 2, 5), Math.round(70 + (arc - 0.95) * 2400)];
+  return null;
+}
+
 /* ---------- Sternenkarte ---------- */
 
 /**
@@ -1036,6 +1097,7 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (th == 'grave') return fgGrave(edge, right, u, v, x, y);
   if (th == 'forge') return fgForge(edge, right, u, v, x, y);
   if (th == 'void') return fgVoid(edge, right, u, v, x, y);
+  if (th == 'sun') return fgSun(edge, right, u, v, x, y);
   if (th == 'holo') return fgHolo(edge, right, u, v, x, y);
   if (BG_FG_EXT[th]) return BG_FG_EXT[th](edge, right, u, v, x, y); // Sektoren mit eigener Grafikdatei (z. B. js/relicart.js)
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
@@ -1157,6 +1219,24 @@ function fgVoid(edge, right, u, v, x, y) {
   return [...rampPick(RGB.abyss, dy < 0 ? 0.35 : 0.1, x, y, 0, 3), 255];
 }
 
+/**
+ * Vordergrund der Sonnenkorona: dunkle Felsnadeln ragen schräg vom Rand herein; ihre Unterkante glüht im Licht
+ * des Sterns (Licht von unten), oben bleiben sie schwarz. Am Rand ein dünner Saum aus erstarrtem Plasma.
+ */
+function fgSun(edge, right, u, v, x, y) {
+  const k = Math.floor(v / 28),
+    on = hash(k, right ? 261 : 262) > 0.35,
+    len = 8 + hash(k, right ? 263 : 264) * 18,
+    // Nadel neigt sich nach oben (vom Licht weg)
+    y0 = k * 28 + 14 - edge * 0.45,
+    half = 4.5 * (1 - edge / len),
+    dy = v - y0;
+  if (edge < 2 + Math.sin(v * 0.05) * 1) return [...rampPick(RGB.umbra, 0.25, x, y, 0, 3), 255];
+  if (!on || edge > len || Math.abs(dy) > half) return null;
+  if (dy > half - 0.9) return [...BG_LIT.sun, 255]; // Unterkante im Sternlicht
+  return [...rampPick(RGB.umbra, dy > 0 ? 0.35 : 0.08, x, y, 0, 3), 255];
+}
+
 /* ---------- Ebenen-Verwaltung ---------- */
 
 /** Ebenen: Datei aus assets/backgrounds/ (LFILE) oder eingebaut erzeugt (LGEN). */
@@ -1173,6 +1253,7 @@ const BG_GEN = {
   forge: { far: forgeFar, mid: forgeMid },
   void: { far: voidFar, mid: voidMid },
   holo: { far: holoFar, mid: holoMid },
+  sun: { far: sunFar, mid: sunMid },
   map: { far: mapFar, mid: mapMid } // Sternenkarte
 };
 /** Liefert die Hintergrund-Ebene th/n: aus assets/ geladen (LFILE), sonst einmal erzeugt (LGEN). */
@@ -1341,10 +1422,27 @@ function wallVoid(u, v, x, y) {
 const BG_FG_EXT = {},
   BG_WALL_EXT = {};
 
+/**
+ * Wand in der Sonnenkorona: erstarrte Plasmakruste in großen Schollen, dunkelbraun, die Unterkanten der Schollen
+ * glühen im Sternlicht (Licht von unten); durch einzelne Risse scheint das Gold des Sterns.
+ */
+function wallSun(u, v, x, y) {
+  const W = WALL_TW,
+    H = WALL_TH,
+    c = bgCell(u, v, 16, W, H, 271),
+    cb = bgCell(u, v + 1.2, 16, W, H, 271),
+    e = c.d2 - c.d1;
+  if (bgRidge(u, v, 32, 2, W, H, 272) > 0.97) return rampPick(RGB.solar, 0.7, x, y, 3, 5);
+  if (e < 0.8) return rampPick(RGB.umbra, 0, x, y, 0, 1);
+  // Unterkante zum Licht: beim Schritt nach unten wechselt die Zelle
+  if (cb.id != c.id && e < 2) return rampPick(RGB.solar, 0.55, x, y, 2, 4);
+  return rampPick(RGB.umbra, 0.15 + hash(c.id, 273) * 0.2 + bgBulge(e, 4) * 0.2 + c.dy * 0.012, x, y, 0, 4);
+}
+
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
   const gen =
-    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo }[
+    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo, sun: wallSun }[
       th
     ] ||
     BG_WALL_EXT[th] ||

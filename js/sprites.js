@@ -39,7 +39,10 @@ const RAMP = {
   // Singularität: fast schwarzes Violett (abyss), heller Äther (aether), Akkretionsscheibe (disk)
   abyss: ['#030208', '#0b0818', '#181232', '#2a2154', '#463a86', '#7b6cc0'],
   aether: ['#120a24', '#271a4c', '#45318a', '#6e54c2', '#a58ae6', '#e4d8ff'],
-  disk: ['#160812', '#3c1426', '#7a2636', '#c8543a', '#ffa858', '#fff0cc']
+  disk: ['#160812', '#3c1426', '#7a2636', '#c8543a', '#ffa858', '#fff0cc'],
+  // Sonnenkorona: Plasma vom Rot zum Weißgold (solar) und dunkles, von unten angeglühtes Gestein (umbra)
+  solar: ['#3a0a04', '#7a1a06', '#c4400c', '#f07a18', '#ffc040', '#fff2b0'],
+  umbra: ['#070302', '#160a06', '#2a140c', '#442212', '#6e3818', '#b06028']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};

@@ -19,6 +19,10 @@
    - Ereigniswächter  Köder und Zustechen: Zu zweit fängt sein Feld rundum. Ein gefangener Ladeschuss lockt es
                   für ein paar Sekunden ganz auf die Seite des Schützen; durch die andere Hälfte trifft der
                   Partner die Hülle direkt.
+   - Glutmotte    Schattenwurf: Fliegt ein Pilot zu zweit eine Weile dicht unter ihr (zwischen Motte und Stern),
+                  fällt sein Schatten auf die Sonnensegel; sie klappt die Flügel ein und der Leib liegt frei.
+                  Der Werfer selbst trifft sie dann nicht (er steht im eigenen Schatten), der Partner umso härter.
+                  Allein klappt sie regelmäßig länger von selbst ein.
    - Säurespeier  Würgen: Sind beim Einatmen beide Schiffe dicht vor dem Maul, verschluckt er sich und bleibt
                   lange offen; danach speit er einen breiteren Fächer. Allein löst ein Ladeschuss das Würgen aus.
 
@@ -37,7 +41,8 @@
  * wer eine dunkle Stelle trifft, versiegelt sie für das nächste Aufleuchten. Dauerfeuer bringt also nichts.
  * Nach dem Leuchten (bzw. zu Beginn des Rollens) folgt fade s Nachglühen: Schüsse, die noch unterwegs waren,
  * versiegeln dort nichts.
- * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Wächter: gapT = so lange bleibt die Lücke nach
+ * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
+ * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
  */
 const COOP_MINI = {
@@ -48,7 +53,8 @@ const COOP_MINI = {
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
   tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
-  maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 }
+  maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 },
+  moth: { reachX: 90, reachY: 190, hold: 0.45, open: 3.6, dmg: 2 }
 };
 /**
  * Zu zweit (Phil 2026-12-10, v0.4.30): Mini-Bosse haben COOP_HP-mal so viel Energie, und der alte Weg
@@ -59,7 +65,7 @@ const COOP_HP = 3,
   COOP_OLD = 0.3;
 /** Schadensfaktor außerhalb eines Koop-Zugs: zu zweit gedämpft, allein voll. */
 const coopBase = () => (coopDuo() ? COOP_OLD : 1);
-/** Die acht Mini-Bosse (Schlüssel wie in META.minico und COOP_MINI). */
+/** Alle Mini-Bosse (Schlüssel wie in META.minico und COOP_MINI). */
 const COOP_KINDS = Object.keys(COOP_MINI);
 
 /* ---------- Kleine Helfer ---------- */
@@ -188,7 +194,31 @@ function coopUpd(e, dt) {
       return coopUpdWarden(e, dt);
     case 'maw':
       return coopUpdMaw(e, dt);
+    case 'moth':
+      return coopUpdMoth(e, dt);
   }
+  return false;
+}
+
+/**
+ * Glutmotte: Bleibt zu zweit ein Pilot hold Sekunden in der Schattenzone unter ihr, wirft er seinen Schatten
+ * auf die Segel und sie klappt ein (Schattenwurf). Schadensfaktor: Koop-Zug voll, sonst gedämpft.
+ */
+function coopUpdMoth(e, dt) {
+  const C = COOP_MINI.moth;
+  e.dmgK = e.ph == 'fold' && e.foldDuo ? C.dmg : coopBase();
+  if (e.ph != 'fly' || !coopDuo()) {
+    e.shade = 0;
+    return false;
+  }
+  const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.reachX && q.y > e.y && q.y - e.y < C.reachY);
+  e.shade = p ? (e.shade || 0) + dt : Math.max(0, (e.shade || 0) - dt); // kurzes Ausweichen verzeiht sie
+  e.shP = p ? p.i : -1;
+  if (e.shade < C.hold) return false;
+  e.shade = 0;
+  mothFold(e, C.open, true, p.i);
+  e.dmgK = C.dmg;
+  coopMark(e);
   return false;
 }
 
@@ -443,6 +473,13 @@ function coopHit(e, bl) {
       }
       return true;
     }
+    case 'moth':
+      // Schattenwurf: der Werfer steht im eigenen Schatten und trifft nicht, nur der Partner
+      if (e.ph == 'fold' && e.foldDuo && coopShooter(bl) == e.caster) {
+        clink(bl);
+        return true;
+      }
+      return undefined;
     case 'train': {
       const T = G.train;
       if (!T || (e.j != 0 && e.j != 3)) return undefined;
@@ -648,6 +685,29 @@ function coopDraw(e, x, y) {
       }
       // Offene Hälfte: schwacher Lichtpunkt an der Hülle, wo Schüsse durchkommen
       coopSpot(x - s * 10, y + 8, 2, '#ffffff', (0.4 + 0.2 * Math.sin(tt * 6)) * Math.abs(f));
+      return;
+    }
+    case 'moth': {
+      if (!coopDuo()) return;
+      const C = COOP_MINI.moth;
+      if (e.ph == 'fold' && e.foldDuo) {
+        // Eingeklappt durch den Schattenwurf: Lichtfaden vom Werfer zum Leib (er hält den Schatten)
+        const p = G.players[e.caster];
+        if (p && alive(p)) coopLine(lx(p.x), lx(p.y) - 6, x, y + 10, 1, '#5a2410', 0.7);
+        return;
+      }
+      if (e.ph != 'fly') return;
+      // Lichtsäule unter ihr: Glutpunkte markieren, wie tief die Schattenzone reicht
+      const yy = y + lx(C.reachY);
+      for (let j = -2; j <= 2; j++) gxRect(snap(x + j * lx(C.reachX / 2)) - 1, snap(yy) - 1, 2, 2, '#ffd25a', 0.45 + 0.2 * Math.sin(tt * 4 + j));
+      // Schatten eines Piloten wächst auf den Segeln (dunkle Silhouette), bis sie einklappt
+      const k = clamp((e.shade || 0) / C.hold, 0, 1),
+        p = G.players[e.shP];
+      if (k > 0 && p) {
+        const sx = x + (lx(p.x) - x) * 0.3;
+        gxCircle(sx, y + 2, 4 + k * 10, '#1a0603', 0.35 + k * 0.45);
+        gxRect(sx - 9 - k * 8, y, 18 + k * 16, 2, '#1a0603', 0.3 + k * 0.4);
+      }
       return;
     }
     case 'maw':

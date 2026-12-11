@@ -5,7 +5,7 @@
 //   node tools/balance.mjs run --coop         ganzer Lauf zu zweit
 //   node tools/balance.mjs boss 2             nur der Boss von Sektor 2 (Index in LV: 0 Brutnest, 1 Tiefenschlund,
 //                                             2 Kerberos, 3 Kern, 4 Frostschweif, 5 Schiffsfriedhof,
-//                                             6 Glutschmiede, 7 Singularität, 10 Vorläufergruft), solo und koop
+//                                             6 Glutschmiede, 7 Singularität, 8 Sonnenkorona, 10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
 //   node tools/balance.mjs rush [--coop]      Bossjagd: alle Bosse am Stück mit Startkasse (RUSH_ROUTE)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
@@ -231,6 +231,11 @@ function playInBrowser(cfg) {
       case 'prism':
         // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
         return holoBotPrism(m, p, low);
+      case 'moth':
+        // Glutmotte: Pilot 1 wirft seinen Schatten (dicht unter ihr), Pilot 2 trifft den freien Leib
+        if (!duo) return null;
+        if (p.i == 0) return m.ph == 'fly' ? [m.x, m.y + COOP_MINI.moth.reachY - 50] : [m.x - 70, low];
+        return [m.x + 30, low];
       case 'maw':
         // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
         if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;

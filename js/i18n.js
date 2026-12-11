@@ -21,6 +21,13 @@ const I18N = {
     'Events System crash (holo walls turn solid in a beat, enemy bullets freeze) and Hall of mirrors (the centre becomes a mirror, every enemy gets a decoy; flying mirrored to each other shatters it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots\' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch',
   'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor':
     'Co-op manoeuvres Cross bearing and Hall of mirrors, bonus stage Data stream (catch the real packets, fakes cast no shadow), own music, map symbol, backgrounds, badges Untouched: The Many-Faced and Cross bearing, paint job Neon phantom; boss rush and credits parade include the new sector',
+  // v0.4.44: Sektor Sonnenkorona
+  'Neuer Sektor Sonnenkorona (Ebene 1): Flug dicht über einem sterbenden Stern, das Licht kommt von unten. Bei einer Sonneneruption rollt eine Strahlungswelle von unten über das Bild, nur der Schatten der Schildfelsen schützt (die Welle löscht auch Gegnerkugeln und versengt Gegner); Plasmaquallen, die sich teilen, Sonnensegler, die Schüsse schlucken, Fleckenminen und Kometenspeier':
+    'New sector Solar Corona (layer 1): a flight just above a dying star, with light coming from below. During a solar flare a radiation wave rolls up the screen and only the shadow of the shield rocks protects you (the wave also wipes out enemy bullets and scorches enemies); plasma jellies that split, solar sails that swallow shots, sunspot mines and comet spewers',
+  'Zweites Ereignis Magnetschlinge (Feldlinien legen sich als zähe, brennende Schlingen über das Feld), Mini-Boss Glutmotte (Koop-Zug Schattenwurf: einer fliegt dicht unter ihr, sie klappt die Flügel ein und der andere trifft den Leib), Boss Heliarch, "Der Sonnentrinker": trinkt über drei Rüssel aus dem Stern, Spiegelflügel werfen Schüsse zurück, sein Brennstrahl bleibt an Felsen hängen; ohne Rüssel erstickt er und zeigt den Kern. Neue Todesart Sonnenfinsternis':
+    'Second event Magnetic noose (field lines settle on the field as sticky, burning loops), mini-boss Ember Moth (co-op move Shadow cast: one pilot flies just beneath it, it folds its wings and the other hits the body), boss Heliarch, "The Sun Drinker": drinks from the star through three tubes, mirror wings throw shots back, its burning beam gets stuck on rocks; without tubes it chokes and bares its core. New death style eclipse',
+  'Koop-Manöver Sonnenschirm (eine Hitzeschild-Platte zu zweit tragen, ihr Schatten schützt und die Welle lädt eine Lichtlanze) und Schattenbrücke (über das Energieband reicht der Schatten des Partners bis zu dir), Bonus-Etappe Sonnenwind, eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Heliarch und Schattenspringer, Lackierungen Korona und Sonnenfinsternis; Bossjagd und Abspann-Parade mit dem neuen Sektor':
+    'Co-op manoeuvres Parasol (carry a heat shield plate together, its shadow protects you and the wave charges a light lance) and Shadow bridge (your partner\'s shadow reaches you along the energy link), bonus stage Solar wind, own music, map symbol, backgrounds, badges Untouched: Heliarch and Shadow jumper, paint jobs Corona and Eclipse; boss rush and credits parade include the new sector',
   // v0.4.43: Sektor Vorläufergruft
   'Neuer Sektor Vorläufergruft (Ebene 2): uralte Gruft unter einem toten Mond. Rundtore öffnen sich nur über Druckrunen (zu zweit beide gleichzeitig halten sprengt die ganze Mauer, allein eine Zeitrune), Wächterstatuen mit Blickkegeln bremsen und beschießen, wen sie sehen, und öffnen nur dann ihr Auge; Runendrohnen, Obelisken, Wächtermasken und Grabkäfer; Ereignisse Einsturz und Fluch der Wächter, Mini-Boss Skarabäuswächter (Strahl weit zur Seite locken), Boss Obsidiankoloss (Runensteine in der gezeigten Folge treffen, zu zweit paarweise), Bonus-Etappe Grabschacht, eigene Musik, Abzeichen und Lackierung':
     'New sector Precursor Crypt (layer 2): an ancient crypt beneath a dead moon. Round gates only open via pressure runes (two players holding both at once blast the whole wall, solo there is a time rune), guardian statues with vision cones slow down and shoot whoever they see and only open their eye then; rune drones, obelisks, guardian masks and tomb beetles; events Cave-in and Curse of the Wardens, mini-boss Scarab Warden (lure its beam far to the side), boss Obsidian Colossus (hit the rune stones in the order shown, in pairs when playing together), bonus stage Tomb Shaft, its own music, badge and paint job',
@@ -1044,6 +1051,20 @@ const I18N = {
   Neonphantom: 'Neon phantom',
   'Jedes Koop-Manöver aller Sektoren einmal schaffen': 'Pull off every co-op manoeuvre of every sector once',
   'Alle Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen': 'Defeat every mini-boss together using its co-op move',
+  // Sonnenkorona (js/sun.js, ab v0.4.44)
+  Sonneneruption: 'Solar flare',
+  Magnetschlinge: 'Magnetic noose',
+  Glutmotte: 'Ember Moth',
+  'Der Sonnentrinker': 'The Sun Drinker',
+  Sonnenwind: 'Solar wind',
+  'Fang die goldenen Böen · Weiche den Flares aus': 'Catch the golden gusts · Dodge the flares',
+  'Fangt die goldenen Böen · Zusammen in einer Bö zählt mehr': 'Catch the golden gusts · Together in one gust counts more',
+  'Unberührt: Heliarch': 'Untouched: Heliarch',
+  'Den Heliarchen ohne Treffer besiegen': 'Beat the Heliarch without getting hit',
+  Schattenspringer: 'Shadow jumper',
+  'Eine Sonneneruption ohne Treffer überstehen': 'Survive a solar flare without getting hit',
+  Korona: 'Corona',
+  Sonnenfinsternis: 'Eclipse',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */

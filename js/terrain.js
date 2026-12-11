@@ -278,7 +278,7 @@ function addGate(y, lane) {
   G.ob.push(g);
 }
 
-/** Tiefenschlund und Frostschweif: n große Felsinseln bzw. Eisbrocken, gestaffelt über dem Bild, treiben seitwärts. */
+/** Tiefenschlund, Frostschweif, Singularität, Sonnenkorona: n große Felsinseln bzw. Eisbrocken, gestaffelt über dem Bild, treiben seitwärts. */
 function addIsles(n) {
   for (let i = 0; i < n; i++)
     G.ob.push({
@@ -287,7 +287,7 @@ function addIsles(n) {
       y: -60 - i * R(110, 150),
       r: R(40, 56),
       vx: R(18, 34) * pick([-1, 1]),
-      th: PAL.th == 'ice' || PAL.th == 'void' ? PAL.th : 'deep', // Frostschweif: Eisbrocken, Singularität: Trümmer
+      th: ['ice', 'void', 'sun'].includes(PAL.th) ? PAL.th : 'deep', // Eisbrocken, Trümmer, Schildfelsen der Korona
       sd: (Math.random() * 1000) | 0
     });
 }

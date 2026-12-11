@@ -240,6 +240,29 @@ window.BIOSTORM_ASSETS = {
     runeCoin: { file: 'sprites/bonus_runecoin_relic.png', frames: 1 },
     shaftSpike: { file: 'sprites/bonus_spike_relic.png', frames: 1 },
     map_relic: { file: 'sprites/map_sector_relic.png', frames: 1 },
+    // Sonnenkorona (sun)
+    en_pjelly: { file: 'sprites/enemy_plasmajelly_sun.png', frames: 1 },
+    en_pjellyS: { file: 'sprites/enemy_plasmajelly_small_sun.png', frames: 1 },
+    en_sail: { file: 'sprites/enemy_sailmoth_sun.png', frames: 1 },
+    en_sailBank: { file: 'sprites/enemy_sailmoth_bank_sun.png', frames: 1 },
+    en_spot: { file: 'sprites/enemy_spotmine_sun.png', frames: 1 },
+    en_spewer: { file: 'sprites/enemy_cometspewer_sun.png', frames: 1 },
+    en_scomet: { file: 'sprites/enemy_comet_sun.png', frames: 1 },
+    en_moth: { file: 'sprites/miniboss_embermoth_sun.png', frames: 1 },
+    en_mothFold: { file: 'sprites/miniboss_embermoth_folded_sun.png', frames: 1 },
+    helBody: { file: 'sprites/boss_heliarch_body.png', frames: 1 },
+    helWing: { file: 'sprites/boss_heliarch_wing.png', frames: 1 },
+    helBulb: { file: 'sprites/boss_heliarch_tube_node.png', frames: 1 },
+    helCore: { file: 'sprites/boss_heliarch_core.png', frames: 1 },
+    helShut: { file: 'sprites/boss_heliarch_shutter.png', frames: 1 },
+    helVent: { file: 'sprites/boss_heliarch_vent.png', frames: 1 },
+    sunPlate: { file: 'sprites/coop_parasol_sun.png', frames: 1 },
+    rockS: { file: 'sprites/obstacle_shieldrock_sun.png', frames: 1 },
+    rockXLS: { file: 'sprites/obstacle_shieldrock_big_sun.png', frames: 1 },
+    cratesun: { file: 'sprites/obstacle_heatcrate_sun.png', frames: 1 },
+    gatesun: { file: 'sprites/obstacle_gate_sun.png', frames: 1 },
+    debrisS: { file: 'sprites/fx_debris_sun.png', frames: 4 },
+    map_sun: { file: 'sprites/map_sector_sun.png', frames: 1 },
     // Story-Bilder (js/storyart.js)
     stStation: { file: 'sprites/story_station.png', frames: 1 },
     stGiant: { file: 'sprites/story_gasgiant.png', frames: 1 },
@@ -288,6 +311,9 @@ window.BIOSTORM_ASSETS = {
     relic_far: 'backgrounds/relic_far.png',
     relic_mid: 'backgrounds/relic_mid.png',
     relic_fg: 'backgrounds/relic_fg.png',
+    sun_far: 'backgrounds/sun_far.png',
+    sun_mid: 'backgrounds/sun_mid.png',
+    sun_fg: 'backgrounds/sun_fg.png',
     // Sternenkarte: flacher Hintergrund (480 x 640 Spielpixel)
     map_far: 'backgrounds/map_far.png',
     map_mid: 'backgrounds/map_mid.png'
@@ -303,7 +329,8 @@ window.BIOSTORM_ASSETS = {
     forge: 'textures/wall_forge.png',
     void: 'textures/wall_void.png',
     holo: 'textures/wall_holo.png',
-    relic: 'textures/wall_relic.png'
+    relic: 'textures/wall_relic.png',
+    sun: 'textures/wall_sun.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
@@ -391,9 +418,12 @@ window.BIOSTORM_ASSETS = {
     rune: 'sfx/rune.wav',
     gaze: 'sfx/gaze.wav',
     crumble: 'sfx/crumble.wav',
+    flare: 'sfx/flare.wav',
+    beam: 'sfx/beam.wav',
+    flutter: 'sfx/flutter.wav',
     type: 'sfx/type.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',
@@ -406,6 +436,7 @@ window.BIOSTORM_ASSETS = {
     lv7: 'music/lv7.wav',
     lv10: 'music/lv10.wav',
     lv11: 'music/lv11.wav',
+    lv8: 'music/lv8.wav',
     map: 'music/map.wav',
     boss: 'music/boss.wav',
     final1: 'music/final1.wav',

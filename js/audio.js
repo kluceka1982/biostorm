@@ -626,6 +626,26 @@ const SONGS = {
     ]
   },
 
+  /* Sektor · Sonnenkorona: hell und treibend, D-Lydisch (die erhöhte Quarte G# gibt das Gleißen). Synthesizer-
+     Fanfaren über pochendem Sechzehntel-Bass, ein funkelnder Schimmer (shine) wie Licht auf Goldfolie und ein
+     strahlender Rechteck-Lead. */
+  lv8: {
+    bpm: 124,
+    lead: 'square',
+    cut: 2600,
+    parts: [
+      { ch: 'D E D E', play: 'drone pad shine hatSoft kickHalf' },
+      {
+        ch: 'D E Bm A D E F#m E',
+        play: 'kick hat16 bass16 arp16 stab shine lead',
+        mel:
+          'A5 - - - F#5 - A5 - | G#5 - - - - - . . | F#5 - - - D5 - F#5 - | E5 - - - - - . . |' +
+          'A5 - - - B5 - A5 - | G#5 - - - E5 - B5 - | C#6 - - - B5 - A5 - | G#5 - - - - - - -'
+      },
+      { ch: 'Bm E D E', play: 'drone choir shine tom riser pad' }
+    ]
+  },
+
   /* Sternenkarte: Weite und Aufbruch, E-Dur. Ruhige Flächen, Glocken und langsames Arpeggio, dazu eine
      offene Melodie; der zweite Teil bringt Chor und gläserne Töne, ohne Schlagzeug, damit man in Ruhe wählt. */
   map: {
@@ -867,7 +887,8 @@ const MIX = {
   stretch: 0.03,
   dist: 0.06,
   stab: 0.045,
-  glitch: 0.03
+  glitch: 0.03,
+  shine: 0.03
 };
 
 /** MIX mit allen Lautstärken mal k (für Teile, die ausblenden). */
@@ -1022,6 +1043,12 @@ function playStep(name, i, t) {
   // Blechbläser-Schläge: Quint-Oktav-Akkord, kurz und hart, synkopiert auf 1, 1+, 2+ und 3+
   if (on('stab') && (st == 0 || st == 3 || st == 6 || st == 10))
     for (const n of [0, 7, 12]) tone(mtof(root + n), t, dur * 1.3, 'sawtooth', MX.stab, padF, 0, 0.004);
+
+  // Schimmer (Sonnenkorona): helle, kurze Glockentöne zwei Oktaven über dem Akkord, je Takt anderes Muster,
+  // dazu auf jeder Eins ein leiser hoher Glanz, der langsam ausklingt
+  if (on('shine') && st % 2 == 1 && hash(barNo * 5, st) > 0.55)
+    bell(mtof(root + 36 + iv[(st + barNo) % 3]), t, dur * 3, MX.shine, bellG);
+  if (on('shine') && st == 0) tone(mtof(root + 48), t, barLen * 0.8, 'sine', MX.shine * 0.4, bellG, 0, barLen * 0.2);
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
@@ -1536,6 +1563,27 @@ const SFX = {
     noise(t + 0.1, 0.9, 0.15, 'highpass', 2500, rev);
   },
 
+  // v0.4.44: Sonnenkorona
+  flare: (t, o, rev) => {
+    // Eruption: tiefes Anschwellen aus dem Stern, dann ein greller, aufsteigender Gleißton mit Rauschen
+    tone(60, t, 1.2, 'sawtooth', 0.12, o, 110, 0.8);
+    sweep(t, 1.4, 0.3, 300, 6000, o);
+    tone(880, t + 0.9, 0.8, 'square', 0.05, rev, 2600);
+    noise(t + 1.1, 0.7, 0.3, 'highpass', 2500, rev);
+  },
+  beam: (t, o, rev) => {
+    // Brennstrahl: summendes, brennendes Sirren mit leichter Schwebung
+    tone(220, t, 1.4, 'sawtooth', 0.08, o, 200, 0.05);
+    tone(223, t, 1.4, 'sawtooth', 0.08, o, 203, 0.05);
+    noise(t, 1.4, 0.2, 'bandpass', 2400, o);
+    tone(1760, t, 0.6, 'sine', 0.04, rev, 1500);
+  },
+  flutter: (t, o) => {
+    // Mottenflügel: schnelle, weiche Luftstöße, die schwächer werden
+    for (let j = 0; j < 6; j++) noise(t + j * 0.07, 0.05, 0.35 * (1 - j / 7), 'bandpass', 700 + j * 60, o);
+    tone(140, t, 0.4, 'triangle', 0.08, o, 90);
+  },
+
   /* --- Bosse (gemeinsam für alle drei) --- */
   phase: (t, o, rev) => {
     // Boss wechselt die Phase: dumpfes Dröhnen, darüber ein schriller Gleitton
@@ -1706,7 +1754,11 @@ const SFX_TRIM = {
   scan: 6.7,
   rune: 4.3, // v0.4.42 Vorläufergruft
   gaze: 1.2,
-  crumble: -1.5
+  crumble: -1.5,
+  // Sonnenkorona (v0.4.44, gemessen wie oben: Eruption und Strahl etwa -15 dB, das häufige Flattern leiser)
+  flare: 2,
+  beam: 4,
+  flutter: 8
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

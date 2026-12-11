@@ -26,6 +26,9 @@
    Singularität    Gegengewicht: Sternenstaub treibt im Sog Zeitblase: wer in der Blase steht, hält die
                    am oberen Rand; das Band verankert das   Kugeln darin an, der Partner schießt sie ab
                    obere Schiff am unteren
+   Sonnenkorona    Sonnenschirm: eine Schildplatte trägt    Schattenbrücke (Eruption): wer im Schatten
+                   man zu zweit am Band; darüber ist es     steht, schützt den verbundenen Partner mit;
+                   dunkel, die Welle lädt sie zur Lichtlanze der Schatten reicht über das Band
 
    Anbindung (kleine Haken, damit die Dateien getrennt bleiben):
    - js/sector.js:  SEC_EXT (update, post, reset, below, above), obHitShot() fragt zuerst flyShot()
@@ -49,12 +52,13 @@ const FLY_MECH = {
   ice: ['heat', 'aura'],
   grave: ['lamp', 'polar'],
   forge: ['press', 'sluice'],
-  void: ['anchor', 'bubble']
+  void: ['anchor', 'bubble'],
+  sun: ['parasol', 'umbra']
 };
-/** Alle 16 Kennungen (Abzeichen "Eingespielt"). */
+/** Alle Kennungen aller Sektoren (Abzeichen "Eingespielt"). */
 const FLY_ALL = Object.values(FLY_MECH).flat();
 /** Wellenuhr-Zeiten (G.wt), zu denen Schmiedepresse und Sternenstaub erscheinen (in Lücken des Bauplans BAU). */
-const FLY_TIMES = { forge: [57, 70], void: [20, 66] };
+const FLY_TIMES = { forge: [57, 70], void: [20, 66], sun: [24, 64] };
 /** Wert einer Credit-Münze, die ein gelungenes Manöver ausschüttet. */
 const FLY_COIN = 15;
 
@@ -100,6 +104,12 @@ const SLUICE = { pair: 1.5, fast: 3, slow: 6, solo: 4 };
 const ANCHOR = { y: 96, zone: 180, pull: 190, dps: 30, life: 12, orbs: 6, val: 8, soloY: 210, feat: 4 };
 /** Zeitblase: Credits je abgeschossener, angehaltener Kugel, Anzahl fürs Manöver. */
 const BUBBLE = { val: 2, feat: 5 };
+/**
+ * Sonnenschirm: halbe Breite des Schattens zu zweit und allein, Schattenlänge nach oben, Griffweite über der Platte,
+ * Schwebehöhe ohne Träger, Zeit bis zur eigenen Welle (s), Dauer der Lichtlanze (s) und ihr Schaden je s, Münzen,
+ * Lebensdauer nach der Welle (s), Tempo mit nur einem Träger zu zweit (Anteil).
+ */
+const PSOL = { hw: 74, soloHw: 44, len: 170, grab: 70, hover: 230, waveAt: 7, lance: 1.4, dps: 60, coins: 3, after: 2.5, oneK: 0.3 };
 
 /* ---------- Helfer ---------- */
 
@@ -758,6 +768,137 @@ function flyBubbleShot(ev, bl) {
   return true;
 }
 
+/* ---------- Sonnenkorona: Sonnenschirm und Schattenbrücke ---------- */
+
+/** Schildplatte schwebt von oben herein (Sonnenschirm); nach PSOL.waveAt Sekunden kommt eine eigene Strahlungswelle. */
+function flyParasolAdd() {
+  G.fly.psol = { x: R(240, W - 240), y: -30, t: 0, car: [0, 0], w: null, lance: 0, waved: 0, end: 0 };
+  sfx('lock');
+}
+
+/** Halbe Breite des Schattens über der Platte (allein schmaler: ein Schiff trägt sie nur an einer Kante). */
+const psolHw = () => (flyTwo() ? PSOL.hw : PSOL.soloHw);
+
+/** Liegt Punkt (x, y) im Schatten des Sonnenschirms (über der Platte, das Licht kommt von unten)? */
+function flyParasolShade(x, y) {
+  const F = flyState(),
+    ps = F && F.psol;
+  if (!ps) return false;
+  return Math.abs(x - ps.x) < psolHw() && y < ps.y && y > ps.y - PSOL.len;
+}
+
+/**
+ * Schattenbrücke: Steht der verbundene Partner im Schatten (Fels oder Schirm), reicht sein Schatten über das
+ * Energieband bis zu Pilot p. Nur zu zweit (allein sind dafür die Schatten der Felsen länger, js/sun.js).
+ */
+function flyUmbra(p) {
+  const m = flyMate(p);
+  if (!G.link || !m || !alive(m) || !flyDuo()) return false;
+  return sunShadeAt(m.x, m.y) || flyParasolShade(m.x, m.y);
+}
+
+/**
+ * Sonnenschirm pro Frame: Wer dicht über der Platte fliegt, hält einen Griff. Zu zweit folgt sie nur, wenn beide
+ * halten und das Band steht (mit einem Träger kriecht sie), allein trägt einer sie. Die eigene Welle lädt die
+ * getragene Platte auf: Eine Lichtlanze schießt nach oben, Münzen fallen; zu zweit ohne Treffer zählt das Manöver.
+ */
+function flyParasol(dt) {
+  const ps = G.fly.psol;
+  if (!ps) return;
+  ps.t += dt;
+  const two = flyTwo(),
+    hw = psolHw();
+  ps.car = G.players.map(p => (alive(p) && Math.abs(p.x - ps.x) < hw + 10 && ps.y - p.y > 8 && ps.y - p.y < PSOL.grab ? 1 : 0));
+  const carriers = G.players.filter((p, i) => ps.car[i]),
+    full = two ? carriers.length == 2 && G.link : carriers.length > 0;
+  if (carriers.length) {
+    // Die Platte hängt unter den Trägern; mit nur einem Träger (zu zweit) folgt sie träge
+    const k = full ? 1 : PSOL.oneK,
+      tx = carriers.reduce((a, p) => a + p.x, 0) / carriers.length,
+      ty = Math.max(...carriers.map(p => p.y)) + 34;
+    ps.x += (tx - ps.x) * Math.min(1, dt * 6 * k);
+    ps.y += (ty - ps.y) * Math.min(1, dt * 6 * k);
+  } else {
+    // Ohne Träger schwebt sie auf ihre Höhe und pendelt sacht
+    ps.y += (PSOL.hover - ps.y) * Math.min(1, dt * 1.2);
+    ps.x += Math.sin(ps.t * 0.7) * 12 * dt;
+  }
+  ps.x = clamp(ps.x, 60, W - 60);
+  ps.y = clamp(ps.y, -40, H - 30);
+  ps.full = full ? 1 : 0;
+  // Eigene Strahlungswelle (nicht, wenn die Eruption gerade eine schickt)
+  if (!ps.waved && ps.t > PSOL.waveAt && !(G.ev && G.ev.k == 'flare')) {
+    ps.waved = 1;
+    ps.w = sunWaveNew();
+  }
+  if (ps.w) {
+    const before = ps.w.f;
+    if (sunWaveUpd(ps.w, dt)) {
+      if (ps.hit && !ps.w.hurt) flyFeat('parasol');
+      ps.w = null;
+      ps.end = PSOL.after;
+    } else if (before >= ps.y && ps.w.f < ps.y && full) {
+      // Die Front trifft die getragene Platte: sie sammelt das Licht und gibt es nach oben ab
+      ps.lance = PSOL.lance;
+      ps.hit = two ? 1 : 0;
+      sfx('glow');
+      for (let i = 0; i < PSOL.coins; i++) flyCoin(ps.x + R(-30, 30), ps.y - 20);
+    }
+  }
+  if (ps.lance > 0) {
+    ps.lance -= dt;
+    for (const e of G.en)
+      if (!e.dead && !e.hid && Math.abs(e.x - ps.x) < hw && e.y < ps.y) {
+        e.hp -= PSOL.dps * dt * (e.mini ? 0.3 : 1);
+        e.flash = 0.05;
+        if (e.hp <= 0) killE(e);
+      }
+  }
+  if (ps.end && (ps.end -= dt) <= 0) G.fly.psol = null;
+}
+
+/** Ziel des Bots für den Sonnenschirm (oder null): zu zweit je ein Griff, allein mittig über der Platte. */
+function flyParasolGoal(p) {
+  const F = flyState(),
+    ps = F && F.psol;
+  if (!ps || ps.end || ps.y < 60) return null;
+  if (!flyTwo()) return [ps.x, ps.y - 34];
+  return [ps.x + (p.i ? 28 : -28), ps.y - 34];
+}
+
+/** Sonnenschirm zeichnen: dunkler Schatten nach oben, Platte mit Griffen, Lichtfäden zu den Trägern, Lichtlanze. */
+function flyDrawParasol(ps) {
+  const x = lx(ps.x),
+    y = lx(ps.y),
+    hw = lx(psolHw()),
+    len = lx(PSOL.len),
+    fade = ps.end ? clamp(ps.end / PSOL.after, 0, 1) : 1;
+  // Schatten: nach oben auslaufend
+  for (let j = 0; j < 4; j++) {
+    const k = (1 - j * 0.15) * fade,
+      yy = y - (len * (j + 1)) / 4;
+    gxRect(x - hw, yy, hw * 2, len / 4, '#06030f', 0.7 * k);
+    // Lichtsaum an den Seiten (Grenze der Deckung)
+    for (const sd of [-1, 1]) gxRect(x + sd * hw - (sd > 0 ? 1 : 0), yy, 1, len / 4, '#ffd25a', 0.6 * k);
+  }
+  if (ps.lance > 0) {
+    const k = ps.lance / PSOL.lance;
+    gxRect(x - hw * 0.6, 0, hw * 1.2, y, '#fff2b0', 0.5 * k, true);
+    gxGlowLine(x, y, x, 0, hw, '#ffd25a', 0.6 * k);
+  }
+  spr(SP.sunPlate, ps.x, ps.y, { sh: 4 });
+  // Griffe: glimmen, wenn ein Schiff sie hält; Lichtfaden zum Träger
+  for (let i = 0; i < 2; i++) {
+    const gx = x + (i ? 1 : -1) * (SP.sunPlate.w / 2 - 4),
+      held = G.players.some((p, k) => ps.car[k] && (flyTwo() ? k == i : true));
+    gxGlow(gx, y - 3, held ? 7 : 4, held ? '#ffe07a' : '#8a5a2a', held ? 0.8 : 0.5);
+    const p = flyTwo() ? G.players[i] : G.players.find((q, k) => ps.car[k]);
+    if (held && p && i < G.players.length) gxLine(gx, y - 3, lx(p.x), lx(p.y) + 4, 1, '#ffe07a', 0.7);
+  }
+  // Vor der eigenen Welle: Platte blinkt, damit man sie holt
+  if (!ps.waved && ps.t > PSOL.waveAt - 3 && ((tt * 6) | 0) % 2) gxRing(x, y, hw * 0.5, 5, '#fff2b0', 0.6);
+}
+
 /* ---------- Gefahren für den Balance-Bot (tools/balance.mjs) ---------- */
 
 /** Gefahr an Punkt (x, y) durch die Manöver: Spalt einer Presse kurz vor dem Schlag, oberer Rand der Sogzone. */
@@ -796,6 +937,7 @@ function flyDrawBelow() {
       gxCircle(lx(x), lx(y), 1.5, '#fff4c8', fade);
     }
   }
+  if (F.psol) flyDrawParasol(F.psol);
 }
 
 /** Presse: Gehäuse mit Kolben, Stempel (glüht in der Vorwarnung), Amboss, Glutbarren mit Fortschrittsring. */
@@ -1047,6 +1189,7 @@ SEC_EXT.push({
       F.ti++;
       if (th == 'forge') flyPressAdd();
       if (th == 'void') flyDustAdd();
+      if (th == 'sun') flyParasolAdd();
     }
     F.whip = Math.max(0, F.whip - dt);
     for (const p of G.players) p.zap = Math.max(0, (p.zap || 0) - dt);
@@ -1067,6 +1210,7 @@ SEC_EXT.push({
     flyVines(dt);
     flyPress(dt);
     flyDust(dt);
+    flyParasol(dt);
   },
 
   /** Nach der Steuerung (und nach den Ereignissen): Ranken halten fest, Eis bremst, Leine hält, Presse und Sog. */
