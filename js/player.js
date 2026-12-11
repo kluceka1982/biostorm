@@ -148,6 +148,11 @@ function updPlayers(dt) {
       dx *= 0.7071;
       dy *= 0.7071;
     }
+    // Analoger Stick: leicht gekippt = langsam, voll gekippt = volles Tempo (Länge höchstens 1, js/controls.js)
+    if (c.sx || c.sy) {
+      dx = c.sx;
+      dy = c.sy;
+    }
     // Maussteuerung: Schiff fliegt mit normalem Tempo zum Zeiger (js/controls.js, mouseSteer)
     if (c.mx != null) [dx, dy] = mouseDir(p, c.mx, c.my, sp * dt);
     p.dx += (dx - p.dx) * Math.min(1, dt * 12);

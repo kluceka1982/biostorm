@@ -284,6 +284,13 @@ const I18N = {
   Normal: 'Normal',
   Schnell: 'Fast',
   'Sehr schnell': 'Very fast',
+  // v0.4.51: analoger Stick (js/controls.js, STICK_DZ_STEPS)
+  'Gamepad-Stick jetzt analog (Phil): leicht gekippt fliegt das Schiff langsam, voll gekippt mit dem gewohnten Höchsttempo, schräg genauso schnell wie gerade. Neue Option Stick-Totzone (Klein / Mittel / Groß, Standard Mittel) gegen Wandern alter Sticks. Steuerkreuz, Tastatur und Menüs bleiben wie bisher, online geht der Stickwert des Gastes mit':
+    'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
+  'Stick-Totzone': 'Stick dead zone',
+  Klein: 'Small',
+  Mittel: 'Medium',
+  Groß: 'Large',
   'Nur Feuer': 'Fire only',
   'Lenken + Feuer': 'Steer + fire',
   'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe': 'Keys steer · left click fire · right click bomb',

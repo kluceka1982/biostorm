@@ -88,8 +88,8 @@ function flyEase(age, row) {
 const ROW_H = 28,
   ROW_H_SUB = 46,
   GROUP_H = 26;
-/** Engere Zeilen für das Optionsmenü (zwölf Einträge in drei Gruppen, ab v0.4.50 mit Mausempfindlichkeit). */
-const OPT_ROW_H = 25;
+/** Engere Zeilen für das Optionsmenü (13 Einträge in drei Gruppen, ab v0.4.50/51 mit Mausempfindlichkeit und Stick-Totzone). */
+const OPT_ROW_H = 23;
 
 /**
  * Höhe, die groupList für diese Einträge braucht (zum Platzieren von Tafeln darunter).

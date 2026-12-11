@@ -15,7 +15,7 @@ in a browser (a double-click is enough).
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
 - Pilot 1: WASD + Space, pulse bomb Left Shift, resonance E · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl, resonance Right Shift
-- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Y / △ or LB / L1 ignites resonance, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
+- Gamepads (Xbox, PlayStation, Switch Pro): analog stick (slight tilt = slow, Options → Stick dead zone) or D-pad, bottom button fires, B / ○ drops a pulse bomb, Y / △ or LB / L1 ignites resonance, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
 - Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, middle click (or a side button) for resonance, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs; Options → Mouse sensitivity sets how far the mouse has to travel (five levels)
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then V/E on the title show the story prologue/epilogue, C the epilogue and end credits, 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
@@ -44,6 +44,9 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.51
+- Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along (`js/controls.js`, `js/player.js`)
 
 ### 0.4.50
 - New option Mouse sensitivity (Options → Input): five levels from Very slow to Very fast, default Normal as before; left/right steps down and up. The ship never flies faster than with keys, higher levels just need less mouse travel. The options list is slightly more compact (`js/controls.js`)

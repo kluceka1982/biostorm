@@ -82,6 +82,8 @@ const OPTION_ITEMS = () => [
   { grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
   // Empfindlichkeit der eingefangenen Maus (js/controls.js), links/rechts stuft ab und auf
   { grp: 'Eingabe', ic: 'mouse', n: 'Mausempfindlichkeit', val: mouseSensName, lr: stepMouseSens, a: () => stepMouseSens(0) },
+  // Totzone des analogen Sticks (js/controls.js), links/rechts stuft ab und auf
+  { grp: 'Eingabe', ic: 'pad', n: 'Stick-Totzone', val: stickDzName, lr: stepStickDz, a: () => stepStickDz(0) },
   // Rumble am Gamepad bei Treffern, Bomben und Bossen (js/feedback.js)
   { grp: 'Eingabe', ic: 'rumble', n: 'Rumble', val: rumbleName, a: toggleRumble },
   { grp: 'Ton', ic: 'note', n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },

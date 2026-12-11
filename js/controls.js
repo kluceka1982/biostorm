@@ -263,6 +263,61 @@ function padCaptureTick(dt) {
   }
 }
 
+/* ---------- Analoger Stick (v0.4.51, Phil 2026-12-11) ---------- */
+
+/**
+ * Totzone des linken Sticks: so weit darf er aus der Mitte wandern, ohne dass das Schiff sich bewegt
+ * (alte oder abgenutzte Sticks stehen in Ruhe nie genau auf 0). Drei Stufen im Optionsmenü, Standard "Mittel".
+ */
+const STICK_DZ_STEPS = [
+  { n: 'Klein', k: 0.1 },
+  { n: 'Mittel', k: 0.18 },
+  { n: 'Groß', k: 0.28 }
+];
+const STICK_DZ_KEY = 'biostorm-stick-dz';
+/** Gewählte Stufe (Index in STICK_DZ_STEPS), im Browser gespeichert. */
+let STICK_DZ_I = (() => {
+  try {
+    const v = localStorage.getItem(STICK_DZ_KEY);
+    return v === null ? 1 : clamp(Math.round(+v) || 0, 0, STICK_DZ_STEPS.length - 1);
+  } catch (e) {
+    return 1;
+  }
+})();
+/**
+ * Ab diesem Ausschlag fliegt das Schiff mit vollem Tempo. Etwas unter 1, weil viele Sticks schräg
+ * nicht ganz bis zum Rand kommen und das Schiff sonst diagonal langsamer wäre.
+ */
+const STICK_FULL = 0.9;
+
+/** Anzeigename der Totzone im Optionsmenü (deutsch, tr() übersetzt). */
+const stickDzName = () => STICK_DZ_STEPS[STICK_DZ_I].n;
+
+/** Optionsmenü: Totzone ändern und speichern. dir = -1/+1 (links/rechts), ohne Richtung reihum. */
+function stepStickDz(dir) {
+  const n = STICK_DZ_STEPS.length;
+  STICK_DZ_I = dir ? clamp(STICK_DZ_I + dir, 0, n - 1) : (STICK_DZ_I + 1) % n;
+  try {
+    localStorage.setItem(STICK_DZ_KEY, String(STICK_DZ_I));
+  } catch (e) {}
+  sfx('select');
+}
+
+/**
+ * Wandelt die Stickachsen (ax, ay, je -1…1) in einen Flugvektor der Länge 0…1.
+ * Rund gerechnet (nicht je Achse), damit schräg genauso schnell ist wie gerade. Innerhalb der Totzone 0,
+ * danach steigt das Tempo gleichmäßig bis STICK_FULL. Auf 0,05 gerundet, damit der Gast online nur bei
+ * spürbarer Änderung eine neue Eingabe schickt.
+ */
+function stickVec(ax, ay) {
+  const dz = STICK_DZ_STEPS[STICK_DZ_I].k,
+    m = Math.hypot(ax, ay);
+  if (m <= dz) return [0, 0];
+  const k = clamp((m - dz) / (STICK_FULL - dz), 0, 1) / m,
+    q = v => Math.round(v * 20) / 20;
+  return [q(ax * k), q(ay * k)];
+}
+
 /* ---------- Maussteuerung ---------- */
 
 /**
@@ -433,7 +488,7 @@ function mouseSteer(o, p) {
     ? (MSTEER.mvx || MSTEER.mvy) && (MSTEER.on || MSTEER.wake >= MOUSE_WAKE)
     : MOUSE.moved && MOUSE.x >= 0;
   // Richtungstaste oder Stick hat Vorrang; die Maus lenkt erst wieder nach der nächsten Bewegung
-  if (o.u || o.d || o.l || o.r) {
+  if (o.u || o.d || o.l || o.r || o.sx || o.sy) {
     MSTEER.on = false;
     MSTEER.wake = 0;
   } else if (moved) {

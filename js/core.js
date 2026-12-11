@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.50';
+const VERSION = '0.4.51';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.51',
+    date: '2026-12-11',
+    notes: [
+      'Gamepad-Stick jetzt analog (Phil): leicht gekippt fliegt das Schiff langsam, voll gekippt mit dem gewohnten Höchsttempo, schräg genauso schnell wie gerade. Neue Option Stick-Totzone (Klein / Mittel / Groß, Standard Mittel) gegen Wandern alter Sticks. Steuerkreuz, Tastatur und Menüs bleiben wie bisher, online geht der Stickwert des Gastes mit'
+    ]
+  },
   {
     v: '0.4.50',
     date: '2026-12-11',
@@ -1065,6 +1072,8 @@ function readPads() {
     o.d = b(13) || ax(1) > 0.4;
     o.l = b(14) || ax(0) < -0.4;
     o.r = b(15) || ax(0) > 0.4;
+    // Analoger Stick (v0.4.51): Richtung und Stärke fürs Fliegen, Menüs bleiben bei den Richtungsflags oben
+    [o.sx, o.sy] = stickVec(ax(0), ax(1));
     o.f = any(bind.f);
     o.b = any(bind.b);
     o.x = any(bind.x || []); // Resonanz (js/reso.js)
@@ -1089,6 +1098,9 @@ const orIn = (o, p) => {
     o[k] = o[k] || p[k];
     o['p' + k] = o['p' + k] || p['p' + k];
   }
+  // Analoger Stick (sx/sy, js/controls.js stickVec): 0 = Stick in Ruhe, dann lenken Tasten und Steuerkreuz
+  o.sx = p.sx || 0;
+  o.sy = p.sy || 0;
 };
 /** Sammelt die Eingaben beider Spieler. Online liefert der Gast seine Tasten, der Gastgeber nimmt sie für Pilot 2. */
 function readInput() {
@@ -1101,6 +1113,7 @@ function readInput() {
       loc[k] = dn(k0[k]) || dn(k1[k]);
       loc['p' + k] = pr(k0[k]) || pr(k1[k]);
     }
+    loc.sx = loc.sy = 0; // ohne Gamepad kein Stickwert
     orIn(loc, PADS[0]);
     // Online lenkt die Maus immer das eigene Schiff
     mouseSteer(loc, ownShip());
@@ -1111,6 +1124,9 @@ function readInput() {
         IN[1][k] = !!r[k];
         IN[1]['p' + k] = !!NET.rp[k];
       }
+      // Analoger Stick des Gastes (0 = in Ruhe)
+      IN[1].sx = +r.sx || 0;
+      IN[1].sy = +r.sy || 0;
       // Mausziel des Gastes (null = keine Maussteuerung)
       IN[1].mx = typeof r.mx == 'number' ? r.mx : null;
       IN[1].my = typeof r.my == 'number' ? r.my : null;
@@ -1130,6 +1146,7 @@ function readInput() {
       o[k] = dn(c[k]);
       o['p' + k] = pr(c[k]);
     }
+    o.sx = o.sy = 0; // ohne Gamepad kein Stickwert (orIn setzt ihn, wenn eins da ist)
     orIn(o, PADS[i]);
     // Die Maus gehört dem Piloten aus dem Optionsmenü; der andere bekommt kein Mausziel
     if (i == mousePilotIndex()) mouseSteer(o, G && G.players[i]);
