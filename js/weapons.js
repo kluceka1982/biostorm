@@ -67,7 +67,8 @@ function addShot(p, x, y, a, o = {}) {
 /** Pilot p feuert: Salve der Hauptwaffe, dazu jede zweite Salve die Module (Flanke, Heck, Drohnen). */
 function fireP(p) {
   const w = WPN[p.wpn] || WPN.plasma;
-  p.cool = p.rapid > 0 ? w.rapid : w.cool;
+  // Überladung der Resonanz (js/reso.js) verkürzt die Pause zwischen zwei Salven
+  p.cool = (p.rapid > 0 ? w.rapid : w.cool) / (p.ro > 0 ? RESO.rate : 1);
   p.alt = !p.alt;
   fireMain(p);
   if (p.alt) fireModules(p);
@@ -415,6 +416,7 @@ function weaponTick(dt) {
     }
   });
   updLink(dt);
+  resoTick(dt); // Resonanz: Knopf, Überladung, Gleichklang-Klinge (js/reso.js)
 }
 
 /* ---------- Zeichnen (läuft auch beim Gast, nur aus dem Spielzustand) ---------- */
@@ -465,7 +467,7 @@ function drawPlayerShots() {
   }
 }
 
-/** Effekte an den Schiffen: Energieband des Verbundschusses, Ladeanzeige an der Nase, bereiter Reflektor. */
+/** Effekte an den Schiffen: Energieband des Verbundschusses, Ladeanzeige an der Nase, bereiter Reflektor, Resonanz. */
 function drawWeaponFx() {
   if (G.link && G.players.length > 1) {
     const [a, b] = G.players,
@@ -504,5 +506,5 @@ function drawWeaponFx() {
         gxRect(snap(lx(p.x) + Math.cos(ang) * 13), snap(lx(p.y) + Math.sin(ang) * 13), 1, 1, '#cdeeff', 0.55);
       }
     }
-  }
+  }  resoDraw(); // Resonanz: Ring am Schiff, Überladung, Gleichklang-Klinge (js/reso.js)
 }

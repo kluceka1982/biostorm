@@ -50,7 +50,9 @@ const FB_RUMBLE_FX = {
   bossIn: { strong: 0.3, weak: 0.15, ms: 700 }, // Boss taucht auf (Warnung)
   bossLand: { strong: 0.8, weak: 0.4, ms: 450 }, // Boss landet nach dem Dreh aus der Tiefe (js/bossshow.js)
   bossDie: { strong: 0.5, weak: 0.6, ms: 900 }, // Boss beginnt zu sterben (für beide)
-  bossEnd: { strong: 1, weak: 1, ms: 1100 } // Schlussknall des Bosses
+  bossEnd: { strong: 1, weak: 1, ms: 1100 }, // Schlussknall des Bosses
+  reso: { strong: 0.25, weak: 0.6, ms: 220 }, // eigene Resonanz gezündet (js/reso.js)
+  resoSync: { strong: 0.5, weak: 0.8, ms: 420 } // Gleichklang: beide Piloten spüren ihn
 };
 
 /** Ab so viel Schildverlust in einem Bild zählt es als Treffer; darunter ist es laufender Schaden (Wand). */
@@ -225,7 +227,8 @@ function fbVignette(k) {
 }
 
 /** Liest die Werte von Pilot p, die fbTick vergleicht. */
-const fbSnap = p => ({ e: p.energy, l: p.lives, b: p.bombs, a: alive(p), s: p.stun > 0 });
+/** Merkmale eines Piloten für den Vergleich mit dem letzten Bild; o = Rest der Resonanz-Überladung (js/reso.js). */
+const fbSnap = p => ({ e: p.energy, l: p.lives, b: p.bombs, a: alive(p), s: p.stun > 0, o: p.ro || 0 });
 
 /**
  * Jedes Bild: Effekte abklingen lassen und Änderungen am Spielzustand in Feedback übersetzen.
@@ -266,6 +269,8 @@ function fbTick(dt) {
       fbRumble(p.i, FB_RUMBLE_FX.scrape);
     }
     if (now.b < was.b) fbRumble(p.i, FB_RUMBLE_FX.bomb);
+    // Resonanz gezündet: Überladung springt hoch (im Gleichklang stärker, siehe G.blade)
+    if (now.o > was.o + 0.5) fbRumble(p.i, G.blade > RESO.dur - 0.5 ? FB_RUMBLE_FX.resoSync : FB_RUMBLE_FX.reso);
   }
   fbLowShield(dt);
   // Boss: leichtes Grollen in der Warnung, Stoß bei der Landung, Zittern beim Sterben, voller Stoß beim Knall

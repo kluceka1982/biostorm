@@ -14,6 +14,7 @@
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
 // Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) auslassen (nur alter Weg),
+//           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
 // So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
@@ -391,8 +392,15 @@ function playInBrowser(cfg) {
   /** Setzt die Eingaben von Pilot i: immer feuern, alle react Sekunden die beste von 9 Richtungen wählen. */
   function steer(p, i) {
     const o = IN[i];
-    for (const k of 'udlrfb') o[k] = o['p' + k] = false;
+    for (const k of IN_KEYS) o[k] = o['p' + k] = false;
     o.f = true;
+    // Resonanz (js/reso.js): bei voller Leiste zünden; zu zweit wartet der Bot kurz auf den Partner, wenn dessen
+    // Leiste fast voll ist, damit der Gleichklang gelingt. BAL_NORESO=1 misst ohne Resonanz.
+    const pal = G.players[1 - i];
+    if (!cfg.noreso && alive(p) && p.rs >= RESO.max) {
+      const waitMate = pal && alive(pal) && !(pal.ro > 0) && pal.rs >= RESO.max * 0.75 && pal.rs < RESO.max;
+      if (!waitMate) o.x = o.px = true;
+    }
     // Kryokoloss (js/frost.js): Panzer taut nur durch Hitze. Allein feuert der Bot in Stößen (1,1 s Pause, dann
     // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
     const bz = G.boss;
@@ -559,7 +567,7 @@ for (const n of crews) {
     });
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, nocoop: !!process.env.BAL_NOCOOP }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, nocoop: !!process.env.BAL_NOCOOP, noreso: !!process.env.BAL_NORESO }));
     await page.close();
   }
 

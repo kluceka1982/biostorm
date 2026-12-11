@@ -1,11 +1,21 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.46';
+const VERSION = '0.4.47';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.47',
+    date: '2026-12-11',
+    notes: [
+      'Neuer dritter Knopf: Resonanz. Abschüsse (mehr mit hoher Kombo) und Schaden an offenen Schwachstellen eines Bosses füllen die Resonanz-Leiste jedes Piloten; ist sie voll, zündet der Knopf 4 Sekunden Überladung: Die Hauptwaffe feuert 1,5-mal so schnell und der Ladeschuss ist sofort bereit. Ein Treffer halbiert die Leiste; zu zweit zählt jeder Abschuss mehr, weil man sich die Gegner teilt',
+      'Gleichklang: Zünden beide Piloten innerhalb von 0,6 Sekunden, wird das Energieband zur Klinge (bis doppelte Reichweite), die Gegner zerschneidet und Gegnerkugeln löscht. Bosse und Mini-Bosse treffen nur die schnelleren Schüsse an offenen Schwachstellen, die Klinge schont sie, so bleiben Taktik und Koop-Züge Pflicht',
+      'Tasten: Pilot 1 E, Pilot 2 Shift rechts (nicht mehr zweite Bombentaste), Gamepad Y/△ und LB/L1, Maus Mittelklick oder Seitentaste; alles umbelegbar, gespeicherte Belegungen bleiben gültig',
+      'Leiste in den Seitenleisten, Ring ums Schiff wenn bereit, drei neue Klänge, Rumble, Station in der Flugschule, Auftrag "Resonanz 25-mal zünden", Abzeichen Gleichklang, Nachhall (Boss in der Überladung besiegen) und Weltenklang (Gleichklang in jedem der zwölf Sektoren) mit Lackierung Resonanz'
+    ]
+  },
   {
     v: '0.4.46',
     date: '2026-12-11',
@@ -955,6 +965,11 @@ cv.addEventListener('pointerdown', e => {
     // Einfangen nur, wenn die Maus auch lenkt (Modus "Nur Feuer" lässt den Zeiger frei)
     if (MOUSE_MODE == 'move') mouseLock();
     if (e.button == 2) MSTEER.bomb = true;
+    // Mittelklick oder Seitentasten (3 zurück, 4 vor) zünden die Resonanz (js/reso.js)
+    if (e.button == 1 || e.button == 3 || e.button == 4) {
+      MSTEER.reso = true;
+      e.preventDefault();
+    }
   }
   if (e.button != 0) return;
   mousePos(e);
@@ -962,6 +977,10 @@ cv.addEventListener('pointerdown', e => {
   MOUSE.down = true;
 });
 addEventListener('pointerup', () => (MOUSE.down = false));
+// Mittelklick über dem Spielfeld startet kein automatisches Scrollen (er zündet die Resonanz)
+cv.addEventListener('mousedown', e => {
+  if (e.button == 1) e.preventDefault();
+});
 // Kein Kontextmenü über dem Spielfeld, damit der Rechtsklick als Bombe frei ist
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerleave', () => {
@@ -1026,12 +1045,13 @@ function readPads() {
     o.r = b(15) || ax(0) > 0.4;
     o.f = any(bind.f);
     o.b = any(bind.b);
+    o.x = any(bind.x || []); // Resonanz (js/reso.js)
     o.st = any(bind.st);
     o.bk = b(1); // Zurück in Menüs bleibt fest auf B/○
     o.ok = b(0); // Bestätigen in Menüs bleibt fest auf A/✕
     o.btn = gp.buttons.map(x => !!(x && x.pressed));
     const pv = PADP[i];
-    for (const k of ['u', 'd', 'l', 'r', 'f', 'b', 'st', 'bk', 'ok']) o['p' + k] = o[k] && !pv[k];
+    for (const k of [...IN_KEYS, 'st', 'bk', 'ok']) o['p' + k] = o[k] && !pv[k];
     o.np = o.btn.map((x, j) => (x && !(pv.btn && pv.btn[j]) ? j : -1)).filter(j => j >= 0);
     PADP[i] = o;
     if (o.pst) padStart = true;
@@ -1043,7 +1063,7 @@ function readPads() {
 /** Verknüpft Tastatur- und Gamepad-Eingabe eines Spielers. */
 const orIn = (o, p) => {
   if (!p) return;
-  for (const k of 'udlrfb') {
+  for (const k of IN_KEYS) {
     o[k] = o[k] || p[k];
     o['p' + k] = o['p' + k] || p['p' + k];
   }
@@ -1055,7 +1075,7 @@ function readInput() {
     // Online steuert jeder Rechner einen Piloten: beide Tastaturbelegungen und das erste Gamepad zählen
     const loc = {},
       [k0, k1] = BIND.key;
-    for (const k of 'udlrfb') {
+    for (const k of IN_KEYS) {
       loc[k] = dn(k0[k]) || dn(k1[k]);
       loc['p' + k] = pr(k0[k]) || pr(k1[k]);
     }
@@ -1065,7 +1085,7 @@ function readInput() {
     if (NET.role == 'host') {
       Object.assign(IN[0], loc);
       const r = NET.rk;
-      for (const k of 'udlrfb') {
+      for (const k of IN_KEYS) {
         IN[1][k] = !!r[k];
         IN[1]['p' + k] = !!NET.rp[k];
       }
@@ -1084,7 +1104,7 @@ function readInput() {
   }
   BIND.key.forEach((c, i) => {
     const o = IN[i];
-    for (const k of 'udlrfb') {
+    for (const k of IN_KEYS) {
       o[k] = dn(c[k]);
       o['p' + k] = pr(c[k]);
     }

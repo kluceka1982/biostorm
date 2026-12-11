@@ -1,4 +1,4 @@
-/* Biostorm · Flugschule: kurze spielbare Einführung (Fliegen, Schießen, Pulsbombe, Ladeschuss, zu zweit das Energieband).
+/* Biostorm · Flugschule: kurze spielbare Einführung (Fliegen, Schießen, Pulsbombe, Ladeschuss, Resonanz, zu zweit das Energieband).
    Läuft als eigener Modus im ersten Sektor ohne Wellen (G.mode 'school', G.phase 'school'). Die Piloten sind
    unverwundbar, jede Station wartet, bis ihre Aufgabe erfüllt ist. Texte nennen die aktuell belegten Tasten. */
 
@@ -52,6 +52,27 @@ const SCHOOL = [
     done: () => !G.en.length
   },
   {
+    // Resonanz (js/reso.js, ab v0.4.47): Leiste ist hier sofort voll und füllt sich nach jeder Überladung neu.
+    // Allein reicht einmal zünden, zu zweit muss der Gleichklang gelingen (beide fast gleichzeitig).
+    t: 'Resonanz',
+    d: () =>
+      (G.n > 1
+        ? tr('Eure Resonanz ist voll: Zündet sie gleichzeitig, dann wird das Band zur Klinge')
+        : tr('Deine Resonanz ist voll: Zünde sie für schnelleres Feuer')) +
+      ' · ' +
+      tr('Resonanz') +
+      ' ' +
+      fireKeys('x'),
+    start: S => {
+      S.reso = S.sync = 0;
+      for (let j = 0; j < 6; j++) schoolTarget('spore', W * (0.2 + 0.12 * j), 140 + (j % 2) * 50, 1, 6);
+    },
+    tick: () => {
+      for (const p of G.players) if (!(p.ro > 0)) p.rs = RESO.max;
+    },
+    done: S => (G.n > 1 ? S.sync : S.reso) && !G.players.some(p => p.ro > 1)
+  },
+  {
     t: 'Energieband',
     coop: true,
     d: () => tr('Fliegt dicht nebeneinander: Das Band zwischen euch verstärkt die Schüsse und schneidet Gegner'),
@@ -74,9 +95,10 @@ function moveKeys() {
   const k = BIND.key[0];
   return [k.u, k.l, k.d, k.r].map(l => tr(keyName(l[0]))).join('') + ' / ' + tr('Stick');
 }
-/** Taste(n) der Aktion a (f Feuer, b Bombe) für Pilot 1 und das Gamepad. */
+/** Taste(n) der Aktion a (f Feuer, b Bombe, x Resonanz) für Pilot 1 und das Gamepad (unbelegt: nur das Gamepad). */
 function fireKeys(a) {
-  return tr(keyName(BIND.key[0][a][0])) + ' / ' + padText(BIND.pad[0][a].slice(0, 1));
+  const k = BIND.key[0][a][0];
+  return (k ? tr(keyName(k)) + ' / ' : '') + padText(BIND.pad[0][a].slice(0, 1));
 }
 
 /** Flugschule starten (n Piloten): erster Sektor, keine Wellen, unverwundbar. */

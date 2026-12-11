@@ -405,9 +405,14 @@ function update(dt) {
       }
     }
     // Funken am Boss erzeugt bossHit selbst (Treffer, Abpraller), siehe js/boss.js
-    if (!b.dead && bs && !bs.dying && bossHit(bs, b)) {
-      b.dead = 1;
-      countHit(b);
+    if (!b.dead && bs && !bs.dying) {
+      // Lebenspunkte davor merken: Schaden an verwundbaren Stellen füllt die Resonanz-Leiste (js/reso.js)
+      const hp0 = resoBossHp(bs);
+      if (bossHit(bs, b)) {
+        b.dead = 1;
+        countHit(b);
+        resoBoss(b.o, hp0 - resoBossHp(bs));
+      }
     }
   }
   for (const p of G.players) {

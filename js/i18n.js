@@ -14,6 +14,15 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
+  // Änderungshistorie v0.4.47 (Resonanz)
+  'Neuer dritter Knopf: Resonanz. Abschüsse (mehr mit hoher Kombo) und Schaden an offenen Schwachstellen eines Bosses füllen die Resonanz-Leiste jedes Piloten; ist sie voll, zündet der Knopf 4 Sekunden Überladung: Die Hauptwaffe feuert 1,5-mal so schnell und der Ladeschuss ist sofort bereit. Ein Treffer halbiert die Leiste; zu zweit zählt jeder Abschuss mehr, weil man sich die Gegner teilt':
+    "New third button: Resonance. Kills (more with a high combo) and damage on a boss's open weak points fill each pilot's resonance meter; when it is full, the button ignites a 4-second overdrive: the main weapon fires 1.5× as fast and the charge shot is ready at once. A hit halves the meter; with two pilots every kill counts for more, since you share the enemies",
+  'Gleichklang: Zünden beide Piloten innerhalb von 0,6 Sekunden, wird das Energieband zur Klinge (bis doppelte Reichweite), die Gegner zerschneidet und Gegnerkugeln löscht. Bosse und Mini-Bosse treffen nur die schnelleren Schüsse an offenen Schwachstellen, die Klinge schont sie, so bleiben Taktik und Koop-Züge Pflicht':
+    'Unison: if both pilots ignite within 0.6 seconds, the energy link turns into a blade (up to twice the usual distance) that cuts through enemies and wipes out enemy bullets. Bosses and mini-bosses only take more damage through the faster fire on their open weak points, the blade spares them, so their tactics and co-op moves stay essential',
+  'Tasten: Pilot 1 E, Pilot 2 Shift rechts (nicht mehr zweite Bombentaste), Gamepad Y/△ und LB/L1, Maus Mittelklick oder Seitentaste; alles umbelegbar, gespeicherte Belegungen bleiben gültig':
+    'Controls: Pilot 1 E, Pilot 2 Right Shift (no longer a second bomb key), gamepad Y / △ and LB / L1, mouse middle click or side button; all rebindable, saved bindings keep working',
+  'Leiste in den Seitenleisten, Ring ums Schiff wenn bereit, drei neue Klänge, Rumble, Station in der Flugschule, Auftrag "Resonanz 25-mal zünden", Abzeichen Gleichklang, Nachhall (Boss in der Überladung besiegen) und Weltenklang (Gleichklang in jedem der zwölf Sektoren) mit Lackierung Resonanz':
+    'Meter in the side panels, ring around the ship when ready, three new sounds, rumble, a flight school station, contract "Ignite resonance 25 times", badges Unison, Reverberation (defeat a boss during an overdrive) and Music of the Spheres (unison in every one of the twelve sectors) with the paint job Resonance',
   'Projektregeln und Code-Kommentare auf zwölf Sektoren nachgezogen (keine Änderung im Spiel)':
     'Project rules and code comments updated for twelve sectors (no change in the game)',
   // v0.4.45: Sektor Echogrotte
@@ -915,6 +924,26 @@ const I18N = {
   'Bombe': 'Bomb',
   'Pad Feuer': 'Pad fire',
   'Pad Bombe': 'Pad bomb',
+  // Resonanz (js/reso.js, ab v0.4.47)
+  Resonanz: 'Resonance',
+  'Pad Resonanz': 'Pad resonance',
+  RESONANZ: 'RESONANCE',
+  ÜBERLADUNG: 'OVERDRIVE',
+  GLEICHKLANG: 'UNISON',
+  Gleichklang: 'Unison',
+  'Die Resonanz zu zweit gleichzeitig zünden': 'Ignite resonance together at the same time',
+  Nachhall: 'Reverberation',
+  'Einen Boss während einer Überladung besiegen': 'Defeat a boss during an overdrive',
+  Weltenklang: 'Music of the Spheres',
+  'In jedem Sektor der Sternenkarte einmal den Gleichklang zünden': 'Ignite unison once in every sector of the star map',
+  'Resonanz 25-mal zünden': 'Ignite resonance 25 times',
+  'Eure Resonanz ist voll: Zündet sie gleichzeitig, dann wird das Band zur Klinge':
+    'Your resonance is full: ignite it at the same time and the link becomes a blade',
+  'Deine Resonanz ist voll: Zünde sie für schnelleres Feuer': 'Your resonance is full: ignite it for faster fire',
+  'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz':
+    'Keys steer · left click fire · right click bomb · middle click resonance',
+  'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Esc gibt sie frei':
+    'Click captures the mouse · move to steer · left click fire · right click bomb · middle click resonance · Esc releases it',
   'Pad Pause': 'Pad pause',
   'Musik an/aus': 'Music on/off',
   'Tastenbelegung': 'Key bindings',
@@ -1167,8 +1196,19 @@ function applyLangDom() {
     const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]),
       k = BIND.key,
       move = i => (i ? tr('Pfeile') : [k[0].u, k[0].l, k[0].d, k[0].r].map(bindText).join('')),
+      // Resonanz (js/reso.js) nur, wenn sie eine Taste hat
+      reso = i => (k[i].x && k[i].x.length ? ', ' + tr('Resonanz') + ' ' + bindText(k[i].x).split(' / ')[0] : ''),
       pilot = i =>
-        esc(move(i) + ' + ' + bindText(k[i].f).split(' / ')[0] + ', ' + tr('Bombe') + ' ' + bindText(k[i].b).split(' / ')[0]);
+        esc(
+          move(i) +
+            ' + ' +
+            bindText(k[i].f).split(' / ')[0] +
+            ', ' +
+            tr('Bombe') +
+            ' ' +
+            bindText(k[i].b).split(' / ')[0] +
+            reso(i)
+        );
     help.innerHTML =
       `<b class="a">P1</b> ${pilot(0)} · <b class="b">P2</b> ${pilot(1)} · ` +
       `<b>${esc(bindText(BIND.glob.pause).split(' / ')[0])}</b> ${esc(tr('Pause und Menü'))} · ` +

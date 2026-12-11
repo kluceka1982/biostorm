@@ -453,7 +453,10 @@ window.BIOSTORM_ASSETS = {
     echoTone2: 'sfx/echoTone2.wav',
     echoTone3: 'sfx/echoTone3.wav',
     echoTone4: 'sfx/echoTone4.wav',
-    type: 'sfx/type.wav'
+    type: 'sfx/type.wav',
+    resoFull: 'sfx/resoFull.wav',
+    reso: 'sfx/reso.wav',
+    resoSync: 'sfx/resoSync.wav'
   },
   // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv9=Echogrotte, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {

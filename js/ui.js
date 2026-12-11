@@ -248,7 +248,23 @@ function sideWeapon(p) {
     `<div class="line small"><span class="lab">${tr('LADUNG')}</span>` +
     `<b class="${full ? 'ready' : ''}">${full ? tr('BEREIT') : ''}</b></div>` +
     sideMeter(p.chg || 0, full ? '#ffffff' : w.c, 'thin') +
+    sideReso(p) +
     `</div>`
+  );
+}
+
+/**
+ * Resonanz-Leiste (js/reso.js) unter der Ladung: füllt sich in Resonanzfarbe, voll = BEREIT,
+ * in der Überladung läuft sie als weißer Balken herunter (Gleichklang zu zweit eigens benannt).
+ */
+function sideReso(p) {
+  const over = p.ro > 0,
+    full = (p.rs || 0) >= RESO.max,
+    lab = over ? (G.blade > 0 ? 'GLEICHKLANG' : 'ÜBERLADUNG') : full ? 'BEREIT' : '';
+  return (
+    `<div class="line small"><span class="lab">${tr('RESONANZ')}</span>` +
+    `<b class="${full || over ? 'ready' : ''}">${lab ? tr(lab) : ''}</b></div>` +
+    sideMeter(over ? p.ro / RESO.dur : (p.rs || 0) / RESO.max, over || full ? '#ffffff' : RESO_COL, 'thin')
   );
 }
 
@@ -812,14 +828,39 @@ function drawHelp() {
   // Steuerung aus der aktuellen Tastenbelegung (js/controls.js), schon übersetzt
   const k = BIND.key,
     move = i => [k[i].u, k[i].l, k[i].d, k[i].r].map(bindText).join(' '),
-    pilot = i => move(i) + ' · ' + tr('Feuer') + ' ' + bindText(k[i].f) + ' · ' + tr('Bombe') + ' ' + bindText(k[i].b),
+    pilot = i =>
+      move(i) +
+      ' · ' +
+      tr('Feuer') +
+      ' ' +
+      bindText(k[i].f) +
+      ' · ' +
+      tr('Bombe') +
+      ' ' +
+      bindText(k[i].b) +
+      ' · ' +
+      tr('Resonanz') +
+      ' ' +
+      (bindText(k[i].x || []) || '—'),
     pad = BIND.pad[0];
   const rows = [
     ['Pilot 1', pilot(0), '#38e8ff'],
     ['Pilot 2', pilot(1), '#ffb02e'],
     [
       'Gamepads',
-      tr('Stick oder Kreuz') + ' · ' + tr('Feuer') + ' ' + padText(pad.f) + ' · ' + tr('Bombe') + ' ' + padText(pad.b),
+      tr('Stick oder Kreuz') +
+        ' · ' +
+        tr('Feuer') +
+        ' ' +
+        padText(pad.f) +
+        ' · ' +
+        tr('Bombe') +
+        ' ' +
+        padText(pad.b) +
+        ' · ' +
+        tr('Resonanz') +
+        ' ' +
+        padText(pad.x || []),
       '#e8f1f4'
     ],
     [
@@ -828,8 +869,10 @@ function drawHelp() {
       !MOUSE_PILOT
         ? tr('Maussteuerung') + ': ' + tr('Aus')
         : (MOUSE_MODE == 'fire'
-            ? tr('Tasten lenken · Linksklick Feuer · Rechtsklick Bombe')
-            : tr('Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei')) +
+            ? tr('Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz')
+            : tr(
+                'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Esc gibt sie frei'
+              )) +
           ' (' +
           tr(mousePilotName()) +
           ')',
@@ -853,22 +896,24 @@ function drawKeymap() {
   ctx.fillStyle = 'rgba(0,0,0,.85)';
   ctx.fillRect(0, 0, W, H);
   hot(0, 0, W, H); // nichts darunter anklickbar
-  const x0 = W / 2 - 330,
-    y0 = 56,
+  // Seit v0.4.47 (Resonanz) zwei Zeilen mehr: etwas höheres, breiteres Fenster und engere Zeilen (ROW)
+  const x0 = W / 2 - 350,
+    y0 = 40,
+    ROW = 26,
     rows = KM_ROWS(),
-    colX = [x0 + 270, x0 + 470],
+    colX = [x0 + 280, x0 + 490],
     colW = 190;
-  panel(x0, y0, 660, 528);
+  panel(x0, y0, 700, 560);
   txt('TASTENBELEGUNG', W / 2, y0 + 34, 16, '#c6ff5e');
   txt('Pilot 1', colX[0] + colW / 2, y0 + 62, 12, '#38e8ff', 'center', 600);
   txt('Pilot 2', colX[1] + colW / 2, y0 + 62, 12, '#ffb02e', 'center', 600);
   rows.forEach((row, j) => {
-    const y = y0 + 92 + j * 28,
+    const y = y0 + 92 + j * ROW,
       sel = j == KM.cur;
     txt(row.n, x0 + 30, y, 13, sel ? '#c6ff5e' : '#c9d4e2', 'left', 600);
     if (!row.grp) {
       // Aktionszeile (Zurücksetzen, Zurück): ganze Breite anklickbar
-      hot(x0 + 20, y - 19, 620, 26, {
+      hot(x0 + 20, y - 18, 660, 24, {
         hover: () => (KM.cur = j),
         click: () => !KEYCAP && kmActivate(j, 0)
       });
@@ -891,14 +936,14 @@ function drawKeymap() {
           : tr('Taste drücken …')
         : (row.grp == 'pad' ? padText(list) : bindText(list)) || tr('nicht belegt');
       ctx.fillStyle = active ? '#1c2a36' : '#0c1219';
-      ctx.fillRect(x, y - 19, w, 26);
+      ctx.fillRect(x, y - 18, w, 24);
       if (active) {
         ctx.strokeStyle = waiting ? '#ffd25e' : '#c6ff5e';
         ctx.lineWidth = 2;
-        ctx.strokeRect(x + 1, y - 18, w - 2, 24);
+        ctx.strokeRect(x + 1, y - 17, w - 2, 22);
       }
       txt(label, x + w / 2, y, 12, waiting ? '#ffd25e' : list.length ? '#e8f1f4' : '#ff6b6b', 'center', 600, w - 12);
-      hot(x, y - 19, w, 26, {
+      hot(x, y - 18, w, 24, {
         hover: () => {
           KM.cur = j;
           if (row.two) KM.col = c;
@@ -912,7 +957,7 @@ function drawKeymap() {
       ? 'Gamepad-Knopf drücken · Esc bricht ab'
       : 'Neue Taste drücken · Esc bricht ab'
     : KM.msg || 'Feuer oder Klick: Taste ändern · Esc: zurück';
-  txt(hint, W / 2, y0 + 512, 12, KEYCAP ? '#ffd25e' : '#93a8b2', 'center', 600);
+  txt(hint, W / 2, y0 + 524, 12, KEYCAP ? '#ffd25e' : '#93a8b2', 'center', 600);
 }
 /** Leichte Bildschirmzeilen für den Retro-Look. */
 function scanlines() {

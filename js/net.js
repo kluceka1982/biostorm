@@ -278,7 +278,7 @@ function onData(raw) {
   }
   if (NET.role == 'host' && d.t == 'in') {
     NET.rk = d.k || {};
-    for (const k of 'udlrfb') if (d.k && d.k['p' + k]) NET.rp[k] = 1;
+    for (const k of IN_KEYS) if (d.k && d.k['p' + k]) NET.rp[k] = 1;
   }
   if (NET.role == 'host' && d.t == 'story') storyAct(d.a); // Gast blättert im Vorspann/Epilog (js/story.js)
   if (NET.role == 'host' && d.t == 'shop') shopMouse(1, d.j | 0, d.b, d.s);

@@ -65,6 +65,10 @@ function mkP(i, n) {
     reflT: 0,
     chg: 0,
     calm: 0,
+    // Resonanz (js/reso.js): Leiste, Rest der Überladung, Zeitfenster für den Gleichklang
+    rs: 0,
+    ro: 0,
+    rsw: 0,
     rapid: 0,
     inv: 2,
     dead: 0,
@@ -728,6 +732,7 @@ function killE(e, by) {
       const a = (j / 5) * TAU + 0.3;
       G.en.push(mkE('mini', { x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 }));
     }
+  resoKill(by); // Resonanz-Leiste des Schützen (js/reso.js)
   metaKill(e); // Aufträge (js/meta.js)
   sectorKill(e, by); // Elite-Belohnung, Wracks, Lähmung, Gasblase, Mini-Boss (js/sector.js)
 }

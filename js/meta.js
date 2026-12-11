@@ -26,7 +26,8 @@ function metaDefault() {
     tut: 0,
     fly: {}, // geschaffte Koop-Manöver im Flug (js/coopfly.js), für das Abzeichen "Eingespielt"
     story: 0, // Story-Vorspann schon einmal gesehen (js/story.js): danach nur noch über Extras
-    minico: {} // zu zweit mit Koop-Zug besiegte Mini-Bosse (js/coop.js), für das Abzeichen "Eingeschworen"
+    minico: {}, // zu zweit mit Koop-Zug besiegte Mini-Bosse (js/coop.js), für das Abzeichen "Eingeschworen"
+    reso: {} // Sektoren (Index in LV), in denen schon ein Gleichklang gelang (js/reso.js), für "Weltenklang"
   };
 }
 /** Lädt den Spielstand und ergänzt fehlende Felder (ältere Stände bleiben gültig). */
@@ -263,6 +264,10 @@ const BADGES = [
   // Koop-Züge der Mini-Bosse (js/coop.js, ab v0.4.17)
   { id: 'mini_duo', n: 'Doppelschlag', d: 'Einen Mini-Boss zu zweit mit seinem Koop-Zug besiegen' },
   { id: 'mini_all', n: 'Eingeschworen', d: 'Alle Mini-Bosse zu zweit mit ihrem Koop-Zug besiegen' },
+  // Resonanz (js/reso.js, ab v0.4.47): Gleichklang zu zweit, Boss in der Überladung, Gleichklang in jedem Sektor
+  { id: 'reso_duo', n: 'Gleichklang', d: 'Die Resonanz zu zweit gleichzeitig zünden' },
+  { id: 'reso_boss', n: 'Nachhall', d: 'Einen Boss während einer Überladung besiegen' },
+  { id: 'reso_all', n: 'Weltenklang', d: 'In jedem Sektor der Sternenkarte einmal den Gleichklang zünden' },
   { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
   { id: 'solo', n: 'Einzelkämpfer', d: 'Das Spiel allein durchspielen' },
   { id: 'iron', n: 'Eiserner Wille', d: 'Das Spiel ohne Continue durchspielen' },
@@ -344,7 +349,8 @@ const TASKS = {
   bmedal: { n: 'Medaille in einer Bonus-Etappe', goal: 1, cash: 200 },
   wcap: { n: 'Drei Waffenkapseln einsammeln', goal: 3, cash: 200 },
   elite: { n: 'Vier Elite-Gegner abschießen', goal: 4, cash: 250 },
-  bank: { n: '3000 Credits gleichzeitig in der Kasse', goal: 3000, cash: 250, max: true }
+  bank: { n: '3000 Credits gleichzeitig in der Kasse', goal: 3000, cash: 250, max: true },
+  reso: { n: 'Resonanz 25-mal zünden', goal: 25, cash: 250 } // ab v0.4.47 (js/reso.js), Bot: allein ~13 Min.
 };
 /** Aufträge, die es in der Bossjagd nicht gibt (dort gibt es keine Wellen, keine Kombo und keine Bonus-Etappen). */
 const RUSH_NO_TASKS = ['kills', 'combo', 'bmedal', 'wcap', 'elite', 'nobomb'];
@@ -419,7 +425,32 @@ function metaBossDown(b) {
   if (!G.ms.bh) badgeGet('nh_' + b.k);
   const t = b.killT || 999;
   if (t < 30) badgeGet('fast');
+  // Nachhall: Ein Pilot war beim letzten Treffer in der Überladung der Resonanz (js/reso.js)
+  if (G.players.some(p => p.ro > 0)) badgeGet('reso_boss');
   if (t < 45) taskProgress('bossfast', 1);
+}
+/* ---------- Resonanz (js/reso.js) ---------- */
+
+/** Ein Pilot hat die Resonanz gezündet: Auftrag zählt mit, die Flugschule merkt es sich. */
+function metaReso() {
+  taskProgress('reso', 1);
+  if (G.sc) G.sc.reso = 1;
+}
+/**
+ * Gleichklang gelungen: Abzeichen, Sektor für "Weltenklang" merken (alle Sektoren der Sternenkarte zählen,
+ * auch die vier neuen ab v0.4.42; Sektoren im Bau nicht), Flugschule merkt es sich.
+ */
+function metaResoSync() {
+  if (G.sc) G.sc.sync = 1;
+  badgeGet('reso_duo');
+  if (G.mode == 'school' || G.noRank || G.god) return; // Flugschule und Testläufe zählen nicht für Sektoren
+  META.reso = META.reso || {};
+  const k = secIdx();
+  if (!META.reso[k]) {
+    META.reso[k] = todayStr();
+    metaSave();
+  }
+  if (LV.every((L, j) => !secOn(j) || META.reso[j])) badgeGet('reso_all');
 }
 /** Sektor gewertet (aus rateSector): Medaillen, nur eine Waffe, ohne Bombe, zweiter Durchgang. */
 function metaSectorRated(r) {
@@ -476,7 +507,9 @@ const PAINTS = [
   { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' },
   // Koop-Manöver im Flug (js/coopfly.js): alle Manöver aller Sektoren einmal geschafft
   { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' },
-  { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' }
+  { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' },
+  // Resonanz (js/reso.js): Gleichklang in allen Sektoren
+  { n: 'Resonanz', tint: '#e6dcff', acc: '#b8a0ff', need: 'reso_all' }
 ];
 /**
  * Schiffsformen (ab v0.4.39, Phil 2026-12-10): rein optisch, Trefferzone und Werte bleiben gleich.

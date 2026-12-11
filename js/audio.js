@@ -1630,6 +1630,29 @@ const SFX = {
     noise(t, 0.9, 0.2, 'bandpass', 300, o);
   },
   regrow: (t, o) => tone(55, t, 0.7, 'sawtooth', 0.16, o, 130),
+
+  /* --- Resonanz (js/reso.js, ab v0.4.47) --- */
+  resoFull: (t, o, rev) => {
+    // Leiste voll: zwei leise, helle Glockentöne im Quintabstand, wie eine angeschlagene Stimmgabel
+    bell(mtof(81), t, 0.6, 0.05, rev);
+    bell(mtof(88), t + 0.07, 0.5, 0.035, rev);
+  },
+  reso: (t, o, rev) => {
+    // Überladung zünden: schnell ansteigender, schwingender Ton mit tiefem Anstoß und hallendem Glockenkranz
+    tone(110, t, 0.25, 'sine', 0.35, o, 55, 0.003);
+    sweep(t, 0.35, 0.18, 300, 2400, o);
+    chorus(mtof(69), t + 0.05, 0.7, 'sawtooth', 0.05, rev, 0.02);
+    bell(mtof(81), t + 0.12, 0.9, 0.06, rev);
+  },
+  resoSync: (t, o, rev) => {
+    // Gleichklang: zwei Stimmen treffen sich zum Dreiklang, darüber ein heller, singender Strahl
+    tone(82, t, 0.5, 'sine', 0.45, o, 41, 0.003);
+    chorus(mtof(57), t, 1.2, 'sawtooth', 0.06, rev, 0.03);
+    chorus(mtof(64), t + 0.04, 1.2, 'sawtooth', 0.05, rev, 0.03);
+    chorus(mtof(69), t + 0.08, 1.2, 'sawtooth', 0.05, rev, 0.03);
+    bell(mtof(93), t + 0.15, 1.4, 0.06, rev);
+    sweep(t + 0.05, 0.6, 0.12, 800, 4200, rev);
+  },
   charge: (t, o) => tone(200, t, 0.9, 'sawtooth', 0.07, o, 1400),
   laser: (t, o) => {
     noise(t, 1.3, 0.22, 'bandpass', 1800, o);
@@ -1770,7 +1793,11 @@ const SFX_TRIM = {
   // Sonnenkorona (v0.4.44, gemessen wie oben: Eruption und Strahl etwa -15 dB, das häufige Flattern leiser)
   flare: 2,
   beam: 4,
-  flutter: 8
+  flutter: 8,
+  // Resonanz (v0.4.47, gemessen wie oben): Zünden etwa wie der Ladeschuss, die volle Leiste leise
+  resoFull: 4.4,
+  reso: 3.4,
+  resoSync: 0
 };
 
 /** Synth-Version von Effekt k zum Zeitpunkt t spielen (auch für den Export der WAV-Dateien). */

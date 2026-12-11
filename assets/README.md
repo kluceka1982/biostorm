@@ -53,6 +53,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
 - **Precursor Crypt:** `rune` (a rune lights up), `gaze` (a guardian statue's gaze locks on), `crumble` (stone breaks and crumbles).
 - **Story:** `type` (typewriter click of the story text).
+- **Resonance (js/reso.js):** `resoFull` (meter full, quiet tuning fork), `reso` (overdrive ignited), `resoSync` (unison: both pilots at once, the link becomes a blade).
 - **Ship:** `hurt` (shield hit), `shieldLow` (quiet warning pulse with low shields, local only), `alarm` (shield drops below 30), `scrape` (wall).
 - **Sector events:** `heartbeat` (Brood Nest), `vortex` (The Abyss), `breach` (Kerberos), `nerve` (Infested Core), `magnet` (Graveyard Fleet).
 - **Intro sounds:** `wake` (click screen confirmed), `glow` (light circling the bread), `ping` (end of the glow).

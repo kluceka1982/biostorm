@@ -14,9 +14,9 @@ in a browser (a double-click is enough).
 
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
-- Pilot 1: WASD + Space, pulse bomb Left Shift · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl
-- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
-- Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs
+- Pilot 1: WASD + Space, pulse bomb Left Shift, resonance E · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl, resonance Right Shift
+- Gamepads (Xbox, PlayStation, Switch Pro): stick or D-pad, bottom button fires, B / ○ drops a pulse bomb, Y / △ or LB / L1 ignites resonance, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
+- Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, middle click (or a side button) for resonance, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then V/E on the title show the story prologue/epilogue, C the epilogue and end credits, 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
@@ -43,6 +43,12 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.4.47
+- New third button: Resonance. Kills (more with a high combo) and damage on a boss's open weak points fill each pilot's resonance meter; when it is full, the button ignites a 4-second overdrive: the main weapon fires 1.5× as fast and the charge shot is ready at once. A hit halves the meter; with two pilots every kill counts for more, since you share the enemies
+- Unison: if both pilots ignite within 0.6 seconds, the energy link turns into a blade (up to twice the usual distance) that cuts through enemies and wipes out enemy bullets. Bosses and mini-bosses only take more damage through the faster fire on their open weak points, the blade spares them, so their tactics and co-op moves stay essential
+- Controls: Pilot 1 E, Pilot 2 Right Shift (no longer a second bomb key), gamepad Y / △ and LB / L1, mouse middle click or side button; all rebindable, saved bindings keep working
+- Meter in the side panels, ring around the ship when ready, three new sounds, rumble, a flight school station, contract "Ignite resonance 25 times", badges Unison, Reverberation (defeat a boss during an overdrive) and Music of the Spheres (unison in every one of the twelve sectors) with the paint job Resonance (`js/reso.js`)
 
 ### 0.4.46
 - Project rules and code comments updated for twelve sectors (no change in the game)

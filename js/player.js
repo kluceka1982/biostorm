@@ -10,6 +10,7 @@ function hurt(p, a, wall) {
     comboBreak();
     statsFor().hurt++; // für die Sektor-Wertung (js/weapons.js)
     metaHurt(); // "ohne Treffer" im Bosskampf (js/meta.js)
+    resoHurt(p); // Treffer halbiert die Resonanz-Leiste (js/reso.js)
   }
   const before = p.energy;
   p.energy -= a;
