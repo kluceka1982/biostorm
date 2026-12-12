@@ -276,7 +276,7 @@ const BADGES = [
 /** Abzeichen nach Kennung. */
 const BADGE = Object.fromEntries(BADGES.map(b => [b.id, b]));
 /** Hat dieser Browser das Abzeichen? */
-const hasBadge = id => !!META.badges[id] || (DEBUG && /unlock/i.test(location.hash));
+const hasBadge = id => !!META.badges[id] || devUnlocked();
 /** Anzahl erreichter Abzeichen. */
 const badgeCount = () => BADGES.filter(b => META.badges[b.id]).length;
 
@@ -413,7 +413,7 @@ function pickTasks() {
 const taskHook = id => (G.mode == 'rush' && TASK_RUSH_ID[id]) || id;
 /** Fortschritt für Haken id melden. Erfüllt: Credits, Meldung, Klang. */
 function taskProgress(id, v) {
-  if (!G || !G.tasks) return;
+  if (!G || !G.tasks || G.noRank) return; // Testläufe (Dev-Modus, Cheats) erfüllen keine Aufträge
   for (const t of G.tasks) {
     if (taskHook(t.id) != id || t.done) continue;
     const T = taskDef(t.id);
@@ -586,7 +586,7 @@ const MODES = {
 /** Bossarten, die man für die Bossjagd einmal besiegt haben muss (bleibt bei den ersten sechs, damit niemand die
     schon freigeschaltete Bossjagd verliert; gejagt werden je Lauf sechs zufällige Bosse aus RUSH_ROUTE, siehe rushRoute). */
 const BOSS_NEED = { mother: 1, levi: 1, bastion: 1, heart: 1, cryo: 1, admiral: 1 };
-const modeOpen = id => MODES[id].need() || (DEBUG && /unlock/i.test(location.hash));
+const modeOpen = id => MODES[id].need() || devUnlocked();
 
 /** Ist Lackierung j freigeschaltet? */
 const paintOpen = j => !PAINTS[j].need || hasBadge(PAINTS[j].need);
@@ -785,7 +785,7 @@ function openArcade() {
     back: openExtras,
     items: () => [
       ...Object.keys(BONUS_GAMES)
-        .filter(id => META.bonus[id] || (DEBUG && /unlock/i.test(location.hash)))
+        .filter(id => META.bonus[id] || devUnlocked())
         .map(id => ({
           n: BONUS_GAMES[id].name,
           val: () => (META.bonus[id] && META.bonus[id][0] ? '◆ ' + META.bonus[id][0].s : ''),
@@ -878,7 +878,8 @@ function extrasLogic() {
 function drawExtras(x, y) {
   // Überschrift des Untermenüs, darunter die gegliederte Liste (Einflug je Untermenü neu)
   txt(XMENU.title, x + 16, y - 34, 8, '#6f8794', 'left');
-  const bottom = groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380);
+  // rowH: engere Zeilen für lange Untermenüs (z. B. Dev-Cheats, js/dev.js)
+  const bottom = groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380, MENU_ACCENT, XMENU.rowH || ROW_H);
   if (XMENU.title == 'HANGAR') {
     txt(badgeCount() + '/' + BADGES.length + ' Abzeichen', x + 16, bottom + 26, 8, '#ffd25e', 'left');
     drawHangar();

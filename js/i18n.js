@@ -394,6 +394,8 @@ const I18N = {
   '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
   'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal':
     'Boss rush and contracts tuned (step 6): boss rush has its own contracts (six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance, new: one boss without taking a hit), gold is possible there again (pulse bombs instead of combo in the rating), the twelve bosses come in order of their measured fight times (Cryo Colossus no longer third). Stricter in a normal run: six elite enemies, two bosses in under 45 seconds, resonance 40 times with two pilots',
+  'Dev-Modus zum Testen (Phil), nur lokal per Doppelklick oder eigenem Server mit ?dev in der Adresse: neuer Punkt Dev im Hauptmenü mit Sprung in jeden Sektor (Wellen, Mini-Boss, beide Ereignisse, Boss, Bonus-Etappe, Händler, Sternenkarte), Cheats (unverwundbar, volle Kanone, unendlich Bomben, Resonanz voll, Spieltempo, Startkasse, Startwaffe), Trefferzonen und Info-Zeile, Story und Abspann sowie Fortschritt freischalten oder zurücksetzen. Im Spiel ein Dev-Untermenü in der Pause. Läufe mit Cheats zählen nicht':
+    'Dev mode for testing, local only (double-click or own server) with ?dev in the address: new Dev entry in the main menu with jumps into any sector (waves, mini-boss, both events, boss, bonus stage, trader, star map), cheats (invincible, full cannon, infinite bombs, full resonance, game speed, starting credits, starting weapon), hitboxes and an info line, story and credits, and unlocking or resetting progress. In game, a Dev submenu in the pause menu. Runs with cheats do not count',
   'Bossjagd mit sechs zufälligen Bossen (Phil): Jeder Lauf fliegt das Brutnest, je zwei zufällige Sektoren der Ebenen 1 und 2 (leichtere zuerst) und den Befallenen Kern, statt alle zwölf am Stück. Die Bossjagd-Aufträge sind an die kürzere Strecke angepasst (drei Bosse ohne Pulsbombe, zwei Bosse unter 60 Sekunden, Gold in zwei Boss-Wertungen, Resonanz 6-mal bzw. zu zweit 12-mal)':
     'Boss rush with six random bosses: each run flies the Brood Nest, two random sectors each from layers 1 and 2 (easier ones first) and the Infested Core, instead of all twelve in a row. The boss rush contracts fit the shorter route (three bosses without a pulse bomb, two bosses in under 60 seconds, gold in two boss ratings, resonance 6 times or 12 times with two pilots)',
   // Aufträge ab v0.4.52 (Schritt 6): strengere Ziele im Lauf, eigene Ziele in der Bossjagd
@@ -1184,12 +1186,52 @@ const I18N = {
   'Einen Gegner mit einem Schuss erledigen, der zweimal abgeprallt ist':
     'Destroy an enemy with a shot that has bounced twice',
   Amethyst: 'Amethyst',
+  // Dev-Modus (js/dev.js, ab v0.4.54)
+  Sprung: 'Jump',
+  Einstieg: 'Entry point',
+  Wellen: 'Waves',
+  'Ereignis 1': 'Event 1',
+  'Ereignis 2': 'Event 2',
+  'Bonus-Etappe': 'Bonus stage',
+  Minispiel: 'Minigame',
+  Los: 'Go',
+  Werkzeuge: 'Tools',
+  'Cheats und Anzeige': 'Cheats and display',
+  'Story und Abspann': 'Story and credits',
+  Fortschritt: 'Progress',
+  Unverwundbar: 'Invincible',
+  'Volle Kanone': 'Full cannon',
+  'Unendlich Bomben': 'Infinite bombs',
+  'Resonanz immer voll': 'Resonance always full',
+  Spieltempo: 'Game speed',
+  Startkasse: 'Starting credits',
+  Trefferzonen: 'Hitboxes',
+  'Info-Zeile': 'Info line',
+  Ende: 'Ending',
+  'Epilog und Twist': 'Epilogue and twist',
+  'Sieg mit Abspann': 'Victory with credits',
+  'Nur Abspann': 'Credits only',
+  'Nur Anzeige': 'Display only',
+  Speicherstand: 'Save data',
+  'Alles freigeschaltet zeigen': 'Show everything unlocked',
+  'Alles freischalten': 'Unlock everything',
+  'Fortschritt zurücksetzen': 'Reset progress',
+  'Nochmal drücken!': 'Press again!',
+  dauerhaft: 'permanent',
+  'Alles freigeschaltet.': 'Everything unlocked.',
+  'Fortschritt zurückgesetzt.': 'Progress reset.',
+  'Sektor beenden': 'End sector',
+  'Kasse +5000': 'Credits +5000',
+  'DEV · FORTSCHRITT': 'DEV · PROGRESS',
+  An: 'On',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */
 const upLike = (s, u) => (s == s.toUpperCase() ? u.toUpperCase() : u);
 /** Zusammengesetzte Texte (mit Zahlen oder Namen): Muster → englische Fassung. Der Rest wird wieder übersetzt. */
 const I18N_PAT = [
+  // Dev-Modus: Zahl eingeschalteter Cheats (js/dev.js)
+  [/^(\d+) an$/, m => m[1] + ' on'],
   // Etappe 4: zusammengesetzte Texte (Großschreibung der Menüs bleibt erhalten)
   [/^P(\d) (Lackierung|Startwaffe)$/i, m => upLike(m[0], 'P' + m[1] + ' ' + (/^l/i.test(m[2]) ? 'paint' : 'starting weapon'))],
   [/^Abzeichen: (.+)$/, m => 'Badge: ' + tr(m[1])],

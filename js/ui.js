@@ -790,10 +790,11 @@ function drawPause() {
 
   // Liste links: Pausenmenü oder Optionen (gleiche Einträge wie im Titel)
   if (OPT) groupList(OPTION_ITEMS(), OPT, 'popt', 48, 196, 380, MENU_ACCENT, OPT_ROW_H);
+  else if (DEVP) groupList(PAUSE_ITEMS(), PM, 'pdev', 48, 170, 380, MENU_ACCENT, OPT_ROW_H); // Dev-Untermenü (js/dev.js), eng
   else groupList(PAUSE_ITEMS(), PM, 'pause', 48, 206, 380);
 
   // Rechts: Aufträge dieses Laufs (js/meta.js) als Tafel mit Akzentkante, nur im Pausenmenü selbst
-  if (!OPT && G && G.tasks && G.tasks.length) {
+  if (!OPT && !DEVP && G && G.tasks && G.tasks.length) {
     const x = W - 420,
       y = 186,
       w = 372,

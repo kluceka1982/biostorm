@@ -45,6 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.54
+- Dev mode for testing (`js/dev.js`), local only: open `index.html?dev` by double-click or from a local server (not on GitHub Pages). Adds a Dev entry to the main menu
+- Jump into any sector at any point: waves, mini-boss, event 1 or 2, boss, bonus stage (pick the minigame), trader or star map, with one or two pilots
+- Cheats: invincible, full cannon, infinite bombs, resonance always full, game speed (¼× to 2×), starting credits, starting weapon; display helpers: hitboxes and an info line (FPS, phase, wave clock, object counts)
+- Story and credits without unlocking, plus permanent buttons to unlock everything or reset progress (press twice to confirm)
+- In game: a Dev submenu in the pause menu (jump to mini-boss, events or boss, end sector, bonus stage, toggle cheats). Dev runs and runs with cheats never count for high scores, badges, contracts or the save
+
 ### 0.4.53
 - Boss rush with six random bosses: each run flies the Brood Nest, two random sectors each from layers 1 and 2 (easier ones first, `rushRoute()` in `js/meta.js`) and the Infested Core, instead of all twelve in a row
 - Boss rush contracts fit the shorter route: three bosses without a pulse bomb, two bosses in under 60 seconds, gold in two boss ratings, resonance 6 times (12 with two pilots)

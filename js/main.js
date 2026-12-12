@@ -55,7 +55,9 @@ const TITLE_ITEMS = () => [
   },
   ...(META.tut ? [] : [{ grp: 'Mehr', ic: 'star', n: 'Flugschule', val: () => 'NEU', tag: '#ffd25e', a: () => startSchool(1) }]),
   { grp: 'Mehr', ic: 'box', n: 'Extras', val: () => badgeCount() + '/' + BADGES.length, a: openExtras },
-  { grp: 'Mehr', ic: 'gear', n: 'Optionen', a: () => (OPT = { cur: 0 }) }
+  { grp: 'Mehr', ic: 'gear', n: 'Optionen', a: () => (OPT = { cur: 0 }) },
+  // Dev-Modus (index.html?dev, nur lokal): Sprünge, Cheats, Anzeige-Hilfen (js/dev.js)
+  ...(DEV ? [{ grp: 'Mehr', ic: 'wrench', n: 'Dev', a: openDev }] : [])
 ];
 /**
  * Zweite Zeile von "Fortsetzen": Name des nächsten Sektors (falls auf der Karte schon gewählt),
@@ -93,19 +95,20 @@ const OPTION_ITEMS = () => [
   { grp: 'Anzeige', ic: 'globe', n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
   { ic: 'back', n: 'Zurück', a: () => (OPT = null) }
 ];
-/** Einträge des Pausenmenüs. */
-const PAUSE_ITEMS = () => [
+/** Einträge des Pausenmenüs (im Dev-Modus mit offenem Dev-Untermenü dessen Einträge, js/dev.js). */
+const PAUSE_ITEMS = () => (DEVP ? DEV_PAUSE_ITEMS() : [
   // ic: Icons der gegliederten Liste im Pausenbildschirm (drawPause, js/ui.js)
   { ic: 'play', n: 'Weiterfliegen', a: () => setPause(false) },
   // Solo-Lauf: Raum öffnen, damit ein Mitspieler online einsteigen kann (js/net.js)
   ...(!NET && G && G.n == 1 && !G.mode.match(/school|arcade/) ? [{ ic: 'host', n: 'Mitspieler einladen', a: inviteGuest }] : []),
   { ic: 'gear', n: 'Optionen', a: () => (OPT = { cur: 0 }) },
+  ...devPauseEntry(), // Dev-Untermenü (nur im Dev-Modus, lokal oder als Gastgeber, js/dev.js)
   {
     ic: 'back',
     n: NET ? 'Verbindung trennen' : 'Zum Titel',
     a: () => (NET ? netFail('Verbindung getrennt.') : toTitle())
   }
-];
+]);
 /** Zurück zum Titelbildschirm. */
 function toTitle() {
   state = 'title';
@@ -122,6 +125,7 @@ function toTitle() {
 /** Pause ein/aus. Online schickt der Gast die Pause an den Gastgeber, der sie an beide verteilt. */
 function setPause(v) {
   OPT = null;
+  DEVP = false; // Dev-Untermenü der Pause schließen (js/dev.js)
   paused = v;
   sfx('pause');
   PM.cur = 0;
@@ -255,7 +259,12 @@ function pauseLogic() {
     return false;
   }
   const k = navMenu(PM, PAUSE_ITEMS());
-  if (k && (k.start || k.back) && !HELP) setPause(false);
+  // Esc im Dev-Untermenü geht nur eine Ebene zurück (js/dev.js), sonst geht es weiter
+  if (k && DEVP && k.back && !HELP) {
+    DEVP = false;
+    PM.cur = 0;
+    sfx('back');
+  } else if (k && (k.start || k.back) && !HELP) setPause(false);
   return true;
 }
 /** Ein Spielschritt (dt Sekunden): Menüs, Wellen, Warnung, Boss, Kollisionen, Pickups. */
@@ -315,8 +324,10 @@ function update(dt) {
   }
   if (pauseLogic()) return;
   if (DEBUG) debugPlayKeys();
+  devTick(); // Cheats des Dev-Modus (js/dev.js)
   dropInCheck(); // Pilot 2 drückt Feuer und fliegt mit (js/meta.js)
   dt *= bossSlow(); // Zeitlupe kurz vor dem Schlussknall eines Bosses (js/bossshow.js)
+  dt *= devSpeed(); // Spieltempo aus dem Dev-Modus (js/dev.js), sonst 1
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
   G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
@@ -579,8 +590,8 @@ function continueFromCheckpoint() {
 
 /* ---------- Testhilfe: mit #debug in der Adresse (index.html#debug) ---------- */
 
-/** Testmodus an? Nur zum Ausprobieren, z. B. direkt zu Sektor 3 oder zum Boss springen. */
-const DEBUG = /debug/i.test(location.hash);
+/** Testmodus an? Nur zum Ausprobieren, z. B. direkt zu Sektor 3 oder zum Boss springen. Der Dev-Modus (js/dev.js) schaltet ihn mit ein. */
+const DEBUG = /debug/i.test(location.hash) || DEV;
 /**
  * Titel im Testmodus: 7, 8, 9, 0 starten solo direkt in Brutnest, Tiefenschlund, Kerberos, Kern;
  * 5 Frostschweif, 6 Schiffsfriedhof, ß/- Glutschmiede, ´/= Singularität, Ü + Ö Ä die vier Sektoren ab v0.4.41
@@ -732,6 +743,7 @@ function frame(now) {
     else if (state == 'credits') drawCredits();
     else if (state == 'win') drawWin();
     else drawOver();
+    devDraw(); // Trefferzonen und Info-Zeile des Dev-Modus (js/dev.js)
     if (paused && (state == 'play' || state == 'shop' || state == 'map')) drawPause();
     if (HELP) drawHelp();
     if (KM) drawKeymap();
