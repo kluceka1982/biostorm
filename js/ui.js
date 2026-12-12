@@ -1108,7 +1108,12 @@ function drawChangelog() {
   for (const e of CHANGELOG) {
     txt('v' + e.v, px + 24, y, 12, '#e8f1f4', 'left');
     txt(e.date, px + pw - 24, y, 13, '#6f8794', 'right', 500);
-    y += 30;
+    y += 28;
+    // Überschrift der Version: kurzer, stimmungsvoller Titel (wird über tr() übersetzt)
+    if (e.title) {
+      txt(e.title, px + 24, y, 17, '#c6ff5e', 'left', 600);
+      y += 28;
+    }
     for (const n of e.notes) {
       txt('•', px + 30, y, 14, '#c6ff5e', 'left', 600);
       y = wrap(n, px + 48, y, pw - 80, 20, 14, '#c9d4e2') + 26;

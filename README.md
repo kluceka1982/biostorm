@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.6
+- The in-game changelog has been rewritten: every version now has a short, atmospheric headline and a few player-facing lines (English and German), without technical details or personal names
+
 ### 0.5.5
 - Heartbeat (sector 1) is more menacing: it now comes three times in the Brood Nest instead of once and gets stronger each time (deeper squeeze, faster beat), the beats of one event build up, a pulsing red line shows in advance how far the wall is about to move, and the edges darken. Narrows, slalom and split wall always leave a way through (before, the split wall plus the heartbeat could almost close a lane); next to a slalom tooth only the opposite wall beats
 
@@ -318,7 +321,7 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Every release
 - Rocks and steel girders are much bigger; divider walls and protruding walls block shots from both sides
 
 ### 0.3.13
-- Harder after Phil's playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire
+- Harder after a playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire
 - Clear ramp from sector to sector: health, fire rate, bullet speed and enemy count grow strongly up to the Core, bosses a little too
 - The Abyss: storm rays and spark jellies also fire aimed shots, gas bladders drift towards the pilots, bigger swarms
 - Slower power growth: dealer about 50% more expensive, cannon capsules only up to level 2, fewer pickups

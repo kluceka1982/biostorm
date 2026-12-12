@@ -14,50 +14,11 @@ let LANG = (() => {
 
 /** Übersetzungstabelle Deutsch → Englisch für feste Texte. */
 const I18N = {
-  // Änderungshistorie v0.4.49 (Koop-Training)
-  'Koop-Training als eigener Punkt unter Extras (Phil): Die vier Koop-Übungen aus v0.4.48 sind aus der Flugschule herausgelöst, die Flugschule ist wieder kurz (zu zweit 6 Stationen). Das Koop-Training läuft zu zweit oder allein mit Solo-Ersatz und zählt nicht für das Abzeichen Flugschüler':
-    'Co-op training as its own entry under Extras: the four co-op drills from v0.4.48 now live outside the flight school, which is short again (6 stations with two pilots). Co-op training works with two pilots or alone with the solo fallback and does not count towards the Flight Student badge',
-  // Änderungshistorie v0.4.48 (Koop-Übungen der Flugschule)
-  'Flugschule: vier neue Koop-Übungen nach dem Energieband. Doppeltreffer (zwei Knoten fast gleichzeitig treffen, zu zweit jeder einen), Halten und holen (einer hält das Schott per Beschuss offen, der andere holt den Kern), Köder und Schütze (einer lockt die Panzerattrappe, dann klappt sie für den Partner auf) und Band als Anker (verbunden spürt man den Sog kaum, am Rand verschlingt er die Lichtkörner wieder)':
-    'Flight school: four new co-op drills after the energy link. Double hit (hit two nodes almost at once, one each with two pilots), Hold and grab (one keeps the hatch open by shooting, the other grabs the core), Bait and shooter (one lures the armoured dummy, then it opens up for the partner) and Link as anchor (linked, you barely feel the vortex; touch the edge and it swallows the light orbs again)',
-  'Jede Übung nennt, wo das Muster später wiederkommt (Sektoren und Mini-Bosse). Allein laufen alle vier mit dem Solo-Ersatz wie im Spiel: längeres Fenster, länger offenes Schott, Ladeschuss knackt den Panzer, schwächerer Sog':
-    'Each drill shows where the pattern comes back later (sectors and mini-bosses). Alone, all four use the solo fallback from the game: longer window, hatch stays open longer, the charge shot cracks the armour, weaker vortex',
-  // Änderungshistorie v0.4.47 (Resonanz)
-  'Neuer dritter Knopf: Resonanz. Abschüsse (mehr mit hoher Kombo) und Schaden an offenen Schwachstellen eines Bosses füllen die Resonanz-Leiste jedes Piloten; ist sie voll, zündet der Knopf 4 Sekunden Überladung: Die Hauptwaffe feuert 1,5-mal so schnell und der Ladeschuss ist sofort bereit. Ein Treffer halbiert die Leiste; zu zweit zählt jeder Abschuss mehr, weil man sich die Gegner teilt':
-    "New third button: Resonance. Kills (more with a high combo) and damage on a boss's open weak points fill each pilot's resonance meter; when it is full, the button ignites a 4-second overdrive: the main weapon fires 1.5× as fast and the charge shot is ready at once. A hit halves the meter; with two pilots every kill counts for more, since you share the enemies",
-  'Gleichklang: Zünden beide Piloten innerhalb von 0,6 Sekunden, wird das Energieband zur Klinge (bis doppelte Reichweite), die Gegner zerschneidet und Gegnerkugeln löscht. Bosse und Mini-Bosse treffen nur die schnelleren Schüsse an offenen Schwachstellen, die Klinge schont sie, so bleiben Taktik und Koop-Züge Pflicht':
-    'Unison: if both pilots ignite within 0.6 seconds, the energy link turns into a blade (up to twice the usual distance) that cuts through enemies and wipes out enemy bullets. Bosses and mini-bosses only take more damage through the faster fire on their open weak points, the blade spares them, so their tactics and co-op moves stay essential',
-  'Tasten: Pilot 1 E, Pilot 2 Shift rechts (nicht mehr zweite Bombentaste), Gamepad Y/△ und LB/L1, Maus Mittelklick oder Seitentaste; alles umbelegbar, gespeicherte Belegungen bleiben gültig':
-    'Controls: Pilot 1 E, Pilot 2 Right Shift (no longer a second bomb key), gamepad Y / △ and LB / L1, mouse middle click or side button; all rebindable, saved bindings keep working',
-  'Leiste in den Seitenleisten, Ring ums Schiff wenn bereit, drei neue Klänge, Rumble, Station in der Flugschule, Auftrag "Resonanz 25-mal zünden", Abzeichen Gleichklang, Nachhall (Boss in der Überladung besiegen) und Weltenklang (Gleichklang in jedem der zwölf Sektoren) mit Lackierung Resonanz':
-    'Meter in the side panels, ring around the ship when ready, three new sounds, rumble, a flight school station, contract "Ignite resonance 25 times", badges Unison, Reverberation (defeat a boss during an overdrive) and Music of the Spheres (unison in every one of the twelve sectors) with the paint job Resonance',
-  'Projektregeln und Code-Kommentare auf zwölf Sektoren nachgezogen (keine Änderung im Spiel)':
-    'Project rules and code comments updated for twelve sectors (no change in the game)',
   // v0.4.45: Sektor Echogrotte
-  'Neuer Sektor Echogrotte (Ebene 1): ein hohler Kristall-Asteroid, in dem alles singt. Eigene Schüsse prallen an Kristall ab (Wände, Bildränder, Kristallbrocken, Spaltwand), höchstens dreimal, und treffen über Bande härter; beide Schiffe senden im Takt Sonarringe aus. Schallflatterer (nur im Sonar sichtbar), Stimmgabeltürme (Ringwellen, im leisen Halbtakt durchfliegen), Kristallschnecken (nach einem Treffer kurz weich) und Drusenaugen in der Wand (nur über Bande zu treffen)':
-    'New sector Echo Grotto (layer 1): a hollow crystal asteroid where everything sings. Your own shots bounce off crystal (walls, screen edges, crystal rocks, the split wall) up to three times and hit harder as bank shots; both ships send out sonar rings on the beat. Sound flutterers (only visible in the sonar), tuning fork towers (ring waves, fly through on the quiet half-beat), crystal snails (briefly soft after a hit) and geode eyes in the wall (only reachable with bank shots)',
-  'Ereignisse Resonanzbeben (Splitter regnen in Bahnen) und Stille (die Musik bricht ab, nur die Sonarringe zeigen die Grotte), Mini-Boss Kristallweber (Koop-Zug: die Zinken seiner Stimmgabel im Takt abwechselnd treffen), Boss Glockenwurm "Der singende Abgrund" (in den Liedpausen leuchten Risse, Schulterrisse nur über Bande, zu zweit gleichzeitig = Gleichklang), Koop-Manöver Klangdruse und Echopaar, Bonus-Etappe Klangtunnel, eigene Musik, Abzeichen Unberührt: Glockenwurm und Über Bande, Lackierung Amethyst':
-    'Events Resonance quake (shards rain down in lanes) and Silence (the music stops, only the sonar rings show the cave), mini-boss Crystal Weaver (co-op move: hit the prongs of its tuning fork alternately on the beat), boss Bell Wyrm "The Singing Abyss" (cracks glow in the pauses of its song, shoulder cracks only via bank shots, hitting together = unison), co-op manoeuvres Chord druse and Echo pair, bonus stage Sound Tunnel, own music, badges Untouched: Bell Wyrm and Bank shot, paint Amethyst',
   // v0.4.42: Trugbild-Bastion
-  'Neuer Sektor Trugbild-Bastion (Ebene 2 der Sternenkarte), eine Maschinenfestung, die der Schwarm übernommen hat. Regel des Sektors: Nur Echtes wirft einen Schatten. Holo-Wände zum Durchfliegen und Durchschießen neben echten, die blockieren; Spiegelschiffe, die die Bewegung eines Piloten spiegeln und nur beim Feuern verwundbar sind, Glitch-Drohnen mit flackernder Vorwarnung, Projektor-Türme, die Trugbilder anderer Gegner ins Feld werfen (ein Lichtfaden verrät sie), Scanner mit Suchkegeln':
-    'New sector Mirage Bastion (layer 2 of the star map), a machine fortress taken over by the swarm. Rule of the sector: only real things cast a shadow. Holo walls you can fly and shoot through next to real ones that block you; mirror ships that copy a pilot\'s moves and are only vulnerable while firing, glitch drones that hop with a flickering warning, projector towers that throw decoys of other enemies into the field (a light thread gives them away), scanners with search cones',
-  'Ereignisse Systemabsturz (Holo-Wände werden im Takt massiv, Gegnerkugeln frieren ein) und Spiegelsaal (die Mitte wird zum Spiegel, jeder Gegner bekommt ein Trugbild; spiegelbildlich fliegen bricht ihn), Mini-Boss Spiegelwächter mit drehbarem Spiegelschild (Koop: zwei Treffer aus zwei Winkeln zugleich), Boss Der Vielgesichtige, "Das Echo der Maschine": teilt sich in drei Körper; kreuzen sich die Peilstrahlen beider Piloten auf dem echten, ist er entlarvt, allein schafft das ein Ladeschuss. Neue Todesart Bildfehler':
-    'Events System crash (holo walls turn solid in a beat, enemy bullets freeze) and Hall of mirrors (the centre becomes a mirror, every enemy gets a decoy; flying mirrored to each other shatters it), mini-boss Mirror Warden with a turning mirror shield (co-op: two hits from two angles at once), boss The Many-Faced, "Echo of the Machine": splits into three bodies; cross both pilots\' bearing beams on the real one to unmask it, solo a charge shot does it. New death style glitch',
-  'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor':
-    'Co-op manoeuvres Cross bearing and Hall of mirrors, bonus stage Data stream (catch the real packets, fakes cast no shadow), own music, map symbol, backgrounds, badges Untouched: The Many-Faced and Cross bearing, paint job Neon phantom; boss rush and credits parade include the new sector',
   // v0.4.44: Sektor Sonnenkorona
-  'Neuer Sektor Sonnenkorona (Ebene 1): Flug dicht über einem sterbenden Stern, das Licht kommt von unten. Bei einer Sonneneruption rollt eine Strahlungswelle von unten über das Bild, nur der Schatten der Schildfelsen schützt (die Welle löscht auch Gegnerkugeln und versengt Gegner); Plasmaquallen, die sich teilen, Sonnensegler, die Schüsse schlucken, Fleckenminen und Kometenspeier':
-    'New sector Solar Corona (layer 1): a flight just above a dying star, with light coming from below. During a solar flare a radiation wave rolls up the screen and only the shadow of the shield rocks protects you (the wave also wipes out enemy bullets and scorches enemies); plasma jellies that split, solar sails that swallow shots, sunspot mines and comet spewers',
-  'Zweites Ereignis Magnetschlinge (Feldlinien legen sich als zähe, brennende Schlingen über das Feld), Mini-Boss Glutmotte (Koop-Zug Schattenwurf: einer fliegt dicht unter ihr, sie klappt die Flügel ein und der andere trifft den Leib), Boss Heliarch, "Der Sonnentrinker": trinkt über drei Rüssel aus dem Stern, Spiegelflügel werfen Schüsse zurück, sein Brennstrahl bleibt an Felsen hängen; ohne Rüssel erstickt er und zeigt den Kern. Neue Todesart Sonnenfinsternis':
-    'Second event Magnetic noose (field lines settle on the field as sticky, burning loops), mini-boss Ember Moth (co-op move Shadow cast: one pilot flies just beneath it, it folds its wings and the other hits the body), boss Heliarch, "The Sun Drinker": drinks from the star through three tubes, mirror wings throw shots back, its burning beam gets stuck on rocks; without tubes it chokes and bares its core. New death style eclipse',
-  'Koop-Manöver Sonnenschirm (eine Hitzeschild-Platte zu zweit tragen, ihr Schatten schützt und die Welle lädt eine Lichtlanze) und Schattenbrücke (über das Energieband reicht der Schatten des Partners bis zu dir), Bonus-Etappe Sonnenwind, eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Heliarch und Schattenspringer, Lackierungen Korona und Sonnenfinsternis; Bossjagd und Abspann-Parade mit dem neuen Sektor':
-    'Co-op manoeuvres Parasol (carry a heat shield plate together, its shadow protects you and the wave charges a light lance) and Shadow bridge (your partner\'s shadow reaches you along the energy link), bonus stage Solar wind, own music, map symbol, backgrounds, badges Untouched: Heliarch and Shadow jumper, paint jobs Corona and Eclipse; boss rush and credits parade include the new sector',
   // v0.4.43: Sektor Vorläufergruft
-  'Neuer Sektor Vorläufergruft (Ebene 2): uralte Gruft unter einem toten Mond. Rundtore öffnen sich nur über Druckrunen (zu zweit beide gleichzeitig halten sprengt die ganze Mauer, allein eine Zeitrune), Wächterstatuen mit Blickkegeln bremsen und beschießen, wen sie sehen, und öffnen nur dann ihr Auge; Runendrohnen, Obelisken, Wächtermasken und Grabkäfer; Ereignisse Einsturz und Fluch der Wächter, Mini-Boss Skarabäuswächter (Strahl weit zur Seite locken), Boss Obsidiankoloss (Runensteine in der gezeigten Folge treffen, zu zweit paarweise), Bonus-Etappe Grabschacht, eigene Musik, Abzeichen und Lackierung':
-    'New sector Precursor Crypt (layer 2): an ancient crypt beneath a dead moon. Round gates only open via pressure runes (two players holding both at once blast the whole wall, solo there is a time rune), guardian statues with vision cones slow down and shoot whoever they see and only open their eye then; rune drones, obelisks, guardian masks and tomb beetles; events Cave-in and Curse of the Wardens, mini-boss Scarab Warden (lure its beam far to the side), boss Obsidian Colossus (hit the rune stones in the order shown, in pairs when playing together), bonus stage Tomb Shaft, its own music, badge and paint job',
   // v0.4.41: Karte 1-5-5-1, vier neue Sektoren angelegt
-  'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion':
-    'Star map prepared for ten locations (1-5-5-1): rows with more locations move closer together, and each location keeps at most three routes to the next layer. Four new sectors are set up and will appear once they are finished: Solar Corona, Echo Grotto, Precursor Crypt and Mirage Bastion',
   Sonnenkorona: 'Solar Corona',
   Echogrotte: 'Echo Grotto',
   Vorläufergruft: 'Precursor Crypt',
@@ -80,40 +41,8 @@ const I18N = {
   'Den Obsidiankoloss ohne Treffer besiegen': 'Beat the Obsidian Colossus without getting hit',
   Runenglut: 'Rune glow',
   // v0.4.26: Pausen in der Story
-  'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)':
-    'Online: data packets from the host about a quarter smaller (lists sent as tables, wave script only with the side panel markers)',
-  'Horizontfresser: neuer gekrümmter Zielschuss. Seine Bahn leuchtet vorher als Punktkette auf und folgt dem Piloten, dann fliegt eine Salve genau diese Kurve durch den Drall; zu zweit wechselt das Ziel':
-    'Horizon Eater: new curved aimed shot. Its path lights up as a dotted line first and follows the pilot, then a volley flies exactly that curve through the swirl; in co-op the target alternates',
-  'Bonus-Etappen mit Ringen (Strömungsritt, Glutlauf) leichter und klarer: Ringe fliegen langsamer heran und sind größer, eine Zielmarke auf der Ebene zeigt schon beim Auftauchen, wo man durchfliegen muss, und ein schrumpfender Anzeigering zeigt, wann. Blitze im Strömungsritt kündigen sich länger an und kommen seltener (zu zweit noch etwas seltener), Medaillen etwas leichter':
-    'Bonus stages with rings (Current Ride, Ember run) easier and clearer: rings approach more slowly and are bigger, a target marker on the plane shows where to fly through as soon as a ring appears, and a shrinking indicator ring shows when. Lightning in Current Ride warns longer and strikes less often (even less in co-op), medals a bit easier',
-  'Nervensturm (Kern) deutlich langsamer: Die Impulsbänder mit der Lücke ziehen jetzt in knapp 5 Sekunden durchs Bild statt in gut 2 und kommen in größerem Abstand':
-    'Nerve storm (Infested Core) much slower: the pulse bands with the gap now take almost 5 seconds to cross the screen instead of just over 2, and come further apart',
-  'Fehler behoben: Der Horizontfresser (Singularität) zog seine eigenen Kugeln in sein Loch zurück und war dadurch harmlos. Seine Kugeln drehen jetzt im Drall der Akkretionsscheibe nach außen und erreichen die Piloten auf gekrümmten Bahnen; kleine Löcher jagen schneller und länger':
-    'Bug fix: the Horizon Eater (The Maelstrom) pulled its own bullets back into its hole and was harmless. Its bullets now spin outward in the accretion disk swirl and reach the pilots on curved paths; small holes hunt faster and longer',
-  'Online: Stiller Verbindungsabbruch wird nach 8 Sekunden ohne Lebenszeichen erkannt, und der zurückkehrende Gast wird sofort wieder angenommen':
-    'Online: a silent connection drop is detected after 8 seconds without a sign of life, and the returning guest is accepted again right away',
-  'Fehler behoben: Ein Continue im Bosskampf holte statt des eigenen Bosses das Schwarmherz samt Finale-Musik':
-    'Fixed: a continue during a boss fight brought the Swarm Heart and the finale music instead of the sector\'s own boss',
-  'Story mit mehr Luft: stille, schwarze Pausen vor und nach jedem Abschnitt (Vorspann, Start, Epilog, Twist), damit die Musik ausklingen kann':
-    'Story with more room to breathe: silent black pauses before and after each section (prologue, launch, epilogue, twist) so the music can ring out',
-  'Vorspann-Bilder jetzt je drei Takte lang, der letzte Takt atmet jeweils nur mit Dröhnen und Hall aus; der Epilog holt vor der Heimkehr-Melodie kurz Luft, der Twist läuft länger und blendet langsamer aus':
-    'Prologue panels now last three bars each, the last bar of each just breathes with drones and reverb; the epilogue pauses briefly before the homecoming melody, and the twist runs longer and fades out more slowly',
   // v0.4.25: Story-Musik und geteiltes Ende
-  'Vorspann-Musik bedrohlicher und im Takt der Bilder: jedes Bild dauert genau zwei Takte, beim Start der Schiffe ein treibender Anlauf, der direkt in die Musik des ersten Sektors führt':
-    'Prologue music more menacing and in time with the panels: each panel lasts exactly two bars, and as the ships launch a driving build-up leads straight into the music of the first sector',
-  'Story-Ende geteilt: Herz, Nester und Heimflug kommen vor den Credits, die Spore mit "ENDE?" als Szene nach den Credits':
-    'Story ending split: heart, nests and flight home come before the credits, the spore with "THE END?" as a scene after the credits',
-  'Epilog-Musik erst feierlich und fröhlich, beim Twist nach den Credits düster mit Herzschlag im Takt der Spore, bis zur Stille ausgeblendet':
-    'Epilogue music first solemn and cheerful, at the twist after the credits dark with a heartbeat in time with the spore, fading out to silence',
   // v0.4.24: Story-Vorspann und Epilog (js/story.js)
-  'Story-Vorspann vor dem ersten Lauf: fünf Pixel-Bilder mit einer kleinen 80er-SciFi-Geschichte um das Kerberos-System und die zwei Abfangjäger Wolf und Rabe, Text wie auf der Schreibmaschine, eigene Musik':
-    'Story prologue before the first run: five pixel panels with a small 80s sci-fi tale about the Kerberos system and the two interceptors Wolf and Raven, typewriter text, its own music',
-  'Story-Epilog nach dem Sieg, vor dem Abspann: vier Bilder vom Ende des Schwarms und dem Heimflug, mit einem Twist zum Schluss und eigener Musik':
-    'Story epilogue after victory, before the credits: four panels about the end of the swarm and the flight home, with a twist at the end and its own music',
-  'Taste oder Klick zeigt den Text ganz bzw. blättert weiter, Esc überspringt; online sehen beide die Story gleichzeitig und jeder darf für beide weiterblättern':
-    'A key or click shows the full text or turns the page, Esc skips; online both players see the story together and either can turn the page for both',
-  'Neu unter Extras: Story mit Vorspann und Epilog (Epilog nach dem ersten Sieg)':
-    'New under Extras: Story with prologue and epilogue (epilogue after the first win)',
   'Jahr 2186. Am Rand der Kolonien liegt das Kerberos-System: Bergbau, Funkstille, ewige Nacht.':
     'Year 2186. At the edge of the colonies lies the Kerberos system: mining, radio silence, endless night.',
   'Ein Erzfrachter bringt etwas aus der Tiefe mit. Es schläft nicht lange.':
@@ -143,40 +72,12 @@ const I18N = {
   'Epilog':
     'Epilogue',
   // v0.4.22: Treffersound und Warnpuls
-  'Knackigerer Schildtreffer-Sound: heller Knacks, klirrender Schild und ein kurzer Schlag im Rumpf':
-    'Punchier shield hit sound: a bright crack, a ringing shield and a short thump in the hull',
-  'Bei wenig Schild (30 oder weniger) kommt ein leiser Warnpuls mit schwachem rotem Randschimmer, unter 15 schneller; online nur für das eigene Schiff':
-    'With low shields (30 or less) a quiet warning pulse plays with a faint red edge glow, faster below 15; online only for your own ship',
   // v0.4.21: Treffer-Feedback und Rumble
-  'Deutlicheres Treffer-Feedback: Das Schiff blinkt mehrmals auf, ein Schildring platzt mit Funken, der Bildrand pulsiert kurz rot (online nur beim eigenen Schiff) und der Schildbalken in der Seitenleiste flackert':
-    'Clearer hit feedback: the ship flashes several times, a shield ring bursts with sparks, the screen edge pulses red briefly (online only for your own ship) and the shield bar in the side panel flickers',
-  'Schildblase um das Schiff, solange es nach einem Treffer, dem Wiedereinstieg oder einer Pulsbombe unverwundbar ist':
-    'A shield bubble surrounds the ship while it is invulnerable after a hit, a respawn or a pulse bomb',
-  'Rumble am Gamepad (Xbox, PlayStation, Switch Pro), gestaffelt nach Ereignis: Wand, Treffer, Schild knapp, Abschuss, Pulsbombe, Boss-Auftritt und Boss-Explosion; zu zweit lokal pro Gamepad, online nur für das eigene Schiff':
-    'Gamepad rumble (Xbox, PlayStation, Switch Pro), scaled by event: wall, hit, low shield, ship lost, pulse bomb, boss arrival and boss explosion; in local co-op per gamepad, online only for your own ship',
-  'Neue Option "Rumble" im Optionsmenü (Aus, Sanft, Voll), beim Umschalten mit kurzem Testpuls':
-    'New "Rumble" option in the options menu (Off, Soft, Full), with a short test pulse when switching',
   Rumble: 'Rumble',
   Sanft: 'Soft',
   Voll: 'Full',
   // v0.4.9: Grafik und Musik Glutschmiede/Singularität
-  'Grafik für die kommenden Sektoren Glutschmiede und Singularität: Gegner, Mini-Bosse, Ambossfürst und Horizontfresser, Hindernisse, Lava- und Akkretionsboden, Wände, Vordergrund und Kartensymbole':
-    'Graphics for the upcoming sectors The Forge and The Maelstrom: enemies, mini-bosses, Anvil Lord and Horizon Eater, obstacles, lava and accretion floors, walls, foreground and map icons',
-  'Eigene Musik für beide Sektoren (Glutschmiede schwer mit Ambossschlägen, Singularität tief mit Schwerkraft-Puls und gedehnten Flächen) und neue Klänge: Zischen, Hammerschlag, Lava, Schwerkraftwelle, Sprung, Kollaps, Zeitblase':
-    'Own music for both sectors (The Forge heavy with anvil strikes, The Maelstrom deep with a gravity pulse and stretched pads) and new sounds: sizzle, hammer strike, lava, gravity wave, warp, collapse, time bubble',
-  'Der Funkspruch beim Abflug auf der Sternenkarte ist wieder so laut wie die übrigen Effekte':
-    'The radio call on star map departure is as loud as the other effects again',
   // v0.4.13: Glutschmiede und Singularität spielbar
-  'Zwei neue Sektoren: Glutschmiede (Ebene 2, ein Lavamond) und Singularität (Ebene 3, ein Schwarzes Loch); die Sternenkarte zeigt jetzt alle acht Orte, ein Lauf bleibt vier Sektoren lang':
-    'Two new sectors: The Forge (layer 2, a lava moon) and The Maelstrom (layer 3, a black hole); the star map now shows all eight places, a run stays four sectors long',
-  'Begrenzte Pfade: In jedem Lauf ist nicht jeder Ort von jedem aus erreichbar; nie gesäuberte Sektoren liegen als Schatten mit Fragezeichen auf der Karte':
-    'Limited routes: in every run not every place can be reached from every other; sectors you never cleared lie on the map as shadows with a question mark',
-  'Glutschmiede: Schlackenkäfer, Funkenwerfer, Lavaschlangen und Hammerdrohnen; Ereignisse Lavaflut und Ascheregen, Mini-Boss Feuerwalze, Boss Ambossfürst (Kühlventile zerschießen, im Dampf schreckt er ab), Bonus-Etappe Glutlauf':
-    'The Forge: slag beetles, spark throwers, lava serpents and hammer drones; events Lava flood and Ash rain, mini-boss Fire roller, boss Anvil Lord (shoot the cooling valves, the steam quenches him), bonus stage Ember run',
-  'Singularität: Die Schwerkraft zieht an den Schiffen und krümmt alle Schüsse; Umkreiser, Linsenaugen, Riftlinge und Kollapssterne; Ereignisse Gravitationswelle und Zeitblase, Mini-Boss Ereigniswächter, Boss Horizontfresser (beide Anker gleichzeitig zerstören), Bonus-Etappe Schleuderbahn':
-    'The Maelstrom: gravity pulls at the ships and bends every shot; orbiters, lens eyes, riftlings and collapsars; events Gravity wave and Time bubble, mini-boss Event warden, boss Horizon Eater (destroy both anchors at the same time), bonus stage Slingshot',
-  'Neue Abzeichen (Unberührt: Ambossfürst und Horizontfresser, Feuerfest, Kurvenschütze), zwei neue Lackierungen, Bossjagd mit allen acht Bossen, beide Sektoren in der Abspann-Parade':
-    'New badges (Untouched: Anvil Lord and Horizon Eater, Fireproof, Trick shot), two new paint jobs, boss rush with all eight bosses, both sectors in the credits parade',
   Glutschmiede: 'The Forge',
   Singularität: 'The Maelstrom',
   Ambossfürst: 'Anvil Lord',
@@ -213,71 +114,13 @@ const I18N = {
   Essenglut: 'Forge glow',
   Ereignishorizont: 'Event horizon',
   // v0.4.6: Sternenkarte neu gestaltet
-  'Sternenkarte neu gestaltet: Der Kern verseucht die Karte mit rotem Schein und Ranken, die mit jeder Ebene wachsen; zwei driftende Nebel-Ebenen, funkelnde Sterne und ein Holo-Raster um euren Ort':
-    'Star map redesigned: the core infects the map with a red glow and tendrils that grow with every layer; two drifting nebula layers, twinkling stars and a holo grid around your position',
-  'Geschwungene Wege mit wandernden Lichtpunkten, Orte mit Schein und Umlaufring, eure Schiffe fliegen nach der Wahl den Weg entlang':
-    'Curved routes with travelling lights, locations with a glow and an orbit ring, your ships fly along the route after the vote',
-  'Beim Abflug ein Funkspruch mit Rauschen, das Ziel flackert wie ein gestörtes Signal':
-    'On departure a crackling radio call, the destination flickers like a distorted signal',
   // v0.4.5: zweite Ereignisse je Sektor
-  'Jeder Sektor hat jetzt zwei spürbare Ereignisse: neu sind Herzschlag (Brutnest, die Wände ziehen sich im Takt zusammen), Gasstrudel (Tiefenschlund, zieht Schiffe und Kugeln an), Hüllenbruch (Kerberos, Sog und fliegende Trümmer), Nervensturm (Kern, Impulsbänder lähmen, nur eine Lücke ist sicher), Glatteis (Frostschweif, die Schiffe rutschen) und Magnetsturm (Schiffsfriedhof, ein wechselnder Pol zieht Schiffe, Kugeln und Schrott an)':
-    'Every sector now has two noticeable events: new are Heartbeat (Brood Nest, the walls squeeze in rhythm), Gas vortex (The Abyss, pulls ships and shots in), Hull breach (Kerberos, suction and flying debris), Nerve storm (Infested Core, pulse bands stun you, only one gap is safe), Black ice (Comet Tail, ships slide) and Magnetic storm (Graveyard Fleet, a switching pole pulls ships, shots and scrap)',
-  'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse':
-    'Tissue field drops slime puddles and has a green haze, Alarm has rotating beacons, Debris field has dust and falling sparks; own sounds for the new events',
-  'Die Abzeichen Herzstillstand und Hand in Hand schalten die Lackierungen Herzblut und Lichtbogen im Hangar frei':
-    'The badges Cardiac arrest and Hand in hand unlock the paint jobs Heart blood and Arc light in the hangar',
-  'Im Abspann senkt sich über der Kern-Kulisse das besiegte Schwarmherz ins Bild und schlägt ein letztes Mal':
-    'In the end credits the defeated Swarm Heart descends over the Core backdrop and beats one last time',
-  'Finale neu: Das Schwarmherz kämpft in drei Phasen. Erst der riesige, überwucherte Reaktor mit Knochenklauen (drei Kühlschläuche kappen, jeder Herzschlag stößt einen Sporenring aus), dann zwei Hälften, deren Lichtbogen regelmäßig übers Feld fegt':
-    'New finale: the Swarm Heart fights in three phases. First the huge overgrown reactor held by bone claws (cut three coolant hoses, every heartbeat releases a ring of spores), then two halves whose arc regularly sweeps across the field',
-  'Phase 3: Das nackte Herz senkt sich herab und füllt den oberen Bildschirm. Die Kammer ist nur zwischen zwei Schlägen offen, der Takt wird immer schneller; Fangranken fesseln einen Piloten, der Partner schießt ihn frei (solo lösen sie sich nach 2 s). Im Todeskampf rücken Fleischwände heran':
-    'Phase 3: the bare heart descends and fills the top of the screen. Its chamber only opens between two beats and the rhythm keeps speeding up; grasping tendrils hold a pilot and the partner shoots them free (solo they let go after 2 s). In its death throes walls of flesh close in',
-  'Eigenes Boss-Thema für das Finale, Bossleiste zeigt die Phase als drei Rauten':
-    'Own boss theme for the finale, the boss bar shows the phase as three diamonds',
-  'Kern bedrohlicher: Knochenrippen im Hintergrund, vor dem Boss pulsiert der Bildrand im immer schnelleren Herzschlag':
-    'The Core is more menacing: bone ribs in the background, and before the boss the screen edges pulse with an ever faster heartbeat',
-  'Neue Abzeichen Herzstillstand (Phase 3 ohne Treffer) und Hand in Hand (beide Reaktorhälften innerhalb einer Sekunde)':
-    'New badges Cardiac arrest (phase 3 without getting hit) and Hand in hand (both reactor halves within one second)',
-  'Neuer Starttest (tools/starttest.mjs) vor jedem Push: startet das Spiel per Doppelklick und wie auf der Webseite und meldet jeden Fehler bis ins Hauptmenü und den ersten Flug': 'New start test (tools/starttest.mjs) before every push: launches the game by double-click and like on the website and reports any error up to the main menu and the first flight',
-  'Hauptmenü erscheint wieder: Der Herzschlag-Wandeinzug brach den Titelbildschirm ab, solange noch kein Spiel lief': 'Main menu shows again: the heartbeat wall squeeze crashed the title screen while no game was running',
-  'Die Sektor-Wertung nach dem Boss blendet vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist; dafür bleibt sie eine Sekunde länger lesbar stehen': 'The sector rating after the boss fades out before the dive so the dive is clearly visible; in return it stays readable one second longer',
-  'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen': 'Balance bot knows the events; full runs over all routes measured again',
   // v0.4.4: Sternenkarte und neue Sektoren spielbar
-  'Sternenkarte: Nach jedem Sektor wählt ihr den nächsten (online stimmen beide ab), so nimmt jeder Lauf seinen eigenen Weg zum Kern; manche Kartenpunkte haben ein Extra für 10 % mehr Credits':
-    'Star map: after every sector you choose the next one (online both pilots vote), so every run takes its own way to the core; some nodes carry an extra for 10 % more credits',
-  'Neuer Sektor Frostschweif (statt Tiefenschlund): Splitterdrohnen, Frostspinner mit bremsenden Netzen, Spiegelkristalle werfen Schüsse zurück, Kometenbrocken zerfallen; Ereignis Eissturm, Mini-Boss Gletscherkrabbe, Boss Kryokoloss (nur Hitze taut den Eispanzer: Verbundschuss oder Ladeschuss), Bonus-Etappe Polarlicht-Ritt':
-    'New sector Comet Tail (instead of The Abyss): shard drones, frost spinners whose webs slow you down, mirror crystals that throw shots back, comet chunks that split; event ice storm, mini-boss glacier crab, boss Cryo Colossus (only heat thaws its ice armour: link shot or charge shot), bonus stage Aurora ride',
-  'Neuer Sektor Schiffsfriedhof (statt Kerberos): Bergungsdrohnen mit Suchscheinwerfern, tote Geschütze fahren hoch, Treibminen, Enterkapseln; Ereignis Stromausfall, Mini-Boss Abschleppkreuzer mit Haken, Boss Totenadmiral (Kampf im Dunkeln: ein Pilot trägt den Scheinwerfer, Schwachstellen zeigen sich nur in seinem Licht), Bonus-Etappe Bergung':
-    'New sector Graveyard Fleet (instead of Kerberos): salvage drones with searchlights, dead turrets that power up, drifting mines, boarding pods; event blackout, mini-boss tow cruiser with a grappling hook, boss Dead Admiral (fight in the dark: one pilot carries the searchlight, weak points only show in its light), bonus stage Salvage',
-  'Neue Abzeichen (Sternenatlas, Wagemut, beide neuen Bosse ohne Treffer), drei neue Lackierungen, Bossjagd mit allen sechs Bossen, Bestenliste zeigt den geflogenen Weg':
-    'New badges (star atlas, daring, both new bosses untouched), three new paint jobs, boss rush with all six bosses, high scores show the route you flew',
-  'Beide Sektoren mit tools/balance.mjs an die Sektoren derselben Ebene angeglichen':
-    'Both sectors balanced with tools/balance.mjs against the sectors on the same layer',
   // v0.4.3: Grafik und Musik der neuen Sektoren
-  'Grafik und Musik für die kommenden Sektoren Frostschweif und Schiffsfriedhof vorbereitet (noch nicht spielbar): Gegner, Mini-Bosse, Bosse Kryokoloss und Totenadmiral, Hindernisse, Trümmer, Hintergründe und Wandtexturen':
-    'Graphics and music prepared for the upcoming sectors Comet Tail and Graveyard Fleet (not playable yet): enemies, mini-bosses, the bosses Cryo Colossus and Dead Admiral, obstacles, debris, backgrounds and wall textures',
-  'Eigene Musikstücke für beide Sektoren und für die Sternenkarte, dazu Klänge für Eis, Wracks und die Karte':
-    'Own music for both sectors and for the star map, plus sounds for ice, wrecks and the map',
-  'Sektor-Symbole und Sternenhimmel für die kommende Sternenkarte':
-    'Sector icons and a starfield for the upcoming star map',
   // v0.4.1: Aufträge und Bossjagd abgestimmt
-  'Aufträge neu abgestimmt: schwerere Ziele (400 Abschüsse, zwei Sektoren ohne Bombe, drei Waffenkapseln, 3000 Credits in der Kasse), dafür höhere Belohnungen von 200 bis 300 Credits':
-    'Contracts rebalanced: harder goals (400 kills, two sectors without a bomb, three weapon capsules, 3000 credits in the bank) with bigger rewards of 200 to 300 credits',
-  'Kombo-Auftrag x5 statt x6, Elite-Auftrag vier statt fünf Gegner':
-    'Combo contract x5 instead of x6, elite contract four instead of five enemies',
-  'Bossjagd: Startkasse 2000 statt 1500, passend zu den teureren Händlerpreisen; Aufträge dort nur noch schneller Boss, Wertung und Kasse':
-    'Boss rush: starting credits 2000 instead of 1500 to match the higher dealer prices; its contracts are now only fast boss, rating and bank',
-  'Balance-Werkzeug misst jetzt auch die Bossjagd und wie oft und wann jeder Auftrag erfüllt wird':
-    'The balance tool now also measures boss rush and how often and when each contract is completed',
   // v0.4.1: Mausmodus
-  'Neuer Mausmodus im Optionsmenü: "Nur Feuer" lässt Tastatur oder Gamepad lenken, die Maus schießt (Linksklick) und zündet die Bombe (Rechtsklick)':
-    'New mouse mode in the options menu: "Fire only" lets keyboard or gamepad steer while the mouse fires (left click) and drops the bomb (right click)',
-  'Auch im Modus "Lenken + Feuer" lässt sich mit Tasten lenken und mit der Maus schießen: leichtes Zittern beim Klicken holt die Steuerung nicht mehr zur Maus, erst eine deutliche Bewegung':
-    'In "Steer + fire" mode you can also steer with keys and shoot with the mouse: slight jitter while clicking no longer hands steering to the mouse, only a clear movement does',
   Mausmodus: 'Mouse mode',
   // v0.4.50: Mausempfindlichkeit (js/controls.js, MOUSE_SENS_STEPS)
-  'Neue Option Mausempfindlichkeit (Optionen → Eingabe): fünf Stufen von Sehr langsam bis Sehr schnell, Standard Normal wie bisher; links/rechts stuft ab und auf. Das Schiff fliegt nie schneller als mit Tasten, höhere Stufen brauchen nur weniger Mausweg. Optionsliste rückt etwas enger zusammen':
-    'New option Mouse sensitivity (Options → Input): five levels from Very slow to Very fast, default Normal as before; left/right steps down and up. The ship never flies faster than with keys, higher levels just need less mouse travel. The options list is slightly more compact',
   Mausempfindlichkeit: 'Mouse sensitivity',
   'Sehr langsam': 'Very slow',
   Langsam: 'Slow',
@@ -285,33 +128,13 @@ const I18N = {
   Schnell: 'Fast',
   'Sehr schnell': 'Very fast',
   // v0.4.51: analoger Stick (js/controls.js, STICK_DZ_STEPS)
-  'Gamepad-Stick jetzt analog (Phil): leicht gekippt fliegt das Schiff langsam, voll gekippt mit dem gewohnten Höchsttempo, schräg genauso schnell wie gerade. Neue Option Stick-Totzone (Klein / Mittel / Groß, Standard Mittel) gegen Wandern alter Sticks. Steuerkreuz, Tastatur und Menüs bleiben wie bisher, online geht der Stickwert des Gastes mit':
-    'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
   'Stick-Totzone': 'Stick dead zone',
   // Handy und Tablet (js/mobile.js, v0.4.55)
-  'Brutsäcke der Brutmutter deutlich größer und besser zu sehen: matt rot im Dunkeln, aufblähend beim Anschwellen, leuchtend orange-weiß mit Ring. Wer einen dunklen Sack trifft, sieht und hört es: Der Sack krampft, eine graue Kruste wächst darüber, ein Ring läuft nach außen, dunkle Sporen stieben heraus, dazu ein absterbendes Brummen':
-    'The brood sacs of the brood mother are much bigger and easier to see: dull red while dark, bulging as they swell, bright orange-white with a ring while lit. Hitting a dark sac now shows and sounds like it: the sac cramps, a grey crust grows over it, a ring spreads out, dark spores burst out, with a dying hum',
-  'Brutmutter allein: Öffnet sie sich von selbst, richten Treffer nur noch halben Schaden an. Der Takt der Brutsäcke ist damit allein der deutlich schnellere Weg':
-    'Brood mother solo: when she opens on her own, hits only deal half damage. Hitting the brood sacs in rhythm is now clearly the faster way when playing alone',
-  'Herzschlag (Sektor 1) bedrohlicher: kommt jetzt dreimal im Brutnest statt einmal und wird jedes Mal stärker (tieferer Einzug, schnellerer Takt), die Schläge eines Ereignisses wachsen an, eine pochende rote Linie zeigt vorher, wie weit die Wand gleich rückt, der Rand wird dunkler. Engpass, Slalom und Spaltwand lassen dabei immer einen Weg offen (vorher konnte die Spaltwand mit dem Herzschlag einen Gang fast schließen), am Slalom-Zahn pocht nur die Gegenseite':
-    'Heartbeat (sector 1) is more menacing: it now comes three times in the Brood Nest instead of once and gets stronger each time (deeper squeeze, faster beat), the beats of one event build up, a pulsing red line shows in advance how far the wall is about to move, and the edges darken. Narrows, slalom and split wall always leave a way through (before, the split wall plus the heartbeat could almost close a lane); next to a slalom tooth only the opposite wall beats',
-  'Brutmutter (Sektor 1) zäher, ihr Zug entscheidet jetzt auch allein: Die Brutsäcke leuchten im Takt, nur leuchtend getroffen reißt sie auf (dunkel getroffen versiegeln sie), sie öffnet sich nur noch selten und kurz von selbst, und nur die Säcke selbst sind verwundbar. Zu zweit blockiert Streufeuer auf beide Säcke den Partner nicht mehr. Schwarmnadeln lenken bei Brutmutter und Feuerwalze auf die Schwachstellen statt auf den Panzer':
-    'Brood mother (sector 1) is tougher and her move now decides the fight solo too: the brood sacs light up in rhythm, only hitting them while lit tears her open (hitting them dark seals them), she rarely opens on her own and only briefly, and only the sacs themselves are vulnerable. In co-op, spread fire hitting both sacs no longer blocks your partner. Swarm needles steer to the weak spots of the brood mother and the fire roller instead of their armor',
-  'App-Symbol auch als Windows-Symbol (Phil): favicon.ico für den Browser-Tab (16, 32, 48 px) und biostorm.ico (16 bis 256 px) für eine Verknüpfung auf dem Desktop, beide im Ordner icons. In kleinen Größen zeigt es nur das Schiff, groß, ohne Ring':
-    'App icon as a Windows icon too: favicon.ico for the browser tab (16, 32, 48 px) and biostorm.ico (16 to 256 px) for a desktop shortcut, both in the icons folder. Small sizes show just the ship, large, without the ring',
-  'Meilenstein v0.5.0 (Phil): Alle geplanten Schritte sind fertig. Neu seit v0.4.46: Resonanz als dritter Knopf mit Gleichklang-Klinge zu zweit, Koop-Training unter Extras, Mausempfindlichkeit und analoger Gamepad-Stick, abgestimmte Aufträge und Bossjagd mit sechs zufälligen Bossen, Dev-Modus zum Testen und die Smartphone-Version mit Touch-Stick und App-Symbol':
-    'Milestone v0.5.0: all planned steps are done. New since v0.4.46: Resonance as a third button with a duo harmony blade, Co-op Training under Extras, mouse sensitivity and analog gamepad stick, tuned tasks and Boss Rush with six random bosses, a dev mode for testing and the smartphone version with touch stick and app icon',
-  'Barrierefreiheit und Leistungsfeinschliff sind vorerst gestrichen (Phil)':
-    'Accessibility and performance polish are dropped for now',
-  'Handy: Der Touch-Stick sitzt weiter innen und etwas höher, so bleibt mehr Platz zum Rand des Handys (Phil)':
-    'Phone: the touch stick sits further in and a bit higher, leaving more room to the edge of the phone',
   'Touch-Seiten': 'Touch sides',
   'Stick links': 'Stick left',
   'Stick rechts': 'Stick right',
   Tippen: 'Tap',
   'Bitte das Gerät quer halten': 'Please turn your device sideways',
-  'Smartphone und Tablet (Schritt 7): Im Querformat füllt das Spielfeld den ganzen Bildschirm, hochkant bittet ein Hinweis ums Drehen. Gesteuert wird mit einem festen Stick unten links (solange der Daumen darauf liegt, feuert das Schiff), rechts Knöpfe für Bombe und Resonanz, oben Pause und Vollbild. Option Touch-Seiten für Linkshänder. Schild, Leben, Bomben und Punkte stehen oben im Spielfeld, Menüs werden angetippt, der Raumcode kommt über die Bildschirmtastatur. Das Handy vibriert bei Treffern (Option Rumble, nicht auf iPhones). Über GitHub Pages lässt sich das Spiel als App auf den Startbildschirm legen und läuft dann randlos und offline':
-    'Phones and tablets (step 7): in landscape the playfield fills the whole screen, in portrait a hint asks you to turn the device. You steer with a fixed stick at the bottom left (the ship fires while your thumb rests on it), buttons on the right for bomb and resonance, pause and fullscreen at the top. Touch sides option for left-handers. Shield, lives, bombs and score sit at the top of the playfield, menus work by tapping, the room code uses the on-screen keyboard. The phone vibrates on hits (Rumble option, not on iPhones). From GitHub Pages the game can be added to the home screen as an app and then runs borderless and offline',
   Klein: 'Small',
   Mittel: 'Medium',
   Groß: 'Large',
@@ -319,22 +142,6 @@ const I18N = {
   'Lenken + Feuer': 'Steer + fire',
   'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe': 'Keys steer · left click fire · right click bomb',
   // v0.4.0: Etappe 4
-  'Etappe 4 Wiederspielwert: lokale Bestenliste (Top 10 für einen Piloten, zwei Piloten und Bossjagd, Top 5 je Bonus-Minispiel) mit Kürzel aus drei Zeichen':
-    'Stage 4 replay value: local high scores (top 10 for one pilot, two pilots and boss rush, top 5 per bonus mini-game) with three-letter initials',
-  '20 Abzeichen als dauerhafte Herausforderungen; sie schalten im Hangar Lackierungen und die Startwaffen Lanze und Schwarmnadeln frei':
-    '20 badges as lasting challenges; they unlock paint jobs and the lance and swarm needles as starting weapons in the hangar',
-  'Je Lauf drei zufällige Aufträge mit Credits als Belohnung, zu sehen im Pausenmenü':
-    'Three random contracts per run that pay credits, shown in the pause menu',
-  'Neuer Modus Bossjagd (alle vier Bosse am Stück, frei nach allen Bossen) und Bonus-Arcade (erreichte Minispiele einzeln spielen) im Menü Extras':
-    'New modes in Extras: boss rush (all four bosses back to back, unlocked after beating every boss) and bonus arcade (play reached mini-games on their own)',
-  'Speicherstand je Sektor: Fortsetzen im Hauptmenü startet beim Händler. Nach Game Over 3 Continues je Lauf (ab Sektorbeginn oder Boss), die Punkte fallen auf 0':
-    'Save per sector: Resume in the main menu starts at the dealer. After game over, 3 continues per run (from the sector start or the boss); the score drops to 0',
-  'Flugschule: kurze spielbare Einführung in Fliegen, Schießen, Pulsbombe, Ladeschuss und zu zweit das Energieband':
-    'Flight school: a short playable tutorial for flying, shooting, the pulse bomb, the charge shot and, with two pilots, the energy link',
-  'Online: bricht die Verbindung ab, wartet der Gastgeber pausiert bis zu 60 s und der Gast verbindet sich selbst neu':
-    'Online: if the connection drops, the host waits paused for up to 60 s and the guest reconnects by itself',
-  'Mitspieler mitten im Lauf: im Pausenmenü online einladen, lokal drückt Pilot 2 einfach Feuer':
-    'Join mid-run: invite a co-pilot online from the pause menu, or locally pilot 2 just presses fire',
   // Etappe 4 (v0.4.0): Bestenliste, Abzeichen, Aufträge, Hangar, Modi, Fortsetzen, Flugschule, Online
   Fortsetzen: 'Resume',
   Extras: 'Extras',
@@ -416,12 +223,6 @@ const I18N = {
   'Drei Waffenkapseln einsammeln': 'Collect three weapon capsules',
   'Vier Elite-Gegner abschießen': 'Destroy four elite enemies',
   '3000 Credits gleichzeitig in der Kasse': 'Hold 3000 credits at once',
-  'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal':
-    'Boss rush and contracts tuned (step 6): boss rush has its own contracts (six bosses without a pulse bomb, three bosses in under 60 seconds, gold in three boss ratings, ignite resonance, new: one boss without taking a hit), gold is possible there again (pulse bombs instead of combo in the rating), the twelve bosses come in order of their measured fight times (Cryo Colossus no longer third). Stricter in a normal run: six elite enemies, two bosses in under 45 seconds, resonance 40 times with two pilots',
-  'Dev-Modus zum Testen (Phil), nur lokal per Doppelklick oder eigenem Server mit ?dev in der Adresse: neuer Punkt Dev im Hauptmenü mit Sprung in jeden Sektor (Wellen, Mini-Boss, beide Ereignisse, Boss, Bonus-Etappe, Händler, Sternenkarte), Cheats (unverwundbar, volle Kanone, unendlich Bomben, Resonanz voll, Spieltempo, Startkasse, Startwaffe), Trefferzonen und Info-Zeile, Story und Abspann sowie Fortschritt freischalten oder zurücksetzen. Im Spiel ein Dev-Untermenü in der Pause. Läufe mit Cheats zählen nicht':
-    'Dev mode for testing, local only (double-click or own server) with ?dev in the address: new Dev entry in the main menu with jumps into any sector (waves, mini-boss, both events, boss, bonus stage, trader, star map), cheats (invincible, full cannon, infinite bombs, full resonance, game speed, starting credits, starting weapon), hitboxes and an info line, story and credits, and unlocking or resetting progress. In game, a Dev submenu in the pause menu. Runs with cheats do not count',
-  'Bossjagd mit sechs zufälligen Bossen (Phil): Jeder Lauf fliegt das Brutnest, je zwei zufällige Sektoren der Ebenen 1 und 2 (leichtere zuerst) und den Befallenen Kern, statt alle zwölf am Stück. Die Bossjagd-Aufträge sind an die kürzere Strecke angepasst (drei Bosse ohne Pulsbombe, zwei Bosse unter 60 Sekunden, Gold in zwei Boss-Wertungen, Resonanz 6-mal bzw. zu zweit 12-mal)':
-    'Boss rush with six random bosses: each run flies the Brood Nest, two random sectors each from layers 1 and 2 (easier ones first) and the Infested Core, instead of all twelve in a row. The boss rush contracts fit the shorter route (three bosses without a pulse bomb, two bosses in under 60 seconds, gold in two boss ratings, resonance 6 times or 12 times with two pilots)',
   // Aufträge ab v0.4.52 (Schritt 6): strengere Ziele im Lauf, eigene Ziele in der Bossjagd
   'Zwei Bosse in unter 45 Sekunden': 'Two bosses in under 45 seconds',
   'Sechs Elite-Gegner abschießen': 'Destroy six elite enemies',
@@ -433,11 +234,7 @@ const I18N = {
   'Resonanz 6-mal zünden': 'Ignite resonance 6 times',
   'Resonanz 12-mal zünden': 'Ignite resonance 12 times',
   // Lizenz ab v0.4.40: Alle Rechte vorbehalten
-  'Neue Lizenz: Biostorm ist jetzt "Alle Rechte vorbehalten" (Copyright 2026 Philipp Kluck). Der Code bleibt einsehbar, Nutzung, Kopie, Änderung und Weitergabe nur mit schriftlicher Erlaubnis; PixiJS und PeerJS behalten ihre MIT-Lizenz':
-    'New license: Biostorm is now "All rights reserved" (Copyright 2026 Philipp Kluck). The code stays visible, but use, copying, changes and distribution need written permission; PixiJS and PeerJS keep their MIT license',
   // Hangar ab v0.4.39: Schiffsformen, Listengruppen, Hinweise
-  'Hangar übersichtlicher und mit neuen Schiffsformen: Jeder Pilot hat eine eigene, deckende Bühne mit großem Schiff, alle Formen als Leiste und alle Lackierungen als Farbfelder (mit der Maus anklickbar, Gesperrtes zeigt sein Abzeichen). Sechs Schiffsformen, rein optisch, durch Abzeichen freigeschaltet: Sichel (Kurzer Prozess), Rochen (Bergungstrupp), Amboss (Feuerfest), Horizontsegler (Kurvenschütze), Wrackläufer (Zweite Welle), Sporenjäger (Schwarmbrecher). Online sieht der Partner Form und Lackierung':
-    'Clearer hangar with new ship shapes: each pilot gets an opaque stage with a large ship, every shape in a row and every paint job as a colour swatch (clickable, locked items show their badge). Six ship shapes, purely cosmetic, unlocked by badges: Sickle (Short work), Ray (Rescue team), Anvil (Fireproof), Horizon Sail (Trick shot), Wreck Runner (Second wave), Spore Hunter (Swarm breaker). Online your partner sees your shape and paint job',
   Werksform: 'Standard hull',
   Sichel: 'Sickle',
   Rochen: 'Ray',
@@ -511,12 +308,6 @@ const I18N = {
   'Später: das Gegengewicht in der Singularität, die Rettungsleine auf Station Kerberos, der Sonnenschirm in der Sonnenkorona':
     'Later: the counterweight in The Maelstrom, the lifeline on Kerberos Station, the parasol in the Solar Corona',
   // v0.3.15: Maussteuerung
-  'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert':
-    'Mouse control: a click into the playfield captures the mouse, moving it pushes the ship (never faster than with keys), hold left click to fire, right click fires the bomb, Esc releases the mouse and pauses',
-  'Im Optionsmenü wählbar, welcher Pilot die Maus nimmt (Aus, Pilot 1, Pilot 2); allein und online lenkt sie immer das eigene Schiff':
-    'The options menu sets which pilot uses the mouse (Off, Pilot 1, Pilot 2); solo and online it always steers your own ship',
-  'Tastatur und Gamepad bleiben parallel aktiv: eine Richtungstaste übernimmt sofort, die nächste Mausbewegung gibt die Steuerung zurück':
-    'Keyboard and gamepad stay active alongside: a direction key takes over at once, the next mouse movement hands control back',
   Maus: 'Mouse',
   'Maus eingefangen · Esc gibt sie frei': 'Mouse captured · Esc releases it',
   'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Esc gibt sie frei':
@@ -525,53 +316,11 @@ const I18N = {
   Aus: 'Off',
   'Schiff fliegt zum Zeiger · Linksklick Feuer · Rechtsklick Bombe': 'Ship flies to the pointer · left click fire · right click bomb',
   // v0.3.14: Levelbau mit Korridoren und Schranken
-  'Neuer Levelbau: je Sektor vier große Bauabschnitte, die mit dem Bild scrollen und aus derselben Textur wie die Wände bestehen':
-    'New level design: four big sections per sector that scroll with the screen and use the same texture as the walls',
-  'Spaltwände teilen das Feld in zwei Gänge, Engpässe zwingen beide Piloten eng zusammen, Slalom-Wände führen im Zickzack':
-    'Divider walls split the field into two lanes, narrow passages force both pilots close together, slalom walls lead in a zigzag',
-  'Schranken quer über Gang oder Spur müssen aufgeschossen werden: wer unten eingeklemmt wird, verliert sofort ein Leben':
-    'Barriers across a passage or lane must be shot open: whoever gets pinned at the bottom loses a life at once',
-  'Jeder Sektor mit eigener Note: Membranen wachsen nach (Brutnest), Kristallriffe und treibende Felsinseln (Tiefenschlund), Panzertore (Kerberos), Schranken mit Nervenkernen als einziger Schwachstelle (Kern)':
-    'Each sector has its own touch: membranes grow back (Brood Nest), crystal reefs and drifting rock islands (The Abyss), armoured gates (Kerberos), barriers whose glowing nerve cores are the only weak spot (Core)',
-  'Felsen und Stahlträger deutlich größer; Spaltwände und vorgeschobene Wände schlucken Schüsse beider Seiten':
-    'Rocks and steel girders are much bigger; divider walls and protruding walls block shots from both sides',
   // v0.3.13: Balance härter
-  'Härter nach Phils Spieltest: mehr Gegner (größere Formationen, Wellen kommen oft gespiegelt ein zweites Mal), schnelleres und dichteres Feuer':
-    "Harder after Phil's playtest: more enemies (bigger formations, waves often return mirrored), faster and denser fire",
-  'Deutliche Steigerung von Sektor zu Sektor: Energie, Feuerrate, Kugeltempo und Gegnerzahl wachsen bis zum Kern stark an, Bosse ebenfalls etwas':
-    "Clear ramp from sector to sector: health, fire rate, bullet speed and enemy count grow strongly up to the Core, bosses a little too",
-  'Tiefenschlund: Sturmrochen und Funkenquallen schießen auch gezielt, Gasblasen treiben auf die Piloten zu, größere Schwärme':
-    "The Abyss: storm rays and spark jellies also fire aimed shots, gas bladders drift towards the pilots, bigger swarms",
-  'Langsamerer Machtzuwachs: Händler rund 50 % teurer, Kanonen-Kapseln nur bis Stufe 2, weniger Pickups':
-    "Slower power growth: dealer about 50% more expensive, cannon capsules only up to level 2, fewer pickups",
   // v0.3.11: Balance-Werkzeug
-  'Neues Werkzeug tools/balance.mjs: ein Bot spielt Läufe, Bosse oder Mini-Bosse ohne Grafik durch und misst Zeiten und Kasse':
-    'New tool tools/balance.mjs: a bot plays runs, bosses or mini-bosses without graphics and measures times and credits',
   // v0.3.10: Balance-Durchgang
-  'Balance: Kanonen-Kapseln heben die Hauptwaffe nur noch bis Stufe 3, Stufe 4 und 5 gibt es beim Händler (eine verlorene Stufe holt man immer zurück)':
-    'Balance: cannon capsules only raise the main weapon up to level 3, levels 4 and 5 come from the dealer (a lost level can always be picked up again)',
-  'Balance: Bosse halten deutlich länger durch (Leviathan, Bastion-7, Schwarmherz), Mutterkern solo etwas leichter':
-    'Balance: bosses last much longer (Leviathan, Bastion-7, Swarm Heart), Mother Core a bit easier solo',
-  'Balance: Zeitbonus nach dem Boss kleiner (4 Credits je Sekunde unter 120 s statt 10 unter 150 s), Mini-Bosse zäher':
-    'Balance: smaller time bonus after the boss (4 credits per second under 120 s instead of 10 under 150 s), tougher mini-bosses',
-  'Leviathan: jede Kieme bleibt länger offen (3 s, solo 3,75 s)':
-    'Leviathan: each gill stays open longer (3 s, 3.75 s solo)',
-  'Panzerzug: wendet, bevor er das Bild verlässt, fährt etwas langsamer, und die Kupplungen sind leichter zu treffen':
-    'Armoured Train: turns before leaving the screen, runs a bit slower, and its couplings are easier to hit',
-  'Kanonen-Kapseln seltener, dafür öfter Schnellfeuer':
-    'Cannon capsules are rarer, rapid fire is more common',
   // v0.3.12: Bonus-Musik
-  'Eigenes Musikstück für die Bonus-Etappen: flott und verspielt, klar heller als das Boss-Thema':
-    'Own music track for the bonus stages: quick and playful, clearly brighter than the boss theme',
   // v0.3.9: Bonus-Etappen
-  'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler':
-    'Bonus stages: after every boss except the last, the dive leads into a 60-second minigame before the dealer',
-  'Fünf Minispiele: Sporenregen, Strömungsritt, Schleusenflucht, Schießstand und Trümmerfeld, je Sektor wird eins passend zum Thema gezogen':
-    'Five minigames: Spore Rain, Current Ride, Airlock Escape, Shooting Gallery and Debris Field, one is picked per sector to fit its theme',
-  'Koop-Aufgaben: Leuchtkugeln und Doppelringe nur gemeinsam, Schlösser links und rechts, abwechselnd treffen, Bergungsnetz zwischen den Schiffen':
-    'Co-op tasks: glow orbs and twin rings only count together, locks on both sides, take turns hitting, salvage net between the ships',
-  'Treffer kosten kein Leben: das Schiff trudelt kurz und verliert einen Teil der Bonus-Credits; am Ende Medaille mit Credit-Zuschlag':
-    'Hits cost no lives: your ship spins out briefly and loses part of the bonus credits; a medal with extra credits at the end',
   // Bonus-Etappen (js/bonus.js)
   'BONUS-ETAPPE': 'BONUS STAGE',
   'BONUS-ETAPPE BEENDET': 'BONUS STAGE COMPLETE',
@@ -593,41 +342,7 @@ const I18N = {
   'Weiche den Trümmern aus · Sammle die Splitter': 'Dodge the debris · Collect the shards',
   'Weicht den Trümmern aus · Das Netz zwischen euch fängt Splitter': 'Dodge the debris · The net between you catches shards',
   // v0.3.8: vierter Sektor Tiefenschlund
-  'Neuer Sektor 2: Tiefenschlund in den Wolken eines Gasriesen, mit eigener Musik, Kulisse und Wolkenbänken':
-    "New sector 2: The Abyss in the clouds of a gas giant, with its own music, scenery and cloud banks",
-  'Tiefenschlund: Sturmrochen, Gasblasen (platzen in einer Feuerwolke), Funkenquallen mit Lichtbogen und Tintenfische':
-    'The Abyss: storm rays, gas bladders (burst into a fireball), spark jellies with an arc between them and ink squids',
-  'Blitzschranken, Schwebefelsen und Leuchtkapseln; Ereignis Sturmfront mit Böen und Blitzeinschlägen':
-    'Lightning gates, floating rocks and glow pods; storm front event with gusts and lightning strikes',
-  'Mini-Boss Leitrochen und Boss Leviathan: Kiemen atmen im Wechsel, Gasblasen reißen sie auf':
-    'Mini-boss Lead Ray and boss Leviathan: its gills breathe in turns, gas bladders tear them open',
-  'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade':
-    'End credits with Abyss scenery and its enemies in the parade',
-  'Schleimspucker im Brutnest ziehen nach ihrer Zeit wieder ab, statt im Bild hängen zu bleiben':
-    'Slime spitters in the Brood Nest now leave after their time instead of hanging around',
   // Etappe 2: Sektoren (js/sector.js)
-  'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik':
-    'Twelve new enemy types, four per sector, each with its own tactic',
-  'Brutnest: Brutsäcke, Schleimspucker, Ranken und Panzerkäfer':
-    'Brood Nest: brood sacs, slime spitters, vines and armoured beetles',
-  'Kerberos: Geschütztürme, Minenleger, Panzerdrohnen und Schildträger':
-    'Kerberos: turrets, mine layers, armoured drones and shield bearers',
-  'Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten':
-    'Core: hosts, hybrid turrets, parasites and nerve nodes',
-  'Hindernisse: Felsen und Träger blockieren, Kisten lassen sich zerstören':
-    'Obstacles: rocks and girders block your way, crates can be destroyed',
-  'Laserschranken, die auf- und zugehen; ihre Sender lassen sich abschießen':
-    'Laser gates that switch on and off; their emitters can be shot down',
-  'Je Sektor ein Ereignis: Gewebefeld, Alarm mit Schotten, Trümmerfeld':
-    'One event per sector: tissue field, alarm with bulkheads, debris field',
-  'Mini-Boss zur Sektormitte: Brutmutter, Panzerzug, Säurespeier':
-    'Mid-sector mini-boss: Brood Mother, Armoured Train, Acid Maw',
-  'Seltene Elite-Gegner mit goldenem Schein: zäher, aber mit sicherem Pickup':
-    'Rare elite enemies with a golden glow: tougher, but always drop a pickup',
-  'Zeitbonus für schnelle Bosskämpfe':
-    'Time bonus for fast boss fights',
-  'Bosse ohne Text-Hinweise: Taktik zeigen nur Leuchten, Blinken und Klänge, Zeitfenster ein schmaler Balken':
-    'Bosses without text hints: glows, blinking and sounds show the tactic, time windows a thin bar',
   Gewebefeld: 'Tissue field',
   Trümmerfeld: 'Debris field',
   'ALARM!': 'ALERT!',
@@ -639,48 +354,11 @@ const I18N = {
   'Ein Pilot': 'One pilot',
   'Zwei Piloten · lokal': 'Two pilots · local',
   'Online hosten': 'Host online',
-  'Hauptmenü neu gestaltet: Gruppen Spielen, Online und Mehr mit Pixel-Icons, Fortsetzen zeigt Sektor, Piloten und Continues, Tafel Pilotenakte mit Bestwert, Abzeichen, Bossen und Sektoren, Tastenhilfe für Tastatur oder Gamepad; Menüpunkte fliegen mit eigenem Klang ein, Optionen, Extras und Online-Bildschirm im selben Stil':
-    'Main menu redesigned: Play, Online and More groups with pixel icons, Resume shows sector, pilots and continues, a pilot record panel with best score, badges, bosses and sectors, a button hint bar for keyboard or gamepad; menu entries fly in with their own sound, options, extras and the online screen share the new style',
-  'Koop-Manöver im Flug: Jeder Sektor hat zwei Mechaniken, die zu zweit Zusammenspiel verlangen (z. B. Membranknoten gleichzeitig treffen, Blitz durchs Energieband, gekreuzte Schalter beim Alarm, Lampenträger im Stromausfall, Schmiedepresse, Gegengewicht am Loch); allein gibt es einen Ersatz':
-    'Co-op manoeuvres in flight: every sector has two mechanics that need teamwork (e.g. hit membrane knots together, lightning through the energy link, crossed switches during the alarm, one lamp carrier in the blackout, the forge press, a counterweight at the black hole); solo players get a stand-in',
-  'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern': 'New badges Side by side and In sync, paint job Twin star',
-  'Koop-Züge der Mini-Bosse: Zu zweit hat jeder Mini-Boss eine Schwäche, die Zusammenspiel braucht (Brutsäcke gemeinsam treffen, Leitrochen durchs Energieband, Gletscherkrabbe als Köder, Bremsklötze der Feuerwalze, Panzerzug stauchen, Tauziehen am Haken, Ereigniswächter füttern und von der anderen Seite treffen, Säurespeier würgen lassen); der alte Weg bleibt langsamer offen, allein gibt es einen Ersatz':
-    'Mini-boss co-op moves: with two pilots every mini-boss has a weakness that needs teamwork (hit the brood sacs together, steer the lead manta into the energy link, use the glacier crab as bait, brake both wheels of the fire roller, squeeze the armoured train, tug of war on the hook, feed the event warden and strike from the other side, make the acid spitter choke); the old way still works but slower, solo players get a stand-in',
-  'Mini-Bosse mit kleiner Boss-Bühne: Beim Erscheinen pulsiert der Rand rot, nach der Ankunft folgen ein Landestoß mit Druckwelle und ein kleiner Namenszug (z. B. GLETSCHERKRABBE, Mini-Boss). Im Kampf werfen sie Bodenschatten, haben eine Aura in ihrer Farbe und der Rand wird etwas dunkler. Beim Abschuss zerbrechen sie kurz: Sie zucken, blinken, Risse brechen auf, dann der Knall je nach Art (platzen, versinken, zerspringen, schmelzen, in sich zusammenfallen); die Wagen des Panzerzugs zerbrechen nacheinander':
-    'Mini-bosses get a small boss stage: when one appears the edges pulse red, on arrival it lands with a shockwave and a small title card shows its name (e.g. GLACIER CRAB, mini-boss). During the fight they cast a ground shadow, glow in their own color and the edges darken slightly. When destroyed they break apart briefly: they twitch, flash and crack open, then burst according to their kind (bursting, sinking, shattering, melting, collapsing); the armored train\'s cars break apart one after another',
-  'Endbosse bedrohlicher, Auftritt und Abgang dramatischer: In der Bosswarnung wird es dunkel, der Rand pulsiert rot und der riesige Schatten des Bosses zieht über die Piloten hinweg. Nach dem Dreh aus der Tiefe landet er mit Druckwelle, erwacht leuchtend, und sein Name steht mit Beinamen groß im Bild. Im Kampf dunkler Bildrand, Bodenschatten und eine eigene Aura je Boss (Blitze, Suchscheinwerfer, Eisnebel, Geisterlicht, Glut, Lichtschlucker). Abgang je Boss verschieden (platzen, versinken, zerspringen, schmelzen, Kernschmelze, in sich zusammenfallen): Risse brechen auf, Explosionen immer dichter, Weißglut, Zeitlupe, dann Blitz und Druckwelle. Neue Klänge für Landung und Schlussknall':
-    'Bosses more menacing, with dramatic entrances and exits: during the boss warning the light dims, the edges pulse red and the boss\'s huge shadow sweeps over the pilots. After spinning up from the depths it lands with a shockwave, awakens glowing, and its name and title appear large on screen. During the fight the edges darken, it casts a ground shadow and each boss has its own aura (lightning, searchlights, frost mist, ghost light, embers, a light-eating halo). Each boss dies differently (bursting, sinking, shattering, melting, meltdown, collapsing): cracks break open, explosions grow denser, it glows white, slow motion, then a flash and a shockwave. New sounds for the landing and the final blast',
-  'Finale eindringlicher: Vor dem Schwarmherz läuft eine kurze Sequenz (Stille, ein immer schnellerer Herzschlag, Adern wachsen ins Bild, der riesige Schatten des Herzens schiebt sich heran, Gebrüll). Der Reaktor rutscht danach in drei schweren Rucken an seinen Klauen herab, der Kern zündet, Namenszug. Eigene Finale-Musik in drei Teilen, die mit jeder Phase schneller und härter wird (150, 164, 176 BPM). Phasenwechsel mit Blitz und Druckwelle, langer Todeskampf: krampfende Herzschläge, Explosionen über das ganze Herz, Stillstand, greller Schlussknall':
-    'Finale more intense: a short sequence now plays before the Swarm Heart (silence, an ever faster heartbeat, veins growing into view, the huge shadow of the heart closing in, roars). The reactor then slides down on its claws in three heavy jolts, the core ignites, title card. Own finale music in three parts that gets faster and harder with each phase (150, 164, 176 BPM). Phase changes with flash and shockwave, long death throes: convulsing heartbeats, explosions all over the heart, cardiac arrest, a blinding final blast',
-  'Mini-Bosse im Koop deutlich zäher: zu zweit dreifache Energie, der alte Weg richtet nur noch ein Drittel Schaden an, das Energieband trifft sie nicht mehr; der Koop-Zug entscheidet jetzt den Kampf (allein unverändert)':
-    'Mini-bosses are much tougher in co-op: triple health with two pilots, the old way only deals a third of the damage and the energy link no longer hurts them; the co-op move now decides the fight (solo unchanged)',
-  'Mini-Bosse größer und bedrohlicher: Brutmutter mit Chitinbeinen und Fangfäden, Leitrochen mit Stachelschwanz und knisternden Schwingen, Panzerzug mit Geschützkuppeln (Lok und Schlusswagen mit Rammpflug), Säurespeier mit Hörnern und Säure-Fangarmen, Gletscherkrabbe mit Stelzbeinen und Eisnadelkamm, Abschleppkreuzer mit Kasematten, Feuerwalze mit Stachelreihen und Sichelklingen, Ereigniswächter mit Dornen und Scherbenring. Trefferzonen und Koop-Punkte angepasst':
-    'Mini-bosses bigger and more menacing: the brood mother has chitin legs and dangling tendrils, the storm ray a stinger tail and crackling wings, the armored train gun domes (engine and last car with a ram plow), the acid maw horns and acid-dripping tentacles, the glacier crab stilt legs and a crest of ice needles, the tow cruiser gun casemates, the fire roller rows of spikes and sickle blades, the event warden thorns and a ring of shards. Hit zones and co-op weak spots adjusted',
-  'Koop-Züge der Mini-Bosse bewusster: Brutsäcke und Bremsklötze der Feuerwalze leuchten nur kurz im Takt (dunkel getroffen versiegeln sie), die Brutmutter hält dabei inne und die Walze bremst; die Gletscherkrabbe packt nur, wer dicht unter sie fliegt (Eiskristall-Linie); der Ereigniswächter öffnet seine Lücke erst, wenn ein Ladeschuss ihn lockt':
-    'Mini-boss co-op moves are more deliberate: the brood sacs and the brake shoes of the fire roller only light up briefly in rhythm (hitting them while dark seals them), the brood mother pauses and the roller brakes meanwhile; the glacier crab only grabs a pilot who flies right under it (ice crystal line); the event warden only opens its gap after a charge shot lures it',
-  'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann': 'New badges Double strike and Sworn crew, paint job Tandem',
-  'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel':
-    'Pause menu in the style of the new main menu: heading with sector name, entries with icons and fly-in, tasks as a panel on the right, button hints at the bottom; options in the pause menu grouped like on the title screen',
-  'Logo in der Kopfzeile steht im Fenstermodus mittig über dem Spielfeld': 'In windowed mode the header logo is centred above the playfield',
-  'Rahmen um das Spielfeld in der Farbe des laufenden Sektors: Lichthof, Sternenstaub außen, Stahlfassung mit Pixel-Eckwinkeln; beim Sektorwechsel gleitet die Farbe über':
-    'Frame around the playfield in the colour of the current sector: soft glow, star dust at the sides, steel bezel with pixel corner brackets; the colour glides over when the sector changes',
-  'Spielfeld skaliert stufenlos und füllt das Fenster, statt in halben Stufen viel schwarzen Rand zu lassen':
-    'The playfield now scales smoothly to fill the window instead of leaving wide black borders in half steps',
-  'Neue Lauf-Karte in der Seitenleiste: Route der vier Ebenen, Aufträge mit Fortschritt und online die Verbindung (Empfangsbalken und Ping)':
-    'New run card in the side panel: route across the four layers, contracts with progress and, online, the connection (signal bars and ping)',
-  'Sektor-Fortschritt als Strecke mit Marken für Ereignisse, Mini-Boss und Boss':
-    'Sector progress shown as a track with marks for events, mini-boss and boss',
   STRECKE: 'DISTANCE',
   ROUTE: 'ROUTE',
   AUFTRÄGE: 'CONTRACTS',
   VERBINDUNG: 'CONNECTION',
   getrennt: 'disconnected',
-  'Neues Logo: Pixel-Schriftzug mit befallenem BIO (Adern, Schleimtropfen, ein blinzelndes Auge im O) und Stahl-STORM, im Titel, im Abspann und klein oben links':
-    'New logo: pixel lettering with an infested BIO (veins, dripping slime, a blinking eye in the O) and steel STORM, on the title screen, in the end credits and small in the top left',
-  'Vollbild-Knopf sitzt im Fenstermodus jetzt unten rechts neben der Tastenhilfe':
-    'In windowed mode the fullscreen button now sits bottom right next to the key help',
-  'Online hosten und beitreten haben unten einen Zurück-Eintrag wie die anderen Untermenüs (Maus, Esc oder B/○); beim Hosten bricht jetzt auch B/○ ab':
-    'Host game and join game have a Back entry at the bottom like the other submenus (mouse, Esc or B/○); B/○ now also cancels hosting',
   // Titelmenü ab v0.4.14 (js/titlemenu.js): Gruppen, Pilotenakte, Tastenhilfe
   Spielen: 'Play',
   Mehr: 'More',
@@ -768,85 +446,6 @@ const I18N = {
   Änderungen: 'Changes',
   VERSIONSHISTORIE: 'CHANGELOG',
   'Esc oder Klick daneben schließt': 'Esc or click outside closes',
-  'Erste spielbare Version: drei Sektoren mit Händler und gemeinsamer Kasse':
-    'First playable version: three sectors with a trader and shared credits',
-  'Taktik-Bosse: Mutterkern, Bastion-7 und Schwarmherz':
-    'Tactical bosses: Mother Core, Bastion-7 and Swarm Heart',
-  'Koop lokal an einer Tastatur und online über Raumcode': 'Co-op on one keyboard and online via room code',
-  'Gamepads für Xbox, PlayStation und Switch Pro': 'Gamepads for Xbox, PlayStation and Switch Pro',
-  'Breites Spielfeld mit schlanken Seitenleisten': 'Wide playfield with slim side panels',
-  'Optionsmenü mit Steuerung, Lautstärke, Vollbild und Sprache':
-    'Options menu with controls, volume, fullscreen and language',
-  'Englisch als Standard, Deutsch umschaltbar': 'English by default, German switchable',
-  'Menüs auch mit der Maus bedienbar': 'Menus also work with the mouse',
-  'Alle Grafiken und Klänge als austauschbare Dateien': 'All graphics and sounds as replaceable files',
-  // Änderungshistorie 0.5.0
-  'Feste Wellenfolgen je Sektor mit leichten Zufallsvarianten, längere Sektoren':
-    'Fixed wave sequences per sector with slight random variations, longer sectors',
-  'Gespiegelte Wellen: zu zweit gleichzeitig, solo nacheinander':
-    'Mirrored waves: at the same time in co-op, one after the other solo',
-  'Pulsbombe auf eigenem Knopf: löscht alle Gegnerschüsse':
-    'Pulse bomb on its own button: clears all enemy shots',
-  'Kombo-Multiplikator bis x8 für Punkte und Credits':
-    'Combo multiplier up to x8 for score and credits',
-  'Abschuss kostet eine Kanonenstufe, die man wieder einsammeln kann':
-    'Getting shot down costs a cannon level that you can collect again',
-  'Zu zweit: Rettungskapsel, der Partner holt ausgeschiedene Piloten zurück':
-    'Co-op: rescue pod, your partner brings a knocked-out pilot back',
-  'Nach Game Over am Boss ab dem Boss weiterspielen (ohne Bestwert)':
-    'After game over at a boss, continue from the boss (no high score)',
-  'Alle Tasten frei belegbar: Tastatur und Gamepad, je Pilot':
-    'All keys can be rebound: keyboard and gamepad, per pilot',
-  'Kleinere Trefferzone, sie leuchtet bei nahen Kugeln auf':
-    'Smaller hitbox that lights up when bullets come close',
-  'Händler deutlich teurer, Zusatzwaffen schwächer, etwas weniger Pickups':
-    'Trader much more expensive, extra weapons weaker, slightly fewer pickups',
-  'Pickups deutlich besser sichtbar':
-    'Pickups much easier to see',
-  'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet':
-    'End credits: a personal note from Bread, faded in sentence by sentence',
-  'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing': 'End credits close with the BIOSTORM logo and Thanks for playing',
-  'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren':
-    'End credits after victory: both ships dive through all sectors',
-  'Eigene Abspann-Musik': 'Own end credits music',
-  'Abspann lässt sich mit Feuer, Esc oder Klick überspringen': 'End credits can be skipped with fire, Esc or a click',
-  'Bildschirmwackeln schwächer und nur bei großen Ereignissen':
-    'Screen shake weaker and only for big events',
-  'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter':
-    'Backgrounds and walls at double pixel density, with much more detail',
-  'Brutnest: gewölbtes Gewebe mit Adern, leuchtenden Kernen, schwebenden Ranken und Sporen':
-    'Brood Nest: bulging tissue with veins, glowing nuclei, floating tendrils and spores',
-  'Station Kerberos: Rumpfplatten mit Luken, Lüftungsgittern, Warnstreifen, Rohrgräben und Gitterträgern':
-    'Kerberos Station: hull plates with hatches, vents, hazard stripes, pipe trenches and lattice girders',
-  'Befallener Kern: rostige Station, überwuchert von Biomasse, mit rotem Notlicht':
-    'Infested Core: a rusted station overgrown with biomass, lit by red emergency lights',
-  'Schwebende Teile werfen Schatten auf den Boden, auch in Titel und Händler':
-    'Floating parts cast shadows on the floor, also on the title and trader screens',
-  'Eigenes Partikelsystem: Funken, Rauch und Trümmer': 'Custom particle system: sparks, smoke and debris',
-  'Funkenregen, Druckring und Trümmerkranz bei Boss-Phasenwechseln': 'Spark rain, shock ring and a ring of debris on boss phase changes',
-  'Beschädigte Bosse qualmen und sprühen Funken, zerstörte Teile dampfen und tropfen': 'Damaged bosses smoke and spark, destroyed parts steam and drip',
-  'Treffer: Metallfunken auf der Station, Schleimtropfen im Bio-Sektor': 'Hits: metal sparks on the station, slime drops in the bio sectors',
-  'Triebwerksglut hinter den Schiffen, Funken beim Schrammen an der Wand': 'Engine embers behind the ships, sparks when scraping a wall',
-  'Online sieht der Gast dieselben Effekte': 'Online, the guest sees the same effects',
-  'Grafik läuft über PixiJS (WebGL) statt Canvas 2D':
-    'Graphics now run on PixiJS (WebGL) instead of Canvas 2D',
-  'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details':
-    'Double pixel density: ships, enemies and bosses with more detail',
-  'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen':
-    'Light and bloom on shots, engines, explosions and bosses',
-  'Druckwellen bei großen Explosionen und Hitzeflimmern': 'Shockwaves on big explosions and heat shimmer',
-  'Mode-7-Boden als Shader auf der Grafikkarte': 'Mode 7 floor as a shader on the graphics card',
-  'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)':
-    'Options menu: graphics Modern or Classic (without effects)',
-  'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft':
-    'Intro on every start: a click screen so sound plays right away',
-  'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping':
-    'Developer intro with pixel bread, a circling glow and a ping',
-  'Gegnerwellen schießen weniger und langsamer, Ausweichen ist wieder möglich':
-    'Enemy waves fire fewer and slower shots, dodging is possible again',
-  'Kein Beschuss mehr aus nächster Nähe oder vom unteren Bildrand':
-    'No more shots from point-blank range or from the bottom of the screen',
-  'Bosse unverändert': 'Bosses unchanged',
   // Intro
   'DER SCHWARM ERWACHT': 'THE SWARM AWAKENS',
   'Klicken oder beliebige Taste drücken': 'Click or press any key',
@@ -1003,13 +602,7 @@ const I18N = {
     'Now it\'s here. A little game, made with heart.',
   'Danke fürs Spielen und danke fürs Lesen.':
     'Thank you for playing, and thank you for reading.',
-  'Abspann: Abschlusstext von Bread überarbeitet, ausführlicher und auf Deutsch und Englisch':
-    'End credits: reworked closing note from Bread, longer and in English and German',
-  'Abspann: verwendete Technologien unter An experiment': 'End credits: technologies used, listed under An experiment',
   'Erstellt mit': 'Built with',
-  'Abspann: vorbeiziehende Gegner größer dargestellt': 'End credits: drifting enemies shown larger',
-  'Abspann: alle Gegner der drei Biome ziehen langsam vorbei':
-    'End credits: all enemies of the three biomes slowly drift past',
   // 0.5.0: Tastenbelegung, Pulsbombe, Kombo, Rettungskapsel, Checkpoint
   'Hoch': 'Up',
   'Runter': 'Down',
@@ -1073,20 +666,6 @@ const I18N = {
   'Feuer: ab dem Boss weiter · Esc: Verbindung trennen': 'Fire: continue from the boss · Esc: disconnect',
   'Unverwundbar an': 'Invincible on',
   'Unverwundbar aus': 'Invincible off',
-  // Änderungshistorie 0.7.0
-  'Drei Hauptwaffen zur Wahl: Plasma, Lanze und Schwarmnadeln': 'Three main weapons to choose from: plasma, lance and swarm needles',
-  'Waffenkapsel wechselt die Farbe, eingesammelt gibt es die angezeigte Waffe':
-    'The weapon capsule changes colour, collecting it gives you the weapon shown',
-  'Aufladeschuss: Feuer kurz loslassen, dann feuert der nächste Druck eine große Ladung':
-    'Charge shot: let go of fire for a moment, the next press fires a big charge',
-  'Zu zweit: Verbundschuss, nah beieinander spannt sich ein Energieband und die Hauptwaffen werden stärker':
-    'Co-op: link shot, fly close together to form an energy band and boost both main weapons',
-  'Händler: drei Modul-Steckplätze je Schiff, Module für die Hälfte zurückverkaufen':
-    'Dealer: three module slots per ship, sell modules back for half',
-  'Neue Module: Schildgenerator, Magnet und Reflektor': 'New modules: shield generator, magnet and reflector',
-  'Sektor-Wertung nach jedem Boss mit Bronze, Silber oder Gold, Gold und Silber geben Rabatt beim Händler':
-    'Sector rating after each boss with bronze, silver or gold, gold and silver give a dealer discount',
-  'Seitenleiste zeigt Hauptwaffe, Stufe und Module': 'Side panel shows main weapon, level and modules',
   // Etappe 3 · Waffen, Module, Händler, Sektor-Wertung (js/weapons.js, js/shop.js)
   Lanze: 'Lance',
   Schwarmnadeln: 'Swarm needles',
@@ -1126,23 +705,6 @@ const I18N = {
   BRONZE: 'BRONZE',
   SILBER: 'SILVER',
   GOLD: 'GOLD',
-  // Änderungshistorie 0.10.0
-  'Seitenleisten zeigen je Pilot Schild in Segmenten, Leben, Bomben, Hauptwaffe mit Stufe und Ladebalken':
-    'Side panels show each pilot’s segmented shield, lives, bombs, main weapon with level and charge meter',
-  'Seitenleisten zeigen die drei Modul-Steckplätze und Zustände wie Schnellfeuer, Verbund, Reflektor und Schildgenerator':
-    'Side panels show the three module slots and states like rapid fire, link, reflector and shield generator',
-  'Zerstört oder in der Rettungskapsel: Wiedereinstieg und Bergung sind in der Seitenleiste zu sehen':
-    'Destroyed or in the rescue pod: respawn and rescue progress are shown in the side panel',
-  'Boss-Energie steht jetzt direkt über dem Boss, mit Schadensspur und Marke für die Wutphase':
-    'Boss health now sits right above the boss, with a damage trail and a marker for the rage phase',
-  // Änderungshistorie 0.3.7
-  'Seitenleisten neu gestaltet: größere, gut lesbare Schrift und eine Karte je Pilot':
-    'Side panels redesigned: larger, readable text and one card per pilot',
-  'Pixel-Icons für Schild, Leben, Bomben, Hauptwaffen, Module, Kasse und Kombo':
-    'Pixel icons for shield, lives, bombs, main weapons, modules, credits and combo',
-  'Module als drei Kacheln mit Icon, Zustände als Plaketten': 'Modules as three tiles with icons, states as badges',
-  'Seitenleisten so hoch wie das Spielfeld; solo stehen Sektor und Kasse rechts':
-    'Side panels match the playfield height; solo, sector and credits sit on the right',
   // Seitenleisten mit Icons (js/ui.js): Modulnamen, Zustände
   Flanke: 'Flank',
   Heck: 'Rear',
@@ -1248,6 +810,352 @@ const I18N = {
   'Kasse +5000': 'Credits +5000',
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
+  // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Das Logbuch neu geschrieben': 'The Logbook Rewritten',
+  'Die Versionshistorie liest sich jetzt wie ein Logbuch der Flotte: jede Version mit eigener Überschrift und wenigen klaren Worten.':
+    'The version history now reads like the fleet\'s logbook: every version with its own headline and a few clear words.',
+  'Das Nest erwacht': 'The Nest Awakens',
+  'Dreimal schlägt jetzt das Herz des Brutnests, jedes Mal tiefer und schneller.':
+    'The heart of the Brood Nest now beats three times, each one deeper and faster.',
+  'Eine pochende rote Linie verrät, wie weit die Wände gleich zudrücken. Ein Weg bleibt immer offen.':
+    'A throbbing red line warns how far the walls are about to close in. There is always a way through.',
+  'Lebende Säcke': 'Living Sacs',
+  'Die Brutsäcke der Brutmutter sind größer und glühen deutlich auf, wenn sie verwundbar sind.':
+    'The Brood Mother\'s sacs are bigger and glow brightly when they are vulnerable.',
+  'Wer einen dunklen Sack trifft, sieht ihn verkrusten und hört ihn sterbend brummen.':
+    'Hit a dark sac and watch it crust over with a dying hum.',
+  'Kein leichter Weg': 'No Easy Way',
+  'Wer allein gegen die Brutmutter fliegt, kommt nur im Takt der Brutsäcke wirklich durch ihren Panzer.':
+    'Flying solo against the Brood Mother, only the rhythm of her sacs truly breaks her shell.',
+  'Die Brutmutter erhebt sich': 'The Brood Mother Rises',
+  'Sie ist zäher geworden. Nur wer ihre leuchtenden Brutsäcke im Takt trifft, reißt sie auf.':
+    'She is tougher now. Only hitting her glowing sacs in rhythm tears her open.',
+  'Schwarmnadeln suchen bei ihr und der Feuerwalze die Schwachstellen statt des Panzers.':
+    'Swarm needles now seek her weak spots and those of the Fire Roller instead of their armor.',
+  'Flagge zeigen': 'Show Your Colors',
+  'Biostorm trägt sein Abzeichen jetzt auch im Browser-Tab und auf dem Windows-Desktop.':
+    'Biostorm now flies its emblem in the browser tab and on the Windows desktop.',
+  'Meilenstein: Bereit zum Ausrücken': 'Milestone: Ready to Launch',
+  'Resonanz als dritter Knopf, Koop-Training, analoger Stick, Bossjagd mit sechs zufälligen Bossen und Biostorm auf dem Handy: Die Staffel ist vollständig ausgerüstet.':
+    'Resonance as a third button, co-op training, analog sticks, a Boss Rush of six random bosses and Biostorm on your phone: the squadron is fully equipped.',
+  'Fester Griff': 'Firm Grip',
+  'Am Handy sitzt der Steuerstick weiter innen, der Daumen findet ihn leichter.':
+    'On phones the control stick sits further in, easier for your thumb to find.',
+  'Kampf in der Hosentasche': 'War in Your Pocket',
+  'Biostorm läuft auf Smartphone und Tablet: quer gehalten, mit Daumen-Stick, Bombe und Resonanz auf eigenen Knöpfen.':
+    'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
+  'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
+    'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Hinter den Kulissen: Testgelände': 'Behind the Scenes: Proving Ground',
+  'Ein geheimes Testgelände für Entwickler. Wer schummelt, landet in keiner Bestenliste.':
+    'A hidden proving ground for developers. Cheaters never reach the leaderboard.',
+  'Sechs Köpfe der Hydra': 'Six Heads of the Hydra',
+  'Die Bossjagd führt jetzt durch sechs zufällige Bosse statt alle zwölf. Jede Jagd nimmt einen anderen Weg zum Kern.':
+    'The Boss Rush now hunts six random bosses instead of all twelve. Every hunt takes a different road to the Core.',
+  'Neue Befehle': 'New Orders',
+  'Die Bossjagd bekommt eigene Aufträge, darunter einen Boss ohne einen einzigen Treffer.':
+    'The Boss Rush gets its own orders, including a boss beaten without taking a single hit.',
+  'Im normalen Lauf verlangt das Kommando mehr: Elite-Jagd, schnelle Bosskämpfe, Resonanz im Gleichklang.':
+    'In a regular run, command expects more: elite hunts, swift boss kills, resonance in unison.',
+  'Feingefühl': 'Light Touch',
+  'Der Gamepad-Stick steuert jetzt analog: leicht gekippt schleichen, voll gekippt rasen.':
+    'Gamepad sticks are now analog: tilt gently to creep, push all the way to race.',
+  'Eine Totzone bändigt ausgeleierte Sticks.':
+    'An adjustable dead zone tames worn-out sticks.',
+  'Ruhige Hand': 'Steady Hand',
+  'Die Mausempfindlichkeit lässt sich in fünf Stufen einstellen.':
+    'Mouse sensitivity can now be set in five steps.',
+  'Eigene Übungsstrecke': 'A Range of Its Own',
+  'Das Koop-Training hat seinen eigenen Platz unter Extras. Die Flugschule ist wieder kurz und knackig.':
+    'Co-op training now has its own place under Extras. Flight school is short and sharp again.',
+  'Gemeinsam lernen': 'Learning Together',
+  'Vier neue Koop-Übungen: Doppeltreffer, Halten und holen, Köder und Schütze, Band als Anker.':
+    'Four new co-op drills: Double Hit, Hold and Grab, Bait and Shooter, Tether as Anchor.',
+  'Jede Übung verrät, wo im Einsatz das Muster wiederkommt. Allein gibt es einen Ersatz.':
+    'Each drill tells you where the pattern returns in battle. Solo pilots get an alternative.',
+  'Resonanz': 'Resonance',
+  'Ein dritter Knopf: Abschüsse laden die Resonanz, voll entfesselt sie vier Sekunden Überladung mit rasendem Feuer.':
+    'A third button: kills charge your resonance, and when full it unleashes four seconds of overload with blistering fire.',
+  'Zünden beide Piloten fast zugleich, wird das Energieband zur Klinge, die Gegner zerschneidet und Kugeln löscht.':
+    'When both pilots trigger it almost together, the energy tether turns into a blade that cuts enemies and erases bullets.',
+  'Neue Abzeichen und die Lackierung Resonanz warten auf alle, die im Gleichklang fliegen.':
+    'New badges and the Resonance paint await those who fly in unison.',
+  'Hinter den Kulissen: Ordnung im Logbuch': 'Behind the Scenes: Logbook in Order',
+  'Die Bordbücher wurden auf zwölf Sektoren nachgeführt. Im Spiel ändert sich nichts.':
+    'The ship\'s logs were updated for twelve sectors. Nothing changes in the game.',
+  'Die Echogrotte singt': 'The Echo Grotto Sings',
+  'Ein hohler Kristall-Asteroid, in dem alles klingt. Eure Schüsse prallen am Kristall ab und treffen über Bande härter.':
+    'A hollow crystal asteroid where everything resonates. Your shots ricochet off crystal and hit harder on the rebound.',
+  'Wenn die Musik verstummt, zeigen nur noch eure Sonarringe die Grotte.':
+    'When the music dies, only your sonar rings reveal the cave.',
+  'In der Tiefe wartet der Glockenwurm, „Der singende Abgrund".':
+    'In the depths waits the Bell Worm, "The Singing Abyss".',
+  'Die Sonnenkorona brennt': 'The Solar Corona Burns',
+  'Flug dicht über einem sterbenden Stern. Rollt die Eruption heran, schützt nur der Schatten der Schildfelsen.':
+    'Fly low over a dying star. When the eruption rolls in, only the shadow of the shield rocks can save you.',
+  'Der Heliarch, „Der Sonnentrinker", saugt den Stern aus. Kappt seine Rüssel, und er erstickt.':
+    'The Heliarch, "The Sun Drinker", drains the star dry. Cut its trunks and it suffocates.',
+  'Zu zweit tragt ihr einen Sonnenschirm aus Hitzeschild-Platten durch den Sturm.':
+    'Together you carry a heat-shield parasol through the storm.',
+  'Die Vorläufergruft öffnet sich': 'The Precursor Crypt Opens',
+  'Eine uralte Gruft unter einem toten Mond. Runen öffnen die Tore, Wächterstatuen sehen alles.':
+    'An ancient crypt beneath a dead moon. Runes open the gates, guardian statues see everything.',
+  'Der Obsidiankoloss fällt nur, wenn ihr seine Runensteine in der richtigen Folge trefft.':
+    'The Obsidian Colossus falls only when you strike its runestones in the right order.',
+  'Die Trugbild-Bastion': 'The Mirage Bastion',
+  'Eine vom Schwarm übernommene Maschinenfestung voller Illusionen. Ihr Gesetz: Nur Echtes wirft einen Schatten.':
+    'A machine fortress taken by the swarm and full of illusions. Its law: only the real casts a shadow.',
+  'Der Vielgesichtige, „Das Echo der Maschine", teilt sich in drei Körper. Kreuzt eure Peilstrahlen auf dem echten.':
+    'The Many-Faced, "The Echo of the Machine", splits into three bodies. Cross your targeting beams on the real one.',
+  'Neue Sterne am Horizont': 'New Stars on the Horizon',
+  'Die Sternenkarte weitet sich für zehn Orte. Vier unbekannte Sektoren warten noch im Dunkeln.':
+    'The star map expands to hold ten places. Four unknown sectors still wait in the dark.',
+  'Eigentum der Flotte': 'Property of the Fleet',
+  'Biostorm steht jetzt unter „Alle Rechte vorbehalten".':
+    'Biostorm is now "All rights reserved".',
+  'Der Hangar': 'The Hangar',
+  'Jeder Pilot hat seine eigene Bühne mit großem Schiff, Formen und Farbfeldern.':
+    'Each pilot gets a stage of their own with a big ship, hull shapes and color swatches.',
+  'Sechs neue Schiffsformen, rein optisch, verdient über Abzeichen: Sichel, Rochen, Amboss, Horizontsegler, Wrackläufer und Sporenjäger.':
+    'Six new hull shapes, purely cosmetic, earned with badges: Sickle, Ray, Anvil, Horizon Glider, Wreck Runner and Spore Hunter.',
+  'Auftritt der Wächter': 'Enter the Guardians',
+  'Mini-Bosse landen mit Druckwelle, tragen ihren Namen ins Bild und zerbrechen beim Abschuss in einem eigenen Todeskampf.':
+    'Mini-bosses land with a shockwave, carry their name across the screen and break apart in a death throe all their own.',
+  'Größer, wilder, hungriger': 'Bigger, Wilder, Hungrier',
+  'Die Mini-Bosse sind gewachsen: Chitinbeine, Stachelschwänze, Hörner, Klingen und Geschützkuppeln.':
+    'The mini-bosses have grown: chitin legs, barbed tails, horns, blades and gun turrets.',
+  'Die Ankunft der Giganten': 'Arrival of the Giants',
+  'Vor jedem Boss wird es dunkel, und sein Schatten zieht über euch hinweg. Dann landet er, erwacht und nennt seinen Namen.':
+    'Before every boss the world goes dark and its shadow sweeps over you. Then it lands, awakens and speaks its name.',
+  'Jeder Boss stirbt auf seine Art: Er zerspringt, versinkt, schmilzt oder fällt in sich zusammen, in Zeitlupe und mit grellem Schlussknall.':
+    'Every boss dies its own way: it shatters, sinks, melts or collapses, in slow motion and with a blinding final blast.',
+  'Im richtigen Moment': 'At the Right Moment',
+  'Die Schwächen der Mini-Bosse leuchten nur kurz im Takt. Wer zu früh schießt, versiegelt sie.':
+    'The mini-bosses\' weak spots glow only briefly in rhythm. Shoot too early and they seal shut.',
+  'Das Herz ruft': 'The Heart Calls',
+  'Vor dem Finale: Stille, ein rasender Herzschlag, Adern kriechen ins Bild, dann brüllt das Schwarmherz.':
+    'Before the finale: silence, a racing heartbeat, veins creeping across the screen, then the Swarm Heart roars.',
+  'Eigene Finale-Musik in drei Teilen, die mit jeder Phase härter wird, und ein langer, krampfender Todeskampf.':
+    'A three-part finale score that grows harder with every phase, and a long, convulsing death.',
+  'Nur gemeinsam': 'Only Together',
+  'Zu zweit sind die Mini-Bosse weit zäher. Nur ihr Koop-Zug bringt sie wirklich zu Fall.':
+    'In co-op the mini-bosses are far tougher. Only their co-op move truly brings them down.',
+  'Klare Bahn': 'Clear Path',
+  'In Strömungsritt und Glutlauf zeigen Zielmarken früh, wo der Ring wartet. Die Blitze kündigen sich länger an.':
+    'In Current Ride and Ember Run, markers show early where the ring awaits. Lightning gives more warning.',
+  'Die Kurve des Todes': 'The Curve of Death',
+  'Der Horizontfresser zielt jetzt mit gekrümmten Salven. Eine leuchtende Punktkette zeigt die Bahn vorher an.':
+    'The Horizon Eater now fires curving volleys. A glowing trail of dots reveals the path in advance.',
+  'Atempause': 'Breathing Room',
+  'Der Nervensturm im Kern zieht langsamer über das Feld. Die Lücke bleibt länger erreichbar.':
+    'The nerve storm in the Core sweeps the field more slowly. The gap stays reachable longer.',
+  'Der Drall': 'The Spin',
+  'Der Horizontfresser verschluckte seine eigenen Kugeln. Jetzt schleudert der Drall sie auf gekrümmten Bahnen zu euch.':
+    'The Horizon Eater used to swallow its own bullets. Now the spin of its disk flings them at you on curving paths.',
+  'Stabile Verbindung': 'Stable Link',
+  'Online fließen weniger Daten, und ein stiller Verbindungsabbruch wird schnell bemerkt. Der Mitflieger kehrt sofort zurück.':
+    'Online play sends less data, and a silent dropout is caught quickly. Your wingmate rejoins at once.',
+  'Der falsche Gegner': 'The Wrong Foe',
+  'Ein Continue im Bosskampf rief versehentlich das Schwarmherz herbei. Jetzt kehrt der richtige Boss zurück.':
+    'A continue during a boss fight summoned the Swarm Heart by mistake. Now the right boss returns.',
+  'Stille zwischen den Sternen': 'Silence Between the Stars',
+  'Die Story lässt sich Zeit: schwarze, stille Pausen zwischen den Abschnitten, damit die Musik nachklingen kann.':
+    'The story takes its time: silent black pauses between chapters let the music fade out.',
+  'Im Takt der Bilder': 'In Time with the Pictures',
+  'Die Vorspann-Musik ist bedrohlicher und führt mit einem treibenden Anlauf direkt in den ersten Sektor.':
+    'The prologue score is more ominous and launches with a driving run straight into the first sector.',
+  'Nach dem Abspann wartet noch eine letzte Szene.':
+    'After the credits, one final scene awaits.',
+  'Wolf und Rabe': 'Wolf and Raven',
+  'Vor dem ersten Lauf erzählt ein Vorspann, wie das Kerberos-System verstummte und zwei Abfangjäger aufbrachen.':
+    'Before your first run, a prologue tells how the Kerberos system fell silent and two interceptors set out.',
+  'Nach dem Sieg folgt ein Epilog vom Ende des Schwarms und dem Heimflug. Beides auch unter Extras.':
+    'After victory comes an epilogue about the end of the swarm and the flight home. Both are also under Extras.',
+  'Das Banner in der Mitte': 'Banner in the Center',
+  'Im Fenstermodus steht das Logo mittig über dem Spielfeld.':
+    'In windowed mode the logo sits centered above the playfield.',
+  'Der Schild knackt': 'The Shield Cracks',
+  'Treffer am Schild klingen härter. Wird der Schild knapp, pocht ein leiser Warnpuls.':
+    'Shield hits sound harder. When your shield runs low, a quiet warning pulse throbs.',
+  'Jeder Treffer zählt': 'Every Hit Counts',
+  'Treffer spürt man: Das Schiff blinkt, der Schild platzt in Funken, der Rand glüht rot.':
+    'You feel every hit: the ship flashes, the shield bursts in sparks, the edges glow red.',
+  'Gamepads rumpeln bei Treffern, Bomben und Bossen. Die Stärke lässt sich einstellen.':
+    'Gamepads rumble on hits, bombs and bosses. Strength is adjustable.',
+  'Im Licht des Sektors': 'In the Sector\'s Light',
+  'Der Rahmen ums Spielfeld nimmt die Farbe des Sektors an, und das Spielfeld füllt das ganze Fenster.':
+    'The frame around the playfield takes on the sector\'s color, and the playfield fills the whole window.',
+  'Die Seitenleiste zeigt eure Route, eure Aufträge und online die Verbindung.':
+    'The side panel shows your route, your orders and, online, your connection.',
+  'Ein Gesicht für den Schwarm': 'A Face for the Swarm',
+  'Ein neues Logo: befallenes BIO mit blinzelndem Auge, darunter stählernes STORM.':
+    'A new logo: an infested BIO with a blinking eye above a steel STORM.',
+  'Der Weg zurück': 'The Way Back',
+  'Die Online-Menüs haben einen Zurück-Eintrag wie alle anderen.':
+    'The online menus now have a Back entry like every other menu.',
+  'Schwächen im Panzer': 'Chinks in the Armor',
+  'Zu zweit hat jeder Mini-Boss eine Schwäche, die nur Zusammenspiel offenlegt: Köder, Tauziehen, Kreuzfeuer.':
+    'In co-op every mini-boss hides a weakness only teamwork reveals: bait, tug of war, crossfire.',
+  'Neue Abzeichen und die Lackierung Gespann.':
+    'New badges and the Tandem paint.',
+  'Jeder Sektor verlangt jetzt Zusammenspiel im Flug: Knoten gleichzeitig treffen, Blitze durchs Energieband leiten, im Stromausfall die Lampe tragen.':
+    'Every sector now demands teamwork in flight: hit nodes together, channel lightning through the tether, carry the lamp through a blackout.',
+  'Allein gibt es einen Ersatz. Neue Abzeichen und die Lackierung Zwillingsstern.':
+    'Solo pilots get an alternative. New badges and the Twin Star paint.',
+  'Atempause im Gefecht': 'A Breather in Battle',
+  'Das Pausenmenü trägt den Stil des Hauptmenüs, mit Sektorname und euren Aufträgen.':
+    'The pause menu now matches the main menu, with the sector name and your orders.',
+  'Die Kommandobrücke': 'The Command Bridge',
+  'Das Hauptmenü ist neu: Pixel-Icons, eure Pilotenakte mit Bestwert und Abzeichen, Menüpunkte fliegen mit eigenem Klang ein.':
+    'The main menu is reborn: pixel icons, your pilot file with best score and badges, entries that fly in with their own sound.',
+  'Feuer und Leere': 'Fire and Void',
+  'Die Glutschmiede: ein Lavamond, beherrscht vom Ambossfürsten. Zerschießt seine Kühlventile.':
+    'The Ember Forge: a lava moon ruled by the Anvil Lord. Shoot out his cooling vents.',
+  'Die Singularität: Ein Schwarzes Loch zieht an euren Schiffen und krümmt jeden Schuss. Dort lauert der Horizontfresser.':
+    'The Singularity: a black hole tugs at your ships and bends every shot. The Horizon Eater lurks there.',
+  'Nicht jeder Weg ist in jedem Lauf offen. Unbekannte Sektoren liegen als Schatten auf der Karte.':
+    'Not every path is open in every run. Unknown sectors lie on the map as shadows.',
+  'Trophäen aus dem Herzen': 'Trophies from the Heart',
+  'Zwei Abzeichen des Finales schalten die Lackierungen Herzblut und Lichtbogen frei.':
+    'Two finale badges unlock the Heartblood and Arc paints.',
+  'Im Abspann schlägt das besiegte Schwarmherz ein letztes Mal.':
+    'In the credits, the defeated Swarm Heart beats one last time.',
+  'Hinter den Kulissen: Startcheck': 'Behind the Scenes: Preflight Check',
+  'Vor jedem Start der Flotte läuft ein Startcheck, damit niemand vor leerem Himmel steht.':
+    'A preflight check now runs before every launch, so no one is left staring at an empty sky.',
+  'Das Schwarmherz': 'The Swarm Heart',
+  'Das Finale in drei Phasen: ein überwucherter Reaktor mit Knochenklauen, zwei Hälften mit fegendem Lichtbogen und zuletzt das nackte Herz.':
+    'The finale in three phases: an overgrown reactor with bone claws, two halves sweeping an arc of lightning and finally the naked heart.',
+  'Die Kammer öffnet sich nur zwischen zwei Schlägen. Fangranken fesseln einen Piloten, der Partner schießt ihn frei.':
+    'Its chamber opens only between two beats. Tendrils seize a pilot, and their partner must shoot them free.',
+  'Ein eigenes Boss-Thema und zwei neue Abzeichen.':
+    'Its own boss theme and two new badges.',
+  'Hitze und Schwerkraft': 'Heat and Gravity',
+  'Glutschmiede und Singularität nehmen Gestalt an: Gegner, Bosse, Kulissen und eigene Musik mit Ambossschlägen und Schwerkraftpuls.':
+    'The Ember Forge and the Singularity take shape: enemies, bosses, backdrops and their own music of anvil strikes and gravity pulses.',
+  'Licht im Hangar': 'Lights in the Hangar',
+  'Das Hauptmenü blieb dunkel. Jetzt brennen die Lichter wieder.':
+    'The main menu stayed dark. Now the lights are back on.',
+  'Freie Sicht': 'Clear View',
+  'Die Sektor-Wertung bleibt länger stehen und blendet aus, bevor der Sturzflug beginnt.':
+    'The sector rating lingers longer and fades out before the dive begins.',
+  'Eine Karte voller Gift': 'A Map Full of Poison',
+  'Die Sternenkarte lebt: Der Kern verseucht sie mit rotem Schein und Ranken, die mit jeder Ebene wachsen.':
+    'The star map comes alive: the Core poisons it with a red glow and tendrils that grow with every layer.',
+  'Eure Schiffe fliegen den gewählten Weg, ein verrauschter Funkspruch meldet den Abflug.':
+    'Your ships fly the chosen route while a crackling radio call reports departure.',
+  'Jeder Sektor hat zwei Gesichter': 'Every Sector Has Two Faces',
+  'Neue Ereignisse: Herzschlag im Brutnest, Gasstrudel, Hüllenbruch, Nervensturm, Glatteis und Magnetsturm.':
+    'New events: Heartbeat in the Brood Nest, Gas Vortex, Hull Breach, Nerve Storm, Black Ice and Magnetic Storm.',
+  'Wählt euren Weg': 'Choose Your Path',
+  'Nach jedem Sektor wählt ihr auf der Sternenkarte das nächste Ziel. Online stimmt ihr ab.':
+    'After each sector you choose your next target on the star map. Online, you vote.',
+  'Frostschweif: Splitterdrohnen, Eisstürme und der Kryokoloss, dessen Panzer nur Hitze taut.':
+    'Frost Tail: splinter drones, ice storms and the Cryo Colossus, whose armor only heat can thaw.',
+  'Schiffsfriedhof: tote Geschütze erwachen, und der Totenadmiral kämpft im Dunkeln. Einer von euch trägt das Licht.':
+    'Ship Graveyard: dead guns wake, and the Dead Admiral fights in darkness. One of you carries the light.',
+  'Am Horizont': 'On the Horizon',
+  'Frostschweif und Schiffsfriedhof werfen ihre Schatten voraus: Gegner, Bosse, Kulissen und Musik stehen bereit.':
+    'Frost Tail and Ship Graveyard cast their shadows ahead: enemies, bosses, backdrops and music stand ready.',
+  'Höherer Sold': 'Higher Pay',
+  'Die Aufträge sind härter, dafür zahlt das Kommando 200 bis 300 Credits.':
+    'Orders are harder, but command now pays 200 to 300 credits.',
+  'Abzug und Steuer': 'Trigger and Stick',
+  'Neuer Mausmodus: Tastatur oder Gamepad lenken, die Maus feuert und zündet die Bombe.':
+    'New mouse mode: keyboard or gamepad steers, the mouse fires and drops the bomb.',
+  'Für den Ruhm': 'For Glory',
+  'Bestenliste, 20 Abzeichen, Lackierungen im Hangar und drei Aufträge je Lauf.':
+    'Leaderboard, 20 badges, hangar paints and three orders per run.',
+  'Neue Modi: Bossjagd und Bonus-Arcade. Dazu Speicherstand, Continues und eine Flugschule für Rekruten.':
+    'New modes: Boss Rush and Bonus Arcade. Plus save games, continues and a flight school for recruits.',
+  'Mitten im Lauf darf ein zweiter Pilot einsteigen, lokal oder online.':
+    'A second pilot can join mid-run, locally or online.',
+  'Die Hand am Steuer': 'Hand on the Controls',
+  'Das Schiff lässt sich mit der Maus fliegen: Bewegen lenkt, Linksklick feuert, Rechtsklick zündet die Bombe.':
+    'Fly with the mouse: move to steer, left click to fire, right click to drop a bomb.',
+  'Enge Pässe': 'Narrow Passes',
+  'Spaltwände, Engpässe und Slalom formen jeden Sektor. Schranken müssen aufgeschossen werden. Wer darunter eingeklemmt wird, ist verloren.':
+    'Split walls, narrows and slaloms shape every sector. Barriers must be shot open, and anyone crushed beneath one is lost.',
+  'Der Schwarm wird zahlreicher': 'The Swarm Multiplies',
+  'Größere Formationen, dichteres Feuer, und manche Welle kehrt gespiegelt zurück.':
+    'Larger formations, denser fire, and some waves return mirrored.',
+  'Je näher der Kern, desto zäher und schneller der Feind. Eure Macht wächst langsamer.':
+    'The closer to the Core, the tougher and faster the enemy. Your power grows more slowly.',
+  'Ein heller Klang': 'A Brighter Tune',
+  'Die Bonus-Etappen haben ihr eigenes, verspieltes Musikstück.':
+    'The bonus stages have their own playful tune.',
+  'Hinter den Kulissen: Der Testpilot': 'Behind the Scenes: The Test Pilot',
+  'Ein unermüdlicher Testpilot fliegt jetzt jeden Sektor ab und misst, wie lange er braucht.':
+    'A tireless test pilot now flies every sector and clocks how long it takes.',
+  'Zähere Gegner': 'Tougher Foes',
+  'Bosse halten länger durch, und die stärksten Kanonenstufen gibt es nur beim Händler.':
+    'Bosses last longer, and the strongest cannon levels are sold only by the trader.',
+  'Die Belohnung': 'The Reward',
+  'Nach jedem Boss folgt eine Bonus-Etappe: 60 Sekunden Minispiel um Medaillen und Credits.':
+    'After every boss comes a bonus stage: a 60-second minigame for medals and credits.',
+  'Der Tiefenschlund': 'The Deep Maw',
+  'Ein neuer Sektor in den Wolken eines Gasriesen: Sturmrochen, Funkenquallen und Blitzschranken.':
+    'A new sector in the clouds of a gas giant: storm rays, spark jellies and lightning barriers.',
+  'In der Tiefe atmet der Leviathan. Seine Kiemen öffnen sich im Wechsel.':
+    'In the depths breathes the Leviathan. Its gills open in turn.',
+  'Klarer Blick': 'Clear Sight',
+  'Neue Seitenleisten mit großer Schrift und Pixel-Icons für jeden Piloten.':
+    'New side panels with large text and pixel icons for each pilot.',
+  'Danksagung': 'Acknowledgements',
+  'Der Abspann nennt die Technik hinter dem Spiel.':
+    'The credits now name the technology behind the game.',
+  'Parade der Bestien': 'Parade of Beasts',
+  'Im Abspann ziehen die Gegner größer vorbei.':
+    'The enemies march by larger in the credits.',
+  'Letzte Worte': 'Last Words',
+  'Ein ausführlicherer Abschlusstext im Abspann, auf Deutsch und Englisch, während alle Gegner vorbeiziehen.':
+    'A fuller closing text in the credits, in English and German, while every enemy passes by.',
+  'Die Instrumente': 'The Instruments',
+  'Die Seitenleisten zeigen Schild, Leben, Bomben, Waffe und Module jedes Piloten. Die Energie der Bosse steht direkt über ihnen.':
+    'The side panels show each pilot\'s shield, lives, bombs, weapon and modules. Boss health hangs right above them.',
+  'Das Biest bekommt Zähne': 'The Beast Grows Teeth',
+  'Zwölf neue Gegnerarten, Hindernisse, Laserschranken und je Sektor ein Ereignis.':
+    'Twelve new enemy types, obstacles, laser barriers and an event in every sector.',
+  'Mini-Bosse zur Sektormitte und seltene Elite-Gegner mit goldenem Schein.':
+    'Mini-bosses midway through each sector and rare elite enemies with a golden glow.',
+  'Der Abspann endet mit persönlichen Worten und „Thanks for playing".':
+    'The credits close with personal words and "Thanks for playing".',
+  'Das Arsenal': 'The Arsenal',
+  'Drei Hauptwaffen: Plasma, Lanze und Schwarmnadeln. Dazu der Ladeschuss.':
+    'Three main weapons: Plasma, Lance and Swarm Needles. Plus the charge shot.',
+  'Nah beieinander spannt sich zwischen beiden Schiffen ein Energieband und stärkt eure Waffen.':
+    'Fly close together and an energy tether forms between your ships, strengthening your weapons.',
+  'Der Händler verkauft Module, und nach jedem Boss gibt es Bronze, Silber oder Gold.':
+    'The trader sells modules, and every boss earns you bronze, silver or gold.',
+  'Die lange Nacht': 'The Long Night',
+  'Ein Abspann mit eigener Musik, während beide Schiffe durch alle Sektoren stürzen.':
+    'Credits with their own music as both ships dive through every sector.',
+  'Pulsbombe, Kombo bis x8 und eine Rettungskapsel: Der Partner holt gefallene Piloten zurück.':
+    'Pulse bomb, combos up to x8 and an escape pod: your partner can bring fallen pilots back.',
+  'Alle Tasten frei belegbar, eine kleinere Trefferzone und ein teurerer Händler.':
+    'Fully remappable controls, a smaller hitbox and a pricier trader.',
+  'Tiefe Texturen': 'Deep Textures',
+  'Hintergründe in doppelter Schärfe: pulsierendes Gewebe, Rumpfplatten mit Warnstreifen, rostige Station unter Biomasse.':
+    'Backgrounds at twice the detail: pulsing tissue, hull plates with warning stripes, a rusted station beneath biomass.',
+  'Funken und Rauch': 'Sparks and Smoke',
+  'Funken, Rauch und Trümmer: Bosse qualmen, Treffer sprühen Schleim oder Metall, Triebwerke glühen.':
+    'Sparks, smoke and debris: bosses smolder, hits spray slime or metal, engines glow.',
+  'Luft zum Ausweichen': 'Room to Dodge',
+  'Die Gegnerwellen feuern weniger und langsamer. Ausweichen ist wieder möglich.':
+    'Enemy waves fire less and slower. Dodging is possible again.',
+  'Licht im Dunkeln': 'Light in the Dark',
+  'Neue Grafik mit doppelter Pixeldichte, Licht und Bloom, Druckwellen und Hitzeflimmern.':
+    'New graphics with double pixel density, light and bloom, shockwaves and heat haze.',
+  'Wer es schlicht mag, wählt im Optionsmenü die klassische Grafik.':
+    'Prefer it plain? Choose classic graphics in the options.',
+  'Das Erwachen': 'The Awakening',
+  'Ein kurzes Intro mit Pixel-Brot weckt das Spiel und den Ton.':
+    'A short intro with a pixel loaf wakes up the game and its sound.',
+  'Erster Kontakt': 'First Contact',
+  'Drei Sektoren, drei Taktik-Bosse, ein Händler und eine gemeinsame Kasse.':
+    'Three sectors, three tactical bosses, a trader and a shared purse.',
+  'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
+    'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */

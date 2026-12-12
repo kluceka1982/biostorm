@@ -1,728 +1,742 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.5';
+const VERSION = '0.5.6';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
+ * Stil (siehe CLAUDE.md): kurzer, stimmungsvoller Titel (`title`) und ein bis drei knappe Sätze aus
+ * Sicht der Piloten, Dark-SciFi-Ton, keine Technik (Dateien, Werte, Pixel), keine Namen von Personen.
+ * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
   {
+    v: '0.5.6',
+    date: '2026-12-12',
+    title: 'Das Logbuch neu geschrieben',
+    notes: ['Die Versionshistorie liest sich jetzt wie ein Logbuch der Flotte: jede Version mit eigener Überschrift und wenigen klaren Worten.']
+  },
+  {
     v: '0.5.5',
     date: '2026-12-12',
+    title: 'Das Nest erwacht',
     notes: [
-      'Herzschlag (Sektor 1) bedrohlicher: kommt jetzt dreimal im Brutnest statt einmal und wird jedes Mal stärker (tieferer Einzug, schnellerer Takt), die Schläge eines Ereignisses wachsen an, eine pochende rote Linie zeigt vorher, wie weit die Wand gleich rückt, der Rand wird dunkler. Engpass, Slalom und Spaltwand lassen dabei immer einen Weg offen (vorher konnte die Spaltwand mit dem Herzschlag einen Gang fast schließen), am Slalom-Zahn pocht nur die Gegenseite'
+      'Dreimal schlägt jetzt das Herz des Brutnests, jedes Mal tiefer und schneller.',
+      'Eine pochende rote Linie verrät, wie weit die Wände gleich zudrücken. Ein Weg bleibt immer offen.'
     ]
   },
   {
     v: '0.5.4',
     date: '2026-12-12',
+    title: 'Lebende Säcke',
     notes: [
-      'Brutsäcke der Brutmutter deutlich größer und besser zu sehen: matt rot im Dunkeln, aufblähend beim Anschwellen, leuchtend orange-weiß mit Ring. Wer einen dunklen Sack trifft, sieht und hört es: Der Sack krampft, eine graue Kruste wächst darüber, ein Ring läuft nach außen, dunkle Sporen stieben heraus, dazu ein absterbendes Brummen'
+      'Die Brutsäcke der Brutmutter sind größer und glühen deutlich auf, wenn sie verwundbar sind.',
+      'Wer einen dunklen Sack trifft, sieht ihn verkrusten und hört ihn sterbend brummen.'
     ]
   },
   {
     v: '0.5.3',
     date: '2026-12-12',
-    notes: ['Brutmutter allein: Öffnet sie sich von selbst, richten Treffer nur noch halben Schaden an. Der Takt der Brutsäcke ist damit allein der deutlich schnellere Weg']
+    title: 'Kein leichter Weg',
+    notes: [
+      'Wer allein gegen die Brutmutter fliegt, kommt nur im Takt der Brutsäcke wirklich durch ihren Panzer.'
+    ]
   },
   {
     v: '0.5.2',
     date: '2026-12-12',
+    title: 'Die Brutmutter erhebt sich',
     notes: [
-      'Brutmutter (Sektor 1) zäher, ihr Zug entscheidet jetzt auch allein: Die Brutsäcke leuchten im Takt, nur leuchtend getroffen reißt sie auf (dunkel getroffen versiegeln sie), sie öffnet sich nur noch selten und kurz von selbst, und nur die Säcke selbst sind verwundbar. Zu zweit blockiert Streufeuer auf beide Säcke den Partner nicht mehr. Schwarmnadeln lenken bei Brutmutter und Feuerwalze auf die Schwachstellen statt auf den Panzer'
+      'Sie ist zäher geworden. Nur wer ihre leuchtenden Brutsäcke im Takt trifft, reißt sie auf.',
+      'Schwarmnadeln suchen bei ihr und der Feuerwalze die Schwachstellen statt des Panzers.'
     ]
   },
   {
     v: '0.5.1',
     date: '2026-12-12',
-    notes: ['App-Symbol auch als Windows-Symbol (Phil): favicon.ico für den Browser-Tab (16, 32, 48 px) und biostorm.ico (16 bis 256 px) für eine Verknüpfung auf dem Desktop, beide im Ordner icons. In kleinen Größen zeigt es nur das Schiff, groß, ohne Ring']
+    title: 'Flagge zeigen',
+    notes: [
+      'Biostorm trägt sein Abzeichen jetzt auch im Browser-Tab und auf dem Windows-Desktop.'
+    ]
   },
   {
     v: '0.5.0',
     date: '2026-12-12',
+    title: 'Meilenstein: Bereit zum Ausrücken',
     notes: [
-      'Meilenstein v0.5.0 (Phil): Alle geplanten Schritte sind fertig. Neu seit v0.4.46: Resonanz als dritter Knopf mit Gleichklang-Klinge zu zweit, Koop-Training unter Extras, Mausempfindlichkeit und analoger Gamepad-Stick, abgestimmte Aufträge und Bossjagd mit sechs zufälligen Bossen, Dev-Modus zum Testen und die Smartphone-Version mit Touch-Stick und App-Symbol',
-      'Barrierefreiheit und Leistungsfeinschliff sind vorerst gestrichen (Phil)'
+      'Resonanz als dritter Knopf, Koop-Training, analoger Stick, Bossjagd mit sechs zufälligen Bossen und Biostorm auf dem Handy: Die Staffel ist vollständig ausgerüstet.'
     ]
   },
   {
     v: '0.4.56',
     date: '2026-12-12',
-    notes: ['Handy: Der Touch-Stick sitzt weiter innen und etwas höher, so bleibt mehr Platz zum Rand des Handys (Phil)']
+    title: 'Fester Griff',
+    notes: [
+      'Am Handy sitzt der Steuerstick weiter innen, der Daumen findet ihn leichter.'
+    ]
   },
   {
     v: '0.4.55',
     date: '2026-12-12',
+    title: 'Kampf in der Hosentasche',
     notes: [
-      'Smartphone und Tablet (Schritt 7): Im Querformat füllt das Spielfeld den ganzen Bildschirm, hochkant bittet ein Hinweis ums Drehen. Gesteuert wird mit einem festen Stick unten links (solange der Daumen darauf liegt, feuert das Schiff), rechts Knöpfe für Bombe und Resonanz, oben Pause und Vollbild. Option Touch-Seiten für Linkshänder. Schild, Leben, Bomben und Punkte stehen oben im Spielfeld, Menüs werden angetippt, der Raumcode kommt über die Bildschirmtastatur. Das Handy vibriert bei Treffern (Option Rumble, nicht auf iPhones). Über GitHub Pages lässt sich das Spiel als App auf den Startbildschirm legen und läuft dann randlos und offline'
+      'Biostorm läuft auf Smartphone und Tablet: quer gehalten, mit Daumen-Stick, Bombe und Resonanz auf eigenen Knöpfen.',
+      'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.'
     ]
   },
   {
     v: '0.4.54',
     date: '2026-12-12',
+    title: 'Hinter den Kulissen: Testgelände',
     notes: [
-      'Dev-Modus zum Testen (Phil), nur lokal per Doppelklick oder eigenem Server mit ?dev in der Adresse: neuer Punkt Dev im Hauptmenü mit Sprung in jeden Sektor (Wellen, Mini-Boss, beide Ereignisse, Boss, Bonus-Etappe, Händler, Sternenkarte), Cheats (unverwundbar, volle Kanone, unendlich Bomben, Resonanz voll, Spieltempo, Startkasse, Startwaffe), Trefferzonen und Info-Zeile, Story und Abspann sowie Fortschritt freischalten oder zurücksetzen. Im Spiel ein Dev-Untermenü in der Pause. Läufe mit Cheats zählen nicht'
+      'Ein geheimes Testgelände für Entwickler. Wer schummelt, landet in keiner Bestenliste.'
     ]
   },
   {
     v: '0.4.53',
     date: '2026-12-11',
+    title: 'Sechs Köpfe der Hydra',
     notes: [
-      'Bossjagd mit sechs zufälligen Bossen (Phil): Jeder Lauf fliegt das Brutnest, je zwei zufällige Sektoren der Ebenen 1 und 2 (leichtere zuerst) und den Befallenen Kern, statt alle zwölf am Stück. Die Bossjagd-Aufträge sind an die kürzere Strecke angepasst (drei Bosse ohne Pulsbombe, zwei Bosse unter 60 Sekunden, Gold in zwei Boss-Wertungen, Resonanz 6-mal bzw. zu zweit 12-mal)'
+      'Die Bossjagd führt jetzt durch sechs zufällige Bosse statt alle zwölf. Jede Jagd nimmt einen anderen Weg zum Kern.'
     ]
   },
   {
     v: '0.4.52',
     date: '2026-12-11',
+    title: 'Neue Befehle',
     notes: [
-      'Bossjagd und Aufträge abgestimmt (Schritt 6): Die Bossjagd hat eigene Aufträge (sechs Bosse ohne Pulsbombe, drei Bosse unter 60 Sekunden, Gold in drei Boss-Wertungen, Resonanz zünden, neu: einen Boss ohne Treffer), Gold ist dort wieder möglich (Pulsbomben statt Kombo in der Wertung), die Reihenfolge der zwölf Bosse folgt den gemessenen Bosszeiten (Kryokoloss nicht mehr an dritter Stelle). Im Lauf strenger: sechs Elite-Gegner, zwei Bosse unter 45 Sekunden, zu zweit Resonanz 40-mal'
+      'Die Bossjagd bekommt eigene Aufträge, darunter einen Boss ohne einen einzigen Treffer.',
+      'Im normalen Lauf verlangt das Kommando mehr: Elite-Jagd, schnelle Bosskämpfe, Resonanz im Gleichklang.'
     ]
   },
   {
     v: '0.4.51',
     date: '2026-12-11',
+    title: 'Feingefühl',
     notes: [
-      'Gamepad-Stick jetzt analog (Phil): leicht gekippt fliegt das Schiff langsam, voll gekippt mit dem gewohnten Höchsttempo, schräg genauso schnell wie gerade. Neue Option Stick-Totzone (Klein / Mittel / Groß, Standard Mittel) gegen Wandern alter Sticks. Steuerkreuz, Tastatur und Menüs bleiben wie bisher, online geht der Stickwert des Gastes mit'
+      'Der Gamepad-Stick steuert jetzt analog: leicht gekippt schleichen, voll gekippt rasen.',
+      'Eine Totzone bändigt ausgeleierte Sticks.'
     ]
   },
   {
     v: '0.4.50',
     date: '2026-12-11',
+    title: 'Ruhige Hand',
     notes: [
-      'Neue Option Mausempfindlichkeit (Optionen → Eingabe): fünf Stufen von Sehr langsam bis Sehr schnell, Standard Normal wie bisher; links/rechts stuft ab und auf. Das Schiff fliegt nie schneller als mit Tasten, höhere Stufen brauchen nur weniger Mausweg. Optionsliste rückt etwas enger zusammen'
+      'Die Mausempfindlichkeit lässt sich in fünf Stufen einstellen.'
     ]
   },
   {
     v: '0.4.49',
     date: '2026-12-11',
+    title: 'Eigene Übungsstrecke',
     notes: [
-      'Koop-Training als eigener Punkt unter Extras (Phil): Die vier Koop-Übungen aus v0.4.48 sind aus der Flugschule herausgelöst, die Flugschule ist wieder kurz (zu zweit 6 Stationen). Das Koop-Training läuft zu zweit oder allein mit Solo-Ersatz und zählt nicht für das Abzeichen Flugschüler'
+      'Das Koop-Training hat seinen eigenen Platz unter Extras. Die Flugschule ist wieder kurz und knackig.'
     ]
   },
   {
     v: '0.4.48',
     date: '2026-12-11',
+    title: 'Gemeinsam lernen',
     notes: [
-      'Flugschule: vier neue Koop-Übungen nach dem Energieband. Doppeltreffer (zwei Knoten fast gleichzeitig treffen, zu zweit jeder einen), Halten und holen (einer hält das Schott per Beschuss offen, der andere holt den Kern), Köder und Schütze (einer lockt die Panzerattrappe, dann klappt sie für den Partner auf) und Band als Anker (verbunden spürt man den Sog kaum, am Rand verschlingt er die Lichtkörner wieder)',
-      'Jede Übung nennt, wo das Muster später wiederkommt (Sektoren und Mini-Bosse). Allein laufen alle vier mit dem Solo-Ersatz wie im Spiel: längeres Fenster, länger offenes Schott, Ladeschuss knackt den Panzer, schwächerer Sog'
+      'Vier neue Koop-Übungen: Doppeltreffer, Halten und holen, Köder und Schütze, Band als Anker.',
+      'Jede Übung verrät, wo im Einsatz das Muster wiederkommt. Allein gibt es einen Ersatz.'
     ]
   },
   {
     v: '0.4.47',
     date: '2026-12-11',
+    title: 'Resonanz',
     notes: [
-      'Neuer dritter Knopf: Resonanz. Abschüsse (mehr mit hoher Kombo) und Schaden an offenen Schwachstellen eines Bosses füllen die Resonanz-Leiste jedes Piloten; ist sie voll, zündet der Knopf 4 Sekunden Überladung: Die Hauptwaffe feuert 1,5-mal so schnell und der Ladeschuss ist sofort bereit. Ein Treffer halbiert die Leiste; zu zweit zählt jeder Abschuss mehr, weil man sich die Gegner teilt',
-      'Gleichklang: Zünden beide Piloten innerhalb von 0,6 Sekunden, wird das Energieband zur Klinge (bis doppelte Reichweite), die Gegner zerschneidet und Gegnerkugeln löscht. Bosse und Mini-Bosse treffen nur die schnelleren Schüsse an offenen Schwachstellen, die Klinge schont sie, so bleiben Taktik und Koop-Züge Pflicht',
-      'Tasten: Pilot 1 E, Pilot 2 Shift rechts (nicht mehr zweite Bombentaste), Gamepad Y/△ und LB/L1, Maus Mittelklick oder Seitentaste; alles umbelegbar, gespeicherte Belegungen bleiben gültig',
-      'Leiste in den Seitenleisten, Ring ums Schiff wenn bereit, drei neue Klänge, Rumble, Station in der Flugschule, Auftrag "Resonanz 25-mal zünden", Abzeichen Gleichklang, Nachhall (Boss in der Überladung besiegen) und Weltenklang (Gleichklang in jedem der zwölf Sektoren) mit Lackierung Resonanz'
+      'Ein dritter Knopf: Abschüsse laden die Resonanz, voll entfesselt sie vier Sekunden Überladung mit rasendem Feuer.',
+      'Zünden beide Piloten fast zugleich, wird das Energieband zur Klinge, die Gegner zerschneidet und Kugeln löscht.',
+      'Neue Abzeichen und die Lackierung Resonanz warten auf alle, die im Gleichklang fliegen.'
     ]
   },
   {
     v: '0.4.46',
     date: '2026-12-11',
-    notes: ['Projektregeln und Code-Kommentare auf zwölf Sektoren nachgezogen (keine Änderung im Spiel)']
+    title: 'Hinter den Kulissen: Ordnung im Logbuch',
+    notes: [
+      'Die Bordbücher wurden auf zwölf Sektoren nachgeführt. Im Spiel ändert sich nichts.'
+    ]
   },
   {
     v: '0.4.45',
     date: '2026-12-11',
+    title: 'Die Echogrotte singt',
     notes: [
-      'Neuer Sektor Echogrotte (Ebene 1): ein hohler Kristall-Asteroid, in dem alles singt. Eigene Schüsse prallen an Kristall ab (Wände, Bildränder, Kristallbrocken, Spaltwand), höchstens dreimal, und treffen über Bande härter; beide Schiffe senden im Takt Sonarringe aus. Schallflatterer (nur im Sonar sichtbar), Stimmgabeltürme (Ringwellen, im leisen Halbtakt durchfliegen), Kristallschnecken (nach einem Treffer kurz weich) und Drusenaugen in der Wand (nur über Bande zu treffen)',
-      'Ereignisse Resonanzbeben (Splitter regnen in Bahnen) und Stille (die Musik bricht ab, nur die Sonarringe zeigen die Grotte), Mini-Boss Kristallweber (Koop-Zug: die Zinken seiner Stimmgabel im Takt abwechselnd treffen), Boss Glockenwurm "Der singende Abgrund" (in den Liedpausen leuchten Risse, Schulterrisse nur über Bande, zu zweit gleichzeitig = Gleichklang), Koop-Manöver Klangdruse und Echopaar, Bonus-Etappe Klangtunnel, eigene Musik, Abzeichen Unberührt: Glockenwurm und Über Bande, Lackierung Amethyst'
+      'Ein hohler Kristall-Asteroid, in dem alles klingt. Eure Schüsse prallen am Kristall ab und treffen über Bande härter.',
+      'Wenn die Musik verstummt, zeigen nur noch eure Sonarringe die Grotte.',
+      'In der Tiefe wartet der Glockenwurm, „Der singende Abgrund".'
     ]
   },
   {
     v: '0.4.44',
     date: '2026-12-11',
+    title: 'Die Sonnenkorona brennt',
     notes: [
-      'Neuer Sektor Sonnenkorona (Ebene 1): Flug dicht über einem sterbenden Stern, das Licht kommt von unten. Bei einer Sonneneruption rollt eine Strahlungswelle von unten über das Bild, nur der Schatten der Schildfelsen schützt (die Welle löscht auch Gegnerkugeln und versengt Gegner); Plasmaquallen, die sich teilen, Sonnensegler, die Schüsse schlucken, Fleckenminen und Kometenspeier',
-      'Zweites Ereignis Magnetschlinge (Feldlinien legen sich als zähe, brennende Schlingen über das Feld), Mini-Boss Glutmotte (Koop-Zug Schattenwurf: einer fliegt dicht unter ihr, sie klappt die Flügel ein und der andere trifft den Leib), Boss Heliarch, "Der Sonnentrinker": trinkt über drei Rüssel aus dem Stern, Spiegelflügel werfen Schüsse zurück, sein Brennstrahl bleibt an Felsen hängen; ohne Rüssel erstickt er und zeigt den Kern. Neue Todesart Sonnenfinsternis',
-      'Koop-Manöver Sonnenschirm (eine Hitzeschild-Platte zu zweit tragen, ihr Schatten schützt und die Welle lädt eine Lichtlanze) und Schattenbrücke (über das Energieband reicht der Schatten des Partners bis zu dir), Bonus-Etappe Sonnenwind, eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Heliarch und Schattenspringer, Lackierungen Korona und Sonnenfinsternis; Bossjagd und Abspann-Parade mit dem neuen Sektor'
+      'Flug dicht über einem sterbenden Stern. Rollt die Eruption heran, schützt nur der Schatten der Schildfelsen.',
+      'Der Heliarch, „Der Sonnentrinker", saugt den Stern aus. Kappt seine Rüssel, und er erstickt.',
+      'Zu zweit tragt ihr einen Sonnenschirm aus Hitzeschild-Platten durch den Sturm.'
     ]
   },
   {
     v: '0.4.43',
     date: '2026-12-11',
+    title: 'Die Vorläufergruft öffnet sich',
     notes: [
-      'Neuer Sektor Vorläufergruft (Ebene 2): uralte Gruft unter einem toten Mond. Rundtore öffnen sich nur über Druckrunen (zu zweit beide gleichzeitig halten sprengt die ganze Mauer, allein eine Zeitrune), Wächterstatuen mit Blickkegeln bremsen und beschießen, wen sie sehen, und öffnen nur dann ihr Auge; Runendrohnen, Obelisken, Wächtermasken und Grabkäfer; Ereignisse Einsturz und Fluch der Wächter, Mini-Boss Skarabäuswächter (Strahl weit zur Seite locken), Boss Obsidiankoloss (Runensteine in der gezeigten Folge treffen, zu zweit paarweise), Bonus-Etappe Grabschacht, eigene Musik, Abzeichen und Lackierung'
+      'Eine uralte Gruft unter einem toten Mond. Runen öffnen die Tore, Wächterstatuen sehen alles.',
+      'Der Obsidiankoloss fällt nur, wenn ihr seine Runensteine in der richtigen Folge trefft.'
     ]
   },
   {
     v: '0.4.42',
     date: '2026-12-11',
+    title: 'Die Trugbild-Bastion',
     notes: [
-      'Neuer Sektor Trugbild-Bastion (Ebene 2 der Sternenkarte), eine Maschinenfestung, die der Schwarm übernommen hat. Regel des Sektors: Nur Echtes wirft einen Schatten. Holo-Wände zum Durchfliegen und Durchschießen neben echten, die blockieren; Spiegelschiffe, die die Bewegung eines Piloten spiegeln und nur beim Feuern verwundbar sind, Glitch-Drohnen mit flackernder Vorwarnung, Projektor-Türme, die Trugbilder anderer Gegner ins Feld werfen (ein Lichtfaden verrät sie), Scanner mit Suchkegeln',
-      'Ereignisse Systemabsturz (Holo-Wände werden im Takt massiv, Gegnerkugeln frieren ein) und Spiegelsaal (die Mitte wird zum Spiegel, jeder Gegner bekommt ein Trugbild; spiegelbildlich fliegen bricht ihn), Mini-Boss Spiegelwächter mit drehbarem Spiegelschild (Koop: zwei Treffer aus zwei Winkeln zugleich), Boss Der Vielgesichtige, "Das Echo der Maschine": teilt sich in drei Körper; kreuzen sich die Peilstrahlen beider Piloten auf dem echten, ist er entlarvt, allein schafft das ein Ladeschuss. Neue Todesart Bildfehler',
-      'Koop-Manöver Kreuzpeilung und Spiegelsaal, Bonus-Etappe Datenstrom (echte Pakete fangen, Fälschungen werfen keinen Schatten), eigene Musik, Kartensymbol, Hintergründe, Abzeichen Unberührt: Der Vielgesichtige und Kreuzpeilung, Lackierung Neonphantom; Bossjagd und Abspann-Parade mit dem neuen Sektor'
+      'Eine vom Schwarm übernommene Maschinenfestung voller Illusionen. Ihr Gesetz: Nur Echtes wirft einen Schatten.',
+      'Der Vielgesichtige, „Das Echo der Maschine", teilt sich in drei Körper. Kreuzt eure Peilstrahlen auf dem echten.'
     ]
   },
   {
     v: '0.4.41',
     date: '2026-12-11',
+    title: 'Neue Sterne am Horizont',
     notes: [
-      'Sternenkarte vorbereitet für zehn Orte (1-5-5-1): Reihen mit mehr Orten rücken enger zusammen, jeder Ort behält höchstens drei Wege zur nächsten Ebene. Vier neue Sektoren sind angelegt und erscheinen, sobald sie fertig sind: Sonnenkorona, Echogrotte, Vorläufergruft und Trugbild-Bastion'
+      'Die Sternenkarte weitet sich für zehn Orte. Vier unbekannte Sektoren warten noch im Dunkeln.'
     ]
   },
   {
     v: '0.4.40',
     date: '2026-12-10',
+    title: 'Eigentum der Flotte',
     notes: [
-      'Neue Lizenz: Biostorm ist jetzt "Alle Rechte vorbehalten" (Copyright 2026 Philipp Kluck). Der Code bleibt einsehbar, Nutzung, Kopie, Änderung und Weitergabe nur mit schriftlicher Erlaubnis; PixiJS und PeerJS behalten ihre MIT-Lizenz'
+      'Biostorm steht jetzt unter „Alle Rechte vorbehalten".'
     ]
   },
   {
     v: '0.4.39',
     date: '2026-12-10',
+    title: 'Der Hangar',
     notes: [
-      'Hangar übersichtlicher und mit neuen Schiffsformen: Jeder Pilot hat eine eigene, deckende Bühne mit großem Schiff, alle Formen als Leiste und alle Lackierungen als Farbfelder (mit der Maus anklickbar, Gesperrtes zeigt sein Abzeichen). Sechs Schiffsformen, rein optisch, durch Abzeichen freigeschaltet: Sichel (Kurzer Prozess), Rochen (Bergungstrupp), Amboss (Feuerfest), Horizontsegler (Kurvenschütze), Wrackläufer (Zweite Welle), Sporenjäger (Schwarmbrecher). Online sieht der Partner Form und Lackierung'
+      'Jeder Pilot hat seine eigene Bühne mit großem Schiff, Formen und Farbfeldern.',
+      'Sechs neue Schiffsformen, rein optisch, verdient über Abzeichen: Sichel, Rochen, Amboss, Horizontsegler, Wrackläufer und Sporenjäger.'
     ]
   },
   {
     v: '0.4.38',
     date: '2026-12-10',
+    title: 'Auftritt der Wächter',
     notes: [
-      'Mini-Bosse mit kleiner Boss-Bühne: Beim Erscheinen pulsiert der Rand rot, nach der Ankunft folgen ein Landestoß mit Druckwelle und ein kleiner Namenszug (z. B. GLETSCHERKRABBE, Mini-Boss). Im Kampf werfen sie Bodenschatten, haben eine Aura in ihrer Farbe und der Rand wird etwas dunkler. Beim Abschuss zerbrechen sie kurz: Sie zucken, blinken, Risse brechen auf, dann der Knall je nach Art (platzen, versinken, zerspringen, schmelzen, in sich zusammenfallen); die Wagen des Panzerzugs zerbrechen nacheinander'
+      'Mini-Bosse landen mit Druckwelle, tragen ihren Namen ins Bild und zerbrechen beim Abschuss in einem eigenen Todeskampf.'
     ]
   },
   {
     v: '0.4.37',
     date: '2026-12-10',
+    title: 'Größer, wilder, hungriger',
     notes: [
-      'Mini-Bosse größer und bedrohlicher: Brutmutter mit Chitinbeinen und Fangfäden, Leitrochen mit Stachelschwanz und knisternden Schwingen, Panzerzug mit Geschützkuppeln (Lok und Schlusswagen mit Rammpflug), Säurespeier mit Hörnern und Säure-Fangarmen, Gletscherkrabbe mit Stelzbeinen und Eisnadelkamm, Abschleppkreuzer mit Kasematten, Feuerwalze mit Stachelreihen und Sichelklingen, Ereigniswächter mit Dornen und Scherbenring. Trefferzonen und Koop-Punkte angepasst'
+      'Die Mini-Bosse sind gewachsen: Chitinbeine, Stachelschwänze, Hörner, Klingen und Geschützkuppeln.'
     ]
   },
   {
     v: '0.4.36',
     date: '2026-12-10',
+    title: 'Die Ankunft der Giganten',
     notes: [
-      'Endbosse bedrohlicher, Auftritt und Abgang dramatischer: In der Bosswarnung wird es dunkel, der Rand pulsiert rot und der riesige Schatten des Bosses zieht über die Piloten hinweg. Nach dem Dreh aus der Tiefe landet er mit Druckwelle, erwacht leuchtend, und sein Name steht mit Beinamen groß im Bild. Im Kampf dunkler Bildrand, Bodenschatten und eine eigene Aura je Boss (Blitze, Suchscheinwerfer, Eisnebel, Geisterlicht, Glut, Lichtschlucker). Abgang je Boss verschieden (platzen, versinken, zerspringen, schmelzen, Kernschmelze, in sich zusammenfallen): Risse brechen auf, Explosionen immer dichter, Weißglut, Zeitlupe, dann Blitz und Druckwelle. Neue Klänge für Landung und Schlussknall'
+      'Vor jedem Boss wird es dunkel, und sein Schatten zieht über euch hinweg. Dann landet er, erwacht und nennt seinen Namen.',
+      'Jeder Boss stirbt auf seine Art: Er zerspringt, versinkt, schmilzt oder fällt in sich zusammen, in Zeitlupe und mit grellem Schlussknall.'
     ]
   },
   {
     v: '0.4.35',
     date: '2026-12-10',
+    title: 'Im richtigen Moment',
     notes: [
-      'Koop-Züge der Mini-Bosse bewusster: Brutsäcke und Bremsklötze der Feuerwalze leuchten nur kurz im Takt (dunkel getroffen versiegeln sie), die Brutmutter hält dabei inne und die Walze bremst; die Gletscherkrabbe packt nur, wer dicht unter sie fliegt (Eiskristall-Linie); der Ereigniswächter öffnet seine Lücke erst, wenn ein Ladeschuss ihn lockt'
+      'Die Schwächen der Mini-Bosse leuchten nur kurz im Takt. Wer zu früh schießt, versiegelt sie.'
     ]
   },
   {
     v: '0.4.34',
     date: '2026-12-10',
+    title: 'Das Herz ruft',
     notes: [
-      'Finale eindringlicher: Vor dem Schwarmherz läuft eine kurze Sequenz (Stille, ein immer schnellerer Herzschlag, Adern wachsen ins Bild, der riesige Schatten des Herzens schiebt sich heran, Gebrüll). Der Reaktor rutscht danach in drei schweren Rucken an seinen Klauen herab, der Kern zündet, Namenszug. Eigene Finale-Musik in drei Teilen, die mit jeder Phase schneller und härter wird (150, 164, 176 BPM). Phasenwechsel mit Blitz und Druckwelle, langer Todeskampf: krampfende Herzschläge, Explosionen über das ganze Herz, Stillstand, greller Schlussknall'
+      'Vor dem Finale: Stille, ein rasender Herzschlag, Adern kriechen ins Bild, dann brüllt das Schwarmherz.',
+      'Eigene Finale-Musik in drei Teilen, die mit jeder Phase härter wird, und ein langer, krampfender Todeskampf.'
     ]
   },
   {
     v: '0.4.33',
     date: '2026-12-10',
+    title: 'Nur gemeinsam',
     notes: [
-      'Mini-Bosse im Koop deutlich zäher: zu zweit dreifache Energie, der alte Weg richtet nur noch ein Drittel Schaden an, das Energieband trifft sie nicht mehr; der Koop-Zug entscheidet jetzt den Kampf (allein unverändert)'
+      'Zu zweit sind die Mini-Bosse weit zäher. Nur ihr Koop-Zug bringt sie wirklich zu Fall.'
     ]
   },
   {
     v: '0.4.32',
     date: '2026-12-10',
+    title: 'Klare Bahn',
     notes: [
-      'Bonus-Etappen mit Ringen (Strömungsritt, Glutlauf) leichter und klarer: Ringe fliegen langsamer heran und sind größer, eine Zielmarke auf der Ebene zeigt schon beim Auftauchen, wo man durchfliegen muss, und ein schrumpfender Anzeigering zeigt, wann. Blitze im Strömungsritt kündigen sich länger an und kommen seltener (zu zweit noch etwas seltener), Medaillen etwas leichter'
+      'In Strömungsritt und Glutlauf zeigen Zielmarken früh, wo der Ring wartet. Die Blitze kündigen sich länger an.'
     ]
   },
   {
     v: '0.4.31',
     date: '2026-12-10',
-    notes: ['Horizontfresser: neuer gekrümmter Zielschuss. Seine Bahn leuchtet vorher als Punktkette auf und folgt dem Piloten, dann fliegt eine Salve genau diese Kurve durch den Drall; zu zweit wechselt das Ziel']
+    title: 'Die Kurve des Todes',
+    notes: [
+      'Der Horizontfresser zielt jetzt mit gekrümmten Salven. Eine leuchtende Punktkette zeigt die Bahn vorher an.'
+    ]
   },
   {
     v: '0.4.30',
     date: '2026-12-10',
+    title: 'Atempause',
     notes: [
-      'Nervensturm (Kern) deutlich langsamer: Die Impulsbänder mit der Lücke ziehen jetzt in knapp 5 Sekunden durchs Bild statt in gut 2 und kommen in größerem Abstand'
+      'Der Nervensturm im Kern zieht langsamer über das Feld. Die Lücke bleibt länger erreichbar.'
     ]
   },
   {
     v: '0.4.29',
     date: '2026-12-10',
+    title: 'Der Drall',
     notes: [
-      'Fehler behoben: Der Horizontfresser (Singularität) zog seine eigenen Kugeln in sein Loch zurück und war dadurch harmlos. Seine Kugeln drehen jetzt im Drall der Akkretionsscheibe nach außen und erreichen die Piloten auf gekrümmten Bahnen; kleine Löcher jagen schneller und länger'
+      'Der Horizontfresser verschluckte seine eigenen Kugeln. Jetzt schleudert der Drall sie auf gekrümmten Bahnen zu euch.'
     ]
   },
   {
     v: '0.4.28',
     date: '2026-12-10',
+    title: 'Stabile Verbindung',
     notes: [
-      'Online: Datenpakete vom Gastgeber rund ein Viertel kleiner (Listen als Tabelle, Wellenskript nur noch mit den Marken der Seitenleiste)',
-      'Online: Stiller Verbindungsabbruch wird nach 8 Sekunden ohne Lebenszeichen erkannt, und der zurückkehrende Gast wird sofort wieder angenommen'
+      'Online fließen weniger Daten, und ein stiller Verbindungsabbruch wird schnell bemerkt. Der Mitflieger kehrt sofort zurück.'
     ]
   },
   {
     v: '0.4.27',
     date: '2026-12-10',
-    notes: ['Fehler behoben: Ein Continue im Bosskampf holte statt des eigenen Bosses das Schwarmherz samt Finale-Musik']
+    title: 'Der falsche Gegner',
+    notes: [
+      'Ein Continue im Bosskampf rief versehentlich das Schwarmherz herbei. Jetzt kehrt der richtige Boss zurück.'
+    ]
   },
   {
     v: '0.4.26',
     date: '2026-12-10',
+    title: 'Stille zwischen den Sternen',
     notes: [
-      'Story mit mehr Luft: stille, schwarze Pausen vor und nach jedem Abschnitt (Vorspann, Start, Epilog, Twist), damit die Musik ausklingen kann',
-      'Vorspann-Bilder jetzt je drei Takte lang, der letzte Takt atmet jeweils nur mit Dröhnen und Hall aus; der Epilog holt vor der Heimkehr-Melodie kurz Luft, der Twist läuft länger und blendet langsamer aus'
+      'Die Story lässt sich Zeit: schwarze, stille Pausen zwischen den Abschnitten, damit die Musik nachklingen kann.'
     ]
   },
   {
     v: '0.4.25',
     date: '2026-12-10',
+    title: 'Im Takt der Bilder',
     notes: [
-      'Vorspann-Musik bedrohlicher und im Takt der Bilder: jedes Bild dauert genau zwei Takte, beim Start der Schiffe ein treibender Anlauf, der direkt in die Musik des ersten Sektors führt',
-      'Story-Ende geteilt: Herz, Nester und Heimflug kommen vor den Credits, die Spore mit "ENDE?" als Szene nach den Credits',
-      'Epilog-Musik erst feierlich und fröhlich, beim Twist nach den Credits düster mit Herzschlag im Takt der Spore, bis zur Stille ausgeblendet'
+      'Die Vorspann-Musik ist bedrohlicher und führt mit einem treibenden Anlauf direkt in den ersten Sektor.',
+      'Nach dem Abspann wartet noch eine letzte Szene.'
     ]
   },
   {
     v: '0.4.24',
     date: '2026-12-10',
+    title: 'Wolf und Rabe',
     notes: [
-      'Story-Vorspann vor dem ersten Lauf: fünf Pixel-Bilder mit einer kleinen 80er-SciFi-Geschichte um das Kerberos-System und die zwei Abfangjäger Wolf und Rabe, Text wie auf der Schreibmaschine, eigene Musik',
-      'Story-Epilog nach dem Sieg, vor dem Abspann: vier Bilder vom Ende des Schwarms und dem Heimflug, mit einem Twist zum Schluss und eigener Musik',
-      'Taste oder Klick zeigt den Text ganz bzw. blättert weiter, Esc überspringt; online sehen beide die Story gleichzeitig und jeder darf für beide weiterblättern',
-      'Neu unter Extras: Story mit Vorspann und Epilog (Epilog nach dem ersten Sieg)'
+      'Vor dem ersten Lauf erzählt ein Vorspann, wie das Kerberos-System verstummte und zwei Abfangjäger aufbrachen.',
+      'Nach dem Sieg folgt ein Epilog vom Ende des Schwarms und dem Heimflug. Beides auch unter Extras.'
     ]
   },
   {
     v: '0.4.23',
     date: '2026-12-10',
-    notes: ['Logo in der Kopfzeile steht im Fenstermodus mittig über dem Spielfeld']
+    title: 'Das Banner in der Mitte',
+    notes: [
+      'Im Fenstermodus steht das Logo mittig über dem Spielfeld.'
+    ]
   },
   {
     v: '0.4.22',
     date: '2026-12-10',
+    title: 'Der Schild knackt',
     notes: [
-      'Knackigerer Schildtreffer-Sound: heller Knacks, klirrender Schild und ein kurzer Schlag im Rumpf',
-      'Bei wenig Schild (30 oder weniger) kommt ein leiser Warnpuls mit schwachem rotem Randschimmer, unter 15 schneller; online nur für das eigene Schiff'
+      'Treffer am Schild klingen härter. Wird der Schild knapp, pocht ein leiser Warnpuls.'
     ]
   },
   {
     v: '0.4.21',
     date: '2026-12-10',
+    title: 'Jeder Treffer zählt',
     notes: [
-      'Deutlicheres Treffer-Feedback: Das Schiff blinkt mehrmals auf, ein Schildring platzt mit Funken, der Bildrand pulsiert kurz rot (online nur beim eigenen Schiff) und der Schildbalken in der Seitenleiste flackert',
-      'Schildblase um das Schiff, solange es nach einem Treffer, dem Wiedereinstieg oder einer Pulsbombe unverwundbar ist',
-      'Rumble am Gamepad (Xbox, PlayStation, Switch Pro), gestaffelt nach Ereignis: Wand, Treffer, Schild knapp, Abschuss, Pulsbombe, Boss-Auftritt und Boss-Explosion; zu zweit lokal pro Gamepad, online nur für das eigene Schiff',
-      'Neue Option "Rumble" im Optionsmenü (Aus, Sanft, Voll), beim Umschalten mit kurzem Testpuls'
+      'Treffer spürt man: Das Schiff blinkt, der Schild platzt in Funken, der Rand glüht rot.',
+      'Gamepads rumpeln bei Treffern, Bomben und Bossen. Die Stärke lässt sich einstellen.'
     ]
   },
   {
     v: '0.4.20',
     date: '2026-12-10',
+    title: 'Im Licht des Sektors',
     notes: [
-      'Rahmen um das Spielfeld in der Farbe des laufenden Sektors: Lichthof, Sternenstaub außen, Stahlfassung mit Pixel-Eckwinkeln; beim Sektorwechsel gleitet die Farbe über',
-      'Spielfeld skaliert stufenlos und füllt das Fenster, statt in halben Stufen viel schwarzen Rand zu lassen',
-      'Neue Lauf-Karte in der Seitenleiste: Route der vier Ebenen, Aufträge mit Fortschritt und online die Verbindung (Empfangsbalken und Ping)',
-      'Sektor-Fortschritt als Strecke mit Marken für Ereignisse, Mini-Boss und Boss'
+      'Der Rahmen ums Spielfeld nimmt die Farbe des Sektors an, und das Spielfeld füllt das ganze Fenster.',
+      'Die Seitenleiste zeigt eure Route, eure Aufträge und online die Verbindung.'
     ]
   },
   {
     v: '0.4.19',
     date: '2026-12-10',
+    title: 'Ein Gesicht für den Schwarm',
     notes: [
-      'Neues Logo: Pixel-Schriftzug mit befallenem BIO (Adern, Schleimtropfen, ein blinzelndes Auge im O) und Stahl-STORM, im Titel, im Abspann und klein oben links',
-      'Vollbild-Knopf sitzt im Fenstermodus jetzt unten rechts neben der Tastenhilfe'
+      'Ein neues Logo: befallenes BIO mit blinzelndem Auge, darunter stählernes STORM.'
     ]
   },
   {
     v: '0.4.18',
     date: '2026-12-10',
+    title: 'Der Weg zurück',
     notes: [
-      'Online hosten und beitreten haben unten einen Zurück-Eintrag wie die anderen Untermenüs (Maus, Esc oder B/○); beim Hosten bricht jetzt auch B/○ ab'
+      'Die Online-Menüs haben einen Zurück-Eintrag wie alle anderen.'
     ]
   },
   {
     v: '0.4.17',
     date: '2026-12-10',
+    title: 'Schwächen im Panzer',
     notes: [
-      'Koop-Züge der Mini-Bosse: Zu zweit hat jeder Mini-Boss eine Schwäche, die Zusammenspiel braucht (Brutsäcke gemeinsam treffen, Leitrochen durchs Energieband, Gletscherkrabbe als Köder, Bremsklötze der Feuerwalze, Panzerzug stauchen, Tauziehen am Haken, Ereigniswächter füttern und von der anderen Seite treffen, Säurespeier würgen lassen); der alte Weg bleibt langsamer offen, allein gibt es einen Ersatz',
-      'Neue Abzeichen Doppelschlag und Eingeschworen, Lackierung Gespann'
+      'Zu zweit hat jeder Mini-Boss eine Schwäche, die nur Zusammenspiel offenlegt: Köder, Tauziehen, Kreuzfeuer.',
+      'Neue Abzeichen und die Lackierung Gespann.'
     ]
   },
   {
     v: '0.4.16',
     date: '2026-12-10',
+    title: 'Seite an Seite',
     notes: [
-      'Koop-Manöver im Flug: Jeder Sektor hat zwei Mechaniken, die zu zweit Zusammenspiel verlangen (z. B. Membranknoten gleichzeitig treffen, Blitz durchs Energieband, gekreuzte Schalter beim Alarm, Lampenträger im Stromausfall, Schmiedepresse, Gegengewicht am Loch); allein gibt es einen Ersatz',
-      'Neue Abzeichen Seite an Seite und Eingespielt, Lackierung Zwillingsstern'
+      'Jeder Sektor verlangt jetzt Zusammenspiel im Flug: Knoten gleichzeitig treffen, Blitze durchs Energieband leiten, im Stromausfall die Lampe tragen.',
+      'Allein gibt es einen Ersatz. Neue Abzeichen und die Lackierung Zwillingsstern.'
     ]
   },
   {
     v: '0.4.15',
     date: '2026-12-10',
+    title: 'Atempause im Gefecht',
     notes: [
-      'Pausenmenü im Stil des neuen Hauptmenüs: Überschrift mit Sektorname, Einträge mit Icons und Einflug, Aufträge als Tafel rechts, Tastenhilfe unten; Optionen in der Pause gegliedert wie im Titel'
+      'Das Pausenmenü trägt den Stil des Hauptmenüs, mit Sektorname und euren Aufträgen.'
     ]
   },
   {
     v: '0.4.14',
     date: '2026-12-10',
+    title: 'Die Kommandobrücke',
     notes: [
-      'Hauptmenü neu gestaltet: Gruppen Spielen, Online und Mehr mit Pixel-Icons, Fortsetzen zeigt Sektor, Piloten und Continues, Tafel Pilotenakte mit Bestwert, Abzeichen, Bossen und Sektoren, Tastenhilfe für Tastatur oder Gamepad; Menüpunkte fliegen mit eigenem Klang ein, Optionen, Extras und Online-Bildschirm im selben Stil'
+      'Das Hauptmenü ist neu: Pixel-Icons, eure Pilotenakte mit Bestwert und Abzeichen, Menüpunkte fliegen mit eigenem Klang ein.'
     ]
   },
   {
     v: '0.4.13',
     date: '2026-12-10',
+    title: 'Feuer und Leere',
     notes: [
-      'Zwei neue Sektoren: Glutschmiede (Ebene 2, ein Lavamond) und Singularität (Ebene 3, ein Schwarzes Loch); die Sternenkarte zeigt jetzt alle acht Orte, ein Lauf bleibt vier Sektoren lang',
-      'Begrenzte Pfade: In jedem Lauf ist nicht jeder Ort von jedem aus erreichbar; nie gesäuberte Sektoren liegen als Schatten mit Fragezeichen auf der Karte',
-      'Glutschmiede: Schlackenkäfer, Funkenwerfer, Lavaschlangen und Hammerdrohnen; Ereignisse Lavaflut und Ascheregen, Mini-Boss Feuerwalze, Boss Ambossfürst (Kühlventile zerschießen, im Dampf schreckt er ab), Bonus-Etappe Glutlauf',
-      'Singularität: Die Schwerkraft zieht an den Schiffen und krümmt alle Schüsse; Umkreiser, Linsenaugen, Riftlinge und Kollapssterne; Ereignisse Gravitationswelle und Zeitblase, Mini-Boss Ereigniswächter, Boss Horizontfresser (beide Anker gleichzeitig zerstören), Bonus-Etappe Schleuderbahn',
-      'Neue Abzeichen (Unberührt: Ambossfürst und Horizontfresser, Feuerfest, Kurvenschütze), zwei neue Lackierungen, Bossjagd mit allen acht Bossen, beide Sektoren in der Abspann-Parade'
+      'Die Glutschmiede: ein Lavamond, beherrscht vom Ambossfürsten. Zerschießt seine Kühlventile.',
+      'Die Singularität: Ein Schwarzes Loch zieht an euren Schiffen und krümmt jeden Schuss. Dort lauert der Horizontfresser.',
+      'Nicht jeder Weg ist in jedem Lauf offen. Unbekannte Sektoren liegen als Schatten auf der Karte.'
     ]
   },
   {
     v: '0.4.12',
     date: '2026-12-10',
+    title: 'Trophäen aus dem Herzen',
     notes: [
-      'Die Abzeichen Herzstillstand und Hand in Hand schalten die Lackierungen Herzblut und Lichtbogen im Hangar frei',
-      'Im Abspann senkt sich über der Kern-Kulisse das besiegte Schwarmherz ins Bild und schlägt ein letztes Mal'
+      'Zwei Abzeichen des Finales schalten die Lackierungen Herzblut und Lichtbogen frei.',
+      'Im Abspann schlägt das besiegte Schwarmherz ein letztes Mal.'
     ]
   },
   {
     v: '0.4.11',
     date: '2026-12-10',
+    title: 'Hinter den Kulissen: Startcheck',
     notes: [
-      'Neuer Starttest (tools/starttest.mjs) vor jedem Push: startet das Spiel per Doppelklick und wie auf der Webseite und meldet jeden Fehler bis ins Hauptmenü und den ersten Flug'
+      'Vor jedem Start der Flotte läuft ein Startcheck, damit niemand vor leerem Himmel steht.'
     ]
   },
   {
     v: '0.4.10',
     date: '2026-12-10',
+    title: 'Das Schwarmherz',
     notes: [
-      'Finale neu: Das Schwarmherz kämpft in drei Phasen. Erst der riesige, überwucherte Reaktor mit Knochenklauen (drei Kühlschläuche kappen, jeder Herzschlag stößt einen Sporenring aus), dann zwei Hälften, deren Lichtbogen regelmäßig übers Feld fegt',
-      'Phase 3: Das nackte Herz senkt sich herab und füllt den oberen Bildschirm. Die Kammer ist nur zwischen zwei Schlägen offen, der Takt wird immer schneller; Fangranken fesseln einen Piloten, der Partner schießt ihn frei (solo lösen sie sich nach 2 s). Im Todeskampf rücken Fleischwände heran',
-      'Eigenes Boss-Thema für das Finale, Bossleiste zeigt die Phase als drei Rauten',
-      'Kern bedrohlicher: Knochenrippen im Hintergrund, vor dem Boss pulsiert der Bildrand im immer schnelleren Herzschlag',
-      'Neue Abzeichen Herzstillstand (Phase 3 ohne Treffer) und Hand in Hand (beide Reaktorhälften innerhalb einer Sekunde)'
+      'Das Finale in drei Phasen: ein überwucherter Reaktor mit Knochenklauen, zwei Hälften mit fegendem Lichtbogen und zuletzt das nackte Herz.',
+      'Die Kammer öffnet sich nur zwischen zwei Schlägen. Fangranken fesseln einen Piloten, der Partner schießt ihn frei.',
+      'Ein eigenes Boss-Thema und zwei neue Abzeichen.'
     ]
   },
   {
     v: '0.4.9',
     date: '2026-12-10',
+    title: 'Hitze und Schwerkraft',
     notes: [
-      'Grafik für die kommenden Sektoren Glutschmiede und Singularität: Gegner, Mini-Bosse, Ambossfürst und Horizontfresser, Hindernisse, Lava- und Akkretionsboden, Wände, Vordergrund und Kartensymbole',
-      'Eigene Musik für beide Sektoren (Glutschmiede schwer mit Ambossschlägen, Singularität tief mit Schwerkraft-Puls und gedehnten Flächen) und neue Klänge: Zischen, Hammerschlag, Lava, Schwerkraftwelle, Sprung, Kollaps, Zeitblase',
-      'Der Funkspruch beim Abflug auf der Sternenkarte ist wieder so laut wie die übrigen Effekte'
+      'Glutschmiede und Singularität nehmen Gestalt an: Gegner, Bosse, Kulissen und eigene Musik mit Ambossschlägen und Schwerkraftpuls.'
     ]
   },
   {
     v: '0.4.8',
     date: '2026-12-10',
+    title: 'Licht im Hangar',
     notes: [
-      'Hauptmenü erscheint wieder: Der Herzschlag-Wandeinzug brach den Titelbildschirm ab, solange noch kein Spiel lief'
+      'Das Hauptmenü blieb dunkel. Jetzt brennen die Lichter wieder.'
     ]
   },
   {
     v: '0.4.7',
     date: '2026-12-10',
+    title: 'Freie Sicht',
     notes: [
-      'Die Sektor-Wertung nach dem Boss blendet vor dem Sturzflug aus, damit der Sturzflug frei zu sehen ist; dafür bleibt sie eine Sekunde länger lesbar stehen'
+      'Die Sektor-Wertung bleibt länger stehen und blendet aus, bevor der Sturzflug beginnt.'
     ]
   },
   {
     v: '0.4.6',
     date: '2026-12-10',
+    title: 'Eine Karte voller Gift',
     notes: [
-      'Sternenkarte neu gestaltet: Der Kern verseucht die Karte mit rotem Schein und Ranken, die mit jeder Ebene wachsen; zwei driftende Nebel-Ebenen, funkelnde Sterne und ein Holo-Raster um euren Ort',
-      'Geschwungene Wege mit wandernden Lichtpunkten, Orte mit Schein und Umlaufring, eure Schiffe fliegen nach der Wahl den Weg entlang',
-      'Beim Abflug ein Funkspruch mit Rauschen, das Ziel flackert wie ein gestörtes Signal'
+      'Die Sternenkarte lebt: Der Kern verseucht sie mit rotem Schein und Ranken, die mit jeder Ebene wachsen.',
+      'Eure Schiffe fliegen den gewählten Weg, ein verrauschter Funkspruch meldet den Abflug.'
     ]
   },
   {
     v: '0.4.5',
     date: '2026-12-10',
+    title: 'Jeder Sektor hat zwei Gesichter',
     notes: [
-      'Jeder Sektor hat jetzt zwei spürbare Ereignisse: neu sind Herzschlag (Brutnest, die Wände ziehen sich im Takt zusammen), Gasstrudel (Tiefenschlund, zieht Schiffe und Kugeln an), Hüllenbruch (Kerberos, Sog und fliegende Trümmer), Nervensturm (Kern, Impulsbänder lähmen, nur eine Lücke ist sicher), Glatteis (Frostschweif, die Schiffe rutschen) und Magnetsturm (Schiffsfriedhof, ein wechselnder Pol zieht Schiffe, Kugeln und Schrott an)',
-      'Gewebefeld legt Schleimpfützen und hat grünen Dunst, Alarm hat Drehlichter, Trümmerfeld hat Staub und Funkenregen; eigene Klänge für die neuen Ereignisse',
-      'Balance-Bot kennt die Ereignisse; ganze Läufe über alle Wege nachgemessen'
+      'Neue Ereignisse: Herzschlag im Brutnest, Gasstrudel, Hüllenbruch, Nervensturm, Glatteis und Magnetsturm.'
     ]
   },
   {
     v: '0.4.4',
     date: '2026-12-10',
+    title: 'Wählt euren Weg',
     notes: [
-      'Sternenkarte: Nach jedem Sektor wählt ihr den nächsten (online stimmen beide ab), so nimmt jeder Lauf seinen eigenen Weg zum Kern; manche Kartenpunkte haben ein Extra für 10 % mehr Credits',
-      'Neuer Sektor Frostschweif (statt Tiefenschlund): Splitterdrohnen, Frostspinner mit bremsenden Netzen, Spiegelkristalle werfen Schüsse zurück, Kometenbrocken zerfallen; Ereignis Eissturm, Mini-Boss Gletscherkrabbe, Boss Kryokoloss (nur Hitze taut den Eispanzer: Verbundschuss oder Ladeschuss), Bonus-Etappe Polarlicht-Ritt',
-      'Neuer Sektor Schiffsfriedhof (statt Kerberos): Bergungsdrohnen mit Suchscheinwerfern, tote Geschütze fahren hoch, Treibminen, Enterkapseln; Ereignis Stromausfall, Mini-Boss Abschleppkreuzer mit Haken, Boss Totenadmiral (Kampf im Dunkeln: ein Pilot trägt den Scheinwerfer, Schwachstellen zeigen sich nur in seinem Licht), Bonus-Etappe Bergung',
-      'Neue Abzeichen (Sternenatlas, Wagemut, beide neuen Bosse ohne Treffer), drei neue Lackierungen, Bossjagd mit allen sechs Bossen, Bestenliste zeigt den geflogenen Weg',
-      'Beide Sektoren mit tools/balance.mjs an die Sektoren derselben Ebene angeglichen'
+      'Nach jedem Sektor wählt ihr auf der Sternenkarte das nächste Ziel. Online stimmt ihr ab.',
+      'Frostschweif: Splitterdrohnen, Eisstürme und der Kryokoloss, dessen Panzer nur Hitze taut.',
+      'Schiffsfriedhof: tote Geschütze erwachen, und der Totenadmiral kämpft im Dunkeln. Einer von euch trägt das Licht.'
     ]
   },
   {
     v: '0.4.3',
     date: '2026-12-10',
+    title: 'Am Horizont',
     notes: [
-      'Grafik und Musik für die kommenden Sektoren Frostschweif und Schiffsfriedhof vorbereitet (noch nicht spielbar): Gegner, Mini-Bosse, Bosse Kryokoloss und Totenadmiral, Hindernisse, Trümmer, Hintergründe und Wandtexturen',
-      'Eigene Musikstücke für beide Sektoren und für die Sternenkarte, dazu Klänge für Eis, Wracks und die Karte',
-      'Sektor-Symbole und Sternenhimmel für die kommende Sternenkarte'
+      'Frostschweif und Schiffsfriedhof werfen ihre Schatten voraus: Gegner, Bosse, Kulissen und Musik stehen bereit.'
     ]
   },
   {
     v: '0.4.2',
     date: '2026-12-10',
+    title: 'Höherer Sold',
     notes: [
-      'Aufträge neu abgestimmt: schwerere Ziele (400 Abschüsse, zwei Sektoren ohne Bombe, drei Waffenkapseln, 3000 Credits in der Kasse), dafür höhere Belohnungen von 200 bis 300 Credits',
-      'Kombo-Auftrag x5 statt x6, Elite-Auftrag vier statt fünf Gegner',
-      'Bossjagd: Startkasse 2000 statt 1500, passend zu den teureren Händlerpreisen; Aufträge dort nur noch schneller Boss, Wertung und Kasse',
-      'Balance-Werkzeug misst jetzt auch die Bossjagd und wie oft und wann jeder Auftrag erfüllt wird'
+      'Die Aufträge sind härter, dafür zahlt das Kommando 200 bis 300 Credits.'
     ]
   },
   {
     v: '0.4.1',
     date: '2026-12-10',
+    title: 'Abzug und Steuer',
     notes: [
-      'Neuer Mausmodus im Optionsmenü: "Nur Feuer" lässt Tastatur oder Gamepad lenken, die Maus schießt (Linksklick) und zündet die Bombe (Rechtsklick)',
-      'Auch im Modus "Lenken + Feuer" lässt sich mit Tasten lenken und mit der Maus schießen: leichtes Zittern beim Klicken holt die Steuerung nicht mehr zur Maus, erst eine deutliche Bewegung'
+      'Neuer Mausmodus: Tastatur oder Gamepad lenken, die Maus feuert und zündet die Bombe.'
     ]
   },
   {
     v: '0.4.0',
     date: '2026-12-10',
+    title: 'Für den Ruhm',
     notes: [
-      'Etappe 4 Wiederspielwert: lokale Bestenliste (Top 10 für einen Piloten, zwei Piloten und Bossjagd, Top 5 je Bonus-Minispiel) mit Kürzel aus drei Zeichen',
-      '20 Abzeichen als dauerhafte Herausforderungen; sie schalten im Hangar Lackierungen und die Startwaffen Lanze und Schwarmnadeln frei',
-      'Je Lauf drei zufällige Aufträge mit Credits als Belohnung, zu sehen im Pausenmenü',
-      'Neuer Modus Bossjagd (alle vier Bosse am Stück, frei nach allen Bossen) und Bonus-Arcade (erreichte Minispiele einzeln spielen) im Menü Extras',
-      'Speicherstand je Sektor: Fortsetzen im Hauptmenü startet beim Händler. Nach Game Over 3 Continues je Lauf (ab Sektorbeginn oder Boss), die Punkte fallen auf 0',
-      'Flugschule: kurze spielbare Einführung in Fliegen, Schießen, Pulsbombe, Ladeschuss und zu zweit das Energieband',
-      'Online: bricht die Verbindung ab, wartet der Gastgeber pausiert bis zu 60 s und der Gast verbindet sich selbst neu',
-      'Mitspieler mitten im Lauf: im Pausenmenü online einladen, lokal drückt Pilot 2 einfach Feuer'
+      'Bestenliste, 20 Abzeichen, Lackierungen im Hangar und drei Aufträge je Lauf.',
+      'Neue Modi: Bossjagd und Bonus-Arcade. Dazu Speicherstand, Continues und eine Flugschule für Rekruten.',
+      'Mitten im Lauf darf ein zweiter Pilot einsteigen, lokal oder online.'
     ]
   },
   {
     v: '0.3.15',
     date: '2026-12-10',
+    title: 'Die Hand am Steuer',
     notes: [
-      'Maussteuerung: Ein Klick ins Spielfeld fängt die Maus ein, Bewegungen schieben das Schiff (nie schneller als mit Tasten), Linksklick halten feuert, Rechtsklick zündet die Bombe, Esc gibt die Maus frei und pausiert',
-      'Im Optionsmenü wählbar, welcher Pilot die Maus nimmt (Aus, Pilot 1, Pilot 2); allein und online lenkt sie immer das eigene Schiff',
-      'Tastatur und Gamepad bleiben parallel aktiv: eine Richtungstaste übernimmt sofort, die nächste Mausbewegung gibt die Steuerung zurück'
+      'Das Schiff lässt sich mit der Maus fliegen: Bewegen lenkt, Linksklick feuert, Rechtsklick zündet die Bombe.'
     ]
   },
   {
     v: '0.3.14',
     date: '2026-12-10',
+    title: 'Enge Pässe',
     notes: [
-      'Neuer Levelbau: je Sektor vier große Bauabschnitte, die mit dem Bild scrollen und aus derselben Textur wie die Wände bestehen',
-      'Spaltwände teilen das Feld in zwei Gänge, Engpässe zwingen beide Piloten eng zusammen, Slalom-Wände führen im Zickzack',
-      'Schranken quer über Gang oder Spur müssen aufgeschossen werden: wer unten eingeklemmt wird, verliert sofort ein Leben',
-      'Jeder Sektor mit eigener Note: Membranen wachsen nach (Brutnest), Kristallriffe und treibende Felsinseln (Tiefenschlund), Panzertore (Kerberos), Schranken mit Nervenkernen als einziger Schwachstelle (Kern)',
-      'Felsen und Stahlträger deutlich größer; Spaltwände und vorgeschobene Wände schlucken Schüsse beider Seiten'
+      'Spaltwände, Engpässe und Slalom formen jeden Sektor. Schranken müssen aufgeschossen werden. Wer darunter eingeklemmt wird, ist verloren.'
     ]
   },
   {
     v: '0.3.13',
     date: '2026-12-10',
+    title: 'Der Schwarm wird zahlreicher',
     notes: [
-      'Härter nach Phils Spieltest: mehr Gegner (größere Formationen, Wellen kommen oft gespiegelt ein zweites Mal), schnelleres und dichteres Feuer',
-      'Deutliche Steigerung von Sektor zu Sektor: Energie, Feuerrate, Kugeltempo und Gegnerzahl wachsen bis zum Kern stark an, Bosse ebenfalls etwas',
-      'Tiefenschlund: Sturmrochen und Funkenquallen schießen auch gezielt, Gasblasen treiben auf die Piloten zu, größere Schwärme',
-      'Langsamerer Machtzuwachs: Händler rund 50 % teurer, Kanonen-Kapseln nur bis Stufe 2, weniger Pickups'
+      'Größere Formationen, dichteres Feuer, und manche Welle kehrt gespiegelt zurück.',
+      'Je näher der Kern, desto zäher und schneller der Feind. Eure Macht wächst langsamer.'
     ]
   },
   {
     v: '0.3.12',
     date: '2026-12-10',
-    notes: ['Eigenes Musikstück für die Bonus-Etappen: flott und verspielt, klar heller als das Boss-Thema']
+    title: 'Ein heller Klang',
+    notes: [
+      'Die Bonus-Etappen haben ihr eigenes, verspieltes Musikstück.'
+    ]
   },
   {
     v: '0.3.11',
     date: '2026-12-10',
-    notes: ['Neues Werkzeug tools/balance.mjs: ein Bot spielt Läufe, Bosse oder Mini-Bosse ohne Grafik durch und misst Zeiten und Kasse']
+    title: 'Hinter den Kulissen: Der Testpilot',
+    notes: [
+      'Ein unermüdlicher Testpilot fliegt jetzt jeden Sektor ab und misst, wie lange er braucht.'
+    ]
   },
   {
     v: '0.3.10',
     date: '2026-12-10',
+    title: 'Zähere Gegner',
     notes: [
-      'Balance: Kanonen-Kapseln heben die Hauptwaffe nur noch bis Stufe 3, Stufe 4 und 5 gibt es beim Händler (eine verlorene Stufe holt man immer zurück)',
-      'Balance: Bosse halten deutlich länger durch (Leviathan, Bastion-7, Schwarmherz), Mutterkern solo etwas leichter',
-      'Balance: Zeitbonus nach dem Boss kleiner (4 Credits je Sekunde unter 120 s statt 10 unter 150 s), Mini-Bosse zäher',
-      'Leviathan: jede Kieme bleibt länger offen (3 s, solo 3,75 s)',
-      'Panzerzug: wendet, bevor er das Bild verlässt, fährt etwas langsamer, und die Kupplungen sind leichter zu treffen',
-      'Kanonen-Kapseln seltener, dafür öfter Schnellfeuer'
+      'Bosse halten länger durch, und die stärksten Kanonenstufen gibt es nur beim Händler.'
     ]
   },
   {
     v: '0.3.9',
     date: '2026-12-10',
+    title: 'Die Belohnung',
     notes: [
-      'Bonus-Etappen: nach jedem Boss (außer dem letzten) folgt auf den Sturzflug ein 60-Sekunden-Minispiel, danach der Händler',
-      'Fünf Minispiele: Sporenregen, Strömungsritt, Schleusenflucht, Schießstand und Trümmerfeld, je Sektor wird eins passend zum Thema gezogen',
-      'Koop-Aufgaben: Leuchtkugeln und Doppelringe nur gemeinsam, Schlösser links und rechts, abwechselnd treffen, Bergungsnetz zwischen den Schiffen',
-      'Treffer kosten kein Leben: das Schiff trudelt kurz und verliert einen Teil der Bonus-Credits; am Ende Medaille mit Credit-Zuschlag'
+      'Nach jedem Boss folgt eine Bonus-Etappe: 60 Sekunden Minispiel um Medaillen und Credits.'
     ]
   },
   {
     v: '0.3.8',
     date: '2026-12-10',
+    title: 'Der Tiefenschlund',
     notes: [
-      'Neuer Sektor 2: Tiefenschlund in den Wolken eines Gasriesen, mit eigener Musik, Kulisse und Wolkenbänken',
-      'Tiefenschlund: Sturmrochen, Gasblasen (platzen in einer Feuerwolke), Funkenquallen mit Lichtbogen und Tintenfische',
-      'Blitzschranken, Schwebefelsen und Leuchtkapseln; Ereignis Sturmfront mit Böen und Blitzeinschlägen',
-      'Mini-Boss Leitrochen und Boss Leviathan: Kiemen atmen im Wechsel, Gasblasen reißen sie auf',
-      'Abspann mit Tiefenschlund-Kulisse und seinen Gegnern in der Parade',
-      'Schleimspucker im Brutnest ziehen nach ihrer Zeit wieder ab, statt im Bild hängen zu bleiben'
+      'Ein neuer Sektor in den Wolken eines Gasriesen: Sturmrochen, Funkenquallen und Blitzschranken.',
+      'In der Tiefe atmet der Leviathan. Seine Kiemen öffnen sich im Wechsel.'
     ]
   },
   {
     v: '0.3.7',
     date: '2026-12-10',
+    title: 'Klarer Blick',
     notes: [
-      'Seitenleisten neu gestaltet: größere, gut lesbare Schrift und eine Karte je Pilot',
-      'Pixel-Icons für Schild, Leben, Bomben, Hauptwaffen, Module, Kasse und Kombo',
-      'Module als drei Kacheln mit Icon, Zustände als Plaketten',
-      'Seitenleisten so hoch wie das Spielfeld; solo stehen Sektor und Kasse rechts'
+      'Neue Seitenleisten mit großer Schrift und Pixel-Icons für jeden Piloten.'
     ]
   },
   {
     v: '0.3.6',
     date: '2026-12-10',
-    notes: ['Abspann: verwendete Technologien unter An experiment']
+    title: 'Danksagung',
+    notes: [
+      'Der Abspann nennt die Technik hinter dem Spiel.'
+    ]
   },
   {
     v: '0.3.5',
     date: '2026-12-10',
-    notes: ['Abspann: vorbeiziehende Gegner größer dargestellt']
+    title: 'Parade der Bestien',
+    notes: [
+      'Im Abspann ziehen die Gegner größer vorbei.'
+    ]
   },
   {
     v: '0.3.4',
     date: '2026-12-10',
+    title: 'Letzte Worte',
     notes: [
-      'Abspann: Abschlusstext von Bread überarbeitet, ausführlicher und auf Deutsch und Englisch',
-      'Abspann: alle Gegner der drei Biome ziehen langsam vorbei'
+      'Ein ausführlicherer Abschlusstext im Abspann, auf Deutsch und Englisch, während alle Gegner vorbeiziehen.'
     ]
   },
   {
     v: '0.3.3',
     date: '2026-12-10',
+    title: 'Die Instrumente',
     notes: [
-      'Seitenleisten zeigen je Pilot Schild in Segmenten, Leben, Bomben, Hauptwaffe mit Stufe und Ladebalken',
-      'Seitenleisten zeigen die drei Modul-Steckplätze und Zustände wie Schnellfeuer, Verbund, Reflektor und Schildgenerator',
-      'Zerstört oder in der Rettungskapsel: Wiedereinstieg und Bergung sind in der Seitenleiste zu sehen',
-      'Boss-Energie steht jetzt direkt über dem Boss, mit Schadensspur und Marke für die Wutphase'
+      'Die Seitenleisten zeigen Schild, Leben, Bomben, Waffe und Module jedes Piloten. Die Energie der Bosse steht direkt über ihnen.'
     ]
   },
   {
     v: '0.3.2',
     date: '2026-12-10',
+    title: 'Das Biest bekommt Zähne',
     notes: [
-      'Abspann: persönlicher Text von Bread, Satz für Satz eingeblendet',
-      'Abspann endet mit dem BIOSTORM-Logo und Thanks for playing',
-      'Zwölf neue Gegnerarten, je Sektor vier mit eigener Taktik',
-      'Brutnest: Brutsäcke, Schleimspucker, Ranken und Panzerkäfer',
-      'Kerberos: Geschütztürme, Minenleger, Panzerdrohnen und Schildträger',
-      'Kern: Wirte, Hybrid-Türme, Parasiten und Nervenknoten',
-      'Hindernisse: Felsen und Träger blockieren, Kisten lassen sich zerstören',
-      'Laserschranken, die auf- und zugehen; ihre Sender lassen sich abschießen',
-      'Je Sektor ein Ereignis: Gewebefeld, Alarm mit Schotten, Trümmerfeld',
-      'Mini-Boss zur Sektormitte: Brutmutter, Panzerzug, Säurespeier',
-      'Seltene Elite-Gegner mit goldenem Schein: zäher, aber mit sicherem Pickup',
-      'Zeitbonus für schnelle Bosskämpfe',
-      'Bosse ohne Text-Hinweise: Taktik zeigen nur Leuchten, Blinken und Klänge, Zeitfenster ein schmaler Balken'
+      'Zwölf neue Gegnerarten, Hindernisse, Laserschranken und je Sektor ein Ereignis.',
+      'Mini-Bosse zur Sektormitte und seltene Elite-Gegner mit goldenem Schein.',
+      'Der Abspann endet mit persönlichen Worten und „Thanks for playing".'
     ]
   },
   {
     v: '0.3.1',
     date: '2026-12-10',
+    title: 'Das Arsenal',
     notes: [
-      'Drei Hauptwaffen zur Wahl: Plasma, Lanze und Schwarmnadeln',
-      'Waffenkapsel wechselt die Farbe, eingesammelt gibt es die angezeigte Waffe',
-      'Aufladeschuss: Feuer kurz loslassen, dann feuert der nächste Druck eine große Ladung',
-      'Zu zweit: Verbundschuss, nah beieinander spannt sich ein Energieband und die Hauptwaffen werden stärker',
-      'Händler: drei Modul-Steckplätze je Schiff, Module für die Hälfte zurückverkaufen',
-      'Neue Module: Schildgenerator, Magnet und Reflektor',
-      'Sektor-Wertung nach jedem Boss mit Bronze, Silber oder Gold, Gold und Silber geben Rabatt beim Händler',
-      'Seitenleiste zeigt Hauptwaffe, Stufe und Module'
+      'Drei Hauptwaffen: Plasma, Lanze und Schwarmnadeln. Dazu der Ladeschuss.',
+      'Nah beieinander spannt sich zwischen beiden Schiffen ein Energieband und stärkt eure Waffen.',
+      'Der Händler verkauft Module, und nach jedem Boss gibt es Bronze, Silber oder Gold.'
     ]
   },
   {
     v: '0.3.0',
     date: '2026-12-10',
+    title: 'Die lange Nacht',
     notes: [
-      'Abspann nach dem Sieg: beide Schiffe fliegen im Sturzflug durch alle Sektoren',
-      'Eigene Abspann-Musik',
-      'Abspann lässt sich mit Feuer, Esc oder Klick überspringen',
-      'Feste Wellenfolgen je Sektor mit leichten Zufallsvarianten, längere Sektoren',
-      'Gespiegelte Wellen: zu zweit gleichzeitig, solo nacheinander',
-      'Pulsbombe auf eigenem Knopf: löscht alle Gegnerschüsse',
-      'Kombo-Multiplikator bis x8 für Punkte und Credits',
-      'Abschuss kostet eine Kanonenstufe, die man wieder einsammeln kann',
-      'Zu zweit: Rettungskapsel, der Partner holt ausgeschiedene Piloten zurück',
-      'Nach Game Over am Boss ab dem Boss weiterspielen (ohne Bestwert)',
-      'Alle Tasten frei belegbar: Tastatur und Gamepad, je Pilot',
-      'Kleinere Trefferzone, sie leuchtet bei nahen Kugeln auf',
-      'Händler deutlich teurer, Zusatzwaffen schwächer, etwas weniger Pickups',
-      'Pickups deutlich besser sichtbar',
-      'Bildschirmwackeln schwächer und nur bei großen Ereignissen'
+      'Ein Abspann mit eigener Musik, während beide Schiffe durch alle Sektoren stürzen.',
+      'Pulsbombe, Kombo bis x8 und eine Rettungskapsel: Der Partner holt gefallene Piloten zurück.',
+      'Alle Tasten frei belegbar, eine kleinere Trefferzone und ein teurerer Händler.'
     ]
   },
   {
     v: '0.2.3',
     date: '2026-12-09',
+    title: 'Tiefe Texturen',
     notes: [
-      'Hintergründe und Wände in doppelter Pixeldichte, deutlich detaillierter',
-      'Brutnest: gewölbtes Gewebe mit Adern, leuchtenden Kernen, schwebenden Ranken und Sporen',
-      'Station Kerberos: Rumpfplatten mit Luken, Lüftungsgittern, Warnstreifen, Rohrgräben und Gitterträgern',
-      'Befallener Kern: rostige Station, überwuchert von Biomasse, mit rotem Notlicht',
-      'Schwebende Teile werfen Schatten auf den Boden, auch in Titel und Händler'
+      'Hintergründe in doppelter Schärfe: pulsierendes Gewebe, Rumpfplatten mit Warnstreifen, rostige Station unter Biomasse.'
     ]
   },
   {
     v: '0.2.2',
     date: '2026-12-09',
+    title: 'Funken und Rauch',
     notes: [
-      'Eigenes Partikelsystem: Funken, Rauch und Trümmer',
-      'Funkenregen, Druckring und Trümmerkranz bei Boss-Phasenwechseln',
-      'Beschädigte Bosse qualmen und sprühen Funken, zerstörte Teile dampfen und tropfen',
-      'Treffer: Metallfunken auf der Station, Schleimtropfen im Bio-Sektor',
-      'Triebwerksglut hinter den Schiffen, Funken beim Schrammen an der Wand',
-      'Online sieht der Gast dieselben Effekte'
+      'Funken, Rauch und Trümmer: Bosse qualmen, Treffer sprühen Schleim oder Metall, Triebwerke glühen.'
     ]
   },
   {
     v: '0.2.1',
     date: '2026-12-09',
+    title: 'Luft zum Ausweichen',
     notes: [
-      'Gegnerwellen schießen weniger und langsamer, Ausweichen ist wieder möglich',
-      'Kein Beschuss mehr aus nächster Nähe oder vom unteren Bildrand',
-      'Bosse unverändert'
+      'Die Gegnerwellen feuern weniger und langsamer. Ausweichen ist wieder möglich.'
     ]
   },
   {
     v: '0.2.0',
     date: '2026-12-09',
+    title: 'Licht im Dunkeln',
     notes: [
-      'Grafik läuft über PixiJS (WebGL) statt Canvas 2D',
-      'Doppelte Pixeldichte: Schiffe, Gegner und Bosse mit mehr Details',
-      'Licht und Bloom an Schüssen, Triebwerken, Explosionen und Bossen',
-      'Druckwellen bei großen Explosionen und Hitzeflimmern',
-      'Mode-7-Boden als Shader auf der Grafikkarte',
-      'Optionsmenü: Grafik Modern oder Klassisch (ohne Effekte)'
+      'Neue Grafik mit doppelter Pixeldichte, Licht und Bloom, Druckwellen und Hitzeflimmern.',
+      'Wer es schlicht mag, wählt im Optionsmenü die klassische Grafik.'
     ]
   },
   {
     v: '0.1.1',
     date: '2026-12-09',
+    title: 'Das Erwachen',
     notes: [
-      'Intro bei jedem Start: Klick-Bildschirm, damit der Ton sofort läuft',
-      'Entwickler-Intro mit Pixel-Brot, umlaufendem Leuchten und Ping'
+      'Ein kurzes Intro mit Pixel-Brot weckt das Spiel und den Ton.'
     ]
   },
   {
     v: '0.1.0',
     date: '2026-12-09',
+    title: 'Erster Kontakt',
     notes: [
-      'Erste spielbare Version: drei Sektoren mit Händler und gemeinsamer Kasse',
-      'Taktik-Bosse: Mutterkern, Bastion-7 und Schwarmherz',
-      'Koop lokal an einer Tastatur und online über Raumcode',
-      'Gamepads für Xbox, PlayStation und Switch Pro',
-      'Breites Spielfeld mit schlanken Seitenleisten',
-      'Optionsmenü mit Steuerung, Lautstärke, Vollbild und Sprache',
-      'Englisch als Standard, Deutsch umschaltbar',
-      'Menüs auch mit der Maus bedienbar',
-      'Alle Grafiken und Klänge als austauschbare Dateien'
+      'Drei Sektoren, drei Taktik-Bosse, ein Händler und eine gemeinsame Kasse.',
+      'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.'
     ]
   }
 ];

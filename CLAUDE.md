@@ -78,6 +78,7 @@ Vertikal scrollender Koop-Space-Shooter (Genre-Vorbild Xenon 2, aber alle Namen,
 - Minor (0.3.x → 0.4.0) nur für einen großen Meilenstein, den Phil festlegt (z. B. ein fertiges Etappenziel). Major (1.0.0) erst beim fertigen Spiel.
 - Parallele Threads: vor dem Push pullen und die nächste freie Patch-Nummer nehmen.
 - Dazu einen Eintrag oben in `CHANGELOG` (`js/core.js`, deutsch, Übersetzung in `I18N`) und im Changelog der `README.md` (englisch).
+- Stil des Changelogs im Spiel (ab v0.5.6, Phil 2026-12-12): Es soll sich gut lesen und Stimmung machen. Jede Version bekommt einen kurzen Titel (`title`, 2–5 Wörter, Dark-SciFi-Ton) und ein bis drei knappe Sätze aus Sicht der Piloten: was man erlebt, nicht wie es gebaut ist. Keine Dateinamen, Funktionen, Pixel- oder Prozentwerte, keine Schrittnummern. Personennamen, besonders "Phil", kommen nie vor (auch nicht "auf Wunsch von …"). Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:". Titel und Sätze in `I18N` übersetzen (Englisch genauso stimmungsvoll). Der README-Changelog darf technischer bleiben, nennt aber ebenfalls keine Personen.
 
 ## Arbeitsweise
 - Code immer sauber und gut kommentiert halten (Phil): lesbare Zeilen statt gequetschter Einzeiler, sprechende Namen, deutsche Kommentare zu jeder Datei, jeder Funktion und jeder nicht offensichtlichen Rechnung.
