@@ -437,7 +437,8 @@ function coopUpdMoth(e, dt) {
 /**
  * Rückmeldung für einen Treffer im richtigen Moment an einem Brutsack (Phil: "es fehlt ein Effekt, der zeigt,
  * dass man richtig getroffen hat"). Jeder zählende Treffer: Der Sack zuckt auf, wird kurz weiß, ein heller Ring
- * läuft nach außen (Zeichnen über e.sacP in coopSacDraw), dazu Glutfunken und ein nasses Platschen mit hellem Ton.
+ * läuft nach außen (Zeichnen über e.sacP in coopSacDraw), dazu Glutfunken, herausspritzende Larven mit Schleim
+ * (pfxLarvae, js/particles.js) und ein nasses Platschen mit hellem Ton.
  * Hat die Seite genug Treffer (need), rastet sie hörbar ein und bleibt bis zum Ende des Fensters weiß glühend,
  * damit man sieht: diese Seite ist erledigt, jetzt die andere.
  */
@@ -448,13 +449,17 @@ function coopSacGood(e, side, need) {
   e.sacP[side] = COOP_SAC_POP;
   const sx = e.x + (side ? 1 : -1) * COOP_MINI.mother.sacX,
     sy = e.y + 6;
+  // Larven spritzen nach außen und nach unten aus dem Sack (rein optisch, Phil 2026-12-13)
+  const out = side ? 0.7 : Math.PI - 0.7; // schräg nach unten zur eigenen Seite
   if (e.bhit[side] == need) {
-    // Seite gerade voll geworden: größerer Funkenstoß und das Einrasten
+    // Seite gerade voll geworden: größerer Funkenstoß, ein ganzer Schwall Larven und das Einrasten
     sfx('sacFull');
     pfxNet('burst', sx, sy, 0.8, '#fff2c0');
+    pfxNet('larvae', sx, sy + 4, 5, out, 0.9);
   } else {
     sfx('sacHit');
     pfxNet('burst', sx, sy, 0.45, '#ffb05a');
+    pfxNet('larvae', sx, sy + 4, 2, out, 0.7);
   }
 }
 

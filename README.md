@@ -46,7 +46,7 @@ in a browser (a double-click is enough).
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
 ### 0.5.7
-- Brood Mother (mini-boss, sector 1) only opens through her sac rhythm: she no longer opens on her own (instead she spits larvae every 6 s and stays shut). Every hit that counts gives clear feedback (sac twitches, white flash, ring, sparks, new sounds `sacHit`/`sacFull`; a finished side glows white until the window ends). The sacs look fouler: sagging skin, veins, murky pus with squirming larvae, pustules, a slime drip. Fixes: hits on the sacs also count for a short moment after the glow ends (shot travel time), so firing on the glow is no longer too late
+- Brood Mother (mini-boss, sector 1) only opens through her sac rhythm: she no longer opens on her own (instead she spits larvae every 6 s and stays shut). Every hit that counts gives clear feedback (sac twitches, white flash, ring, sparks, new sounds `sacHit`/`sacFull`; a finished side glows white until the window ends; larvae and slime spray out of the sac, purely visual). The sacs look fouler: sagging skin, veins, murky pus with squirming larvae, pustules, a slime drip. Fixes: hits on the sacs also count for a short moment after the glow ends (shot travel time), so firing on the glow is no longer too late
 
 ### 0.5.6
 - The in-game changelog has been rewritten: every version now has a short, atmospheric headline and a few player-facing lines (English and German), without technical details or personal names

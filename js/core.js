@@ -15,7 +15,7 @@ const CHANGELOG = [
     title: 'Nur der Takt öffnet sie',
     notes: [
       'Die Brutmutter öffnet sich nie mehr von selbst. Nur wer ihre Brutsäcke im richtigen Moment trifft, reißt sie auf.',
-      'Jeder Treffer im Leuchten zuckt, spritzt und platscht, eine erledigte Seite glüht weiß.',
+      'Jeder Treffer im Leuchten zuckt und platscht, Larven spritzen heraus, eine erledigte Seite glüht weiß.',
       'Die Säcke selbst sind widerlicher geworden: Adern, trüber Eiter, Larven darin, und es tropft.'
     ]
   },

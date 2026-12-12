@@ -27,7 +27,8 @@ const PK = {
   BLAST: 4, // Feuerball einer Explosion (Sprite SP.expl) mit Lichtblitz und Druckwelle
   FLASH: 5, // Kurzer weißer Aufblitz am Einschlag
   RING: 6, // Druckring aus Pixeln, läuft nach außen
-  DROP: 7 // Tropfen (Bio-Schleim, Kühlmittel): wie ein Funke, aber ohne Glut
+  DROP: 7, // Tropfen (Bio-Schleim, Kühlmittel): wie ein Funke, aber ohne Glut
+  LARVA: 8 // Larve aus einem getroffenen Brutsack: windet sich, bleibt auf dem Boden liegen und verschrumpelt
 };
 
 /** Feintuning des Partikelsystems. */
@@ -279,6 +280,19 @@ function pfxDrops(x, y, n, c, dir, spread, s0, s1) {
   }
 }
 
+/**
+ * Larven, die aus einem getroffenen Brutsack der Brutmutter spritzen (Phil 2026-12-13). Rein optisch: Sie fliegen
+ * in Richtung dir (± spread) heraus, bremsen ab, bleiben auf dem Boden liegen (scrollen mit ihm weg), winden sich
+ * und verschrumpeln. Dazu Schleimtropfen in Eiterfarbe. n Anzahl, x/y in Logik-Einheiten.
+ */
+function pfxLarvae(x, y, n, dir, spread) {
+  for (let i = pfxN(n); i-- > 0; ) {
+    const [vx, vy] = pfxDir(dir + R(-spread, spread), R(90, 230));
+    pfxAdd(PK.LARVA, x, y, vx, vy, R(1.3, 2.1), { c: '#e8dca0', d: 3.2, drift: PFX_CFG.scroll, f: Math.floor(R(0, 100)), w: R(-3, 3) });
+  }
+  pfxDrops(x, y, n * 3, '#c8d86a', dir, spread * 1.2, 60, 220);
+}
+
 /** Kurzer Aufblitz mit Radius r (Spielpixel). */
 const pfxFlash = (x, y, r, c = '#ffffff', life = 0.08) => pfxAdd(PK.FLASH, x, y, 0, 0, life, { s: r, c });
 
@@ -369,7 +383,7 @@ function pfxBurst(x, y, size = 1, c) {
 /* ---------- 6. Online: Ereignisse an den Gast ---------- */
 
 /** Effekte, die über das Netz ausgelöst werden dürfen (Name im Ereignis -> Funktion). */
-const PFX_NET = { hit: pfxHit, bhit: pfxBossHit, clink: pfxClink, hurt: pfxHurt, burst: pfxBurst };
+const PFX_NET = { hit: pfxHit, bhit: pfxBossHit, clink: pfxClink, hurt: pfxHurt, burst: pfxBurst, larvae: pfxLarvae };
 
 /**
  * Löst Effekt name mit Argumenten aus und schickt ihn als Gastgeber an den Gast mit.
@@ -573,6 +587,28 @@ function pfxDraw(back) {
         const z = q.s > 1 ? 1 : 1 / PXS;
         gxRect(snap(x), snap(y), z, z, a > 0.5 ? q.c : shade(q.c, -0.45));
         gxRect(snap(x), snap(y - 1 / PXS), 1 / PXS, 1 / PXS, '#ffffff', a * 0.6); // Glanzpunkt
+        break;
+      }
+      case PK.LARVA: {
+        // Made aus drei Gliedern entlang der Flugrichtung (liegt sie, dreht sie sich langsam), die Glieder
+        // schlängeln versetzt; dunkler Kopf vorn, am Ende wird sie dunkel und schrumpelig
+        const sp = Math.hypot(q.vx, q.vy - q.drift),
+          ang = sp > 25 ? Math.atan2(q.vy - q.drift, q.vx) : q.r,
+          wig = Math.sin(tt * 14 + q.f) * (a > 0.25 ? 0.9 : 0.2),
+          cx = Math.cos(ang),
+          sy = Math.sin(ang),
+          body = a > 0.25 ? q.c : '#8a7a5a',
+          fade = Math.min(1, a * 4);
+        const seg = [];
+        for (let j = 0; j < 3; j++) {
+          const back = (1 - j) * 1.6, // Glied 0 vorn, 2 hinten
+            side = (j == 1 ? wig : -wig * 0.7) * 1.1;
+          seg.push([x + cx * back - sy * side, y + sy * back + cx * side, j == 1 ? 1.5 : 1.2]);
+        }
+        // Erst ein dunkler Rand um alle Glieder, dann die bleichen Glieder darüber: hebt sich von jedem Boden ab
+        for (const [px, py, r] of seg) gxCircle(px, py, r + 0.6, '#1a0c06', fade);
+        seg.forEach(([px, py, r], j) => gxCircle(px, py, r, j == 0 ? '#4a2a14' : body, fade));
+        gxCircle(x - sy * 0.4, y + cx * 0.4 - 0.5, 0.5, '#ffffff', 0.6 * fade); // nasser Glanz
         break;
       }
       case PK.SMOKE: {
