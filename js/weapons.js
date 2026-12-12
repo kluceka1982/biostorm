@@ -159,7 +159,8 @@ function steerShot(b, dt) {
     if (!tg) return void (b.vy -= 400 * dt);
     turnShot(b, tg, 6 * dt, Math.min(520, Math.hypot(b.vx, b.vy) + 500 * dt));
   } else if (b.k == 'n' && tg && tg.y < b.y) {
-    turnShot(b, tg, 2.4 * dt, Math.hypot(b.vx, b.vy));
+    // Bei Mini-Bossen mit seitlichen Schwachstellen lenken die Nadeln dorthin statt auf den Panzer (js/coop.js)
+    turnShot(b, coopAimPoint(tg, b) || tg, 2.4 * dt, Math.hypot(b.vx, b.vy));
   }
 }
 /** Dreht Schuss b höchstens um maxTurn (Bogenmaß) Richtung Ziel tg und setzt Tempo sp. */

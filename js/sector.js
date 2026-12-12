@@ -69,7 +69,7 @@ Object.assign(ENEMY, {
   nerve: { r: 13, hp: 6, val: 30, pts: 600, drop: 0.3 },
   cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
   // Mini-Bosse im Balance-Durchgang v0.3.9 zäher (zu zweit lagen sie im Bot-Test nach 7–9 s)
-  mother: { r: 44, hp: 60, val: 120, pts: 3000, drop: 1 },
+  mother: { r: 44, hp: 80, val: 120, pts: 3000, drop: 1 },
   manta: { r: 46, hp: 65, val: 120, pts: 3000, drop: 1 },
   // Panzerzug: Wagen-Radius 24 statt 30, Kupplung 12 statt 10. Vorher fingen die Wagen fast jeden Schuss ab
   // (die Kupplung war nur ein 8 px breiter Spalt bei 120 px/s Fahrt), jetzt ist die Lücke gut 20 px breit
@@ -957,8 +957,11 @@ function sectorUpdEnemy(e, dt) {
       e.y += (e.ty - e.y) * Math.min(1, dt);
       e.x = W / 2 + Math.sin(e.t * 0.4) * 180;
       e.open = Math.max(0, e.open - dt);
-      if (e.t % 5 < dt) {
-        e.open = 1.8;
+      // Alter Weg: Sie öffnet sich selten und kurz von selbst (Werte in COOP_MINI.mother, js/coop.js)
+      e.selfT = (e.selfT || 0) + dt;
+      if (e.selfT >= COOP_MINI.mother.selfEvery) {
+        e.selfT = 0;
+        e.open = COOP_MINI.mother.selfOpen;
         sfx('open');
         for (let j = 0; j < 3; j++) G.en.push(mkE('larva', { x: e.x, y: e.y + 20, vx: R(-80, 80), vy: R(40, 90), t: 0 }));
       }

@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.1';
+const VERSION = '0.5.2';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.5.2',
+    date: '2026-12-12',
+    notes: [
+      'Brutmutter (Sektor 1) zäher, ihr Zug entscheidet jetzt auch allein: Die Brutsäcke leuchten im Takt, nur leuchtend getroffen reißt sie auf (dunkel getroffen versiegeln sie), sie öffnet sich nur noch selten und kurz von selbst, und nur die Säcke selbst sind verwundbar. Zu zweit blockiert Streufeuer auf beide Säcke den Partner nicht mehr. Schwarmnadeln lenken bei Brutmutter und Feuerwalze auf die Schwachstellen statt auf den Panzer'
+    ]
+  },
   {
     v: '0.5.1',
     date: '2026-12-12',

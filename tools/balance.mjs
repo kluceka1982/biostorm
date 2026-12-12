@@ -209,8 +209,8 @@ function playInBrowser(cfg) {
         return [m.x, m.y + COOP_MINI.crab.reachY - 40];
       case 'mother':
         if (m.open > 0 || m.sacRest > 0) return null;
-        // Allein abwechselnd links und rechts (alle 0,4 s), zu zweit fest je ein Sack
-        return [m.x + COOP_MINI.mother.sacX * (duo ? side : (frame / 24) % 2 < 1 ? -1 : 1), low];
+        // Zu zweit fest je ein Sack; allein erst links, nach dem Treffer im Leuchten nach rechts
+        return [m.x + COOP_MINI.mother.sacX * (duo ? side : m.bph == 'lit' && m.bhit && m.bhit[0] > 0 ? 1 : -1), low];
       case 'manta':
         if (!duo || m.rear > 0 || m.zapCd > 0) return null;
         return [m.x + side * 45, m.y + 80];
@@ -272,8 +272,9 @@ function playInBrowser(cfg) {
         P = weaverProng(m, mine);
       return m.lit == mine && m.litAge < ECHO_BEAT * C.litBeats - 0.55 && Math.abs(p.x - P.x) < 34;
     }
-    if (!coopDuo()) return null;
+    // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
+    if (!coopDuo()) return null;
     if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
     return null;

@@ -41,12 +41,18 @@
  * wer eine dunkle Stelle trifft, versiegelt sie für das nächste Aufleuchten. Dauerfeuer bringt also nichts.
  * Nach dem Leuchten (bzw. zu Beginn des Rollens) folgt fade s Nachglühen: Schüsse, die noch unterwegs waren,
  * versiegeln dort nichts.
+ * Brutmutter (v0.5.2, Phil: starb zu schnell, Zug griff nicht): Takt jetzt auch allein, Brutsäcke nur auf
+ * sacW um ±sacX (sonst Panzer), von selbst öffnet sie nur alle selfEvery s für selfOpen s (alter Weg). Allein
+ * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen.
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
  */
 const COOP_MINI = {
-  mother: { win: 1, open: 3.2, dmg: 2, openSolo: 1.8, rest: 1.5, restSolo: 3, sacX: 32, fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2 },
+  mother: {
+    open: 2.8, dmg: 1.6, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
+    fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, selfEvery: 6, selfOpen: 1.2
+  },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
   roller: { wheelX: 27, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
@@ -119,8 +125,8 @@ function coopBeatSet(e, ph) {
   if (e.bph == ph) return;
   if (ph == 'lit') {
     e.bhit = [0, 0];
-    e.bby = [-1, -1];
-    if (coopDuo()) sfx(sfxHas('glow') ? 'glow' : 'ping');
+    e.bby = [0, 0]; // je Seite: Bitmaske der Piloten, die diese Seite im Leuchten getroffen haben
+    if (coopDuo() || e.k == 'mother') sfx(sfxHas('glow') ? 'glow' : 'ping'); // Brutmutter: Takt auch allein
   }
   if (e.bph == 'lit') e.seal = [0, 0];
   e.bph = ph;
@@ -140,10 +146,14 @@ function coopBeatHit(e, side, by, need) {
   }
   if (e.bph != 'lit' || e.seal[side]) return false; // 'fade' und 'swell': weder zählen noch versiegeln
   e.bhit[side]++;
-  if (e.bby[side] < 0) e.bby[side] = by;
+  if (by >= 0) e.bby[side] |= 1 << by;
   e.sacF = e.sacF || [0, 0];
   e.sacF[side] = 0.12;
-  if (e.bhit[0] < need || e.bhit[1] < need || e.bby[0] == e.bby[1]) return false;
+  // Zu zweit: Es muss zwei verschiedene Schützen geben, einen je Seite (wer mit Streufeuer beide Seiten trifft,
+  // blockiert den Partner nicht mehr, v0.5.2). Das gilt, sobald beide Masken zusammen zwei Piloten enthalten.
+  const both = e.bby[0] | e.bby[1],
+    twoPilots = e.bby[0] && e.bby[1] && both & (both - 1);
+  if (e.bhit[0] < need || e.bhit[1] < need || (coopDuo() && !twoPilots)) return false;
   coopBeatSet(e, 'fade');
   return true;
 }
@@ -224,11 +234,10 @@ function coopUpdMoth(e, dt) {
 
 /** Brutmutter: Fenster der Brutsäcke, weit aufgerissenes Maul. */
 function coopUpdMother(e, dt) {
-  coopPairTick(e, dt);
   if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.wide > 0) e.wide -= dt;
   if (e.sacRest > 0) e.sacRest -= dt;
-  // Takt der Brutsäcke (nur zu zweit von Bedeutung; während die Säcke ruhen, bleiben sie dunkel)
+  // Takt der Brutsäcke (allein und zu zweit; während die Säcke ruhen, bleiben sie dunkel)
   const C = COOP_MINI.mother;
   if (e.open > 0 || e.sacRest > 0) {
     coopBeatSet(e, 'fade');
@@ -236,18 +245,20 @@ function coopUpdMother(e, dt) {
   } else {
     e.bt = (e.bt || 0) + dt;
     // Ablauf: Nachglühen → dunkel → anschwellen → leuchten
-    const cyc = e.bt % (C.fade + C.dark + C.swell + C.lit),
+    const lit = coopDuo() ? C.lit : C.litSolo,
+      cyc = e.bt % (C.fade + C.dark + C.swell + lit),
       a = C.fade,
       b = a + C.dark,
       c = b + C.swell;
     coopBeatSet(e, cyc < a ? 'fade' : cyc < b ? 'dark' : cyc < c ? 'swell' : 'lit');
   }
-  // Zu zweit hält sie inne, solange die Säcke anschwellen und leuchten (kein Schuss, keine Larven): das Zeichen
-  if (coopDuo() && (e.bph == 'swell' || e.bph == 'lit')) {
+  // Sie hält inne, solange die Säcke anschwellen und leuchten (kein Schuss, keine Larven): das Zeichen.
+  // Seit v0.5.2 auch allein, dort ist der Takt ebenfalls der Weg zum Aufreißen.
+  if (e.bph == 'swell' || e.bph == 'lit') {
     e.dmgK = coopBase();
     return true;
   }
-  e.dmgK = e.wide > 0 && e.wideDuo ? COOP_MINI.mother.dmg : coopBase();
+  e.dmgK = e.wide > 0 ? (e.wideDuo ? C.dmg : C.dmgSolo) : coopBase();
   return false;
 }
 
@@ -439,6 +450,20 @@ function coopChoke(e) {
   pfxNet('burst', e.x, e.y + 16, 0.8, '#9cff6a');
 }
 
+/* ---------- Zielpunkt für lenkende Schüsse ---------- */
+
+/**
+ * Zielpunkt für Schwarmnadeln (steerShot in js/weapons.js): Bei Mini-Bossen, deren Schwachstellen seitlich
+ * sitzen, lenken die Nadeln zur näheren Schwachstelle statt zur Mitte (sonst prallten sie dort immer ab, und der
+ * Zug wäre mit Nadeln kaum machbar, v0.5.2). Gibt {x, y} oder null (dann zielt die Nadel wie bisher).
+ */
+function coopAimPoint(e, b) {
+  const s = b.x < e.x ? -1 : 1;
+  if (e.k == 'mother' && !(e.open > 0) && !(e.sacRest > 0)) return { x: e.x + s * COOP_MINI.mother.sacX, y: e.y + 6 };
+  if (e.k == 'roller' && !(e.open > 0)) return { x: e.x + s * (COOP_MINI.roller.wheelX + 12), y: e.y };
+  return null;
+}
+
 /* ---------- Treffer (aus sectorHit, vor den Panzerregeln) ---------- */
 
 /**
@@ -450,13 +475,13 @@ function coopHit(e, bl) {
     case 'mother': {
       if (e.open > 0 || e.sacRest > 0) return undefined;
       const C = COOP_MINI.mother;
-      // Nur die Flanken: die Mitte bleibt Panzer
-      if (Math.abs(bl.x - e.x) < C.sacX * 0.45) return undefined;
+      // Nur die beiden Brutsäcke (Streifen sacW um ±sacX): Mitte und Außenrand bleiben Panzer
+      if (Math.abs(Math.abs(bl.x - e.x) - C.sacX) > C.sacW) return undefined;
       const side = bl.x < e.x ? 0 : 1,
         duo = coopDuo();
-      // Zu zweit im Takt (dunkel getroffen = versiegelt), allein reichen zwei Treffer kurz nacheinander
-      const go = duo ? coopBeatHit(e, side, coopShooter(bl), C.need) : coopPairHit(e, side, coopShooter(bl), C.win);
-      if (!duo || e.bph == 'lit') {
+      // Im Takt (dunkel getroffen = versiegelt); zu zweit muss jede Seite ein anderer Pilot treffen
+      const go = coopBeatHit(e, side, coopShooter(bl), duo ? C.need : C.needSolo);
+      if (e.bph == 'lit') {
         e.sacF = e.sacF || [0, 0];
         e.sacF[side] = 0.12;
         sfx('hit');
@@ -466,6 +491,7 @@ function coopHit(e, bl) {
         // Zu zweit weit und lange auf, allein nur so weit wie beim normalen Öffnen
         e.wideDuo = coopDuo();
         e.open = e.wide = e.wideDuo ? C.open : C.openSolo;
+        e.selfT = 0; // die eigene Öffnung (alter Weg) beginnt danach von vorn
         e.sacRest = e.open + (e.wideDuo ? C.rest : C.restSolo);
         sfx('open');
         pfxNet('burst', e.x, e.y + 10, 0.9, '#ff6a5a');
@@ -597,23 +623,10 @@ function coopDraw(e, x, y) {
   switch (e.k) {
     case 'mother': {
       if (e.open > 0 || e.sacRest > 0) return;
-      if (coopDuo()) {
-        // Zu zweit: Brutsäcke im Takt; ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
-        const dx = lx(COOP_MINI.mother.sacX);
-        for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y + 3, '#ff9a5a');
-        if (e.bph == 'lit' && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
-        return;
-      }
-      // Allein: Zwei Brutsäcke pulsieren im Gleichtakt; ein getroffener leuchtet nach und zieht einen Lichtfaden zum anderen
-      const dx = lx(COOP_MINI.mother.sacX),
-        P = e.pair ? e.pair.t : [0, 0],
-        F = e.sacF || [0, 0];
-      for (let j = 0; j < 2; j++) {
-        const sx = x + (j ? dx : -dx),
-          lit = P[j] > 0 ? 0.35 : 0;
-        coopSpot(sx, y + 3, 3, F[j] > 0 ? '#ffffff' : '#ff9a5a', 0.55 + lit + 0.2 * Math.sin(tt * 5));
-      }
-      if (P[0] > 0 || P[1] > 0) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.35 + 0.4 * Math.max(P[0], P[1]));
+      // Brutsäcke im Takt (allein und zu zweit); ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
+      const dx = lx(COOP_MINI.mother.sacX);
+      for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y + 3, '#ff9a5a');
+      if (e.bph == 'lit' && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
       return;
     }
     case 'manta': {
