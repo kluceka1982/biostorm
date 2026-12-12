@@ -1,11 +1,19 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.56';
+const VERSION = '0.5.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.5.0',
+    date: '2026-12-12',
+    notes: [
+      'Meilenstein v0.5.0 (Phil): Alle geplanten Schritte sind fertig. Neu seit v0.4.46: Resonanz als dritter Knopf mit Gleichklang-Klinge zu zweit, Koop-Training unter Extras, Mausempfindlichkeit und analoger Gamepad-Stick, abgestimmte Aufträge und Bossjagd mit sechs zufälligen Bossen, Dev-Modus zum Testen und die Smartphone-Version mit Touch-Stick und App-Symbol',
+      'Barrierefreiheit und Leistungsfeinschliff sind vorerst gestrichen (Phil)'
+    ]
+  },
   {
     v: '0.4.56',
     date: '2026-12-12',

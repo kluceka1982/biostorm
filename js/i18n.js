@@ -289,6 +289,10 @@ const I18N = {
     'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
   'Stick-Totzone': 'Stick dead zone',
   // Handy und Tablet (js/mobile.js, v0.4.55)
+  'Meilenstein v0.5.0 (Phil): Alle geplanten Schritte sind fertig. Neu seit v0.4.46: Resonanz als dritter Knopf mit Gleichklang-Klinge zu zweit, Koop-Training unter Extras, Mausempfindlichkeit und analoger Gamepad-Stick, abgestimmte Aufträge und Bossjagd mit sechs zufälligen Bossen, Dev-Modus zum Testen und die Smartphone-Version mit Touch-Stick und App-Symbol':
+    'Milestone v0.5.0: all planned steps are done. New since v0.4.46: Resonance as a third button with a duo harmony blade, Co-op Training under Extras, mouse sensitivity and analog gamepad stick, tuned tasks and Boss Rush with six random bosses, a dev mode for testing and the smartphone version with touch stick and app icon',
+  'Barrierefreiheit und Leistungsfeinschliff sind vorerst gestrichen (Phil)':
+    'Accessibility and performance polish are dropped for now',
   'Handy: Der Touch-Stick sitzt weiter innen und etwas höher, so bleibt mehr Platz zum Rand des Handys (Phil)':
     'Phone: the touch stick sits further in and a bit higher, leaving more room to the edge of the phone',
   'Touch-Seiten': 'Touch sides',
