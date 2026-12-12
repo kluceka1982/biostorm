@@ -119,6 +119,20 @@ function coopMark(e) {
 /* ---------- Takt der Schwachstellen (zu zweit: Brutsäcke, Bremsklötze) ---------- */
 
 /**
+ * Nachlauf (s) nach dem Erlöschen, in dem Treffer noch so zählen, als leuchte die Stelle. Grund: Ein Schuss braucht
+ * vom Schiff bis zur Brutmutter gut eine halbe Sekunde. Wer erst feuert, wenn die Säcke aufleuchten, traf vorher
+ * fast nur noch das Nachglühen, und der Treffer verpuffte (Fehler: "leuchtend nicht treffbar"). So zählt praktisch
+ * jeder Schuss, der abgefeuert wurde, solange die Stelle leuchtete. Kürzer als fade, damit danach nichts versiegelt.
+ */
+const COOP_BEAT_GRACE = 0.65;
+
+/** true, solange Treffer an einer Takt-Stelle zählen: beim Leuchten und im kurzen Nachlauf danach. */
+function coopBeatLive(e) {
+  if (e.bph == 'lit') return true;
+  return e.bph == 'fade' && e.litEnd != null && G.t - e.litEnd < COOP_BEAT_GRACE;
+}
+
+/**
  * Setzt die Taktphase e.bph ('fade', 'dark', 'swell', 'lit'). Beim Aufleuchten beginnt die Zählung neu, beim Erlöschen
  * fallen die Siegel weg (sie gelten genau für ein Aufleuchten).
  */
@@ -129,7 +143,11 @@ function coopBeatSet(e, ph) {
     e.bby = [0, 0]; // je Seite: Bitmaske der Piloten, die diese Seite im Leuchten getroffen haben
     if (coopDuo() || e.k == 'mother') sfx(sfxHas('glow') ? 'glow' : 'ping'); // Brutmutter: Takt auch allein
   }
-  if (e.bph == 'lit') e.seal = [0, 0];
+  if (e.bph == 'lit') {
+    e.seal = [0, 0];
+    // Natürliches Erlöschen: Nachlauf für Schüsse, die noch unterwegs sind (coopBeatLive)
+    e.litEnd = ph == 'fade' ? G.t : null;
+  }
   e.bph = ph;
 }
 
@@ -145,7 +163,8 @@ function coopBeatHit(e, side, by, need) {
     e.seal[side] = 1;
     return false;
   }
-  if (e.bph != 'lit' || e.seal[side]) return false; // 'fade' und 'swell': weder zählen noch versiegeln
+  // 'swell' und 'fade' (nach dem Nachlauf): weder zählen noch versiegeln
+  if (!coopBeatLive(e) || e.seal[side] || !e.bhit) return false;
   e.bhit[side]++;
   if (by >= 0) e.bby[side] |= 1 << by;
   e.sacF = e.sacF || [0, 0];
@@ -156,6 +175,7 @@ function coopBeatHit(e, side, by, need) {
     twoPilots = e.bby[0] && e.bby[1] && both & (both - 1);
   if (e.bhit[0] < need || e.bhit[1] < need || (coopDuo() && !twoPilots)) return false;
   coopBeatSet(e, 'fade');
+  e.litEnd = null; // geschafft: kein Nachlauf, der Zug zählt nur einmal
   return true;
 }
 
@@ -542,8 +562,9 @@ function coopHit(e, bl) {
       const side = bl.x < e.x ? 0 : 1,
         duo = coopDuo();
       // Im Takt (dunkel getroffen = versiegelt); zu zweit muss jede Seite ein anderer Pilot treffen
-      const go = coopBeatHit(e, side, coopShooter(bl), duo ? C.need : C.needSolo);
-      if (e.bph == 'lit') {
+      const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
+        go = coopBeatHit(e, side, coopShooter(bl), duo ? C.need : C.needSolo);
+      if (live) {
         e.sacF = e.sacF || [0, 0];
         e.sacF[side] = 0.12;
         sfx('hit');
