@@ -507,6 +507,7 @@ function drawPlay() {
   }
   ctx.globalAlpha = 1;
   drawHUD();
+  mobHud(); // Handy: Schild, Leben, Bomben, Punkte statt der Seitenleisten (js/mobile.js)
   drawSectorHUD(); // Lebensbalken des Mini-Bosses
   drawBonusHUD(); // Bonus-Etappe: Titel, Zeitbalken, Bonus-Konto, Abrechnung (js/bonus.js)
   drawSchool(); // Flugschule: Aufgabe und Ziele (js/school.js)

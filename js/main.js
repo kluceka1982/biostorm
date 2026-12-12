@@ -80,14 +80,19 @@ const OPTION_ITEMS = () => [
   // grp/ic nutzt nur das Titelmenü (groupList, js/titlemenu.js); das Pausenmenü zeigt eine einfache Liste
   { grp: 'Eingabe', ic: 'pad', n: 'Steuerung', a: () => (HELP = true) },
   { grp: 'Eingabe', ic: 'key', n: 'Tastenbelegung', a: () => (KM = { cur: 0, col: 0, msg: '' }) },
-  { grp: 'Eingabe', ic: 'mouse', n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot },
-  { grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode },
+  ...(MOB.on ? [] : [{ grp: 'Eingabe', ic: 'mouse', n: 'Maussteuerung', val: mousePilotName, a: toggleMousePilot }]),
+  ...(MOB.on ? [] : [{ grp: 'Eingabe', ic: 'cross', n: 'Mausmodus', val: mouseModeName, a: toggleMouseMode }]),
   // Empfindlichkeit der eingefangenen Maus (js/controls.js), links/rechts stuft ab und auf
-  { grp: 'Eingabe', ic: 'mouse', n: 'Mausempfindlichkeit', val: mouseSensName, lr: stepMouseSens, a: () => stepMouseSens(0) },
+  ...(MOB.on
+    ? []
+    : [{ grp: 'Eingabe', ic: 'mouse', n: 'Mausempfindlichkeit', val: mouseSensName, lr: stepMouseSens, a: () => stepMouseSens(0) }]),
   // Totzone des analogen Sticks (js/controls.js), links/rechts stuft ab und auf
   { grp: 'Eingabe', ic: 'pad', n: 'Stick-Totzone', val: stickDzName, lr: stepStickDz, a: () => stepStickDz(0) },
   // Rumble am Gamepad bei Treffern, Bomben und Bossen (js/feedback.js)
   { grp: 'Eingabe', ic: 'rumble', n: 'Rumble', val: rumbleName, a: toggleRumble },
+  // Die Maus-Einträge fehlen am Handy (dort gibt es keine Maus, js/mobile.js).
+  // Handy: Stick links oder rechts (Linkshänder), nur sichtbar, wenn mit dem Finger gespielt wird
+  ...(MOB.on ? [{ grp: 'Eingabe', ic: 'pad', n: 'Touch-Seiten', val: mobLeftyName, a: toggleMobLefty }] : []),
   { grp: 'Ton', ic: 'note', n: 'Musik', vol: 'mus', a: () => setVol('mus', VOL.mus >= 1 ? -1 : 0.1) },
   { grp: 'Ton', ic: 'speaker', n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { grp: 'Anzeige', ic: 'screen', n: 'Vollbild', a: toggleFS },
@@ -734,6 +739,7 @@ function frame(now) {
   gxBegin(); // Welt-Bühne (PixiJS) für dieses Bild leeren
   try {
     updSide();
+    mobTick(); // Handy: Knöpfe nur im Flug, Bomben und Resonanz an den Knöpfen (js/mobile.js)
     if (state == 'intro') drawIntro();
     else if (state == 'title') drawTitle();
     else if (state == 'play') drawPlay();

@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.4.54';
+const VERSION = '0.4.55';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.4.55',
+    date: '2026-12-12',
+    notes: [
+      'Smartphone und Tablet (Schritt 7): Im Querformat füllt das Spielfeld den ganzen Bildschirm, hochkant bittet ein Hinweis ums Drehen. Gesteuert wird mit einem festen Stick unten links (solange der Daumen darauf liegt, feuert das Schiff), rechts Knöpfe für Bombe und Resonanz, oben Pause und Vollbild. Option Touch-Seiten für Linkshänder. Schild, Leben, Bomben und Punkte stehen oben im Spielfeld, Menüs werden angetippt, der Raumcode kommt über die Bildschirmtastatur. Das Handy vibriert bei Treffern (Option Rumble, nicht auf iPhones). Über GitHub Pages lässt sich das Spiel als App auf den Startbildschirm legen und läuft dann randlos und offline'
+    ]
+  },
   {
     v: '0.4.54',
     date: '2026-12-12',
@@ -1148,6 +1155,7 @@ function readInput() {
     orIn(loc, PADS[0]);
     // Online lenkt die Maus immer das eigene Schiff
     mouseSteer(loc, ownShip());
+    mobSteer(loc); // Touch-Stick und Knöpfe am Handy (js/mobile.js)
     if (NET.role == 'host') {
       Object.assign(IN[0], loc);
       const r = NET.rk;
@@ -1182,5 +1190,7 @@ function readInput() {
     // Die Maus gehört dem Piloten aus dem Optionsmenü; der andere bekommt kein Mausziel
     if (i == mousePilotIndex()) mouseSteer(o, G && G.players[i]);
     else o.mx = o.my = null;
+    // Am Handy fliegt Pilot 1 mit Touch-Stick und Knöpfen (js/mobile.js)
+    if (i == 0) mobSteer(o);
   });
 }

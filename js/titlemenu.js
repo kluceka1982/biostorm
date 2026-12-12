@@ -271,7 +271,10 @@ function keyCap(s, x, y, c) {
 function drawHintBar(x, y, back = true, okLabel = 'Start') {
   const dim = '#8496a3',
     [ok, bk] = padGlyphs(),
-    parts = PAD_LAST
+    // Handy (js/mobile.js): keine Tasten, Menüpunkte werden angetippt
+    parts = MOB.on
+      ? [[['Tippen'], okLabel, MENU_ACCENT]]
+      : PAD_LAST
       ? [[['Kreuz'], 'Wählen', dim], [[ok], okLabel, MENU_ACCENT], ...(back ? [[[bk], 'Zurück', dim]] : [])]
       : [[['W', 'S'], 'Wählen', dim], [['Leertaste'], okLabel, MENU_ACCENT], ...(back ? [[['Esc'], 'Zurück', dim]] : [])];
   for (const [caps, label, c] of parts) {

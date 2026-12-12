@@ -23,7 +23,8 @@ const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..'
 /** Dateiendung -> MIME-Typ für den kleinen Testserver. */
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.png': 'image/png', '.wav': 'audio/wav', '.json': 'application/json'
+  '.png': 'image/png', '.wav': 'audio/wav', '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json'
 };
 
 /** Startet einen statischen Server auf root (wie GitHub Pages) und liefert ihn samt Port zurück. */

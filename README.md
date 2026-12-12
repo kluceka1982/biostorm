@@ -45,6 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.55
+- Phones and tablets (`js/mobile.js`): landscape fills the whole screen without header, footer or side panels; portrait shows a "turn your device" hint
+- Touch controls: a fixed analog stick at the bottom left (the ship fires while your thumb rests on it, lifting it charges the charge shot), bomb and resonance buttons on the right, pause and fullscreen at the top. Option "Touch sides" mirrors everything for left-handers
+- Compact HUD at the top of the playfield (shield, lives, bombs, score, credits, distance to the boss); menus work by tapping, the room code opens the on-screen keyboard
+- Vibration on hits, bombs and boss events via the Rumble option (Android; iPhones do not allow it)
+- Installable web app (PWA): `manifest.webmanifest`, `sw.js` (network first, offline fallback) and app icons in `icons/` (made by `node tools/icons.mjs`). Only active over http(s), double-click via file:// stays unchanged
+
 ### 0.4.54
 - Dev mode for testing (`js/dev.js`), local only: open `index.html?dev` by double-click or from a local server (not on GitHub Pages). Adds a Dev entry to the main menu
 - Jump into any sector at any point: waves, mini-boss, event 1 or 2, boss, bonus stage (pick the minigame), trader or star map, with one or two pilots

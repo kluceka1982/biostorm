@@ -170,3 +170,51 @@ body,.stage:fullscreen{
 .side .card.hit .meter.seg{animation:fbflick .4s steps(1) both}
 .side .card.hit .num{animation:fbflick .4s steps(1) both}
 @keyframes fbflick{0%,50%{filter:brightness(2.2) saturate(.3)}25%,75%{filter:brightness(1) hue-rotate(0deg);background-color:#ff2a3a55}100%{filter:none}}
+
+/* ---------- Handy-Modus (v0.4.55, js/mobile.js): body.mob ----------
+   Querformat randlos: Kopfzeile, Fußzeile und Seitenleisten weg, das Spielfeld füllt den Bildschirm.
+   Stick und Knöpfe liegen in #mob über der Bühne (im Vollbild bleibt #stage das oberste Element).
+   Die sicheren Ränder (env(safe-area-inset-*)) halten Kerbe und Gestenleiste frei. */
+#mob{display:none}
+body.mob{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.mob .bar,body.mob .foot,body.mob .side{display:none}
+body.mob .app{grid-template-rows:minmax(0,1fr);gap:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.mob .stage{position:relative;gap:0;touch-action:none}
+body.mob .scr::after{display:none}
+body.mob #mob{display:block;position:absolute;inset:0;pointer-events:none;z-index:5}
+#mob .mstick,#mob .mbtn{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+/* Stick, Bombe, Resonanz und Pause nur im Flug; der Vollbild-Knopf auch in Menüs */
+#mob .mstick,#mob .mbomb,#mob .mreso,#mob .mpause{display:none}
+#mob .mfs{display:flex}
+body.mob-play #mob .mstick,body.mob-play #mob .mbomb,body.mob-play #mob .mreso,body.mob-play #mob .mpause{display:flex}
+/* Fester Stick: Ring mit Knauf, leuchtet in Pilotenfarbe, solange der Daumen darauf liegt */
+#mob .mstick{align-items:center;justify-content:center;border-radius:50%;
+  background:radial-gradient(circle,#ffffff10 0 55%,#ffffff06 56% 100%);border:2px solid #ffffff2a;opacity:.75}
+#mob .mstick.on{border-color:var(--p1);box-shadow:0 0 18px color-mix(in srgb,var(--p1) 35%,transparent);opacity:1}
+#mob .mstick i{width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#dfe7ee,#7d8b99);
+  box-shadow:0 2px 8px #000a;transition:transform .06s linear}
+#mob .mstick.on i{transition:none}
+/* Runde Knöpfe: Bombe (violett wie die Bomben-Icons), Resonanz füllt sich als Ring (--k von mobTick) */
+#mob .mbtn{align-items:center;justify-content:center;flex-direction:column;padding:0;border-radius:50%;
+  min-height:0;color:#fff;background:#0b111acc;border:2px solid #ffffff33;font:700 14px "Chakra Petch",sans-serif;opacity:.82}
+#mob .mbtn.down{transform:scale(.92);opacity:1}
+#mob .mbtn .mic{font-size:1.9em;line-height:1}
+#mob .mbomb{border-color:#cdb8ff;color:#cdb8ff}
+#mob .mbomb b{font-size:13px;line-height:1;color:#fff}
+#mob .mbomb.empty{opacity:.35}
+#mob .mreso{--k:0%;border:0;color:#9fe8ff;
+  background:radial-gradient(circle,#0b111a 0 62%,transparent 63%),conic-gradient(#9fe8ff var(--k),#ffffff22 0)}
+#mob .mreso.full{color:#fff;background:radial-gradient(circle,#1a2a3a 0 62%,transparent 63%),conic-gradient(#fff 100%,#fff 0);
+  box-shadow:0 0 16px #9fe8ffaa;animation:mobpulse .8s ease-in-out infinite}
+@keyframes mobpulse{50%{box-shadow:0 0 4px #9fe8ff55}}
+#mob .msmall{border-radius:8px;font-size:15px;opacity:.7}
+/* Hochkant: Hinweis "Gerät drehen" deckt alles ab (Phil: gespielt wird quer) */
+#mob .mrotate{display:none}
+@media (orientation:portrait){
+  body.mob #mob .mrotate{display:flex;position:absolute;inset:0;z-index:9;flex-direction:column;align-items:center;justify-content:center;
+    gap:18px;padding:24px;background:#05070bf2;pointer-events:auto;text-align:center;font:600 17px "Chakra Petch",sans-serif;color:var(--ink)}}
+#mob .mrot-ic{width:46px;height:74px;border:3px solid var(--p1);border-radius:8px;animation:mobturn 2.4s ease-in-out infinite}
+@keyframes mobturn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+/* Unsichtbares Eingabefeld für den Raumcode (holt die Bildschirmtastatur) */
+#mob .mcode{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;font-size:16px}

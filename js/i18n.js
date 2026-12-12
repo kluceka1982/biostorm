@@ -288,6 +288,14 @@ const I18N = {
   'Gamepad-Stick jetzt analog (Phil): leicht gekippt fliegt das Schiff langsam, voll gekippt mit dem gewohnten Höchsttempo, schräg genauso schnell wie gerade. Neue Option Stick-Totzone (Klein / Mittel / Groß, Standard Mittel) gegen Wandern alter Sticks. Steuerkreuz, Tastatur und Menüs bleiben wie bisher, online geht der Stickwert des Gastes mit':
     'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
   'Stick-Totzone': 'Stick dead zone',
+  // Handy und Tablet (js/mobile.js, v0.4.55)
+  'Touch-Seiten': 'Touch sides',
+  'Stick links': 'Stick left',
+  'Stick rechts': 'Stick right',
+  Tippen: 'Tap',
+  'Bitte das Gerät quer halten': 'Please turn your device sideways',
+  'Smartphone und Tablet (Schritt 7): Im Querformat füllt das Spielfeld den ganzen Bildschirm, hochkant bittet ein Hinweis ums Drehen. Gesteuert wird mit einem festen Stick unten links (solange der Daumen darauf liegt, feuert das Schiff), rechts Knöpfe für Bombe und Resonanz, oben Pause und Vollbild. Option Touch-Seiten für Linkshänder. Schild, Leben, Bomben und Punkte stehen oben im Spielfeld, Menüs werden angetippt, der Raumcode kommt über die Bildschirmtastatur. Das Handy vibriert bei Treffern (Option Rumble, nicht auf iPhones). Über GitHub Pages lässt sich das Spiel als App auf den Startbildschirm legen und läuft dann randlos und offline':
+    'Phones and tablets (step 7): in landscape the playfield fills the whole screen, in portrait a hint asks you to turn the device. You steer with a fixed stick at the bottom left (the ship fires while your thumb rests on it), buttons on the right for bomb and resonance, pause and fullscreen at the top. Touch sides option for left-handers. Shield, lives, bombs and score sit at the top of the playfield, menus work by tapping, the room code uses the on-screen keyboard. The phone vibrates on hits (Rumble option, not on iPhones). From GitHub Pages the game can be added to the home screen as an app and then runs borderless and offline',
   Klein: 'Small',
   Mittel: 'Medium',
   Groß: 'Large',
@@ -1303,6 +1311,7 @@ function applyLangDom() {
   const fs = document.getElementById('fs'),
     help = document.querySelector('.help');
   if (fs) fs.textContent = tr('Vollbild');
+  if (typeof mobLangDom == 'function') mobLangDom(); // Hinweis "Gerät drehen" und Knopf-Namen (js/mobile.js)
   if (help) {
     // Hilfezeile aus der aktuellen Tastenbelegung (js/controls.js); Tastennamen sind Text, kein HTML
     const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]),

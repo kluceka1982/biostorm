@@ -171,12 +171,14 @@ function fbPadOf(i) {
 function fbRumble(i, fx, scale) {
   const pad = fbPadOf(i);
   if (pad >= 0) fbRumblePad(pad, fx, scale);
+  mobBuzz(i, fx, scale); // Handy ohne Gamepad: vibrieren (js/mobile.js)
 }
 
 /** Rumble für alle Gamepads, die zu einem Piloten dieses Rechners gehören (große Ereignisse). */
 function fbRumbleAll(fx, scale) {
   if (NET && NET.on) fbRumblePad(0, fx, scale);
   else for (let i = 0; i < 2; i++) fbRumblePad(i, fx, scale);
+  mobBuzz(NET && NET.on && NET.role == 'guest' ? 1 : 0, fx, scale); // Handy ohne Gamepad: vibrieren (js/mobile.js)
 }
 
 /** Option "Rumble" weiterschalten (Aus → Sanft → Voll), speichern und mit einem kurzen Testpuls zeigen. */
