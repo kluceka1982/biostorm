@@ -957,12 +957,12 @@ function sectorUpdEnemy(e, dt) {
       e.y += (e.ty - e.y) * Math.min(1, dt);
       e.x = W / 2 + Math.sin(e.t * 0.4) * 180;
       e.open = Math.max(0, e.open - dt);
-      // Alter Weg: Sie öffnet sich selten und kurz von selbst (Werte in COOP_MINI.mother, js/coop.js)
-      e.selfT = (e.selfT || 0) + dt;
-      if (e.selfT >= COOP_MINI.mother.selfEvery) {
-        e.selfT = 0;
-        e.open = COOP_MINI.mother.selfOpen;
-        sfx('open');
+      // Sie öffnet sich nur noch durch den Takt der Brutsäcke (js/coop.js), nie von selbst (v0.5.7, Phil).
+      // Alle larvaEvery s speit sie Larven aus dem geschlossenen Maul, damit der Kampf nicht leer wird.
+      e.larvaT = (e.larvaT || 0) + dt;
+      if (e.larvaT >= COOP_MINI.mother.larvaEvery) {
+        e.larvaT = 0;
+        sfx('split');
         for (let j = 0; j < 3; j++) G.en.push(mkE('larva', { x: e.x, y: e.y + 20, vx: R(-80, 80), vy: R(40, 90), t: 0 }));
       }
       if (e.t % 2.4 < dt && !e.open) waveAim(e, 0.3, 3);

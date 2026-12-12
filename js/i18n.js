@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Nur der Takt öffnet sie': 'Only the Rhythm Opens Her',
+  'Die Brutmutter öffnet sich nie mehr von selbst. Nur wer ihre Brutsäcke im richtigen Moment trifft, reißt sie auf.':
+    'The Brood Mother never opens on her own anymore. Only those who strike her sacs at the right moment tear her open.',
+  'Jeder Treffer im Leuchten zuckt, spritzt und platscht, eine erledigte Seite glüht weiß.':
+    'Every hit in the glow twitches, spatters and squelches; a finished side burns white.',
+  'Die Säcke selbst sind widerlicher geworden: Adern, trüber Eiter, Larven darin, und es tropft.':
+    'The sacs themselves are fouler now: veins, murky pus, larvae squirming inside, and they drip.',
   'Das Logbuch neu geschrieben': 'The Logbook Rewritten',
   'Die Versionshistorie liest sich jetzt wie ein Logbuch der Flotte: jede Version mit eigener Überschrift und wenigen klaren Worten.':
     'The version history now reads like the fleet\'s logbook: every version with its own headline and a few clear words.',

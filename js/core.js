@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.6';
+const VERSION = '0.5.7';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.6';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.7',
+    date: '2026-12-13',
+    title: 'Nur der Takt öffnet sie',
+    notes: [
+      'Die Brutmutter öffnet sich nie mehr von selbst. Nur wer ihre Brutsäcke im richtigen Moment trifft, reißt sie auf.',
+      'Jeder Treffer im Leuchten zuckt, spritzt und platscht, eine erledigte Seite glüht weiß.',
+      'Die Säcke selbst sind widerlicher geworden: Adern, trüber Eiter, Larven darin, und es tropft.'
+    ]
+  },
   {
     v: '0.5.6',
     date: '2026-12-12',

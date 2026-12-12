@@ -42,7 +42,8 @@
  * Nach dem Leuchten (bzw. zu Beginn des Rollens) folgt fade s Nachglühen: Schüsse, die noch unterwegs waren,
  * versiegeln dort nichts.
  * Brutmutter (v0.5.2, Phil: starb zu schnell, Zug griff nicht): Takt jetzt auch allein, Brutsäcke nur auf
- * sacW um ±sacX (sonst Panzer), von selbst öffnet sie nur alle selfEvery s für selfOpen s (alter Weg). Allein
+ * sacW um ±sacX (sonst Panzer). Seit v0.5.7 (Phil: Kampf auf die Mechanik fokussieren) öffnet sie sich nur noch
+ * durch den Takt, nie mehr von selbst; alle larvaEvery s speit sie stattdessen Larven, bleibt dabei aber zu. Allein
  * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen. Der alte Weg macht allein nur oldSolo Schaden
  * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
@@ -52,7 +53,7 @@
 const COOP_MINI = {
   mother: {
     open: 2.8, dmg: 1.6, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
-    fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, selfEvery: 6, selfOpen: 1.2, oldSolo: 0.5
+    fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, larvaEvery: 6, oldSolo: 0.5
   },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
@@ -209,10 +210,17 @@ function coopBeatDraw(e, side, x, y, col) {
   else coopSpot(x, y, 4, e.sacF && e.sacF[side] > 0 ? '#ffffff' : col, 0.9 + 0.1 * Math.sin(tt * 20));
 }
 
+/** Doppelschlag eines ruhenden Brutsacks (0..1): zwei kurze Pochstöße je 1,2 s, dazwischen Ruhe. */
+function coopSacThrob(t) {
+  const c = (t / 1.2) % 1;
+  return c < 0.25 ? Math.max(0, Math.sin(c * Math.PI * 8)) : 0;
+}
+
 /**
  * Brutsack der Brutmutter (v0.5.4, Phil: zu klein und schlecht zu sehen): ein praller Fleischbeutel mit dunklem
- * Rand, so groß wie seine Trefferzone (sacW um ±sacX). Dunkel ruht er matt rot, beim Anschwellen bläht er sich und
- * glüht auf, leuchtend strahlt er orange-weiß mit pulsierendem Ring; versiegelt liegt eine graue Kruste darüber.
+ * Rand, so groß wie seine Trefferzone (sacW um ±sacX). Dunkel ruht er und pocht, beim Anschwellen bläht er sich und
+ * glüht auf, leuchtend strahlt er orange-gelb mit pulsierendem Ring; versiegelt liegt eine graue Kruste darüber.
+ * Das eklige Fleisch (Adern, Eiter, Larven, Schleim) zeichnet coopSacFlesh.
  * Alles aus festen Pixelkreisen, damit es auch bei Grafik "Klassisch" deutlich zu sehen ist. x, y in Spielpixeln.
  */
 function coopSacDraw(e, side, x, y) {
@@ -222,8 +230,8 @@ function coopSacDraw(e, side, x, y) {
     swellK = ph == 'swell' ? (tt * 3) % 1 : 0, // Anschwellen: wächst in kurzen Stößen
     popK = e.sacP && e.sacP[side] > 0 ? Math.sin((1 - e.sacP[side] / COOP_SAC_POP) * Math.PI) : 0, // Aufzucken beim Treffer
     r =
-      (ph == 'lit' ? 7 + Math.sin(tt * 14) * 0.6 : 5.5 + swellK * 1.5 + Math.sin(tt * 2 + side) * 0.3) + popK * 2.5;
-  // Dunkler Rand, dann der Beutel, dann ein Glanzpunkt oben links
+      (ph == 'lit' ? 8 + Math.sin(tt * 14) * 0.6 : 6.5 + swellK * 1.5 + coopSacThrob(tt + side * 0.4) * 0.7) + popK * 2.5;
+  // Dunkler Rand unter allem (das Fleisch selbst zeichnet coopSacFlesh)
   gxCircle(x, y, r + 1, '#14040a', 1);
   // Gerade versiegelt: Der Beutel krampft, die Kruste wächst von der Mitte aus, ein grauer Ring läuft nach außen
   const sk = e.sealT && e.sealT[side] > 0 ? 1 - e.sealT[side] / 0.7 : 1;
@@ -263,17 +271,107 @@ function coopSacDraw(e, side, x, y) {
     gxGlow(x, y, 18 + pop * 10, '#ffffff', 0.7 * (1 - pop));
   }
   if (done) return;
-  const body = flash ? '#ffffff' : ph == 'lit' ? '#ff9a4a' : ph == 'swell' ? '#d2503a' : '#7a2232',
-    core = ph == 'lit' ? '#fff2c0' : ph == 'swell' ? '#ff9a6a' : '#a8404e';
-  gxCircle(x, y, r, body, 1);
-  gxCircle(x, y + 1, r * 0.55, core, ph == 'dark' || ph == 'fade' ? 0.6 : 0.9);
-  gxCircle(x - r * 0.35, y - r * 0.4, Math.max(1, r * 0.22), '#ffd8c8', 0.7);
-  if (ph == 'swell') gxRing(x, y, r + 3 - swellK * 2, r + 3 - swellK * 2, '#ff9a5a', 0.4 + swellK * 0.5);
-  if (ph == 'lit') {
+  coopSacFlesh(x, y, r, ph, flash, side, swellK);
+}
+
+/**
+ * Fleisch eines Brutsacks (Phil 2026-12-13: "nicht eklig genug"): ein durchscheinender, nach unten hängender
+ * Beutel aus Haut. Drinnen schwimmt trüber Eiter, in dem sich Larven winden; dunkle Adern ziehen sich vom
+ * Ansatz oben über die Haut, am Rand sitzen gelbe Pusteln, unten zieht sich ein Schleimfaden, bis ein Tropfen
+ * abreißt, und nasse Glanzpunkte lassen ihn feucht wirken. Ruhend pocht er matt im Doppelschlag, beim Anschwellen
+ * füllen sich die Adern mit Glut, leuchtend kocht der Eiter orange-gelb. Nur feste Formen (Kreise, Linien), damit
+ * es auch bei Grafik "Klassisch" trägt; Licht nur zusätzlich. Zeichnet nur, ändert keinen Zustand.
+ * x, y Mitte in Spielpixeln, r Radius, ph Taktphase, flash weißer Treffer-Blitz, side 0/1 (Versatz der Animation).
+ */
+function coopSacFlesh(x, y, r, ph, flash, side, swellK) {
+  const lit = ph == 'lit',
+    swell = ph == 'swell',
+    calm = !lit && !swell,
+    seed = side * 2.3; // beide Säcke bewegen sich nicht im Gleichschritt
+  // Farben je Phase: Haut, Schatten der Haut, Eiter, Adern
+  const skin = flash ? '#ffffff' : lit ? '#e0703a' : swell ? '#b0403a' : '#6e2436',
+    shade = lit ? '#8a2a1a' : swell ? '#5a1a22' : '#3a0e1c',
+    pus = lit ? '#ffe070' : swell ? '#d8a040' : '#7a7a3a',
+    vein = lit ? '#7a1408' : swell ? '#ff6a4a' : '#24040f';
+
+  // Hängende Form: oben der Ansatz, unten sackt der Beutel durch (zweiter Kreis tiefer), dunkler Rand darum
+  const sagY = y + r * 0.6,
+    sagR = r * 0.78;
+  gxCircle(x, y, r + 1, '#12030a', 1);
+  gxCircle(x, sagY, sagR + 1, '#12030a', 1);
+  gxCircle(x, y, r, shade, 1);
+  gxCircle(x, sagY, sagR, shade, 1);
+  gxCircle(x - r * 0.1, y - r * 0.05, r * 0.88, skin, 1);
+  gxCircle(x - r * 0.05, sagY - r * 0.05, sagR * 0.85, skin, 1);
+
+  // Fleckige Haut: dunkle Blutergüsse, damit er krank und nicht glatt wirkt
+  gxCircle(x + r * 0.45, y - r * 0.2, r * 0.22, shade, 0.7);
+  gxCircle(x - r * 0.5, sagY + r * 0.1, r * 0.18, shade, 0.6);
+
+  // Trüber Eiter, durch die Haut zu sehen; leuchtend brodelt er
+  const boil = lit ? Math.sin(tt * 16 + seed) * 0.6 : 0;
+  gxCircle(x, y + r * 0.3, r * 0.58 + boil, pus, calm ? 0.55 : 0.85);
+  gxCircle(x + r * 0.15, y + r * 0.45, r * 0.32, lit ? '#fff4b0' : pus, calm ? 0.5 : 0.9);
+
+  // Larven im Eiter: kleine gekrümmte Schatten, die sich im Kreis winden
+  for (let j = 0; j < 3; j++) {
+    const a = tt * (1.1 + j * 0.35) + seed + j * 2.1,
+      lx0 = x + Math.cos(a) * r * 0.35,
+      ly0 = y + r * 0.3 + Math.sin(a * 1.3) * r * 0.25,
+      bend = Math.sin(tt * 6 + j) * 0.8;
+    gxCircle(lx0, ly0, 1.2, '#1a0a08', 0.8);
+    gxCircle(lx0 + 1.2, ly0 + bend * 0.7, 1, '#1a0a08', 0.8);
+    gxCircle(lx0 + 2.1, ly0 + bend * 1.3, 0.7, '#1a0a08', 0.8);
+  }
+
+  // Adern vom Ansatz oben über die Haut, mit Seitenästen; sie zucken leicht mit
+  const topY = y - r * 0.9;
+  for (let j = 0; j < 4; j++) {
+    const ang = -0.9 + j * 0.6 + Math.sin(tt * 1.7 + j + seed) * 0.06,
+      ex = x + Math.sin(ang) * r * 0.95,
+      ey = y + Math.cos(ang) * r * 0.55,
+      mx = (x + ex) / 2 + Math.sin(j * 3.1) * 1.2,
+      my = (topY + ey) / 2;
+    gxLine(x, topY, mx, my, 0.9, vein, 0.9);
+    gxLine(mx, my, ex, ey, 0.7, vein, 0.8);
+    gxLine(mx, my, mx + (j < 2 ? -2 : 2), my + 1.8, 0.5, vein, 0.7); // Seitenast
+  }
+  if (!calm) gxGlowLine(x, topY, x, y + r * 0.3, 1, vein, lit ? 0.7 : 0.35 + swellK * 0.4);
+
+  // Gelbe Pusteln am Rand, die mal anschwellen
+  for (let j = 0; j < 3; j++) {
+    const a = 2.3 + j * 0.9 + seed * 0.4,
+      px = x + Math.cos(a) * r * 0.82,
+      py = y + Math.sin(a) * r * 0.82,
+      pr = 0.9 + 0.35 * Math.max(0, Math.sin(tt * 1.3 + j * 2 + seed));
+    gxCircle(px, py, pr + 0.4, shade, 1);
+    gxCircle(px, py, pr, lit ? '#fff2a0' : '#c8b84a', 1);
+  }
+
+  // Schleimfaden unten: zieht sich lang, dann reißt ein Tropfen ab und fällt
+  const cyc = (tt * 0.6 + side * 0.5) % 1,
+    dripX = x + r * 0.2,
+    dripTop = sagY + sagR - 0.5,
+    slime = lit ? '#e8ff9a' : '#a8c060';
+  if (cyc < 0.7) {
+    const len = 1 + (cyc / 0.7) * 5;
+    gxLine(dripX, dripTop, dripX, dripTop + len, 0.5, slime, 0.8);
+    gxCircle(dripX, dripTop + len, 0.6 + cyc, slime, 0.9);
+  } else {
+    const fall = (cyc - 0.7) / 0.3;
+    gxCircle(dripX, dripTop + 6 + fall * 14, 1, slime, 0.9 * (1 - fall));
+  }
+
+  // Nasse Glanzpunkte oben links
+  gxCircle(x - r * 0.4, y - r * 0.45, Math.max(0.8, r * 0.18), '#ffe8e0', 0.75);
+  gxCircle(x - r * 0.15, y - r * 0.6, 0.5, '#ffffff', 0.7);
+
+  if (swell) gxRing(x, y, r + 3 - swellK * 2, r + 3 - swellK * 2, '#ff9a5a', 0.4 + swellK * 0.5);
+  if (lit) {
     // Pulsierender Ring nach außen und Licht (bei "Modern")
     const k = (tt * 2.5) % 1;
     gxRing(x, y, r + 2 + k * 6, r + 2 + k * 6, '#ffd08a', 0.9 * (1 - k));
-    gxGlow(x, y, 20, '#ff8a3a', 0.8);
+    gxGlow(x, y, 18, '#ff8a3a', 0.5);
   }
 }
 
@@ -621,7 +719,6 @@ function coopHit(e, bl) {
         // Zu zweit weit und lange auf, allein nur so weit wie beim normalen Öffnen
         e.wideDuo = coopDuo();
         e.open = e.wide = e.wideDuo ? C.open : C.openSolo;
-        e.selfT = 0; // die eigene Öffnung (alter Weg) beginnt danach von vorn
         e.sacRest = e.open + (e.wideDuo ? C.rest : C.restSolo);
         sfx('open');
         pfxNet('burst', e.x, e.y + 10, 0.9, '#ff6a5a');
