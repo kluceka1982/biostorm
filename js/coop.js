@@ -195,7 +195,11 @@ function coopSealFx(e, side) {
   sfx('powerdown');
 }
 
-/** Zeichnet eine Takt-Stelle bei (x, y): dunkel, anschwellend, leuchtend oder versiegelt. */
+/**
+ * Zeichnet eine Takt-Stelle bei (x, y) (Bremsklotz der Feuerwalze): dunkel, anschwellend, leuchtend oder versiegelt.
+ * Dazu die Treffer-Rückmeldung wie bei den Brutsäcken (coopBrakeGood): Aufzucken mit weißem Blitz und einem Ring,
+ * der nach außen läuft; ist die Seite im Fenster voll getroffen, glüht der Klotz weiß mit Doppelring.
+ */
 function coopBeatDraw(e, side, x, y, col) {
   const ph = e.bph || 'dark',
     sealed = e.seal && e.seal[side];
@@ -205,9 +209,28 @@ function coopBeatDraw(e, side, x, y, col) {
     gxRing(x, y, 3, 3, '#6a5a8a', 0.8);
     return;
   }
-  if (ph == 'dark' || ph == 'fade') coopSpot(x, y, 2, '#5a3a3a', 0.5);
+  // Treffer-Puls: 0..1 über COOP_SAC_POP, -1 = kein Puls; popK = Aufzucken (hin und zurück)
+  const pop = e.sacP && e.sacP[side] > 0 ? 1 - e.sacP[side] / COOP_SAC_POP : -1,
+    popK = pop >= 0 ? Math.sin(pop * Math.PI) : 0;
+  // Seite schon voll getroffen (bis zum Ende des Nachlaufs): eingerastet, weißglühendes Metall mit Doppelring
+  const done = coopBeatLive(e) && e.bhit && e.bhit[side] >= COOP_MINI.roller.need;
+  if (done) {
+    const pulse = 0.5 + 0.5 * Math.sin(tt * 18);
+    gxGlow(x, y, 11, '#ffe0a0', 0.55);
+    gxCircle(x, y, 4.5 + popK * 2, '#fff2c0', 1);
+    gxCircle(x, y, 2.5, '#ffffff', 1);
+    gxRing(x, y, 6.5, 6.5, '#ffffff', 0.9);
+    gxRing(x, y, 9 + pulse, 9 + pulse, '#ffc24a', 0.6);
+  } else if (ph == 'dark' || ph == 'fade') coopSpot(x, y, 2, '#5a3a3a', 0.5);
   else if (ph == 'swell') coopSpot(x, y, 2 + 2 * ((tt * 3) % 1), col, 0.5);
-  else coopSpot(x, y, 4, e.sacF && e.sacF[side] > 0 ? '#ffffff' : col, 0.9 + 0.1 * Math.sin(tt * 20));
+  else coopSpot(x, y, 4 + popK * 2, e.sacF && e.sacF[side] > 0 ? '#ffffff' : col, 0.9 + 0.1 * Math.sin(tt * 20));
+  // Ring des Treffers: weiß außen, glutfarben innen, beide laufen nach außen und verblassen
+  if (pop >= 0) {
+    const rr = 5 + 2 * popK;
+    gxRing(x, y, rr + pop * 12, rr + pop * 12, '#ffffff', 1 - pop);
+    gxRing(x, y, rr + pop * 6, rr + pop * 6, '#ffb05a', 0.8 * (1 - pop));
+    gxGlow(x, y, 8 + pop * 6, '#ffffff', 0.4 * (1 - pop));
+  }
 }
 
 /** Doppelschlag eines ruhenden Brutsacks (0..1): zwei kurze Pochstöße je 1,2 s, dazwischen Ruhe. */
@@ -463,7 +486,36 @@ function coopSacGood(e, side, need) {
   }
 }
 
-/** Dauer (s) des Treffer-Pulses an einem Brutsack (Aufzucken und Ring, siehe coopSacGood). */
+/**
+ * Rückmeldung für einen Treffer im richtigen Moment an einem Bremsklotz der Feuerwalze (Phil: dieselbe Rückmeldung
+ * wie an den Brutsäcken, aber mit Funken und Metallklang statt Larven). Der Klotz zuckt auf, blitzt weiß, ein Ring
+ * läuft nach außen (Zeichnen über e.sacP in coopBeatDraw), Funken stieben zur Seite und nach unten, dazu brakeHit.
+ * Ist die Seite voll (need), rastet sie mit brakeFull, einem Funkenregen und dem Doppelring ein.
+ * Online: Klänge und Funken gehen als Ereignis an den Gast, e.sacP/e.sacF kommen mit dem Snapshot.
+ */
+function coopBrakeGood(e, side, need) {
+  e.sacF = e.sacF || [0, 0];
+  e.sacP = e.sacP || [0, 0];
+  e.sacF[side] = 0.12;
+  e.sacP[side] = COOP_SAC_POP;
+  const s = side ? 1 : -1,
+    sx = e.x + s * (COOP_MINI.roller.wheelX + 12), // Mitte des Bremsklotzes (wie in coopDraw)
+    sy = e.y,
+    out = side ? 0 : Math.PI; // Richtung nach außen, zur eigenen Seite
+  if (e.bhit[side] == need) {
+    // Seite gerade voll geworden: Funkenregen und das Einrasten
+    sfx('brakeFull');
+    pfxNet('burst', sx, sy, 0.6, '#fff2c0');
+    pfxNet('sparks', sx, sy, 14, '#ffffff', out, 0.8, 140, 360, 0.6);
+  } else {
+    // Funken: ein heller Fächer nach außen und glühende Späne, die nach unten fallen
+    sfx('brakeHit');
+    pfxNet('sparks', sx, sy, 10, '#fff08a', out, 0.7, 120, 320, 0.45);
+    pfxNet('sparks', sx, sy + 3, 6, '#ff9a3a', Math.PI / 2, 0.6, 60, 180, 0.6);
+  }
+}
+
+/** Dauer (s) des Treffer-Pulses an einem Brutsack oder Bremsklotz (Aufzucken und Ring, siehe coopSacGood). */
 const COOP_SAC_POP = 0.4;
 
 /** Brutmutter: Fenster der Brutsäcke, weit aufgerissenes Maul. */
@@ -561,6 +613,9 @@ function coopUpdRoller(e, dt) {
   const C = COOP_MINI.roller,
     h = e.heat || (e.heat = [0, 0]);
   for (let j = 0; j < 2; j++) h[j] = Math.max(0, h[j] - C.cool * dt);
+  // Treffer-Puls und Blitz der Bremsklötze bzw. Räder (coopBrakeGood, coopHit)
+  if (e.sacP) for (let j = 0; j < 2; j++) e.sacP[j] = Math.max(0, e.sacP[j] - dt);
+  if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.blk > 0) e.blk -= dt;
   e.dmgK = e.blk > 0 && e.blkDuo ? C.dmg : coopBase();
   // Takt der Bremsklötze: nur während des Rollens, erst dunkel, dann anschwellend, dann leuchtend (zu zweit)
@@ -760,15 +815,22 @@ function coopHit(e, bl) {
       if (e.open > 0) return undefined;
       const C = COOP_MINI.roller;
       if (Math.abs(bl.x - e.x) < C.wheelX) return undefined;
-      // Rad getroffen: Der Schuss prallt ab. Zu zweit zählt er nur im Takt (Bremsklötze leuchten),
-      // allein heizt jeder Treffer das Rad auf
+      // Rad getroffen: Der Schuss prallt ab. Zu zweit zählt er nur im Takt (Bremsklötze leuchten, dazu der
+      // Nachlauf COOP_BEAT_GRACE, auch wenn die Walze schon zur Feuersäule ansetzt), allein heizt jeder Treffer das Rad auf
       const side = bl.x < e.x ? 0 : 1;
-      clink(bl);
       if (coopDuo()) {
-        if (e.ph == 'roll' && coopBeatHit(e, side, coopShooter(bl), C.need)) coopRollerBlock(e, true);
+        const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
+          go = coopBeatHit(e, side, coopShooter(bl), C.need);
+        if (live) coopBrakeGood(e, side, C.need);
+        else clink(bl);
+        if (go) coopRollerBlock(e, true);
       } else {
         const h = e.heat || (e.heat = [0, 0]);
         h[side] += bl.d;
+        // Allein: Das Rad zuckt mit jedem Treffer kurz auf (Glühen in coopDraw), der Abprall bleibt hörbar
+        e.sacP = e.sacP || [0, 0];
+        e.sacP[side] = COOP_SAC_POP * 0.5;
+        clink(bl);
       }
       return true;
     }
@@ -887,13 +949,16 @@ function coopDraw(e, x, y) {
         dx = lx(COOP_MINI.roller.wheelX + 12);
       // Zu zweit: Bremsklötze im Takt
       if (coopDuo()) {
+        // Ist eine Seite schon getroffen, zieht ein glühender Faden zur anderen (wie bei der Brutmutter)
+        if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y, x + dx, y, 1, '#ffc24a', 0.6);
         for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y, '#ffc24a');
         return;
       }
-      // Allein: Räder glühen mit ihrer Hitze auf (je heißer, desto weißer)
+      // Allein: Räder glühen mit ihrer Hitze auf (je heißer, desto weißer) und zucken bei jedem Treffer
       for (let j = 0; j < 2; j++) {
-        const k = clamp(h[j] / COOP_MINI.roller.heatSolo, 0, 1);
-        coopSpot(x + (j ? dx : -dx), y, 3 + 2 * k, k > 0.95 ? '#fff4c8' : '#ff8a3a', 0.3 + 0.7 * k);
+        const k = clamp(h[j] / COOP_MINI.roller.heatSolo, 0, 1),
+          popK = e.sacP && e.sacP[j] > 0 ? e.sacP[j] / (COOP_SAC_POP * 0.5) : 0;
+        coopSpot(x + (j ? dx : -dx), y, 3 + 2 * k + popK, k > 0.95 || popK > 0.6 ? '#fff4c8' : '#ff8a3a', Math.min(1, 0.3 + 0.7 * k + 0.3 * popK));
       }
       return;
     }

@@ -1647,6 +1647,25 @@ const SFX = {
     bell(mtof(88), t + 0.1, 0.7, 0.07, rev);
   },
 
+  /* --- Bremsklötze der Feuerwalze (js/coop.js): Rückmeldung für einen Treffer im richtigen Moment --- */
+  brakeHit: (t, o, rev) => {
+    // Treffer im Leuchten: harter Metallschlag (Knack, unharmonische Obertöne wie ein Amboss) und ein heller,
+    // steigender Ton wie beim Brutsack, damit man das "richtig getroffen" wiedererkennt
+    noise(t, 0.05, 0.45, 'highpass', 3500, o);
+    tone(180, t, 0.1, 'square', 0.12, o, 120, 0.002);
+    bell(mtof(79), t, 0.3, 0.06, o);
+    tone(mtof(91) * 1.41, t, 0.18, 'triangle', 0.03, rev);
+    tone(mtof(76), t + 0.02, 0.14, 'triangle', 0.08, o, mtof(83));
+  },
+  brakeFull: (t, o, rev) => {
+    // Seite geschafft: Der Bremsklotz rastet ein (schwerer Klonk mit Kreischen), dann zwei Glockentöne nach oben
+    tone(95, t, 0.28, 'square', 0.18, o, 55, 0.002);
+    noise(t, 0.1, 0.5, 'bandpass', 1800, o);
+    sweep(t + 0.02, 0.3, 0.06, 2600, 1900, rev);
+    bell(mtof(81), t + 0.03, 0.7, 0.08, rev);
+    bell(mtof(88), t + 0.11, 0.8, 0.08, rev);
+  },
+
   /* --- Resonanz (js/reso.js, ab v0.4.47) --- */
   resoFull: (t, o, rev) => {
     // Leiste voll: zwei leise, helle Glockentöne im Quintabstand, wie eine angeschlagene Stimmgabel
@@ -1816,6 +1835,9 @@ const SFX_TRIM = {
   // Brutsäcke (gemessen wie oben): Treffer etwa so laut wie ein normaler Treffer, die volle Seite etwas lauter
   sacHit: 0,
   sacFull: -1.5,
+  // Bremsklötze der Feuerwalze: wie die Brutsäcke
+  brakeHit: 0,
+  brakeFull: -1.5,
   resoSync: 0
 };
 

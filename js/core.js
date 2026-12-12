@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.8';
+const VERSION = '0.5.9';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.8';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.9',
+    date: '2026-12-13',
+    title: 'Die Bremsen kreischen',
+    notes: [
+      'Trefft ihr die glühenden Bremsklötze der Feuerwalze im richtigen Moment, zucken sie auf, blitzen weiß und spucken Funken, begleitet von hartem Metallklang.',
+      'Ist eine Seite gepackt, rastet sie kreischend ein und glüht weiß, bis der Takt vorbei ist. Ein Schuss, der kurz vor dem Erlöschen losflog, zählt noch.'
+    ]
+  },
   {
     v: '0.5.8',
     date: '2026-12-13',

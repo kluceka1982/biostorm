@@ -393,7 +393,16 @@ function pfxBurst(x, y, size = 1, c) {
 /* ---------- 6. Online: Ereignisse an den Gast ---------- */
 
 /** Effekte, die über das Netz ausgelöst werden dürfen (Name im Ereignis -> Funktion). */
-const PFX_NET = { hit: pfxHit, bhit: pfxBossHit, clink: pfxClink, hurt: pfxHurt, burst: pfxBurst, larvae: pfxLarvae, eyePus: pfxEyePus };
+const PFX_NET = {
+  hit: pfxHit,
+  bhit: pfxBossHit,
+  clink: pfxClink,
+  hurt: pfxHurt,
+  burst: pfxBurst,
+  larvae: pfxLarvae,
+  eyePus: pfxEyePus,
+  sparks: pfxSparks // freie Funken (Bremsklötze der Feuerwalze, js/coop.js)
+};
 
 /**
  * Löst Effekt name mit Argumenten aus und schickt ihn als Gastgeber an den Gast mit.

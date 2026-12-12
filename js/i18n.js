@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Die Bremsen kreischen': 'The Brakes Scream',
+  'Trefft ihr die glühenden Bremsklötze der Feuerwalze im richtigen Moment, zucken sie auf, blitzen weiß und spucken Funken, begleitet von hartem Metallklang.':
+    'Strike the glowing brake pads of the Fire Roller at the right moment and they jolt, flash white and spit sparks with a hard metallic clang.',
+  'Ist eine Seite gepackt, rastet sie kreischend ein und glüht weiß, bis der Takt vorbei ist. Ein Schuss, der kurz vor dem Erlöschen losflog, zählt noch.':
+    'Once a side is done, it locks in with a screech and glows white until the beat is over. A shot fired just before the glow fades still counts.',
   'Der Kern verrottet': 'The Core Rots',
   'Der Mutterkern ist kein glatter Ball mehr: ein unförmiger, pochender Klumpen voller Blutergüsse, Adern und Eiterpusteln, gekrönt von Chitinstacheln.':
     'The Mother Core is no smooth orb anymore: a misshapen, throbbing mass of bruises, veins and pus blisters, crowned with chitin spikes.',

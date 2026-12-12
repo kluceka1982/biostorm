@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.9
+- Fire Roller (mini-boss, The Forge) gets the same hit feedback as the Brood Mother's sacs, in metal: in co-op every counting hit on a glowing brake pad makes it twitch, flash white and send out a ring, with spark fans and a new sound `brakeHit`; a finished side locks in with `brakeFull`, a spark burst and a white-hot double ring until the window ends, and a glowing thread links the sides. Solo, each wheel hit makes the wheel glow twitch. Hits now also count in the short grace window after the glow ends (it was cut off when the roller switched to its warning phase), and the brake flash no longer sticks after the first hit. New network effect `sparks` so the guest sees the sparks
+
 ### 0.5.8
 - Mother Core (boss, sector 1) looks fouler and more organic, matching the Brood Mother: lumpy silhouette with tumours, bruises, swollen dark veins, a crown of chitin spikes, a folded sphincter around the eye, translucent larva pockets with squirming larvae, swelling pus blisters, slime drips, dangling tendrils, a double-beat throb (faster when enraged), a twitching lid with a slimy seam, a bloodshot eye behind stretching mucus strands; hits on the open eye spray pus and now and then a larva (particle event `eyePus`). Purely visual: hit zones, mechanics and balance unchanged
 
