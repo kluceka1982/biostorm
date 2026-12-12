@@ -43,6 +43,8 @@ const BEAT_RAMP = 0.7;
  */
 const BEAT_MIN_GAP = 240,
   BEAT_MIN_LANE = 100;
+/** Über so viele px Bauteil-Vorsprung wird der Einzug einer Seite am Slalom-Zahn weich ausgeblendet. */
+const BEAT_TER_FADE = 40;
 /** Gasstrudel: Reichweite des Sogs, stärkster Zug (px/s), Radius des Auges, Schaden im Auge je Sekunde. */
 const VORTEX_R = 300,
   VORTEX_PULL = 150,
@@ -101,12 +103,14 @@ function beatCap(sq, s, d) {
   // Mit Spaltwand: nur der eigene Gang auf Seite s wird enger
   if (sp) return clamp(s ? W - br - sp[1] - BEAT_MIN_LANE : sp[0] - bl - BEAT_MIN_LANE, 0, sq);
   // Formt ein Bauteil (Slalom-Zahn, Engpass) die Wand auf einer Seite, bleibt diese Seite ruhig und nur die
-  // Gegenseite pocht (sonst schieben Zahn und Herzschlag die Schiffe von beiden Seiten in die Zange)
-  const tl = terWall(d, 0) > wallF(d, 0),
-    tr = terWall(d, 1) > wallF(d, 1);
-  if (s ? tr : tl) return 0;
-  // Sonst teilen sich die pochenden Seiten, was über die Mindestbreite hinaus frei ist
-  return clamp((W - bl - br - BEAT_MIN_GAP) / (tl || tr ? 1 : 2), 0, sq);
+  // Gegenseite pocht (sonst schieben Zahn und Herzschlag die Schiffe von beiden Seiten in die Zange).
+  // Weich überblendet (BEAT_TER_FADE px), sonst entstehen an Zahnrändern Sprünge in der Wand. wallF kann
+  // negativ sein (Wand ganz zurückgezogen), darum erst ab 0 vergleichen (sonst klaffen Lücken in der Wand).
+  const ter = q => clamp((terWall(d, q) - Math.max(0, wallF(d, q))) / BEAT_TER_FADE, 0, 1),
+    tl = ter(0),
+    tr = ter(1),
+    free = clamp((W - bl - br - BEAT_MIN_GAP) / (1 + 1 - Math.max(tl, tr)), 0, sq);
+  return free * (1 - (s ? tr : tl));
 }
 
 /** Wievielter Herzschlag im Sektor gerade beginnt (0, 1, 2 …): zählt die schon gestarteten "event2"-Einträge. */
