@@ -1631,6 +1631,22 @@ const SFX = {
   },
   regrow: (t, o) => tone(55, t, 0.7, 'sawtooth', 0.16, o, 130),
 
+  /* --- Brutsäcke der Brutmutter (js/coop.js): Rückmeldung für einen Treffer im richtigen Moment --- */
+  sacHit: (t, o, rev) => {
+    // Treffer im Leuchten: nasses Platschen (kurzes Bandrauschen, tiefer Plopp) und ein heller, steigender Ton
+    noise(t, 0.08, 0.5, 'bandpass', 900, o);
+    tone(240, t, 0.12, 'sine', 0.4, o, 90, 0.002);
+    tone(mtof(76), t + 0.02, 0.14, 'triangle', 0.09, o, mtof(83));
+    bell(mtof(88), t + 0.03, 0.35, 0.04, rev);
+  },
+  sacFull: (t, o, rev) => {
+    // Seite geschafft (genug Treffer im Leuchten): satter Puls und zwei Glockentöne nach oben, klingt "eingerastet"
+    tone(150, t, 0.25, 'sine', 0.45, o, 75, 0.003);
+    noise(t, 0.12, 0.4, 'bandpass', 700, o);
+    bell(mtof(81), t + 0.02, 0.6, 0.07, rev);
+    bell(mtof(88), t + 0.1, 0.7, 0.07, rev);
+  },
+
   /* --- Resonanz (js/reso.js, ab v0.4.47) --- */
   resoFull: (t, o, rev) => {
     // Leiste voll: zwei leise, helle Glockentöne im Quintabstand, wie eine angeschlagene Stimmgabel
@@ -1797,6 +1813,9 @@ const SFX_TRIM = {
   // Resonanz (v0.4.47, gemessen wie oben): Zünden etwa wie der Ladeschuss, die volle Leiste leise
   resoFull: 4.4,
   reso: 3.4,
+  // Brutsäcke (gemessen wie oben): Treffer etwa so laut wie ein normaler Treffer, die volle Seite etwas lauter
+  sacHit: 0,
+  sacFull: -1.5,
   resoSync: 0
 };
 

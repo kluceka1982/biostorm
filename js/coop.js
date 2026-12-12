@@ -220,7 +220,9 @@ function coopSacDraw(e, side, x, y) {
     sealed = e.seal && e.seal[side],
     flash = e.sacF && e.sacF[side] > 0,
     swellK = ph == 'swell' ? (tt * 3) % 1 : 0, // Anschwellen: wächst in kurzen Stößen
-    r = ph == 'lit' ? 7 + Math.sin(tt * 14) * 0.6 : 5.5 + swellK * 1.5 + Math.sin(tt * 2 + side) * 0.3;
+    popK = e.sacP && e.sacP[side] > 0 ? Math.sin((1 - e.sacP[side] / COOP_SAC_POP) * Math.PI) : 0, // Aufzucken beim Treffer
+    r =
+      (ph == 'lit' ? 7 + Math.sin(tt * 14) * 0.6 : 5.5 + swellK * 1.5 + Math.sin(tt * 2 + side) * 0.3) + popK * 2.5;
   // Dunkler Rand, dann der Beutel, dann ein Glanzpunkt oben links
   gxCircle(x, y, r + 1, '#14040a', 1);
   // Gerade versiegelt: Der Beutel krampft, die Kruste wächst von der Mitte aus, ein grauer Ring läuft nach außen
@@ -240,6 +242,27 @@ function coopSacDraw(e, side, x, y) {
     gxRing(x, y, r + 1, r + 1, '#8a84a8', 0.8);
     return;
   }
+  // Seite im Fenster schon voll getroffen (bis zum Ende des Nachlaufs): eingerastet, weiß glühend mit Doppelring
+  const C = COOP_MINI.mother,
+    need = coopDuo() ? C.need : C.needSolo,
+    done = coopBeatLive(e) && e.bhit && e.bhit[side] >= need;
+  if (done) {
+    const pulse = 0.5 + 0.5 * Math.sin(tt * 18);
+    gxCircle(x, y, r + 0.5, '#ffe8b0', 1);
+    gxCircle(x, y, r * 0.6, '#ffffff', 1);
+    gxRing(x, y, r + 2, r + 2, '#ffffff', 0.9);
+    gxRing(x, y, r + 4 + pulse, r + 4 + pulse, '#ffd08a', 0.6);
+    gxGlow(x, y, 24, '#ffe0a0', 0.9);
+  }
+  // Treffer-Puls (coopSacGood): Aufzucken, ein heller Ring läuft nach außen
+  const pop = e.sacP && e.sacP[side] > 0 ? 1 - e.sacP[side] / COOP_SAC_POP : -1;
+  if (pop >= 0) {
+    const rr = r + 3 * Math.sin(pop * Math.PI) + 2;
+    gxRing(x, y, rr + pop * 12, rr + pop * 12, '#ffffff', 1 - pop);
+    gxRing(x, y, rr + pop * 6, rr + pop * 6, '#ffb05a', 0.8 * (1 - pop));
+    gxGlow(x, y, 18 + pop * 10, '#ffffff', 0.7 * (1 - pop));
+  }
+  if (done) return;
   const body = flash ? '#ffffff' : ph == 'lit' ? '#ff9a4a' : ph == 'swell' ? '#d2503a' : '#7a2232',
     core = ph == 'lit' ? '#fff2c0' : ph == 'swell' ? '#ff9a6a' : '#a8404e';
   gxCircle(x, y, r, body, 1);
@@ -313,9 +336,37 @@ function coopUpdMoth(e, dt) {
   return false;
 }
 
+/**
+ * Rückmeldung für einen Treffer im richtigen Moment an einem Brutsack (Phil: "es fehlt ein Effekt, der zeigt,
+ * dass man richtig getroffen hat"). Jeder zählende Treffer: Der Sack zuckt auf, wird kurz weiß, ein heller Ring
+ * läuft nach außen (Zeichnen über e.sacP in coopSacDraw), dazu Glutfunken und ein nasses Platschen mit hellem Ton.
+ * Hat die Seite genug Treffer (need), rastet sie hörbar ein und bleibt bis zum Ende des Fensters weiß glühend,
+ * damit man sieht: diese Seite ist erledigt, jetzt die andere.
+ */
+function coopSacGood(e, side, need) {
+  e.sacF = e.sacF || [0, 0];
+  e.sacP = e.sacP || [0, 0];
+  e.sacF[side] = 0.12;
+  e.sacP[side] = COOP_SAC_POP;
+  const sx = e.x + (side ? 1 : -1) * COOP_MINI.mother.sacX,
+    sy = e.y + 6;
+  if (e.bhit[side] == need) {
+    // Seite gerade voll geworden: größerer Funkenstoß und das Einrasten
+    sfx('sacFull');
+    pfxNet('burst', sx, sy, 0.8, '#fff2c0');
+  } else {
+    sfx('sacHit');
+    pfxNet('burst', sx, sy, 0.45, '#ffb05a');
+  }
+}
+
+/** Dauer (s) des Treffer-Pulses an einem Brutsack (Aufzucken und Ring, siehe coopSacGood). */
+const COOP_SAC_POP = 0.4;
+
 /** Brutmutter: Fenster der Brutsäcke, weit aufgerissenes Maul. */
 function coopUpdMother(e, dt) {
   if (e.sealT) for (let j = 0; j < 2; j++) e.sealT[j] = Math.max(0, e.sealT[j] - dt);
+  if (e.sacP) for (let j = 0; j < 2; j++) e.sacP[j] = Math.max(0, e.sacP[j] - dt);
   if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.wide > 0) e.wide -= dt;
   if (e.sacRest > 0) e.sacRest -= dt;
@@ -564,12 +615,8 @@ function coopHit(e, bl) {
       // Im Takt (dunkel getroffen = versiegelt); zu zweit muss jede Seite ein anderer Pilot treffen
       const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
         go = coopBeatHit(e, side, coopShooter(bl), duo ? C.need : C.needSolo);
-      if (live) {
-        e.sacF = e.sacF || [0, 0];
-        e.sacF[side] = 0.12;
-        sfx('hit');
-        pfxNet('hit', bl.x, bl.y);
-      } else clink(bl);
+      if (live) coopSacGood(e, side, duo ? C.need : C.needSolo);
+      else clink(bl);
       if (go) {
         // Zu zweit weit und lange auf, allein nur so weit wie beim normalen Öffnen
         e.wideDuo = coopDuo();
@@ -709,7 +756,7 @@ function coopDraw(e, x, y) {
       // Brutsäcke im Takt (allein und zu zweit); ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
       const dx = lx(COOP_MINI.mother.sacX);
       for (let j = 0; j < 2; j++) coopSacDraw(e, j, x + (j ? dx : -dx), y + 3);
-      if (e.bph == 'lit' && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
+      if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
       return;
     }
     case 'manta': {
