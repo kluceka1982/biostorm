@@ -463,7 +463,7 @@ function hitMother(b, bl) {
       b.hp -= bl.d;
       b.flash = 0.05;
       sfx('hit');
-      pfxNet('bhit', bl.x, bl.y);
+      pfxNet('eyePus', bl.x, bl.y); // Eiter und hin und wieder eine Larve spritzen aus dem Auge (js/particles.js)
       if (b.hp <= 0) bossDie(b, bl.o);
       return 1;
     }

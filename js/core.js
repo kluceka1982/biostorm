@@ -16,7 +16,7 @@ const CHANGELOG = [
     notes: [
       'Der Mutterkern ist kein glatter Ball mehr: ein unförmiger, pochender Klumpen voller Blutergüsse, Adern und Eiterpusteln, gekrönt von Chitinstacheln.',
       'Unter seiner Haut winden sich Larven, Schleim tropft von ihm herab, Ranken tasten nach euch.',
-      'Öffnet er sich, starrt euch ein blutunterlaufenes Auge durch zähe Schleimfäden an.'
+      'Öffnet er sich, starrt euch ein blutunterlaufenes Auge durch zähe Schleimfäden an. Trefft es, und Eiter und Larven spritzen heraus.'
     ]
   },
   {

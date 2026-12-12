@@ -293,6 +293,16 @@ function pfxLarvae(x, y, n, dir, spread) {
   pfxDrops(x, y, n * 3, '#c8d86a', dir, spread * 1.2, 60, 220);
 }
 
+/**
+ * Treffer auf das offene Auge des Mutterkerns (v0.5.8): wie ein normaler Bosstreffer, dazu spritzt trüber Eiter
+ * nach unten, ab und zu schießt eine Larve mit heraus (wie aus den Brutsäcken der Brutmutter). Rein optisch.
+ */
+function pfxEyePus(x, y) {
+  pfxBossHit(x, y);
+  pfxDrops(x, y, 5, Math.random() < 0.5 ? '#c8d86a' : '#d8c060', Math.PI / 2, 1.1, 70, 240);
+  if (Math.random() < 0.18) pfxLarvae(x, y, 1, Math.PI / 2, 0.9);
+}
+
 /** Kurzer Aufblitz mit Radius r (Spielpixel). */
 const pfxFlash = (x, y, r, c = '#ffffff', life = 0.08) => pfxAdd(PK.FLASH, x, y, 0, 0, life, { s: r, c });
 
@@ -383,7 +393,7 @@ function pfxBurst(x, y, size = 1, c) {
 /* ---------- 6. Online: Ereignisse an den Gast ---------- */
 
 /** Effekte, die über das Netz ausgelöst werden dürfen (Name im Ereignis -> Funktion). */
-const PFX_NET = { hit: pfxHit, bhit: pfxBossHit, clink: pfxClink, hurt: pfxHurt, burst: pfxBurst, larvae: pfxLarvae };
+const PFX_NET = { hit: pfxHit, bhit: pfxBossHit, clink: pfxClink, hurt: pfxHurt, burst: pfxBurst, larvae: pfxLarvae, eyePus: pfxEyePus };
 
 /**
  * Löst Effekt name mit Argumenten aus und schickt ihn als Gastgeber an den Gast mit.

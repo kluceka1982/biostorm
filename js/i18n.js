@@ -816,8 +816,8 @@ const I18N = {
     'The Mother Core is no smooth orb anymore: a misshapen, throbbing mass of bruises, veins and pus blisters, crowned with chitin spikes.',
   'Unter seiner Haut winden sich Larven, Schleim tropft von ihm herab, Ranken tasten nach euch.':
     'Larvae writhe beneath its skin, slime drips from it, and tendrils grope for you.',
-  'Öffnet er sich, starrt euch ein blutunterlaufenes Auge durch zähe Schleimfäden an.':
-    'When it opens, a bloodshot eye glares at you through stringy strands of mucus.',
+  'Öffnet er sich, starrt euch ein blutunterlaufenes Auge durch zähe Schleimfäden an. Trefft es, und Eiter und Larven spritzen heraus.':
+    'When it opens, a bloodshot eye glares at you through stringy strands of mucus. Hit it, and pus and larvae spray out.',
   'Nur der Takt öffnet sie': 'Only the Rhythm Opens Her',
   'Die Brutmutter öffnet sich nie mehr von selbst. Nur wer ihre Brutsäcke im richtigen Moment trifft, reißt sie auf.':
     'The Brood Mother never opens on her own anymore. Only those who strike her sacs at the right moment tear her open.',
