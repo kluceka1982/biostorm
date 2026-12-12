@@ -282,24 +282,26 @@ function drawEnemy(e) {
   if (e.shielded) gxCircle(lx(e.x), lx(e.y), e.r / 2 + 4, '#7fd8ff', 0.18);
   switch (e.k) {
     case 'seg':
-      spr(SP[(e.head ? 'head' : 'seg') + sk], e.x, e.y, { sh: 5, fl });
+      spr(nestSpr(e.head ? 'head' : 'seg', sk), e.x, e.y, { sh: 5, fl });
+      nestFx(e, lx(e.x), lx(e.y)); // eklige Zusätze nur im Brutnest/Kern (js/nestart.js)
       break;
     case 'spore':
-      spr(SP['spore' + sk], e.x, e.y, { sh: 5, fl });
+      spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
       gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
     case 'mini':
-      spr(SP['mini' + sk], e.x, e.y, { sh: 4, fl });
+      spr(nestSpr('mini', sk), e.x, e.y, { sh: 4, fl });
       break;
     case 'jelly': {
       if (sk == 'B') {
         // Tentakel: fein gestufte Pixelreihen, die sich wellen
+        const tc = ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
               x = snap(lx(e.x) + k * 3 + Math.sin(e.t * 4 + k + jj * 0.5) * 1.5 * (jj / 4)),
               y = lx(e.y) + 1 + jj;
-            gxRect(x, y, 0.5, 0.5, j < 6 ? '#55367d' : j < 12 ? '#342052' : '#1d1030');
+            gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
         gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25);
       } else {
@@ -307,7 +309,8 @@ function drawEnemy(e) {
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
         gxGlow(lx(e.x), lx(e.y) - 6, 10, '#ff4a2a', 0.4);
       }
-      spr(SP['jelly' + sk], e.x, e.y, { sh: 7, fl });
+      spr(nestSpr('jelly', sk), e.x, e.y, { sh: 7, fl });
+      nestFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'dart': {
@@ -318,11 +321,11 @@ function drawEnemy(e) {
         gxRect(bx, by, 2, 2, '#ffc24a');
         gxGlow(bx + 1, by + 1, 9, '#ff9a3a', 0.6);
       }
-      spr(SP['dart' + sk][k], e.x, e.y, { sh: 6, fl });
+      spr(nestSpr('dart', sk)[k], e.x, e.y, { sh: 6, fl });
       break;
     }
     case 'barn': {
-      spr(SP['barn' + sk], e.x, e.y, { fl, flip: e.side == 1 });
+      spr(nestSpr('barn', sk), e.x, e.y, { fl, flip: e.side == 1 });
       const p = target(e.x, e.y),
         a = Math.atan2(p.y - e.y, p.x - e.x),
         ex = lx(e.x) + (e.side ? -2 : 2),
@@ -332,6 +335,8 @@ function drawEnemy(e) {
         gxLine(ex + 0.5, ey + 0.5, ex + 0.5 + Math.cos(a) * 7, ey + 0.5 + Math.sin(a) * 7, 2, '#9aaac0');
         gxRect(ex, ey, 1, 1, '#ff3b30');
         gxGlow(ex + 0.5, ey + 0.5, 5, '#ff3b30', 0.5);
+      } else if (nestOn()) {
+        nestBarnEye(ex, ey, a); // blutunterlaufenes Auge mit gelber Iris (js/nestart.js)
       } else {
         // Auge mit Pupille, die dem Spieler folgt
         gxRect(ex - 2, ey - 2, 4, 4, '#ddd0b0');
@@ -340,7 +345,8 @@ function drawEnemy(e) {
       break;
     }
     case 'split':
-      spr(SP['split' + sk], e.x, e.y, { sh: 8, fl });
+      spr(nestSpr('split', sk), e.x, e.y, { sh: 8, fl });
+      nestFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

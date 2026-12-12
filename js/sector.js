@@ -1310,7 +1310,7 @@ function drawObstacle(b) {
   }
   // Große Felsen (ab Radius 36) haben eigene, feinere Sprites (js/terrain.js)
   const rk = ROCK_KEY[b.th] || 'B',
-    s = b.k == 'crate' ? SP['crate' + b.th] : SP[(b.r >= 36 ? 'rockXL' : 'rock') + rk],
+    s = b.k == 'crate' ? nestSpr('crate' + b.th) : SP[(b.r >= 36 ? 'rockXL' : 'rock') + rk], // Wucherung: js/nestart.js
     d = (b.r / 2) * 2.1;
   gxImg(s.sh, x - d / 2 + 3, y - d / 2 + 4, { w: d, h: d });
   gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });
@@ -1324,6 +1324,8 @@ function drawVine(e) {
     y = lx(e.y),
     dir = e.side ? -1 : 1;
   if (e.warn && ((tt * 10) | 0) % 2) gxGlowLine(x, y, x + dir * 40, y, 4, '#ff3b6b', 0.5);
+  // Im Brutnest/Kern als dicker, dorniger Strang mit Eiterknolle (js/nestart.js)
+  if (e.len > 4 && nestOn()) return nestVine(x, y, dir, e.len / 2);
   if (e.len > 4) {
     const L = e.len / 2;
     for (let i = 0; i < L; i += 1) {
@@ -1337,12 +1339,13 @@ function drawVine(e) {
 /** Zeichnet einen Gegner der neuen Arten (aus drawEnemy). Gibt false zurück, wenn die Art unbekannt ist. */
 function drawSectorEnemy(e) {
   const fl = e.flash > 0,
-    S = SP['en_' + e.k],
+    S = nestSpr('en_' + e.k), // im Brutnest/Kern die eklige Variante (js/nestart.js), sonst die übliche
     x = lx(e.x),
     y = lx(e.y);
   switch (e.k) {
     case 'vine':
-      // Wurzel als Knoten an der Wand
+      // Wurzel als Knoten an der Wand (im Brutnest/Kern als eitrige Warze, js/nestart.js)
+      if (nestOn()) return nestVineRoot(x, y, fl), true;
       gxCircle(x, y, 6, '#521a2b');
       gxCircle(x, y, 3, fl ? '#ffffff' : '#b85a6f');
       return true;
@@ -1350,15 +1353,18 @@ function drawSectorEnemy(e) {
       const k = clamp(e.t / 6, 0, 1);
       gxGlow(x, y, 10 + k * 8, k > 0.7 ? '#ff3b30' : '#b85a6f', 0.3 + k * 0.4 * (0.5 + 0.5 * Math.sin(tt * (4 + k * 16))));
       spr(S, e.x, e.y, { fl, flip: e.side == 1 });
+      nestFx(e, x, y);
       return true;
     }
     case 'spitter':
       if (e.tel > 0) gxGlow(x, y + 4, 14, '#9cff6a', 0.7);
       spr(S, e.x, e.y, { sh: 6, fl });
+      nestFx(e, x, y);
       return true;
     case 'beetle':
       if (e.st == 1 && ((tt * 16) | 0) % 2) gxGlow(x, y + 6, 10, '#ffd25e', 0.6);
-      spr(e.st == 3 ? SP.en_beetleBelly : S, e.x, e.y, { sh: 6, fl });
+      spr(e.st == 3 ? nestSpr('en_beetleBelly') : S, e.x, e.y, { sh: 6, fl });
+      nestFx(e, x, y);
       return true;
     case 'ray':
       // Kopf zeigt in Flugrichtung (Sprite schaut nach rechts), blaue Leuchtstreifen am Rücken

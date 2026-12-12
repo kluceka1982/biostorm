@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.9';
+const VERSION = '0.5.10';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.9';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.10',
+    date: '2026-12-13',
+    title: 'Das Nest eitert',
+    notes: [
+      'Was euch im Brutnest und im Befallenen Kern entgegenkriecht, ist krank geworden: fleckige Haut, schwarze Adern, gelbe Pusteln, Eiter, in dem sich Larven winden.',
+      'Würmer reißen ihre Zahnmäuler auf, Spucker sabbern, Ranken wachsen dornig mit eitriger Knolle, und von allem tropft Schleim. Selbst die Gewebeknoten im Weg sind zu wuchernden Geschwülsten angeschwollen.'
+    ]
+  },
   {
     v: '0.5.9',
     date: '2026-12-13',

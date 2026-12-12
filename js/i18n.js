@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Das Nest eitert': 'The Nest Festers',
+  'Was euch im Brutnest und im Befallenen Kern entgegenkriecht, ist krank geworden: fleckige Haut, schwarze Adern, gelbe Pusteln, Eiter, in dem sich Larven winden.':
+    'Whatever crawls at you in the Brood Nest and the Infested Core has turned sick: blotched skin, black veins, yellow pustules, pus with larvae squirming inside.',
+  'Würmer reißen ihre Zahnmäuler auf, Spucker sabbern, Ranken wachsen dornig mit eitriger Knolle, und von allem tropft Schleim. Selbst die Gewebeknoten im Weg sind zu wuchernden Geschwülsten angeschwollen.':
+    'Worms tear open their toothed maws, spitters drool, tendrils grow thorny with festering bulbs, and slime drips from everything. Even the tissue knots in your way have swollen into creeping tumours.',
   'Die Bremsen kreischen': 'The Brakes Scream',
   'Trefft ihr die glühenden Bremsklötze der Feuerwalze im richtigen Moment, zucken sie auf, blitzen weiß und spucken Funken, begleitet von hartem Metallklang.':
     'Strike the glowing brake pads of the Fire Roller at the right moment and they jolt, flash white and spit sparks with a hard metallic clang.',
