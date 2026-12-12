@@ -141,7 +141,7 @@ function coopBeatSet(e, ph) {
 function coopBeatHit(e, side, by, need) {
   e.seal = e.seal || [0, 0];
   if (e.bph == 'dark' || !e.bph) {
-    if (!e.seal[side]) sfx('no');
+    if (!e.seal[side]) coopSealFx(e, side);
     e.seal[side] = 1;
     return false;
   }
@@ -159,6 +159,21 @@ function coopBeatHit(e, side, by, need) {
   return true;
 }
 
+/**
+ * Rückmeldung, wenn eine dunkle Takt-Stelle getroffen und damit versiegelt wird. Die Brutmutter (v0.5.4, Phil:
+ * stimmungsvoller Hinweis) quittiert es sichtbar und hörbar, ohne Text: Der Sack zieht sich zusammen, eine graue
+ * Kruste wächst darüber (Zeichnen über e.sealT in coopSacDraw), dunkle Sporen stieben heraus, dazu ein
+ * absterbendes Brummen. Andere Takt-Stellen (Feuerwalze) nur mit dem kurzen Abweis-Klang.
+ */
+function coopSealFx(e, side) {
+  if (e.k != 'mother') return void sfx('no');
+  e.sealT = e.sealT || [0, 0];
+  e.sealT[side] = 0.7; // Dauer der Krusten-Animation (zählt in coopUpdMother herunter)
+  const sx = e.x + (side ? 1 : -1) * COOP_MINI.mother.sacX;
+  pfxNet('burst', sx, e.y + 6, 0.7, '#6a5a7a');
+  sfx('powerdown');
+}
+
 /** Zeichnet eine Takt-Stelle bei (x, y): dunkel, anschwellend, leuchtend oder versiegelt. */
 function coopBeatDraw(e, side, x, y, col) {
   const ph = e.bph || 'dark',
@@ -172,6 +187,51 @@ function coopBeatDraw(e, side, x, y, col) {
   if (ph == 'dark' || ph == 'fade') coopSpot(x, y, 2, '#5a3a3a', 0.5);
   else if (ph == 'swell') coopSpot(x, y, 2 + 2 * ((tt * 3) % 1), col, 0.5);
   else coopSpot(x, y, 4, e.sacF && e.sacF[side] > 0 ? '#ffffff' : col, 0.9 + 0.1 * Math.sin(tt * 20));
+}
+
+/**
+ * Brutsack der Brutmutter (v0.5.4, Phil: zu klein und schlecht zu sehen): ein praller Fleischbeutel mit dunklem
+ * Rand, so groß wie seine Trefferzone (sacW um ±sacX). Dunkel ruht er matt rot, beim Anschwellen bläht er sich und
+ * glüht auf, leuchtend strahlt er orange-weiß mit pulsierendem Ring; versiegelt liegt eine graue Kruste darüber.
+ * Alles aus festen Pixelkreisen, damit es auch bei Grafik "Klassisch" deutlich zu sehen ist. x, y in Spielpixeln.
+ */
+function coopSacDraw(e, side, x, y) {
+  const ph = e.bph || 'dark',
+    sealed = e.seal && e.seal[side],
+    flash = e.sacF && e.sacF[side] > 0,
+    swellK = ph == 'swell' ? (tt * 3) % 1 : 0, // Anschwellen: wächst in kurzen Stößen
+    r = ph == 'lit' ? 7 + Math.sin(tt * 14) * 0.6 : 5.5 + swellK * 1.5 + Math.sin(tt * 2 + side) * 0.3;
+  // Dunkler Rand, dann der Beutel, dann ein Glanzpunkt oben links
+  gxCircle(x, y, r + 1, '#14040a', 1);
+  // Gerade versiegelt: Der Beutel krampft, die Kruste wächst von der Mitte aus, ein grauer Ring läuft nach außen
+  const sk = e.sealT && e.sealT[side] > 0 ? 1 - e.sealT[side] / 0.7 : 1;
+  if (sealed && sk < 1) {
+    const rr = r * (1 - 0.25 * Math.sin(sk * Math.PI)); // kurzes Zusammenziehen
+    gxCircle(x, y, rr, '#7a2232', 1);
+    gxCircle(x, y, rr * sk, '#4a4652', 1);
+    gxRing(x, y, r + 2 + sk * 10, r + 2 + sk * 10, '#a49ac0', 0.9 * (1 - sk));
+    gxGlow(x, y, 14, '#6a5a8a', 0.6 * (1 - sk));
+    return;
+  }
+  if (sealed) {
+    gxCircle(x, y, r, '#4a4652', 1);
+    gxLine(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6, 1, '#1e1a26', 1);
+    gxLine(x - r * 0.6, y + r * 0.6, x + r * 0.6, y - r * 0.6, 1, '#1e1a26', 1);
+    gxRing(x, y, r + 1, r + 1, '#8a84a8', 0.8);
+    return;
+  }
+  const body = flash ? '#ffffff' : ph == 'lit' ? '#ff9a4a' : ph == 'swell' ? '#d2503a' : '#7a2232',
+    core = ph == 'lit' ? '#fff2c0' : ph == 'swell' ? '#ff9a6a' : '#a8404e';
+  gxCircle(x, y, r, body, 1);
+  gxCircle(x, y + 1, r * 0.55, core, ph == 'dark' || ph == 'fade' ? 0.6 : 0.9);
+  gxCircle(x - r * 0.35, y - r * 0.4, Math.max(1, r * 0.22), '#ffd8c8', 0.7);
+  if (ph == 'swell') gxRing(x, y, r + 3 - swellK * 2, r + 3 - swellK * 2, '#ff9a5a', 0.4 + swellK * 0.5);
+  if (ph == 'lit') {
+    // Pulsierender Ring nach außen und Licht (bei "Modern")
+    const k = (tt * 2.5) % 1;
+    gxRing(x, y, r + 2 + k * 6, r + 2 + k * 6, '#ffd08a', 0.9 * (1 - k));
+    gxGlow(x, y, 20, '#ff8a3a', 0.8);
+  }
 }
 
 /* ---------- Pro Frame: Mini-Bosse (aus sectorUpdEnemy, vor deren eigener Bewegung) ---------- */
@@ -235,6 +295,7 @@ function coopUpdMoth(e, dt) {
 
 /** Brutmutter: Fenster der Brutsäcke, weit aufgerissenes Maul. */
 function coopUpdMother(e, dt) {
+  if (e.sealT) for (let j = 0; j < 2; j++) e.sealT[j] = Math.max(0, e.sealT[j] - dt);
   if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
   if (e.wide > 0) e.wide -= dt;
   if (e.sacRest > 0) e.sacRest -= dt;
@@ -626,7 +687,7 @@ function coopDraw(e, x, y) {
       if (e.open > 0 || e.sacRest > 0) return;
       // Brutsäcke im Takt (allein und zu zweit); ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
       const dx = lx(COOP_MINI.mother.sacX);
-      for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y + 3, '#ff9a5a');
+      for (let j = 0; j < 2; j++) coopSacDraw(e, j, x + (j ? dx : -dx), y + 3);
       if (e.bph == 'lit' && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
       return;
     }

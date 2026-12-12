@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.4
+- The brood sacs of the brood mother are much bigger and easier to see: dull red while dark, bulging as they swell, bright orange-white with a ring while lit. Hitting a dark sac now shows and sounds like it: the sac cramps, a grey crust grows over it, a ring spreads out, dark spores burst out, with a dying hum
+
 ### 0.5.3
 - Brood mother solo: when she opens on her own, hits only deal half damage. Hitting the brood sacs in rhythm is now clearly the faster way when playing alone
 
