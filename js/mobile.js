@@ -123,7 +123,10 @@ function mobLayout() {
   // Stick-Radius nach Bildschirmhöhe (Handy quer ~360–430 px hoch), Knöpfe etwas kleiner als der Stick
   const r = Math.round(clamp(sh * 0.15, 42, 78)),
     b = Math.round(r * 0.82),
-    edge = gut > 2 * r + 12 ? gut / 2 : r + 22, // Mitte im Rand oder knapp am Bildschirmrand
+    // Stick mit Abstand zum Handyrand (Phil, 2026-12-12: weiter zur Mitte, damit der Daumen Platz hat):
+    // im schwarzen Rand an dessen innerer Kante, darf dabei etwas ins Spielfeld ragen; ohne Rand gut eine
+    // Stickbreite vom Bildschirmrand entfernt
+    edge = gut > 2 * r + 12 ? Math.min(gut / 2 + r * 0.75, gut) : r * 1.9 + 16,
     side = x => (MOB.lefty ? sw - x : x), // Linkshänder: links und rechts tauschen
     put = (el, x, y, d) => {
       el.style.width = el.style.height = d + 'px';
@@ -132,7 +135,7 @@ function mobLayout() {
     };
   // Stick unten links (Linkshänder: unten rechts); MOB.stick rechnet mit genau diesem Mittelpunkt
   MOB.cx = side(edge);
-  MOB.cy = sh - r - 26;
+  MOB.cy = sh - r - 40; // etwas höher, auch unten bleibt Platz zum Rand
   MOB.r = r;
   put(MOB_UI.stick, MOB.cx, MOB.cy, 2 * r);
   // Bombe unten rechts (Daumen), Resonanz darüber. Im Rand stehen beide genau übereinander; über dem Spielfeld

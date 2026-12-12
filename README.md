@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.4.56
+- Phone: the touch stick sits further in and a bit higher, leaving more room to the edge of the phone
+
 ### 0.4.55
 - Phones and tablets (`js/mobile.js`): landscape fills the whole screen without header, footer or side panels; portrait shows a "turn your device" hint
 - Touch controls: a fixed analog stick at the bottom left (the ship fires while your thumb rests on it, lifting it charges the charge shot), bomb and resonance buttons on the right, pause and fullscreen at the top. Option "Touch sides" mirrors everything for left-handers

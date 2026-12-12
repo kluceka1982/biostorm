@@ -289,6 +289,8 @@ const I18N = {
     'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
   'Stick-Totzone': 'Stick dead zone',
   // Handy und Tablet (js/mobile.js, v0.4.55)
+  'Handy: Der Touch-Stick sitzt weiter innen und etwas höher, so bleibt mehr Platz zum Rand des Handys (Phil)':
+    'Phone: the touch stick sits further in and a bit higher, leaving more room to the edge of the phone',
   'Touch-Seiten': 'Touch sides',
   'Stick links': 'Stick left',
   'Stick rechts': 'Stick right',
