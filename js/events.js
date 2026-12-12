@@ -3,7 +3,8 @@
    Phil (2026-12-10): Jeder Sektor bekommt zwei spürbare Ereignisse wie den Eissturm, passend zum Sektor.
    Das erste Ereignis steht wie bisher als "event" im Wellenskript (js/sector.js, js/frost.js, js/grave.js),
    das zweite als "event2" (WAVES in js/game.js, etwa Sekunde 40, läuft parallel zu den Wellen):
-   - Brutnest: Herzschlag. Die Wände ziehen sich im Takt zusammen (dumpfes Pochen und rotes Pulsieren warnen vor).
+   - Brutnest: Herzschlag. Die Wände ziehen sich im Takt zusammen (dumpfes Pochen, rotes Pulsieren und eine Linie
+     bis zur Zielkante warnen vor). Ab v0.5.5 dreimal im Sektor, jedes Mal stärker (BEAT_LVL).
    - Tiefenschlund: Gasstrudel. Ein Wirbel treibt durchs Bild, zieht Schiffe und Kugeln an; im Auge tut es weh.
    - Kerberos: Hüllenbruch. Ein Leck an einer Seite saugt alles hin, Trümmer fliegen quer zum Loch.
    - Kern: Nervensturm. Leuchtende Impulsbänder laufen übers Bild, nur eine Lücke ist sicher; wer getroffen
@@ -18,11 +19,30 @@
 
 /** Dauer der zweiten Ereignisse in Sekunden. */
 const EV2_DUR = 13;
-/** Herzschlag: Takt (s), Vorwarnung (s), wie lange die Wände zu sind (s) und wie weit sie je Seite einrücken (px). */
+/**
+ * Herzschlag: Vorwarnung (s), wie lange die Wände zu sind (s) und Grundwerte für Takt (s) und Einzug je Seite (px).
+ * v0.5.5 (Phil: "zu wenig bedrohlich, Spielfläche noch enger, nicht nur einmal"): Der Herzschlag kommt dreimal im
+ * Brutnest (Wellenskript in js/game.js) und wird jedes Mal stärker (BEAT_LVL: tieferer Einzug, schnellerer Takt).
+ * Innerhalb eines Ereignisses wachsen die Schläge von BEAT_RAMP auf den vollen Einzug an.
+ */
 const BEAT_CYCLE = 2.4,
   BEAT_WARN = 0.7,
   BEAT_HOLD = 0.7,
-  BEAT_SQUEEZE = 100;
+  BEAT_SQUEEZE = 150;
+/** Stufe je Auftritt im Sektor (1., 2., 3. Herzschlag): Einzug je Seite (px) und Takt (s). Früher 100 px / 2,4 s. */
+const BEAT_LVL = [
+  { sq: 150, cyc: 2.4 },
+  { sq: 175, cyc: 2.2 },
+  { sq: 180, cyc: 2.1 }
+];
+/** Erster Schlag eines Ereignisses hat diesen Anteil des vollen Einzugs, danach wächst es bis 1. */
+const BEAT_RAMP = 0.7;
+/**
+ * Sicherheitsabstand: Was der Herzschlag mindestens frei lässt (Logik-Pixel), damit es eng wird, aber nie zu.
+ * Ohne Spaltwand die ganze Gangbreite, mit Spaltwand jeder der zwei Gänge. Das Schiff ist 22 px breit.
+ */
+const BEAT_MIN_GAP = 240,
+  BEAT_MIN_LANE = 100;
 /** Gasstrudel: Reichweite des Sogs, stärkster Zug (px/s), Radius des Auges, Schaden im Auge je Sekunde. */
 const VORTEX_R = 300,
   VORTEX_PULL = 150,
@@ -63,10 +83,34 @@ const EV2 = {
 };
 
 /**
- * Wandeinzug des Herzschlags auf Seite s (wallL/wallR in js/game.js addieren ihn). Ein Schiff dicht an der Wand
- * stemmt sie auf (flyBrace, js/coopfly.js). Im Titel gibt es noch keinen Spielzustand G.
+ * Wandeinzug des Herzschlags auf Seite s an Strecke d (wallL/wallR in js/game.js addieren ihn). Ein Schiff dicht
+ * an der Wand stemmt sie auf (flyBrace, js/coopfly.js). Im Titel gibt es noch keinen Spielzustand G.
  */
-const evSqueeze = s => (G && G.sq ? G.sq * (1 - flyBrace(s)) : 0);
+const evSqueeze = (s, d) => (G && G.sq ? beatCap(G.sq, s, d) * (1 - flyBrace(s)) : 0);
+
+/**
+ * Einzug sq auf Seite s an Strecke d so weit kürzen, dass Engpass, Slalom oder Spaltwand aus dem Levelbau
+ * (js/terrain.js) zusammen mit dem Herzschlag nie den ganzen Weg schließen (BEAT_MIN_GAP bzw. BEAT_MIN_LANE).
+ */
+function beatCap(sq, s, d) {
+  if (d === undefined || !WK) return sq;
+  const base = q => WK * Math.max(0, wallF(d, q), terWall(d, q)),
+    bl = base(0),
+    br = base(1),
+    sp = terSpine(d);
+  // Mit Spaltwand: nur der eigene Gang auf Seite s wird enger
+  if (sp) return clamp(s ? W - br - sp[1] - BEAT_MIN_LANE : sp[0] - bl - BEAT_MIN_LANE, 0, sq);
+  // Formt ein Bauteil (Slalom-Zahn, Engpass) die Wand auf einer Seite, bleibt diese Seite ruhig und nur die
+  // Gegenseite pocht (sonst schieben Zahn und Herzschlag die Schiffe von beiden Seiten in die Zange)
+  const tl = terWall(d, 0) > wallF(d, 0),
+    tr = terWall(d, 1) > wallF(d, 1);
+  if (s ? tr : tl) return 0;
+  // Sonst teilen sich die pochenden Seiten, was über die Mindestbreite hinaus frei ist
+  return clamp((W - bl - br - BEAT_MIN_GAP) / (tl || tr ? 1 : 2), 0, sq);
+}
+
+/** Wievielter Herzschlag im Sektor gerade beginnt (0, 1, 2 …): zählt die schon gestarteten "event2"-Einträge. */
+const beatNo = () => Math.max(0, (G.script || []).filter(w => w.k == 'event2' && w.t <= G.wt).length - 1);
 
 /** Startet das zweite Ereignis des Sektors (Wellenskript-Eintrag "event2"). Läuft schon eins, entfällt es. */
 function startEvent2() {
@@ -76,6 +120,11 @@ function startEvent2() {
   if (e.k == 'vortex') Object.assign(G.ev, { x: R(W * 0.3, W * 0.7), y: 60, a: 0 });
   if (e.k == 'breach') Object.assign(G.ev, { side: Math.random() < 0.5 ? 0 : 1, y: R(200, 360) });
   if (e.k == 'magnet') G.ev.side = Math.random() < 0.5 ? 0 : 1;
+  if (e.k == 'beat') {
+    // Stufe nach Auftritt im Sektor: jeder weitere Herzschlag drückt tiefer und schlägt schneller
+    const L = BEAT_LVL[Math.min(beatNo(), BEAT_LVL.length - 1)];
+    Object.assign(G.ev, { sqMax: L.sq, cyc: L.cyc });
+  }
   fText(W / 2, H / 2 - 60, e.name, e.col);
   sfx(e.sfx);
 }
@@ -191,6 +240,9 @@ SEC_EXT.push({
     G.sq = 0;
   },
 
+  /** Balance-Bot: kommende Herzschlag-Wand meiden (tools/balance.mjs). */
+  botDanger: (x, y) => beatBotDanger(x, y),
+
   /** Unter den Schiffen: Gewebefeld-Dunst, Strudel und Magnetpol (alles, was die Fläche betrifft). */
   below() {
     const ev = G.ev;
@@ -219,10 +271,25 @@ const EV2_KINDS = new Set(Object.values(EV2).map(e => e.k));
 
 /* ---------- Brutnest: Herzschlag ---------- */
 
+/** Takt und voller Einzug des laufenden Herzschlags (ältere Spielstände ohne Stufe: Grundwerte). */
+const beatCyc = ev => ev.cyc || BEAT_CYCLE,
+  beatMax = ev => ev.sqMax || BEAT_SQUEEZE;
+
+/**
+ * Einzug des aktuellen Schlags (px je Seite): Die Schläge wachsen im Lauf des Ereignisses von BEAT_RAMP
+ * auf den vollen Einzug an, damit der erste Schlag warnt und die letzten wirklich drücken.
+ */
+function beatDepth(ev) {
+  const n = Math.floor(ev.t / beatCyc(ev)),
+    last = Math.max(1, Math.floor((ev.dur - 0.6) / beatCyc(ev)) - 1);
+  return beatMax(ev) * (BEAT_RAMP + (1 - BEAT_RAMP) * Math.min(1, n / last));
+}
+
 /** Wände ziehen sich im Takt zusammen: Vorwarnung (Pochen, rotes Pulsieren), Einziehen, Halten, Lösen. */
 function updBeat(ev, dt) {
-  const c = ev.t % BEAT_CYCLE,
-    before = (ev.t - dt) % BEAT_CYCLE;
+  const cyc = beatCyc(ev),
+    c = ev.t % cyc,
+    before = (ev.t - dt) % cyc;
   if (ev.t > ev.dur - 0.6) {
     G.sq = Math.max(0, (G.sq || 0) - dt * 300);
     return;
@@ -232,18 +299,63 @@ function updBeat(ev, dt) {
   const s = c - BEAT_WARN,
     up = 0.18,
     k = s < 0 ? 0 : s < up ? s / up : s < up + BEAT_HOLD ? 1 : Math.max(0, 1 - (s - up - BEAT_HOLD) / 0.5);
-  G.sq = BEAT_SQUEEZE * k * k * (3 - 2 * k);
-  if (s >= 0 && s - dt < 0) addShake(3);
+  G.sq = beatDepth(ev) * k * k * (3 - 2 * k);
+  // Dezentes Beben nur beim kräftigsten Schlag (letztes Drittel), nicht bei jedem (kein Dauerwackeln)
+  if (s >= 0 && s - dt < 0 && beatDepth(ev) > beatMax(ev) * 0.95) addShake(3);
 }
-/** Rotes Pulsieren am Rand (stärker kurz vor dem Schlag) und dunkle Adern über den Wänden. */
+
+/**
+ * Rotes Pulsieren am Rand (stärker kurz vor dem Schlag), dunkle Ränder oben/unten, die mit dem Einzug zunehmen,
+ * und in der Vorwarnung eine pochende Linie, bis wohin sich die Wand gleich schiebt (ohne Text, nur Licht).
+ */
 function drawBeat(ev) {
-  const c = ev.t % BEAT_CYCLE,
+  const cyc = beatCyc(ev),
+    c = ev.t % cyc,
     warn = c < BEAT_WARN ? c / BEAT_WARN : 0,
-    k = evFade(ev);
+    k = evFade(ev),
+    sqK = (G.sq || 0) / beatMax(ev);
   for (const s of [0, 1]) {
-    gxGradRect('h', s ? LW - 70 : 0, 0, 70, LH, s ? [[0, 'rgba(255,40,70,0)'], [1, '#ff2846']] : [[0, '#ff2846'], [1, 'rgba(255,40,70,0)']], (0.12 + warn * 0.3) * k);
+    gxGradRect('h', s ? LW - 90 : 0, 0, 90, LH, s ? [[0, 'rgba(255,40,70,0)'], [1, '#ff2846']] : [[0, '#ff2846'], [1, 'rgba(255,40,70,0)']], (0.16 + warn * 0.4 + sqK * 0.2) * k);
   }
-  gxRect(0, 0, LW, LH, '#ff2846', (0.03 + (G.sq || 0) / BEAT_SQUEEZE * 0.06) * k);
+  // Oben und unten wird es dunkel, als schließe sich das Gewebe um die Schiffe
+  for (const s of [0, 1]) {
+    gxGradRect('v', 0, s ? LH - 50 : 0, LW, 50, s ? [[0, 'rgba(30,0,8,0)'], [1, '#1e0008']] : [[0, '#1e0008'], [1, 'rgba(30,0,8,0)']], (0.25 + sqK * 0.45) * k);
+  }
+  gxRect(0, 0, LW, LH, '#ff2846', (0.04 + sqK * 0.09) * k);
+  // Vorwarnung: Zielkante des kommenden Schlags je Seite als pochende rote Linie (folgt dem Wandverlauf)
+  if (warn > 0 && ev.t < ev.dur - 0.6) {
+    const depth = beatDepth(ev),
+      a = (0.25 + 0.5 * warn) * (0.6 + 0.4 * Math.sin(tt * 30)) * k;
+    for (const s of [0, 1])
+      for (let y = 0; y < H; y += 16) {
+        const x0 = beatEdge(s, y, depth),
+          x1 = beatEdge(s, y + 16, depth);
+        gxLine(lx(x0), lx(y), lx(x1), lx(y + 16), 2, '#ff5a6e', a);
+      }
+  }
+}
+
+/** Wo die Wand auf Seite s an Höhe y mit Einzug depth stünde (Logik-Pixel von links), für Warnlinie und Bot. */
+function beatEdge(s, y, depth) {
+  const d = SC - y,
+    w = WK * Math.max(0, wallF(d, s), terWall(d, s)) + WK * beatCap(depth, s, d) * (1 - flyBrace(s));
+  return s ? W - w : w;
+}
+
+/**
+ * Für den Balance-Bot (tools/balance.mjs fragt SEC_EXT[].botDanger): Während des Herzschlags gilt die Wand schon
+ * dort, wo sie beim nächsten Schlag steht, damit der Bot nicht an der Wand klebt, wenn sie zuschlägt.
+ */
+function beatBotDanger(x, y) {
+  const ev = G.ev;
+  if (!ev || ev.k != 'beat' || ev.t > ev.dur - 0.6) return 0;
+  const depth = beatDepth(ev),
+    l = beatEdge(0, y, depth),
+    r = beatEdge(1, y, depth);
+  let d = 0;
+  if (x - 24 < l) d += (l - x + 24) * 400;
+  if (x + 24 > r) d += (x + 24 - r) * 400;
+  return d;
 }
 
 /* ---------- Tiefenschlund: Gasstrudel ---------- */

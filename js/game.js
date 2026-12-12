@@ -33,8 +33,8 @@ function wallF(d, s) {
   return f < sg - 30 ? v0 : v0 + ((v1 - v0) * (f - (sg - 30))) / 30;
 }
 /** Linke und rechte Wandkante an Höhe y (in logischen Koordinaten). Engpässe und Slalom-Zähne aus js/terrain.js formen mit. */
-const wallL = y => WK * (Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)) + evSqueeze(0)) + bossWall(),
-  wallR = y => WK * (Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1)) + evSqueeze(1)) + bossWall(); // evSqueeze: Herzschlag je Seite (js/events.js), bossWall: Fleischwände im Finale (js/boss.js)
+const wallL = y => WK * (Math.max(0, wallF(SC - y, 0), terWall(SC - y, 0)) + evSqueeze(0, SC - y)) + bossWall(),
+  wallR = y => WK * (Math.max(0, wallF(SC - y, 1), terWall(SC - y, 1)) + evSqueeze(1, SC - y)) + bossWall(); // evSqueeze: Herzschlag je Seite (js/events.js), bossWall: Fleischwände im Finale (js/boss.js)
 /** Checkpoint vor dem Boss (nur beim Gastgeber, nicht im Spielzustand G, damit er nicht übers Netz geht). */
 let CKPT = null;
 /** Sterne im Hintergrund mit drei Tiefen. */
@@ -363,14 +363,15 @@ function bal() {
 const WAVES = [
   // Sektor 1 · Brutnest: Würmer und Sporen lehren das Ausweichen; Brutsäcke, Spucker, Ranken und Käfer bringen Druck,
   // Gewebeknoten (rocks) blockieren den Weg. Mini-Boss Brutmutter zur Mitte, danach Ereignis Gewebefeld.
+  // Herzschlag (event2) dreimal, jedes Mal stärker (v0.5.5, Phil; Stufen in BEAT_LVL, js/events.js).
   [
     '2 spores m', '6 rocks', '9 worm l', '13 brood l', '16 worm r', '20 spores twin', '24 spitter m', '27 barn',
     '31 darts m', '34 rocks big', '37 beetle m', '40 event2', '41 worm cross', '44 vine', '47 jelly m', '51 crates', '53 darts twin',
-    '57 brood r', '60 spitter l', '63 beetle twin', '68 spores twin', '72 split m',
+    '57 brood r', '60 spitter l', '62 event2', '63 beetle twin', '68 spores twin', '72 split m',
     // Atempause, dann Mini-Boss (das Skript wartet, bis er besiegt ist)
     '80 mini',
     '86 worm twin', '89 event', '92 spores m', '96 darts twin', '99 vine', '102 jelly m', '105 spitter twin',
-    '109 beetle m', '112 split l', '116 worm cross', '119 brood twin', '122 darts m big', '126 jelly twin',
+    '109 beetle m', '112 split l', '113 event2', '116 worm cross', '119 brood twin', '122 darts m big', '126 jelly twin',
     '129 spitter m', '133 split r'
   ],
   // Sektor 2 · Tiefenschlund: Sturmrochen, Gasblasen, Funkenquallen und Tintenfische in den Wolken eines Gasriesen;

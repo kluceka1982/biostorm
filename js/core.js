@@ -1,11 +1,18 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.4';
+const VERSION = '0.5.5';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
  */
 const CHANGELOG = [
+  {
+    v: '0.5.5',
+    date: '2026-12-12',
+    notes: [
+      'Herzschlag (Sektor 1) bedrohlicher: kommt jetzt dreimal im Brutnest statt einmal und wird jedes Mal stärker (tieferer Einzug, schnellerer Takt), die Schläge eines Ereignisses wachsen an, eine pochende rote Linie zeigt vorher, wie weit die Wand gleich rückt, der Rand wird dunkler. Engpass, Slalom und Spaltwand lassen dabei immer einen Weg offen (vorher konnte die Spaltwand mit dem Herzschlag einen Gang fast schließen), am Slalom-Zahn pocht nur die Gegenseite'
+    ]
+  },
   {
     v: '0.5.4',
     date: '2026-12-12',

@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.5
+- Heartbeat (sector 1) is more menacing: it now comes three times in the Brood Nest instead of once and gets stronger each time (deeper squeeze, faster beat), the beats of one event build up, a pulsing red line shows in advance how far the wall is about to move, and the edges darken. Narrows, slalom and split wall always leave a way through (before, the split wall plus the heartbeat could almost close a lane); next to a slalom tooth only the opposite wall beats
+
 ### 0.5.4
 - The brood sacs of the brood mother are much bigger and easier to see: dull red while dark, bulging as they swell, bright orange-white with a ring while lit. Hitting a dark sac now shows and sounds like it: the sac cramps, a grey crust grows over it, a ring spreads out, dark spores burst out, with a dying hum
 

@@ -282,8 +282,8 @@ function flyBraceUpd(ev, dt) {
   }
   if (!beat) return;
   // Höhepunkt eines Schlags mit beiden Seiten gestemmt: einmal je Schlag belohnen
-  const n = Math.floor(ev.t / BEAT_CYCLE);
-  if ((G.sq || 0) > BEAT_SQUEEZE * 0.8 && F.br[0] > 0.6 && F.br[1] > 0.6 && flyDuo() && ev.bk != n) {
+  const n = Math.floor(ev.t / beatCyc(ev));
+  if ((G.sq || 0) > beatMax(ev) * 0.6 && F.br[0] > 0.6 && F.br[1] > 0.6 && flyDuo() && ev.bk != n) {
     ev.bk = n;
     flyCoin(W / 2, H / 2);
     sfx('glow');
