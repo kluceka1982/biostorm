@@ -289,6 +289,8 @@ const I18N = {
     'Gamepad stick is now analog: a slight tilt flies slowly, a full tilt at the usual top speed, diagonals as fast as straight lines. New option Stick dead zone (Small / Medium / Large, default Medium) against drifting old sticks. D-pad, keyboard and menus work as before; online the stick value of the guest is sent along',
   'Stick-Totzone': 'Stick dead zone',
   // Handy und Tablet (js/mobile.js, v0.4.55)
+  'App-Symbol auch als Windows-Symbol (Phil): favicon.ico für den Browser-Tab (16, 32, 48 px) und biostorm.ico (16 bis 256 px) für eine Verknüpfung auf dem Desktop, beide im Ordner icons. In kleinen Größen zeigt es nur das Schiff, groß, ohne Ring':
+    'App icon as a Windows icon too: favicon.ico for the browser tab (16, 32, 48 px) and biostorm.ico (16 to 256 px) for a desktop shortcut, both in the icons folder. Small sizes show just the ship, large, without the ring',
   'Meilenstein v0.5.0 (Phil): Alle geplanten Schritte sind fertig. Neu seit v0.4.46: Resonanz als dritter Knopf mit Gleichklang-Klinge zu zweit, Koop-Training unter Extras, Mausempfindlichkeit und analoger Gamepad-Stick, abgestimmte Aufträge und Bossjagd mit sechs zufälligen Bossen, Dev-Modus zum Testen und die Smartphone-Version mit Touch-Stick und App-Symbol':
     'Milestone v0.5.0: all planned steps are done. New since v0.4.46: Resonance as a third button with a duo harmony blade, Co-op Training under Extras, mouse sensitivity and analog gamepad stick, tuned tasks and Boss Rush with six random bosses, a dev mode for testing and the smartphone version with touch stick and app icon',
   'Barrierefreiheit und Leistungsfeinschliff sind vorerst gestrichen (Phil)':

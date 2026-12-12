@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.1
+- App icon as Windows icons: `icons/favicon.ico` (16, 32, 48 px, browser tab, linked in `index.html`) and `icons/biostorm.ico` (16 to 256 px, e.g. for a desktop shortcut). Both are made by `node tools/icons.mjs`; small sizes show just the ship, large, without the ring
+
 ### 0.5.0
 - Milestone: all planned steps are done (Resonance move, Co-op Training, mouse sensitivity and analog stick, tuned tasks and Boss Rush, dev mode, smartphone version)
 - Accessibility and performance polish are dropped for now
