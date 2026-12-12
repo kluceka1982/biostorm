@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.3
+- Brood mother solo: when she opens on her own, hits only deal half damage. Hitting the brood sacs in rhythm is now clearly the faster way when playing alone
+
 ### 0.5.2
 - Brood mother (sector 1) is tougher and her move now decides the fight solo too: the brood sacs light up in rhythm, only hitting them while lit tears her open (hitting them dark seals them), she rarely opens on her own and only briefly, and only the sacs themselves are vulnerable. In co-op, spread fire hitting both sacs no longer blocks your partner. Swarm needles steer to the weak spots of the brood mother and the fire roller instead of their armor
 

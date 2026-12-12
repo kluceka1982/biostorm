@@ -43,7 +43,8 @@
  * versiegeln dort nichts.
  * Brutmutter (v0.5.2, Phil: starb zu schnell, Zug griff nicht): Takt jetzt auch allein, Brutsäcke nur auf
  * sacW um ±sacX (sonst Panzer), von selbst öffnet sie nur alle selfEvery s für selfOpen s (alter Weg). Allein
- * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen.
+ * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen. Der alte Weg macht allein nur oldSolo Schaden
+ * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
@@ -51,7 +52,7 @@
 const COOP_MINI = {
   mother: {
     open: 2.8, dmg: 1.6, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
-    fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, selfEvery: 6, selfOpen: 1.2
+    fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, selfEvery: 6, selfOpen: 1.2, oldSolo: 0.5
   },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
@@ -255,10 +256,10 @@ function coopUpdMother(e, dt) {
   // Sie hält inne, solange die Säcke anschwellen und leuchten (kein Schuss, keine Larven): das Zeichen.
   // Seit v0.5.2 auch allein, dort ist der Takt ebenfalls der Weg zum Aufreißen.
   if (e.bph == 'swell' || e.bph == 'lit') {
-    e.dmgK = coopBase();
+    e.dmgK = coopDuo() ? COOP_OLD : C.oldSolo;
     return true;
   }
-  e.dmgK = e.wide > 0 ? (e.wideDuo ? C.dmg : C.dmgSolo) : coopBase();
+  e.dmgK = e.wide > 0 ? (e.wideDuo ? C.dmg : C.dmgSolo) : coopDuo() ? COOP_OLD : C.oldSolo;
   return false;
 }
 
