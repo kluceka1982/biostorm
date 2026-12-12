@@ -422,6 +422,200 @@ function shipFormSpr(id, i, tilt) {
     return r;
   });
 }
+/* ---------- Mutterkern (Endboss Brutnest), ab v0.5.8: krankes, nasses Fleisch passend zur Brutmutter ----------
+   Statt einer glatten Kugel mit Chitinzacken ein unförmiger Klumpen: Blutergüsse, wulstige dunkle Adern,
+   gerissene Knochenplatten, durchscheinende Häute, in denen Larven treiben, ein wulstiger Schließmuskel ums
+   Auge. Was sich bewegt (Pochen der Adern, Pusteln, Larven, Schleimfäden, Ranken), zeichnet drawMotherGore
+   in js/render.js an den Stellen aus MOTHER_GORE. */
+
+/**
+ * Lage der beweglichen Ekel-Teile auf dem Körper, in Sprite-Einheiten (u, v von -1 bis 1, Körper 116 × 96).
+ * pocket: durchscheinende Häute mit Larven (Mitte, Radius), im Sprite als trübe Mulden angelegt.
+ * pus: Pusteln (Lage, Größe), drip: Stellen, an denen Schleim herunterhängt, tendril: hängende Ranken unten.
+ */
+const MOTHER_GORE = {
+  pocket: [
+    [-0.62, 0.38, 0.17],
+    [0.58, 0.44, 0.15],
+    [0.12, -0.7, 0.13]
+  ],
+  pus: [
+    [-0.78, -0.12, 1.6],
+    [-0.7, -0.02, 1.1],
+    [-0.46, -0.58, 1.3],
+    [0.74, -0.3, 1.5],
+    [0.66, -0.4, 1],
+    [0.36, 0.7, 1.4],
+    [-0.3, 0.74, 1.2],
+    [0.82, 0.12, 1.1]
+  ],
+  drip: [
+    [-0.42, 0.84],
+    [0.08, 0.92],
+    [0.5, 0.8]
+  ],
+  tendril: [
+    [-0.55, 0.78, -0.35],
+    [-0.2, 0.9, -0.1],
+    [0.25, 0.9, 0.12],
+    [0.6, 0.74, 0.4]
+  ]
+};
+
+/** Farbrampe für Blutergüsse: krankes Violett bis fahles Gelbgrün (Fleischfarbe einer Leiche). */
+const MK_BRUISE = ['#0e060e', '#24102a', '#3c1c3c', '#5a3048', '#7a5a52', '#a89a6a'];
+/** Farbrampe für Adern: fast schwarzes Blutrot. */
+const MK_VEIN = ['#080206', '#1a040c', '#320814', '#4e1020', '#6e1c2c', '#94303c'];
+/** Farbrampe für Eiter und Häute: trübes Gelbgrün. */
+const MK_PUS = ['#141206', '#2e2a0c', '#4e4818', '#7a722a', '#aca24a', '#dcd488'];
+
+/** Rand des Körpers je Winkel: unförmig mit Beulen (0.84 bis 0.98 statt eines Kreises). */
+const motherEdge = a => 0.84 + 0.14 * vnoise(Math.cos(a) * 1.8 + 5, Math.sin(a) * 1.8 + 9);
+
+/**
+ * Körper des Mutterkerns (116 × 96): unförmiger Fleischklumpen mit Mulde fürs Auge (Mitte, offen oder vom Lid
+ * bedeckt). Blutergüsse, wulstige Adern zum Auge hin, gerissene Knochenplatten oben, trübe Häute (Larvennester),
+ * ein faltiger, nasser Schließmuskel um die Augenmulde und kleine Geschwülste am Rand.
+ */
+function motherBodyPx(u, v) {
+  const r = Math.hypot(u, v * 1.05),
+    a = Math.atan2(v, u),
+    edge = motherEdge(a);
+  // Augenmulde: tiefes, dunkles Loch (darin liegen Lid oder Auge)
+  const eye = ell(u, v, 0, 0.05, 0.42, 0.36, 1);
+  if (eye) return { h: 0.6, m: RAMP.flesh, t: -6 };
+  // Geschwülste: kleine Knollen, die über den Rand hinausquellen
+  let lump = 0;
+  for (const [cx, cy, rr] of [
+    [-0.88, 0.3, 0.16],
+    [0.9, -0.15, 0.13],
+    [-0.35, 0.86, 0.15],
+    [0.52, 0.8, 0.12],
+    [-0.6, -0.72, 0.12]
+  ])
+    lump = Math.max(lump, ell(u, v, cx, cy, rr, rr * 1.1, 9));
+  if (r > edge) return lump ? Pt(lump + 16, vnoise(u * 9, v * 9) > 0.55 ? MK_BRUISE : RAMP.flesh, { t: -0.5 }) : null;
+  // Grundform: Kuppel bis zum unförmigen Rand, dazu Wülste aus Rauschen
+  const n = vnoise(u * 3 + 2, v * 3 + 6),
+    body = Math.sqrt(Math.max(0, 1 - (r / edge) ** 2)) * 33 + n * 5,
+    h = Math.max(body, lump + 16);
+  // Schließmuskel: wulstiger, faltiger Ring um die Augenmulde, innen nass und dunkelrot
+  const er = Math.hypot(u / 0.42, (v - 0.05) / 0.36);
+  if (er < 1.32) {
+    const fold = Math.sin(Math.atan2(v - 0.05, u) * 15);
+    return Pt(h + 3 + (1.32 - er) * 6 + fold * 1.2, RAMP.flesh, { t: er < 1.12 ? -1.5 : fold > 0.6 ? 1 : -0.5 });
+  }
+  // Durchscheinende Häute (Larvennester): trübe Mulden
+  for (const [cx, cy, rr] of MOTHER_GORE.pocket) {
+    const d = Math.hypot(u - cx, (v - cy) * 1.1);
+    if (d < rr) return Pt(h - 3 + d * 6, MK_PUS, { t: d > rr * 0.8 ? -1 : 0 });
+    if (d < rr + 0.05) return Pt(h + 1, MK_VEIN, { t: 1 }); // wulstiger Rand der Haut
+  }
+  // Wulstige Adern: verästeln sich vom Rand zur Augenmulde
+  const vw = vnoise(r * 5 + 12, a * 1.3 + 4),
+    vein = Math.abs(Math.sin(a * 7 + vw * 4)) < 0.09 || Math.abs(vnoise(u * 6 + 40, v * 6 + 40) - 0.5) < 0.03;
+  if (vein && r > 0.5) return Pt(h + 1.8, MK_VEIN, { t: 0.5 });
+  // Blutergüsse: fleckig, krank
+  const br = vnoise(u * 2.6 + 11, v * 2.6 + 3);
+  if (br > 0.55) return Pt(h, MK_BRUISE, { t: br > 0.68 ? -0.5 : 0.5 });
+  // Rohes Fleisch mit feinen Falten
+  return Pt(h, RAMP.flesh, { t: Math.abs(Math.sin(u * 9 + Math.sin(v * 7) * 2)) < 0.12 ? -1.5 : -0.5 });
+}
+
+/**
+ * Ganzer Mutterkern mit Anbauten (140 × 116): der Körper aus motherBodyPx in alter Größe, dazu ein Kranz
+ * gekrümmter Chitinstacheln oben und seitlich (wie der Stachelfächer der Brutmutter), am Fuß mit Fleisch
+ * überwachsen, an der Spitze knochenbleich.
+ */
+const motherFullPx = sprGrow(motherBodyPx, { kx: 116 / 140, ky: 96 / 116, hk: 1 }, (u, v) => {
+  let best = null;
+  MOTHER_SPIKES.forEach(([a, len, wd], i) => {
+    const ca = Math.cos(a),
+      sa = Math.sin(a),
+      // Fuß im Fleisch, Spitze außen; leicht nach hinten (oben) gebogen über einen Knick
+      x0 = ca * 0.62,
+      y0 = sa * 0.6,
+      xm = ca * (0.62 + len * 0.55),
+      ym = sa * (0.6 + len * 0.55) - 0.03,
+      x1 = ca * (0.62 + len) + (i % 2 ? 0.03 : -0.03),
+      y1 = sa * (0.6 + len) - 0.1,
+      h1 = sprSpike(u, v, x0, y0, xm, ym, wd, 14),
+      h2 = sprSpike(u, v, xm, ym, x1, y1, wd * 0.55, 12),
+      h = Math.max(h1, h2 ? h2 + 3 : 0);
+    if (!h) return;
+    const tip = h2 > 0 && Math.hypot(u - x1, v - y1) < len * 0.3;
+    const p = Pt(h + 12, tip ? RAMP.bone : RAMP.chitin, { t: tip ? 0 : Math.abs(Math.sin((u + v) * 30)) < 0.2 ? -1 : 0 });
+    if (!best || p.h > best.h) best = p;
+  });
+  return best;
+});
+/** Stachelkranz des Mutterkerns: Winkel (oben = -π/2), Länge und Fußbreite in Sprite-Einheiten (140 × 116). */
+const MOTHER_SPIKES = [
+  [-Math.PI / 2, 0.46, 0.15],
+  [-Math.PI / 2 - 0.48, 0.42, 0.14],
+  [-Math.PI / 2 + 0.48, 0.42, 0.14],
+  [-Math.PI / 2 - 0.95, 0.38, 0.13],
+  [-Math.PI / 2 + 0.95, 0.38, 0.13],
+  [-Math.PI / 2 - 1.4, 0.32, 0.12],
+  [-Math.PI / 2 + 1.4, 0.32, 0.12],
+  [Math.PI - 0.5, 0.24, 0.1],
+  [0.5, 0.24, 0.1]
+];
+
+/**
+ * Geschlossenes Lid über dem Auge (42 × 34): zwei wulstige Fleischlippen, die sich an einer nassen, gewellten
+ * Naht treffen; oben ein paar Warzen, Adern laufen zur Naht.
+ */
+function motherLidPx(u, v) {
+  const dome = ell(u, v, 0, 0, 0.98, 0.98, 12);
+  if (!dome) return null;
+  const seam = 0.06 * Math.sin(u * 7); // Naht leicht gewellt
+  if (Math.abs(v - seam) < 0.07) return { h: 1, c: Math.abs(v - seam) < 0.03 ? '#e8ff9a' : '#2a0610' }; // Schleim in der Naht
+  const lip = Math.abs(v - seam) < 0.24; // Lippenwulst entlang der Naht
+  // Warzen auf dem Oberlid statt glatter Haut
+  const wart = v < -0.3 && vnoise(u * 6 + 2, v * 6 + 8) > 0.62;
+  if (wart) return Pt(dome + 1.5, MK_BRUISE, { t: 0.5 });
+  const vein = Math.abs(Math.sin(Math.atan2(v - seam, u) * 6 + vnoise(u * 4, v * 4) * 3)) < 0.1;
+  if (vein) return Pt(dome + 1, MK_VEIN, { t: 0.5 });
+  const br = vnoise(u * 3 + 7, v * 3 + 1) > 0.65;
+  return Pt(dome + (lip ? 2 : 0), br ? MK_BRUISE : RAMP.flesh, { t: lip ? 0.5 : 0 });
+}
+
+/**
+ * Knoten an einem Nährstrang (16 × 16): warzige Eiterblase mit grün glühendem Kern (das Ziel bleibt grün,
+ * damit man es erkennt), dunkle Adern laufen zum Kern.
+ */
+function motherNodePx(u, v) {
+  const r = Math.hypot(u, v),
+    a = Math.atan2(v, u);
+  if (r < 0.3) return { h: 7, c: r < 0.14 ? '#fff8c0' : '#c6ff5e' };
+  if (r < 0.4) return Pt(6, MK_PUS, { t: 1 });
+  const wart = vnoise(u * 5 + 3, v * 5 + 1) > 0.66;
+  return Pt(ell(u, v, 0, 0, 0.95, 0.95, 7) + (wart ? 1.5 : 0), wart ? MK_BRUISE : RAMP.flesh, {
+    t: Math.abs(Math.sin(a * 4 + r * 3)) < 0.2 ? -1.5 : 0
+  });
+}
+
+/** Glied eines Nährstrangs (10 × 10): nasser Fleischschlauch, oben überwachsene Chitinschuppe, dunkle Ader quer. */
+function motherVeinPx(u, v) {
+  if (Math.abs(u - v * 0.3) < 0.12 && ell(u, v, 0, 0, 0.95, 0.95, 5)) return Pt(ell(u, v, 0, 0, 0.95, 0.95, 5) + 0.5, MK_VEIN);
+  return Un(
+    Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), RAMP.flesh),
+    v < -0.2 ? Pt(ell(u, v, 0, -0.15, 0.7, 0.55, 5.4), MK_BRUISE) : null
+  );
+}
+
+/** Augapfel (34 × 26): vergilbt und blutunterlaufen, rote Äderchen vom Rand zur Mitte. */
+function motherEyePx(u, v) {
+  const r = Math.hypot(u, v),
+    dome = ell(u, v, 0, 0, 0.98, 0.98, 9);
+  if (!dome) return null;
+  const a = Math.atan2(v, u),
+    vein = r > 0.42 && Math.abs(Math.sin(a * 9 + vnoise(r * 4, a * 2 + 5) * 3)) < 0.07 + (r - 0.42) * 0.08;
+  if (vein) return { h: dome, c: r > 0.8 ? '#8a1010' : '#c42a2a' };
+  return Pt(dome, r > 0.75 ? MK_PUS : RAMP.bone, { t: r > 0.75 ? 1 : 1 - r });
+}
+
 /** Erzeugt alle eingebauten Sprites. */
 function buildSprites() {
   for (const i of [0, 1]) SP['ship' + i] = [-1, -0.5, 0, 0.5, 1].map(t => shipSpr(i, t));
@@ -562,17 +756,7 @@ function buildSprites() {
     Math.hypot(u, v) < 0.25 ? { h: 4, c: '#ff3b30' } : Pt(ell(u, v, 0, 0, 0.9, 0.9, 4), RAMP.metal)
   );
   // Bosse (seit dem breiten Spielfeld größer: Trefferzonen dazu stehen in BOSS_CFG in js/boss.js)
-  SP.bossB = mkSpr(116, 96, (u, v) => {
-    const r = Math.hypot(u, v * 1.05),
-      a = Math.atan2(v, u);
-    if (ell(u, v, 0, 0.05, 0.42, 0.36, 1)) return { h: 0.6, m: RAMP.flesh, t: -6 };
-    return Un(
-      Pt(ell(u, v, 0, 0, 0.97, 0.97, 33), RAMP.flesh, {
-        t: Math.abs(Math.sin(u * 9 + Math.sin(v * 7) * 2)) < 0.14 ? -1.5 : 0
-      }),
-      r > 0.5 && Math.sin(a * 9) > 0.5 ? Pt(ell(u, v, 0, 0, 0.99, 0.99, 35), RAMP.chitin) : null
-    );
-  });
+  SP.bossB = mkSpr(140, 116, motherFullPx);
   SP.bossM = mkSpr(104, 80, (u, v, x, y) => {
     const oc = Math.max(Math.abs(u), Math.abs(v), (Math.abs(u) + Math.abs(v)) / 1.35);
     if (oc > 0.96) return null;
@@ -584,19 +768,8 @@ function buildSprites() {
       t: v > 0.68 && (x + y) % 6 < 3 ? -2 : x % 8 == 0 || y % 8 == 0 ? -1 : 0
     });
   });
-  SP.shellB = mkSpr(42, 34, (u, v) => {
-    const a = Math.atan2(v, u);
-    return Pt(ell(u, v, 0, 0, 0.98, 0.98, 12), RAMP.chitin, {
-      t: Math.abs(Math.sin(a * 3)) < 0.12 || Math.abs(u) < 0.06 ? -2 : 0
-    });
-  });
-  SP.nodeB = mkSpr(16, 16, (u, v) => {
-    const r = Math.hypot(u, v);
-    if (r < 0.28) return { h: 7, c: r < 0.14 ? '#fff8c0' : '#c6ff5e' };
-    return Pt(ell(u, v, 0, 0, 0.95, 0.95, 7), RAMP.flesh, {
-      t: Math.abs(Math.sin(Math.atan2(v, u) * 4)) < 0.2 ? -1 : 0
-    });
-  });
+  SP.shellB = mkSpr(42, 34, motherLidPx);
+  SP.nodeB = mkSpr(16, 16, motherNodePx);
   SP.pylon = mkSpr(20, 28, (u, v) => {
     if (Math.abs(u) < 0.3 && Math.abs(v) < 0.25)
       return { h: 5, c: Math.abs(v) < 0.1 ? '#e0fbff' : '#38e8ff' };
@@ -676,16 +849,11 @@ function buildSprites() {
   SP.leviSeg = mkSpr(14, 14, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), Math.abs(u) < 0.15 ? RAMP.teal : RAMP.storm, { t: Math.abs(v) < 0.12 ? -1 : 0 })
   );
-  SP.armB = mkSpr(10, 10, (u, v) =>
-    Un(
-      Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), RAMP.flesh),
-      v < 0 ? Pt(ell(u, v, 0, -0.1, 0.8, 0.7, 5.4), RAMP.chitin) : null
-    )
-  );
+  SP.armB = mkSpr(10, 10, motherVeinPx);
   SP.armM = mkSpr(10, 10, (u, v) =>
     Pt(box(u, v, 0.9, 0.9, 4), Math.abs(u) < 0.25 ? RAMP.hazard : RAMP.metal)
   );
-  SP.sclera = mkSpr(34, 26, (u, v) => Pt(ell(u, v, 0, 0, 0.98, 0.98, 9), RAMP.bone, { t: 1 }));
+  SP.sclera = mkSpr(34, 26, motherEyePx);
   SP.iris = mkSpr(
     14,
     14,

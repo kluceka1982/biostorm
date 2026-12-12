@@ -409,7 +409,10 @@ function drawBoss(b) {
 /** Weißes Aufblitzen in der Wut-Phase: alle 0,8 s kurz. */
 const rageBlink = b => b.rage && (tt * 1.25) % 1 < 0.08;
 
-/** Mutterkern: Nährstränge mit Knoten, Körper, Panzer oder offenes Auge, Laserblick. */
+/**
+ * Mutterkern: hängende Ranken, Nährstränge mit Knoten, pochender Körper mit Ekel-Teilen (drawMotherGore),
+ * Lid oder offenes Auge mit Schleimfäden, Laserblick.
+ */
 function drawMother(b) {
   const C = BOSS_CFG.mother,
     fl = b.flash > 0 || rageBlink(b),
@@ -431,7 +434,16 @@ function drawMother(b) {
       gxGlow(lx(v.x), lx(v.y), 14, '#c6ff5e', 0.35 + 0.15 * Math.sin(tt * 6 + v.i));
     }
   }
-  spr(SP.bossB, b.x, b.y, { sh: 10 });
+  // Körper pocht im Doppelschlag (wütend schneller) und wird dabei etwas breiter und höher
+  const beat = motherThrob(b),
+    bw = SP.bossB.w + beat * 3,
+    bh = SP.bossB.h + beat * 2,
+    X = lx(b.x),
+    Y = lx(b.y);
+  drawMotherTendrils(b, X, Y);
+  gxImg(SP.bossB.sh, X - bw / 2 + 10, Y - bh / 2 + 13, { w: bw, h: bh });
+  gxImg(SP.bossB.img, X - bw / 2, Y - bh / 2, { w: bw, h: bh });
+  drawMotherGore(b, X, Y, beat);
   if (b.open > 0 || b.dying) {
     // Offenes Auge: Iris blickt zum Laserziel bzw. zum nächsten Spieler, Pupille als Schlitz
     spr(SP.sclera, b.x, ey, { fl });
@@ -441,9 +453,147 @@ function drawMother(b) {
       iy = ey + Math.sin(a) * 6;
     spr(SP.iris, ix, iy);
     gxRect(lx(ix), lx(iy) - 3, 1, b.dying ? 2 : 7, '#120008');
-    gxGlow(lx(ix), lx(iy), 22, '#ffe08a', 0.45);
-  } else spr(SP.shellB, b.x, ey, { fl });
+    gxGlow(lx(ix), lx(iy), 16, '#ffe08a', 0.3); // schwächer, damit das blutunterlaufene Auge sichtbar bleibt
+    drawMotherMucus(b, X, lx(ey));
+  } else {
+    spr(SP.shellB, b.x, ey, { fl });
+    // Das Lid zuckt im Takt, aus der Naht quillt Schleim und tropft
+    const seamY = lx(ey) + 0.5,
+      cyc = (tt * 0.5) % 1;
+    gxLine(X - 12, seamY, X + 12, seamY, 1, '#e8ff9a', 0.35 + beat * 0.5);
+    if (cyc < 0.75) gxLine(X + 4, seamY, X + 4, seamY + 1 + cyc * 8, 0.6, '#c8e070', 0.85);
+    gxCircle(X + 4, seamY + (cyc < 0.75 ? 1 + cyc * 8 : 7 + (cyc - 0.75) * 60), 0.9, '#c8e070', cyc < 0.75 ? 0.9 : 1 - (cyc - 0.75) * 4);
+  }
   if (b.beam) drawMotherBeam(b, ey);
+}
+
+/** Doppelschlag des Mutterkerns (0..1): zwei kurze Pochstöße, dann Ruhe; wütend und offen schneller. */
+function motherThrob(b) {
+  const per = b.rage ? 0.7 : b.open > 0 ? 0.9 : 1.3,
+    c = (tt / per) % 1;
+  return c < 0.3 ? Math.max(0, Math.sin((c / 0.3) * Math.PI * 2)) : 0;
+}
+
+/**
+ * Hängende Ranken unter dem Körper (vor dem Körper gezeichnet, er liegt darüber): weiche, sich windende
+ * Fleischfäden mit dunklem Rand und hellen Saugnäpfen an der Spitze. X, Y Körpermitte in Spielpixeln.
+ */
+function drawMotherTendrils(b, X, Y) {
+  MOTHER_GORE.tendril.forEach(([u, v, lean], i) => {
+    let x = X + u * 58,
+      y = Y + v * 48;
+    const len = 9; // Glieder je Ranke
+    for (let j = 0; j < len; j++) {
+      const k = j / len,
+        sway = Math.sin(tt * 2.2 + i * 1.7 + j * 0.6) * (1 + k * 3),
+        nx = x + lean * 2.2 + sway * 0.6,
+        ny = y + 2.6,
+        w = 3.2 * (1 - k * 0.7);
+      gxLine(x, y, nx, ny, w + 1.2, '#14040a', 1);
+      gxLine(x, y, nx, ny, w, j % 3 == 1 ? '#5a2440' : '#83304a', 1);
+      x = nx;
+      y = ny;
+    }
+    gxCircle(x, y, 1.4, '#e29a9f', 0.9); // Saugnapf an der Spitze
+  });
+}
+
+/**
+ * Ekel-Teile auf dem Körper (ändert keinen Zustand): pochende Adern zum Auge, Larven, die sich unter den
+ * durchscheinenden Häuten winden, gelbe Pusteln, die anschwellen, Schleimfäden mit Tropfen, nasse Glanzpunkte.
+ * Alles aus festen Formen, damit es auch bei Grafik "Klassisch" trägt; Licht nur zusätzlich.
+ */
+function drawMotherGore(b, X, Y, beat) {
+  const P = (u, v) => [X + u * 58, Y + v * 48],
+    hot = b.open > 0; // offen: Adern glühen, Eiter wird heller
+  // Adern pumpen: dunkle Stränge von außen zur Augenmulde, beim Pochen schwellen sie rot an
+  for (let j = 0; j < 6; j++) {
+    const a = 0.4 + j * 1.05,
+      [x0, y0] = P(Math.cos(a) * 0.86, Math.sin(a) * 0.82),
+      [x1, y1] = P(Math.cos(a) * 0.5, 0.05 + Math.sin(a) * 0.42),
+      mx = (x0 + x1) / 2 + Math.sin(j * 2.7) * 3,
+      my = (y0 + y1) / 2 + Math.cos(j * 1.9) * 2,
+      w = 0.9 + beat * 0.8,
+      col = hot ? '#c43a2a' : beat > 0.3 ? '#8a1a2a' : '#3a0814';
+    gxLine(x0, y0, mx, my, w, col, 0.9);
+    gxLine(mx, my, x1, y1, w * 0.8, col, 0.9);
+    if (hot || beat > 0.5) gxGlowLine(x0, y0, x1, y1, 1, '#ff4a3a', 0.25 + beat * 0.3);
+  }
+  // Larvennester: trübe Häute, darunter winden sich Larven im Kreis
+  MOTHER_GORE.pocket.forEach(([u, v, rr], i) => {
+    const [cx, cy] = P(u, v),
+      R = rr * 52;
+    gxCircle(cx, cy, R * 0.8, hot ? '#c8b050' : '#8a8a3a', 0.35 + beat * 0.15);
+    for (let j = 0; j < 3; j++) {
+      const a = tt * (0.9 + j * 0.4) + i * 2 + j * 2.1,
+        x = cx + Math.cos(a) * R * 0.45,
+        y = cy + Math.sin(a * 1.3) * R * 0.35,
+        bend = Math.sin(tt * 7 + j + i) * 0.9;
+      gxCircle(x, y, 1.3, '#1a0a08', 0.85);
+      gxCircle(x + 1.3, y + bend * 0.7, 1.05, '#1a0a08', 0.85);
+      gxCircle(x + 2.3, y + bend * 1.4, 0.7, '#1a0a08', 0.85);
+    }
+    gxCircle(cx - R * 0.35, cy - R * 0.4, 0.8, '#fff4d0', 0.7); // Glanz auf der nassen Haut
+  });
+  // Pusteln: gelbe Eiterbläschen mit dunklem Hof, schwellen nacheinander an
+  MOTHER_GORE.pus.forEach(([u, v, pr], i) => {
+    const [x, y] = P(u, v),
+      sw = Math.max(0, Math.sin(tt * 1.1 + i * 2.3)),
+      r = pr * (1 + sw * 0.45);
+    gxCircle(x, y, r + 0.8, '#3a0e1c', 1);
+    gxCircle(x, y, r, hot ? '#fff2a0' : '#c8b84a', 1);
+    gxCircle(x - r * 0.35, y - r * 0.35, Math.max(0.4, r * 0.35), '#fffbe0', 0.8);
+  });
+  // Schleimfäden: ziehen sich lang, bis ein Tropfen abreißt und fällt
+  MOTHER_GORE.drip.forEach(([u, v], i) => {
+    const [x, y] = P(u, v),
+      cyc = (tt * 0.45 + i * 0.37) % 1,
+      slime = hot ? '#e8ff9a' : '#a8c060';
+    if (cyc < 0.7) {
+      const len = 2 + (cyc / 0.7) * 9;
+      gxLine(x, y, x + Math.sin(tt * 2 + i) * 0.6, y + len, 0.7, slime, 0.8);
+      gxCircle(x, y + len, 0.8 + cyc, slime, 0.9);
+    } else {
+      const fall = (cyc - 0.7) / 0.3;
+      gxCircle(x, y + 11 + fall * 26, 1.2, slime, 0.9 * (1 - fall));
+    }
+  });
+  // Nasse Glanzpunkte oben links (Licht von links oben)
+  for (const [u, v, r] of [
+    [-0.5, -0.5, 1.6],
+    [-0.62, -0.32, 0.9],
+    [-0.28, -0.68, 1]
+  ]) {
+    const [x, y] = P(u, v);
+    gxCircle(x, y, r, '#ffe8e0', 0.55);
+  }
+}
+
+/**
+ * Offenes Auge: zähe Schleimfäden spannen sich über die Öffnung, dehnen sich und reißen nacheinander,
+ * wachsen dann neu. X, ey Augenmitte in Spielpixeln.
+ */
+function drawMotherMucus(b, X, ey) {
+  for (let j = 0; j < 3; j++) {
+    const cyc = (tt * 0.35 + j * 0.33) % 1,
+      x = X - 13 + j * 12 + Math.sin(j * 4.1) * 2,
+      top = ey - 10,
+      bot = ey + 11;
+    if (cyc < 0.65) {
+      // Gespannter Faden: wird in der Mitte dünner und hängt durch
+      const sag = cyc * 4,
+        midY = (top + bot) / 2 + sag;
+      gxLine(x, top, x + 1, midY, 0.8 - cyc * 0.4, '#d8f080', 0.75);
+      gxLine(x + 1, midY, x, bot, 0.8 - cyc * 0.4, '#d8f080', 0.75);
+      gxCircle(x + 1, midY, 0.8, '#d8f080', 0.8);
+    } else {
+      // Gerissen: zwei Enden schnellen zurück und hängen
+      const k = (cyc - 0.65) / 0.35,
+        l = 6 * (1 - k);
+      gxLine(x, top, x, top + l, 0.6, '#d8f080', 0.7 * (1 - k));
+      gxLine(x, bot, x, bot - l * 0.6, 0.6, '#d8f080', 0.7 * (1 - k));
+    }
+  }
 }
 
 /** Laserblick: beim Aufladen gestrichelte rote Linie und Zielmarkierung, dann grüner Strahl. */

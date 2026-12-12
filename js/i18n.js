@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Der Kern verrottet': 'The Core Rots',
+  'Der Mutterkern ist kein glatter Ball mehr: ein unförmiger, pochender Klumpen voller Blutergüsse, Adern und Eiterpusteln, gekrönt von Chitinstacheln.':
+    'The Mother Core is no smooth orb anymore: a misshapen, throbbing mass of bruises, veins and pus blisters, crowned with chitin spikes.',
+  'Unter seiner Haut winden sich Larven, Schleim tropft von ihm herab, Ranken tasten nach euch.':
+    'Larvae writhe beneath its skin, slime drips from it, and tendrils grope for you.',
+  'Öffnet er sich, starrt euch ein blutunterlaufenes Auge durch zähe Schleimfäden an.':
+    'When it opens, a bloodshot eye glares at you through stringy strands of mucus.',
   'Nur der Takt öffnet sie': 'Only the Rhythm Opens Her',
   'Die Brutmutter öffnet sich nie mehr von selbst. Nur wer ihre Brutsäcke im richtigen Moment trifft, reißt sie auf.':
     'The Brood Mother never opens on her own anymore. Only those who strike her sacs at the right moment tear her open.',
