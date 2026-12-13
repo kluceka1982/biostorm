@@ -11,7 +11,7 @@
       Sektor-Gegner (en_turretZ, en_minerZ, en_mineZ, en_adroneZ, en_shieldmZ)
    3. Bewegtes (kerbFx): pulsierende Linsen, Kühlschlitze, Rotorschimmer
    4. Abschuss als Kurzschluss (pfxShort): Lichtbögen, Blechsplitter, Schrauben, Ölrauch
-   5. Klänge des Zwingers (ab v0.5.30): Instrumente kerbChain, kerbCreak, kerbPress, kerbKlaxon für die Musik lv1
+   5. Klänge des Zwingers (ab v0.5.31): Instrumente kerbChain, kerbCreak, kerbPress, kerbKlaxon für die Musik lv1
 
    Haken: nestSpr() (js/nestart.js) wählt in der Station Kerberos die Variante Z; drawEnemy (js/render.js) und
    drawSectorEnemy (js/sector.js) rufen danach kerbFx(); killE (js/game.js) wählt das Material 'short'. Der
@@ -521,7 +521,7 @@ function pfxShort(x, y, n, big) {
   pfxSmoke(x, y, big ? 3 : 1, '#1a1d22', big ? 14 : 7, big ? 1.4 : 0.9, big ? 1.6 : 1.1);
 }
 
-/* ---------- 5. Klänge des Zwingers (Musik lv1 in js/audio.js, ab v0.5.30) ---------- */
+/* ---------- 5. Klänge des Zwingers (Musik lv1 in js/audio.js, ab v0.5.31) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.kerbChain = 0.05;

@@ -817,6 +817,11 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Ketten im Dunkeln': 'Chains in the Dark',
+  'Der Schiffsfriedhof hat eine neue Musik: Schwere Schläge hallen durch riesige Rümpfe wie ein Totenmarsch, Ketten schleifen über Stahl und stürzen in die Tiefe, und überall ächzt und knarzt das Metall.':
+    'The Graveyard Fleet has new music: heavy blows echo through giant hulls like a funeral march, chains drag across steel and plunge into the deep, and all around the metal groans and creaks.',
+  'Irgendwo zwischen den Wracks sendet ein Peilsender noch immer seinen Notruf. Niemand antwortet.':
+    'Somewhere between the wrecks a beacon is still sending its distress call. No one answers.',
   'Die Flotte erwacht': 'The Fleet Awakens',
   'Im Schiffsfriedhof springen die toten Maschinen wieder an: zerfressen von Rost, voller Brandlöcher, hinter gesprungenen Scheiben sitzt noch der Pilot. Ihre letzten Lichter flackern, wenn sie auf euch zukommen.':
     'In the Graveyard Fleet the dead machines are starting up again: eaten by rust, riddled with burn holes, their pilots still sitting behind cracked glass. Their last lights flicker as they close in.',
@@ -824,7 +829,7 @@ const I18N = {
     'Through the holes in the hull you look down on the skeleton of an even bigger wreck, lost spacefarers drift between the debris, and no one sleeps in the cryo pods anymore.',
   'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.':
     'The Dead Admiral and its Tow Cruiser now bear the scars of their years in the dark as well.',
-  'Ketten im Zwinger': 'Chains in the Kennel',
+  'Stahl unter Last': 'Steel Under Strain',
   'Station Kerberos klingt jetzt wie ein Zwinger aus Stahl: Ketten rasseln über das Deck, der Rumpf ächzt und knarzt unter der Last, und eine Presse stampft im Takt, dass der Dampf zischt.':
     'Station Kerberos now sounds like a kennel of steel: chains rattle across the deck, the hull groans and creaks under the strain, and a press stamps out the beat with a hiss of steam.',
   'Mitten im Flug heult das Alarmhorn auf, als hätte jemand die Meute losgelassen.':

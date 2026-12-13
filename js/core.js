@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.30';
+const VERSION = '0.5.31';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.5.30';
  */
 const CHANGELOG = [
   {
-    v: '0.5.30',
+    v: '0.5.31',
     date: '2026-12-13',
-    title: 'Ketten im Zwinger',
+    title: 'Stahl unter Last',
     notes: [
       'Station Kerberos klingt jetzt wie ein Zwinger aus Stahl: Ketten rasseln über das Deck, der Rumpf ächzt und knarzt unter der Last, und eine Presse stampft im Takt, dass der Dampf zischt.',
       'Mitten im Flug heult das Alarmhorn auf, als hätte jemand die Meute losgelassen.'
+    ]
+  },
+  {
+    v: '0.5.30',
+    date: '2026-12-13',
+    title: 'Ketten im Dunkeln',
+    notes: [
+      'Der Schiffsfriedhof hat eine neue Musik: Schwere Schläge hallen durch riesige Rümpfe wie ein Totenmarsch, Ketten schleifen über Stahl und stürzen in die Tiefe, und überall ächzt und knarzt das Metall.',
+      'Irgendwo zwischen den Wracks sendet ein Peilsender noch immer seinen Notruf. Niemand antwortet.'
     ]
   },
   {
