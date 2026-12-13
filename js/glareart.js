@@ -20,6 +20,9 @@
    3. Bewegte Zusätze (glareFx): Goldtränen tropfen, Strahlenkränze flimmern, Funken steigen auf
    4. Abschuss: Verglühen (pfxAsh): weißer Lichtblitz, ein goldener Ring, Knochensplitter, Blattgold steigt mit
       der Hitze nach oben, eine helle Aschewolke bleibt kurz stehen
+   5. Klänge der Sonnenmesse für die Musik lv8 (ab v0.5.33): Kathedralenorgel, Chor-Brummen, Totenglocke,
+      Prozessionspauke und das Brausen des Sterns (glareOrgan, glareChoir, glareKnell, glareDrum, glareRoar über
+      INSTR_EXT; das Stück selbst steht in SONGS.lv8 in js/audio.js)
 
    Haken: nestSpr() (js/nestart.js) wählt in der Sonnenkorona die Variante L; drawEnemy (js/render.js) und die
    Zeichnung der Korona-Gegner (js/sun.js) rufen danach glareFx(); killE (js/game.js) wählt das Material 'ash'
@@ -542,3 +545,115 @@ function pfxAsh(x, y, n, big) {
     });
   }
 }
+
+/* ---------- 5. Klänge der Sonnenmesse (Musik lv8 in js/audio.js, ab v0.5.33) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.glareOrgan = 0.035;
+MIX.glareChoir = 0.05;
+MIX.glareKnell = 0.09;
+MIX.glareDrum = 0.5;
+MIX.glareRoar = 0.06;
+
+/**
+ * Ein Ton mit gehaltener Hüllkurve (Orgel, Chor): steigt in att Sekunden auf vol, hält und fällt in den letzten
+ * rel Sekunden auf null. tone() in js/audio.js klingt dagegen sofort wieder aus. Liefert den Oszillator, damit
+ * der Aufrufer ihn z. B. durch Filter schicken kann (dest = Ziel des Verstärkers).
+ */
+function glareHold(f, t, d, type, vol, dest, att = 0.08, rel = 0.3) {
+  const o = AC.createOscillator(),
+    g = AC.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + att);
+  g.gain.setValueAtTime(vol, t + Math.max(att, d - rel));
+  g.gain.linearRampToValueAtTime(0, t + d);
+  o.connect(g);
+  g.connect(dest);
+  o.start(t);
+  o.stop(t + d + 0.03);
+  return o;
+}
+
+/**
+ * Orgelpfeife zum Ton f: Fußlagen wie bei einer Kirchenorgel (Grundton, Oktave, Quinte darüber, Doppeloktave),
+ * jede Lage ein eigener Oszillator; ein Teil geht trocken, ein Teil in den Hall der Glocken (großer Raum).
+ */
+function glarePipe(f, t, d, vol) {
+  for (const [r, k, type] of [[1, 1, 'triangle'], [2, 0.55, 'triangle'], [3, 0.22, 'sine'], [4, 0.18, 'sine'], [0.5, 0.5, 'sine']]) {
+    glareHold(f * r, t, d, type, vol * k, musG, 0.12, 0.35);
+    glareHold(f * r * 1.002, t, d, type, vol * k * 0.8, bellG, 0.12, 0.35);
+  }
+}
+
+/**
+ * Neue Instrumente der Sonnenkorona (über INSTR_EXT in playStep, je Sechzehntel):
+ * glareOrgan  Kathedralenorgel: der Akkord des Takts in vollen Fußlagen, mit Sechzehn-Fuß-Bass darunter, über
+ *             den ganzen Takt gehalten; auf der Drei kommt in jedem zweiten Takt eine schwebende None dazu, die
+ *             nicht ganz auflöst.
+ * glareChoir  Chor-Brummen: tiefe Stimmen auf "ah". Zwei verstimmte Sägezähne je Akkordton laufen durch zwei
+ *             Formantfilter (Vokal A), schwellen langsam an und füllen den Raum.
+ * glareKnell  Totenglocke: jeden zweiten Takt auf der Eins ein tiefer Glockenschlag mit den unharmonischen
+ *             Teiltönen einer großen Kirchenglocke (Unterton, kleine Terz, Quinte, Oktave), lang verhallend.
+ * glareDrum   Prozessionspauke: auf der Eins ein schwerer Schlag, auf der Drei ein leiserer mit Vorschlag,
+ *             gestimmt auf den Bass des Akkords.
+ * glareRoar   Brausen des Sterns: tiefes Grollen und ein Rauschen, das über den Takt anschwillt, als atme der
+ *             Stern unter einem.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, bass, iv, MX } = c;
+
+  if (on('glareOrgan') && st == 0) {
+    for (const n of iv) glarePipe(mtof(root + n), t, barLen * 1.02, MX.glareOrgan);
+    glarePipe(mtof(root - 12), t, barLen * 1.02, MX.glareOrgan * 0.8); // Sechzehn-Fuß-Bass
+  }
+  if (on('glareOrgan') && st == 8 && barNo % 2 == 1) glarePipe(mtof(root + 14), t, barLen * 0.5, MX.glareOrgan * 0.6);
+
+  if (on('glareChoir') && st == 0) {
+    const fA = AC.createBiquadFilter(),
+      fB = AC.createBiquadFilter(),
+      g = AC.createGain();
+    fA.type = fB.type = 'bandpass';
+    fA.frequency.value = 650; // erster Formant des Vokals A
+    fB.frequency.value = 1080; // zweiter Formant
+    fA.Q.value = 5;
+    fB.Q.value = 6;
+    g.gain.value = 1;
+    fA.connect(g);
+    fB.connect(g);
+    g.connect(padF);
+    g.connect(bellG);
+    for (const n of iv)
+      for (const det of [0.997, 1.003]) {
+        const o = glareHold(mtof(root + n) * det, t, barLen * 1.1, 'sawtooth', MX.glareChoir, fA, barLen * 0.4, barLen * 0.3);
+        // derselbe Ton auch in den zweiten Formanten: Oszillator zusätzlich über einen eigenen Verstärker
+        const g2 = AC.createGain();
+        g2.gain.value = MX.glareChoir * 0.6;
+        o.connect(g2);
+        g2.connect(fB);
+      }
+  }
+
+  if (on('glareKnell') && st == 0 && barNo % 2 == 0) {
+    const f = mtof(root - 12);
+    noise(t, 0.03, MX.glareKnell * 0.8, 'bandpass', 2400, bellG); // Anschlag des Klöppels
+    for (const [r, v, d] of [[0.5, 0.5, 6], [1, 1, 4.5], [1.19, 0.55, 3.5], [1.5, 0.35, 3], [2, 0.45, 2.6], [2.66, 0.2, 1.6], [3.01, 0.15, 1.2]])
+      tone(f * r, t, d, 'sine', MX.glareKnell * v, bellG, 0, 0.003);
+  }
+
+  if (on('glareDrum')) {
+    const hit = k => {
+      tone(mtof(bass) * 1.0, t, 0.9, 'sine', MX.glareDrum * k, drumG, mtof(bass) * 0.8, 0.004);
+      noise(t, 0.12, MX.glareDrum * 0.12 * k, 'lowpass', 500, drumG);
+    };
+    if (st == 0) hit(1);
+    if (st == 7) hit(0.3); // Vorschlag
+    if (st == 8) hit(0.6);
+  }
+
+  if (on('glareRoar') && st == 0) {
+    sweep(t, barLen * 1.05, MX.glareRoar, 160 + (barNo % 2) * 60, 520, padF);
+    tone(mtof(bass - 12), t, barLen * 1.05, 'sawtooth', MX.glareRoar * 0.5, bassF, mtof(bass - 12) * 0.97, barLen * 0.5);
+  }
+});
