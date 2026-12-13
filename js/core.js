@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.34';
+const VERSION = '0.5.35';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,13 +10,22 @@ const VERSION = '0.5.34';
  */
 const CHANGELOG = [
   {
-    v: '0.5.34',
+    v: '0.5.35',
     date: '2026-12-13',
     title: 'Die Gebundenen erwachen',
     notes: [
       'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.',
       'Durch den Boden ziehen Sprünge voller Runenlicht, in offenen Gräbern liegen Gebundene, in der Wand starren sie aus ihren Nischen.',
       'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.'
+    ]
+  },
+  {
+    v: '0.5.34',
+    date: '2026-12-13',
+    title: 'Die Gesichtslosen',
+    notes: [
+      'In der Trugbild-Bastion tragen die Gegner jetzt gestohlene Gesichter: blasse Masken mit bösem Blick, aus denen das Bild in Zeilen reißt. Getroffen zerfallen sie in Licht und Porzellansplitter.',
+      'Aus Boden, Wänden und Holotafeln starren Gesichter herüber, der Spiegelwächter hat Beine, Hörner und einen Kranz aus Scherben bekommen. Was echt ist, wirft weiterhin einen Schatten.'
     ]
   },
   {

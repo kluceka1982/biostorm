@@ -1,4 +1,4 @@
-/* Biostorm · Die Gebundenen der Vorläufergruft (ab v0.5.34)
+/* Biostorm · Die Gebundenen der Vorläufergruft (ab v0.5.35)
    In der Vorläufergruft (relic) sind die normalen Gegner die Toten der verschwundenen Rasse, die der Fluch der
    Wächter wieder aufstehen lässt: Leiber aus rissigem Obsidian, umwickelt mit uralten, vergilbten Grabbinden, die
    an den Enden zerfasert flattern. Aus den Rissen dringt das türkise Runenlicht (wie beim Obsidiankoloss), die
@@ -339,7 +339,7 @@ function cryptFx(e, x, y) {
 /* ---------- 4. Abschuss: Zerfall zu Staub ---------- */
 
 /**
- * Ein Gebundener zerfällt (ab v0.5.34): kein Feuerball, sondern ein kurzer türkiser Aufblitz, der Leib zerbricht
+ * Ein Gebundener zerfällt (ab v0.5.35): kein Feuerball, sondern ein kurzer türkiser Aufblitz, der Leib zerbricht
  * in Obsidiansplitter, Bindenfetzen trudeln langsam nach unten, eine Wolke aus grauem Grabstaub bleibt stehen
  * und die gebundene Seele steigt als Funkenschweif nach oben (vom Schiff weg) und verlischt.
  * n = Stärke wie bei pfxExplosion, big = großer Gegner.

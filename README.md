@@ -45,10 +45,14 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.5.34
+### 0.5.35
 - Precursor Crypt reworked in the style of the Obsidian Colossus: normal enemies (base and sector enemies) show the new variant `U` ("the Bound", `js/cryptart.js`, prefix `crypt`): cracked obsidian leaking rune light, yellowed burial linen (`RAMP.relicLinen`), glowing eye slits; obelisk with a bound corpse in a niche, masks with chin wrap and light tears, statues with crossed arms and splinter crown. Animated linen ends and soul sparks (`cryptFx`). Kill effect "crumble" (`pfxCryptDust`, material `'dust'`): obsidian splinters, linen scraps, grave dust, a rising soul.
 - Environment (`js/relicart.js`): floor plates now 40×40 (seamless), glass-like fracture network with rune light, rare open graves with a bound corpse (`relicMummy`), precursor skulls in the moon dust; floating splinters in the mid layer; burial niches in the wall; splinter teeth and hanging linen at the edge pillars. Obsidian rocks with glowing fractures, the big one with a corpse trapped in the glass; canopic urn with skull lid.
 - Scarab Warden: rotting precursor skull grown into its back, mandibles, five-spike splinter crown, linen-wrapped legs (same size, hit zones and mechanics). Obsidian Colossus slightly aligned: linen-wrapped fists and a linen sash across the chest. Re-exported `*_bound`, `*_relic`, `boss_obsidian_*`, `relic_*`, `wall_relic`.
+
+### 0.5.34
+- Mirage Bastion looks more menacing: regular and sector enemies get the "masqueraders" variant `T` (`js/masqart.js`, prefix `masq`): porcelain masks with slanted eye slits, violet facets with magenta seams, glitch-torn rows (`masqTorn`), moving details via `masqFx`. Kill effect "derez" (`pfxDerez`, material `'derez'`): scanline flash, rows sliding apart in magenta/cyan, rising light pixels, porcelain shards (`debrisT`). Broken statue heads `rockT`/`rockXLT` (`ROCK_KEY.holo = 'T'`), Mirror Warden `en_prismT` (96×88, same hit radius, six legs, horns, mirror-shard halo).
+- Environment (`js/backgrounds.js`): rare face reliefs in the floor, faces on holo panels, mask gallery in the wall, camera eyes on the edge struts (`bgMaskFace`). The Many-Faced's side faces now in porcelain with the same slanted stare. New PNGs `sprites/*_masked.png`, re-exported holo backgrounds/wall and boss body.
 
 ### 0.5.33
 - Infested Core reworked in the style of its enemies (v0.5.21) and obstacles (v0.5.24): floor (`hiveFar`/`hiveFlesh`/`hiveEye` in `js/backgrounds.js`) now mostly overgrown (`HIVE_FLESH` 0.52) with swollen core-violet skin, bruises, veins, yellow pustules with a faint glow, pus pockets with larvae and slit eyes; thick veins with pustule knots and a violet slime film on the hull plates. Mid layer: violet tendrils with pustules, rib bases in a round flesh sleeve, violet haze. New wall (`wallHive`) and edge foreground (`fgHive`: tentacles with suckers, struts tied with flesh bands).

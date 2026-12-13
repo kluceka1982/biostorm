@@ -14,7 +14,7 @@
 /** Obsidian (fast schwarz mit kaltem Glanz) und Runenlicht (Türkis bis Weiß). */
 RAMP.obsid = ['#030405', '#090d11', '#121a20', '#1e2b33', '#33505a', '#6a96a0'];
 RAMP.rune = ['#021412', '#06302a', '#0d5a4c', '#18a58a', '#2af0c8', '#c8fff0'];
-/** Grabbinden (ab v0.5.34): vergilbtes Leinen von fast schwarz (Falten) bis knochenhell (Licht auf der Wicklung). */
+/** Grabbinden (ab v0.5.35): vergilbtes Leinen von fast schwarz (Falten) bis knochenhell (Licht auf der Wicklung). */
 RAMP.relicLinen = ['#120e0a', '#2c2218', '#4d3f2e', '#76644b', '#a08b6a', '#cdbb95'];
 RGB.obsid = RAMP.obsid.map(rgbOf);
 RGB.rune = RAMP.rune.map(rgbOf);
@@ -167,7 +167,7 @@ function buildRelicEnemySprites() {
  * Die Scheibe selbst und ihr Licht zeichnet js/relic.js darüber (dreht sich, lädt den Strahl).
  */
 /**
- * Ekliger Totenschädel für den Rücken des Skarabäuswächters (ab v0.5.34). u, v im Bild des Leibs, h = Höhe der
+ * Ekliger Totenschädel für den Rücken des Skarabäuswächters (ab v0.5.35). u, v im Bild des Leibs, h = Höhe der
  * Deckflügel an der Stelle. Langschädel nach oben (hinten), Gesicht nach unten (vorn). Liefert ein Pixel oder null.
  */
 function relicScarabSkull(u, v, h) {
@@ -216,7 +216,7 @@ function buildScarabSprites() {
     // Deckflügel: zwei Schalen mit Mittelnaht, Runenstriche darauf
     const h = ell(u, v, 0, -0.12, 0.52, 0.62, 11);
     if (h) {
-      // Totenschädel auf dem Rücken (ab v0.5.34): der lang gezogene Schädel eines Vorläufers ist in die Naht der
+      // Totenschädel auf dem Rücken (ab v0.5.35): der lang gezogene Schädel eines Vorläufers ist in die Naht der
       // Deckflügel gewachsen, Knochen fleckig vor Fäulnis, mit Fetzen alter Grabbinden; in den tiefen Augenhöhlen
       // glimmt das Runenlicht, aus den Höhlen und dem Kiefer sickert schwarzer Schleim
       const skull = relicScarabSkull(u, v, h);
@@ -226,7 +226,7 @@ function buildScarabSprites() {
         rv = ((v + 0.5) % 0.34) / 0.17 - 1;
       if (Math.abs(u) > 0.13 && Math.abs(u) < 0.37 && v < 0.3 && relicGlyph(ru, rv, Math.floor((v + 0.5) / 0.34) + (u < 0 ? 3 : 0), 0.3))
         return { h, c: '#18a58a' };
-      // Sprünge im Panzer, aus den tiefsten dringt Runenlicht (wie beim Obsidiankoloss, ab v0.5.34)
+      // Sprünge im Panzer, aus den tiefsten dringt Runenlicht (wie beim Obsidiankoloss, ab v0.5.35)
       const cr = artVein(u * 1.5 + 3, v * 1.5, 3, 0.03, 23);
       if (cr > 0.75) return { h: h - 0.5, c: '#18a58a' };
       if (cr > 0.45) return Pt(h - 0.5, RAMP.obsid, { t: -2 });
@@ -279,7 +279,7 @@ function buildScarabSprites() {
         );
         if (horn) best = Un(best, horn.t > 0.85 ? { h: horn.h + 2, c: RELIC_HOT } : Pt(horn.h + 1, RAMP.obsid, { t: 1 }));
       }
-    // Kieferzangen neben den Hörnern (ab v0.5.34): gebogen, nach innen gekrümmt, Spitzen glimmen
+    // Kieferzangen neben den Hörnern (ab v0.5.35): gebogen, nach innen gekrümmt, Spitzen glimmen
     if (!rear)
       for (const s of [-1, 1]) {
         const mand = sprLimb(
@@ -296,7 +296,7 @@ function buildScarabSprites() {
         );
         if (mand) best = Un(best, mand.t > 0.8 ? { h: mand.h + 1, c: RELIC_GLOW } : Pt(mand.h, RAMP.obsid, { t: 1 }));
       }
-    // Rückendornen am oberen Rand: eine Splitterkrone wie beim Koloss (ab v0.5.34 fünf statt drei, länger)
+    // Rückendornen am oberen Rand: eine Splitterkrone wie beim Koloss (ab v0.5.35 fünf statt drei, länger)
     for (const s of [-2, -1, 0, 1, 2]) {
       const sp = sprSpike(u, v, s * 0.17, -0.6, s * 0.28, -0.99 + Math.abs(s) * 0.06, 0.07, 6);
       if (sp) best = Un(best, sp < 1.6 ? { h: sp + 1, c: RELIC_GLOW } : Pt(sp, RAMP.obsid, { t: 1 }));
@@ -381,7 +381,7 @@ function buildObsidSprites() {
         Math.abs(u) < pu(1.2) && v > pv(0) ? { h: torso, c: '#0d5a4c' } : Pt(torso - (rib ? 1.5 : 0), RAMP.obsid, { t: rib ? -1 : 0 })
       );
     }
-    // Schärpe aus Grabbinden quer über die Brust (ab v0.5.34, wie die Gebundenen): von der linken Schulter zur
+    // Schärpe aus Grabbinden quer über die Brust (ab v0.5.35, wie die Gebundenen): von der linken Schulter zur
     // rechten Hüfte, am Rand zerfranst
     if (torso) {
       const sd = (v - pv(-2) - (u + pu(30)) * 0.62 * (pv(1) / pu(1))) * (H / 2);
@@ -423,7 +423,7 @@ function buildObsidSprites() {
     const knuckle = v > 0.5 ? ell(((u + 1) % 0.44) / 0.22 - 1, (v - 0.7) / 0.25, 0, 0, 1, 1, 3) : 0;
     if (v > 0.5 && !knuckle) return null;
     if (Math.abs(u) < 0.3 && Math.abs(v + 0.15) < 0.3 && relicGlyph(u / 0.3, (v + 0.15) / 0.3, 1, 0.25)) return { h: 9, c: RELIC_GLOW };
-    // Handgelenk mit Grabbinden umwickelt wie die Gebundenen (ab v0.5.34)
+    // Handgelenk mit Grabbinden umwickelt wie die Gebundenen (ab v0.5.35)
     if (v < -0.45 || (v > 0.28 && v < 0.5)) {
       const f = ((((v + u * 0.35) * 5) % 1) + 1) % 1;
       if (f < 0.62) return Pt(8.3 - Math.abs(u) * 2, RAMP.relicLinen, { t: f < 0.1 || f > 0.52 ? -1.5 : u < 0 ? 0.5 : 0 });
@@ -442,7 +442,7 @@ function buildObsidSprites() {
 
 /** Felsen, Grabkapseln (Urnen), Schranken-Glieder, Rundtor-Hälften, Druckrunen, Trümmer. */
 function buildRelicObstacleSprites() {
-  // Obsidianbrocken: scharfkantig, mit Glanzflächen. Ab v0.5.34 wie die Splitter des Kolosses: Sprünge, aus
+  // Obsidianbrocken: scharfkantig, mit Glanzflächen. Ab v0.5.35 wie die Splitter des Kolosses: Sprünge, aus
   // denen Runenlicht dringt, oben ein paar abstehende Splitterspitzen; im großen Brocken ist ein Gebundener
   // eingeschlossen, der als dunkler Umriss mit glimmenden Augen durch das Glas schimmert
   const shard = (seed, big) => (u, v) => {
@@ -556,7 +556,7 @@ function buildRelicMapSprite() {
 /* ---------- Hintergründe (über BG_GEN, BG_WALL_EXT, BG_FG_EXT in js/backgrounds.js) ---------- */
 
 /**
- * Gewickelter Toter von oben (ab v0.5.34), Mitte bei (0, 0) in Spielpixeln, Kopf oben bei -L * 0.42, Länge L:
+ * Gewickelter Toter von oben (ab v0.5.35), Mitte bei (0, 0) in Spielpixeln, Kopf oben bei -L * 0.42, Länge L:
  * Kopf, Schultern, nach unten schmaler werdender Leib, die Wicklung als schräge Streifen. Liefert 0 (außerhalb),
  * 1 (Binde hell), 2 (Bindenkante dunkel), 3 (glimmender Augenschlitz). Für Grabnischen im Boden und in der Wand.
  */
@@ -579,7 +579,7 @@ function relicMummy(px, py, L) {
 /**
  * Boden der Gruft: große Obsidianplatten (40 × 40 Spielpixel, nahtlos über 480 × 640) mit gebrochenen Kanten,
  * Licht von oben links, dazwischen Fugen, in denen Runenkanäle leise türkis glimmen. Manche Platten tragen ein
- * eingraviertes Zeichen. Ab v0.5.34 bedrohlicher (Stil des Obsidiankolosses): lange Lichtrisse ziehen quer über
+ * eingraviertes Zeichen. Ab v0.5.35 bedrohlicher (Stil des Obsidiankolosses): lange Lichtrisse ziehen quer über
  * die Platten, manche Platten sind offene Gräber, in denen ein Gebundener liegt (helle Binden, glimmende Augen),
  * im Mondstaub liegen Langschädel der Vorläufer. Staubfelder (Mondstaub, kalt grau) halten das Bild hell genug.
  */
@@ -648,7 +648,7 @@ function relicFar(u, v, x, y, W, H) {
 
 /**
  * Schwebende Ebene: zerbrochene Monolithen und Säulenstümpfe, die über dem Boden treiben (mit Schatten),
- * dazu feiner Mondstaub. Manche Bruchstücke tragen eine leuchtende Rune. Ab v0.5.34 sind ein Teil davon
+ * dazu feiner Mondstaub. Manche Bruchstücke tragen eine leuchtende Rune. Ab v0.5.35 sind ein Teil davon
  * Obsidiansplitter wie aus der Krone des Kolosses: spitz, mit glimmender Spitze.
  */
 function relicMid(u, v, x, y, W, H) {
@@ -693,7 +693,7 @@ function wallRelic(u, v, x, y) {
   if (lu < 0.7 || lv < 0.7) return rampPick(RGB.obsid, 0, x, y, 0, 0);
   if (lu < 1.6 || lv < 1.6) return rampPick(RGB.obsid, 0.6, x, y, 2, 5);
   if (lu > 15 || lv > 11) return rampPick(RGB.obsid, 0.05, x, y, 0, 2);
-  // Grabnische (ab v0.5.34): ein Stein fehlt, darin liegt quer ein Gebundener mit glimmenden Augen
+  // Grabnische (ab v0.5.35): ein Stein fehlt, darin liegt quer ein Gebundener mit glimmenden Augen
   if (hash(id, 324) > 0.86) {
     const m = relicMummy(lv - 6, 8 - lu, 15); // quer liegend, Kopf rechts
     if (m == 3) return BG_LIT.rune;
@@ -707,7 +707,7 @@ function wallRelic(u, v, x, y) {
 
 /**
  * Vordergrund der Gruft: Pfeiler am Rand (wie im Mockup), dunkel mit einer gestrichelten Runenlinie, die
- * zur Feldmitte hin leuchtet; zwischen den Pfeilern ragen nur kurze Mauerkanten herein. Ab v0.5.34 wachsen aus
+ * zur Feldmitte hin leuchtet; zwischen den Pfeilern ragen nur kurze Mauerkanten herein. Ab v0.5.35 wachsen aus
  * den Pfeilern Obsidiansplitter zur Feldmitte (glimmende Spitzen), dazwischen hängen zerfetzte Grabbinden.
  */
 function fgRelic(edge, right, u, v, x, y) {
