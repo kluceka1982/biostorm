@@ -446,10 +446,14 @@ function buildTerrainSprites() {
     return Pt(h, vein(u * 0.5, v) ? RAMP.red : RAMP.flesh, { t: Math.abs(v) > edge * 0.7 ? -1 : 0 });
   });
   SP.gatedeep = mkSpr(16, 16, (u, v) => {
-    // Kristallsäule: kantig, Grat in der Mitte, türkis mit violettem Fuß
-    const h = (1 - Math.abs(u) * 0.9) * 9 - Math.abs(v) * 2.5;
-    if (h <= 0 || Math.abs(v) > 0.92) return null;
-    return Pt(h, Math.abs(v) > 0.6 ? RAMP.storm : RAMP.teal, { t: Math.abs(u) < 0.12 ? 1 : 0 });
+    // Nadelzahn-Riegel (ab v0.5.15): dunkles Band aus Riffgestein, darauf je Glied ein Photophor,
+    // oben und unten ragen helle Nadelzähne heraus (oben mittig, unten versetzt, damit sie wie ein Gebiss greifen)
+    const au = Math.abs(u);
+    if (Math.abs(v) < 0.1 && au < 0.14) return { h: 7, c: au < 0.07 ? '#e6fbff' : '#7fe6d2' };
+    const band = Math.abs(v) < 0.52 ? (1 - (v / 0.52) ** 2) * 6 + Math.cos(Math.PI * u) * 0.6 : 0,
+      top = sprSpike(u, v, 0, -0.4, 0, -0.96, 0.32, 4),
+      bot = Math.max(sprSpike(u, v, -1, 0.4, -1, 0.96, 0.32, 4), sprSpike(u, v, 1, 0.4, 1, 0.96, 0.32, 4));
+    return Un(Pt(band, RAMP.abyss, { t: Math.abs(v) > 0.4 ? 0 : -1 }), Pt(Math.max(top, bot), RAMP.bone, { t: 1 }));
   });
   SP.gatemech = mkSpr(16, 16, (u, v) => {
     // Panzerplatte mit schrägen Warnstreifen in der Mitte und Nieten in den Ecken
@@ -473,10 +477,7 @@ function buildTerrainSprites() {
   SP.rockXLH = mkSpr(48, 48, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.96, 0.94, 14) * (0.7 + 0.45 * vnoise(u * 5 + 7, v * 5)), vnoise(u * 4, v * 4 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
   );
-  SP.rockXLD = mkSpr(48, 48, (u, v) => {
-    const h = ell(u, v, 0, 0, 0.96, 0.9, 14) * (0.7 + 0.45 * vnoise(u * 5 + 11, v * 5));
-    if (h > 0 && vnoise(u * 7 + 2, v * 7 + 9) > 0.76) return Pt(h + 2, RAMP.teal, { t: 1 });
-    return Pt(h, RAMP.storm);
-  });
+  // Tiefenschlund: dasselbe Riffgestein wie rockD in feiner (js/sector.js, abyssRock)
+  SP.rockXLD = mkSpr(48, 48, (u, v) => abyssRock(u, v, 14, 11));
 }
 buildTerrainSprites();

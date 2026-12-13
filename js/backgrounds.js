@@ -292,10 +292,12 @@ function bioMid(u, v, x, y, W, H) {
 /* ---------- Sektor 2: Tiefenschlund (Gasriese) ---------- */
 
 /**
- * Wolkenmeer eines Gasriesen von oben: verwirbelte Bänder aus Sturm-Violett, dazwischen türkise Strömungen.
+ * Abgrund eines Gasriesen von oben (ab v0.5.15 düsterer, passend zum Leitrochen): Die Wolkenbänder sind kaum
+ * noch zu sehen, fast schwarzes Sturm-Violett, dazwischen tiefe Schlünde, in denen gar kein Licht mehr ist.
+ * Türkis bleibt nur als dünne Strömungsfäden. Leben verrät sich allein über Licht: Reihen von Photophoren
+ * ferner Tiefseewesen, selten ein Blitz tief unten, dazu fahler Tiefseeschnee.
  * Die Verwirbelung verschiebt die Leseposition des Rauschens um ein zweites Rauschen (domain warping);
  * weil beide periodisch sind, bleibt die Ebene nahtlos. Licht kommt von oben links, wie überall.
- * Einzelne Wolkenkerne leuchten von innen (Blitze tief unten), dazu winziges Leuchtplankton.
  */
 function deepFar(u, v, x, y, W, H) {
   const wx = (bgFbm(u, v, 160, 3, W, H, 61) - 0.5) * 90,
@@ -304,48 +306,83 @@ function deepFar(u, v, x, y, W, H) {
       bgFbm(a + wx, b + wy, 80, 4, W, H, 63) * 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(((b + wy) / H) * TAU * 4)),
     n = cloud(u, v),
     light = (n - cloud(u - 1.5, v - 1.5)) * 6, // > 0: Wolkenhang zeigt zum Licht
-    zone = bgFbm(u + wx * 0.5, v, 160, 2, W, H, 64),
-    ramp = zone > 0.6 ? RGB.teal : RGB.storm;
-  // Leuchtplankton: einzelne helle Punkte
-  if (hash(Math.floor(u * 2) + 400, Math.floor(v * 2)) > 0.9985) return [...BG_LIT.cyanHot];
-  // Wolkenkerne, die von innen aufleuchten
+    abyss = bgFbm(u, v, 160, 2, W, H, 68), // grobe Tiefe: klein = Schlund ohne Licht
+    base = rampPick(RGB.storm, n * 0.2 + light * 0.3 - (0.45 - abyss) * 0.6, x, y, 0, 2);
+  // Tiefseeschnee: winzige, fahle Flocken (kein Leuchten, nur ein Hauch heller)
+  if (hash(Math.floor(u * 2) + 400, Math.floor(v * 2)) > 0.997) return bgMix(base, RGB.storm[4], 0.55);
+  // Photophoren-Reihe eines fernen Tiefseewesens: 4–7 Lichtpunkte auf einem flachen Bogen
   const c = bgCell(u, v, 80, W, H, 65);
-  if (hash(c.id, 66) > 0.86) {
-    const lit = bgLamp(c.d1, 3 + hash(c.id, 67) * 3, BG_LIT.cyan, BG_LIT.cyanHot, rampPick(ramp, n, x, y), x, y);
+  if (hash(c.id, 66) > 0.8) {
+    const a = hash(c.id, 67) * TAU, // Lage der Reihe
+      lu = c.dx * Math.cos(a) + c.dy * Math.sin(a), // entlang der Reihe
+      lv = -c.dx * Math.sin(a) + c.dy * Math.cos(a), // quer dazu
+      len = 6 + hash(c.id, 69) * 9,
+      bow = lv - (lu * lu) / (len * 4); // flach gebogen wie eine Flanke
+    if (Math.abs(lu) < len && Math.abs(bow) < 0.6 && ((lu + len) % 3) < 0.8)
+      return hash(c.id, 70) > 0.5 ? BG_LIT.cyan : bgMix(base, BG_LIT.cyan, 0.6);
+  }
+  // Selten leuchtet ein Wolkenkern tief unten auf (ferner Blitz), gedämpft violett
+  if (hash(c.id, 66) < 0.06) {
+    const lit = bgLamp(c.d1, 2 + hash(c.id, 67) * 2, bgMix(base, BG_LIT.aether, 0.5), BG_LIT.aether, base, x, y);
     if (lit) return lit;
   }
-  return rampPick(ramp, 0.12 + n * 0.5 + light * 0.5, x, y, 0, 4);
+  // Strömungsfäden: nur auf den Graten des Rauschens ein dünner, dunkler Türkisschimmer
+  const ridge = bgRidge(u + wx * 0.5, v + wy * 0.5, 160, 3, W, H, 64);
+  if (ridge > 0.975 && abyss > 0.42) return rampPick(RGB.teal, 0.2 + (ridge - 0.975) * 8, x, y, 1, 2);
+  return base;
 }
 
 /**
- * Schwebende Ebene des Tiefenschlunds: dünne Wolkenschleier und Himmelsquallen (leuchtende Glocke mit
- * Fäden darunter), jeweils mit einem Schatten auf dem Wolkenmeer.
+ * Schwebende Ebene des Tiefenschlunds: Tiefseequallen und Köderfäden.
+ * Quallen: fast schwarze, durchscheinende Glocke mit einem Kranz aus Photophoren am Saum und lange Fäden,
+ * an deren Enden je ein kleiner Leuchtköder hängt. Köderfaden: einzelner, sehr langer Peitschenfaden aus der
+ * Tiefe mit einer leuchtenden Knolle (wie die Fäden des Leitrochens). Beide werfen Schatten aufs Wolkenmeer.
  */
 function deepJelly(u, v, W, H) {
   const c = bgCell(u, v, 80, W, H, 73);
-  if (hash(c.id, 74) < 0.82) return null;
-  const r = 4 + hash(c.id, 75) * 5;
-  // Glocke: obere Halbellipse
-  if (c.dy < 0.5 && Math.hypot(c.dx, c.dy * 1.3) < r)
-    return { k: 'bell', t: 1 - Math.hypot(c.dx, c.dy * 1.3) / r, dx: c.dx / r, dy: c.dy / r };
-  // Fäden: wellige senkrechte Linien unter der Glocke
-  if (c.dy >= 0.5 && c.dy < r * 2.6 && Math.abs(c.dx) < r * 0.8) {
-    const wave = c.dx + Math.sin(c.dy * 0.6 + c.id) * 1.2;
-    if (Math.abs(((wave + r) % 2.6) - 1.3) < 0.35) return { k: 'thread', t: 1 - c.dy / (r * 2.6) };
+  if (hash(c.id, 74) < 0.8) return null;
+  const r = 4 + hash(c.id, 75) * 5,
+    e = Math.hypot(c.dx, c.dy * 1.3);
+  // Glocke: obere Halbellipse, der Saum (äußerer Ring) trägt Photophoren
+  if (c.dy < 0.5 && e < r) {
+    const ang = Math.atan2(c.dy * 1.3, c.dx);
+    return { k: 'bell', t: 1 - e / r, dx: c.dx / r, dy: c.dy / r, rim: e > r - 1.1 && ((ang / TAU) * 14 + 14) % 1 < 0.4 };
+  }
+  // Fäden: wellige senkrechte Linien unter der Glocke, deutlich länger als früher, am Ende ein Köder
+  const L = r * 4.2;
+  if (c.dy >= 0.5 && c.dy < L + 1.5 && Math.abs(c.dx) < r * 0.8) {
+    const wave = c.dx + Math.sin(c.dy * 0.5 + c.id) * 1.4 * (c.dy / L),
+      lane = Math.abs(((wave + r) % 2.6) - 1.3);
+    if (c.dy > L - 1 && lane < 0.9) return { k: 'lure', t: 0 };
+    if (c.dy < L - 1 && lane < 0.3) return { k: 'thread', t: 1 - c.dy / L };
+  }
+  // Köderfaden: in manchen großen Zellen ein langer, sanft geschwungener Faden mit Leuchtknolle unten
+  const f = bgCell(u, v, 160, W, H, 76);
+  if (hash(f.id, 77) > 0.72) {
+    const len = 40 + hash(f.id, 78) * 30,
+      sway = Math.sin(f.dy * 0.09 + f.id) * 5;
+    if (f.dy > -len && f.dy < 0 && Math.abs(f.dx - sway) < 0.45) return { k: 'whip', t: 1 + f.dy / len };
+    const bx = f.dx - Math.sin(f.id) * 5; // Knolle am unteren Ende (dy = 0)
+    if (Math.hypot(bx, f.dy - 1.5) < 2.2) return { k: 'bulb', t: 1 - Math.hypot(bx, f.dy - 1.5) / 2.2 };
   }
   return null;
 }
 function deepMid(u, v, x, y, W, H) {
   const j = deepJelly(u, v, W, H);
   if (j) {
-    if (j.k == 'thread') return [...rampPick(RGB.teal, 0.3 + j.t * 0.4, x, y, 1, 5), 200];
-    if (j.t > 0.75 && j.dy > -0.4) return [...BG_LIT.cyanHot, 255];
-    return [...rampPick(RGB.teal, 0.2 + j.t * 0.5 + (-j.dx - j.dy) * 0.25, x, y, 1, 5), 235];
+    if (j.k == 'thread') return [...rampPick(RGB.storm, 0.25 + j.t * 0.35, x, y, 1, 4), 170];
+    if (j.k == 'whip') return [...rampPick(RGB.storm, 0.2 + j.t * 0.35, x, y, 1, 4), 200];
+    if (j.k == 'lure') return [...BG_LIT.cyan, 255];
+    if (j.k == 'bulb') return [...(j.t > 0.5 ? BG_LIT.cyanHot : BG_LIT.cyan), 255];
+    if (j.rim) return [...BG_LIT.cyan, 255];
+    // Kleiner Leuchtkern oben in der Glocke, sonst fast schwarzes, durchscheinendes Gewebe
+    if (j.t > 0.82 && j.dy > -0.5) return [...rampPick(RGB.teal, 0.8, x, y, 3, 5), 255];
+    return [...rampPick(RGB.storm, 0.12 + j.t * 0.35 + (-j.dx - j.dy) * 0.22, x, y, 0, 3), 215];
   }
-  if (deepJelly(u - 5, v - 7, W, H)) return [0, 0, 0, 110];
-  // Wolkenschleier
+  if (deepJelly(u - 5, v - 7, W, H)) return [0, 0, 0, 120];
+  // Dunkle Schleier, die das Wolkenmeer stellenweise ganz verschlucken
   const m = bgFbm(u, v, 160, 3, W, H, 71);
-  if (m > 0.62) return [...rampPick(RGB.storm, 0.2 + (m - 0.62) * 3, x, y, 1, 5), 120];
+  if (m > 0.6) return [...rampPick(RGB.storm, (m - 0.6) * 1.2, x, y, 0, 1), 140];
   return null;
 }
 
@@ -1100,14 +1137,15 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (th == 'sun') return fgSun(edge, right, u, v, x, y);
   if (th == 'holo') return fgHolo(edge, right, u, v, x, y);
   if (BG_FG_EXT[th]) return BG_FG_EXT[th](edge, right, u, v, x, y); // Sektoren mit eigener Grafikdatei (z. B. js/relicart.js)
+  if (th == 'deep') return fgDeep(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
     on = hash(band * 2 + (right ? 1 : 0), { mech: 7, deep: 5 }[th] || 3) > 0.35;
   if (!on || yy < 60 || yy > 210) return null;
   const rim = rgbOf({ bio: '#9cff6a', mech: '#7fd8ff', deep: '#7ff0e0' }[th] || '#ff9a7a');
-  // Organisch: Brutnest, Tiefenschlund (lange Fangfäden von Wolkenwesen) und teils der Kern
-  if (th == 'bio' || th == 'deep' || (th == 'hive' && hash(band, 61) > 0.5)) {
+  // Organisch: Brutnest und teils der Kern
+  if (th == 'bio' || (th == 'hive' && hash(band, 61) > 0.5)) {
     // Organisch: gewundener Fangarm mit Dornen, dicker in der Mitte des Abschnitts
     const swell = Math.sin(((yy - 60) / 150) * Math.PI),
       prof = 4 + swell * (10 + Math.sin(yy * 0.08 + band) * 5) + (pn(yy / 6, band, 40, 99) - 0.5) * 3,
@@ -1237,6 +1275,38 @@ function fgSun(edge, right, u, v, x, y) {
   return [...rampPick(RGB.umbra, dy > 0 ? 0.35 : 0.08, x, y, 0, 3), 255];
 }
 
+/**
+ * Vordergrund im Tiefenschlund (ab v0.5.15): Peitschenfäden eines riesigen Tiefseewesens ragen vom Rand
+ * herein, fast schwarz mit feiner türkiser Kante. Auf der Mitte des Fadens läuft eine Reihe Photophoren,
+ * nach außen stehen dünne Nadelzähne ab, am unteren Ende hängt ein Leuchtköder.
+ * edge = Abstand zum Rand, Abschnitte von 240 Pixeln Höhe wie bei den anderen Themen.
+ */
+function fgDeep(edge, right, u, v, x, y) {
+  const band = Math.floor(v / 240),
+    yy = v % 240,
+    on = hash(band * 2 + (right ? 1 : 0), 5) > 0.35;
+  if (!on || yy < 50 || yy > 224) return null;
+  // Köder: Knolle am Ende des Fadens (bei yy 214), leicht vom Rand abgerückt
+  const ld = Math.hypot(edge - 7, yy - 214);
+  if (ld < 3.2) return ld < 1.4 ? [...BG_LIT.cyanHot, 255] : [...BG_LIT.cyan, 255];
+  if (yy > 210) return null;
+  // Profil: dünn am Anfang, in der Mitte geschwollen, zum Köder hin ein dünner Stiel
+  const k = (yy - 50) / 160,
+    swell = Math.sin(Math.min(1, k * 1.25) * Math.PI),
+    prof = 2 + swell * (7 + Math.sin(yy * 0.07 + band) * 3) + (pn(yy / 6, band, 40, 99) - 0.5) * 2,
+    stalk = k > 0.8 ? Math.abs(edge - 7) < 0.8 : false; // Stiel zur Knolle
+  if (stalk) return [...rampPick(RGB.storm, 0.3, x, y, 1, 3), 255];
+  // Nadelzähne: dünne, helle Spitzen, die über das Profil hinausstehen
+  const tooth = (yy + band * 7) % 19,
+    needle = tooth < 4 && swell > 0.3 && edge > prof && edge < prof + (4 - tooth) * 1.6 && Math.abs(tooth - 1) < 1.2;
+  if (needle) return [...rampPick(RGB.bone, 0.55, x, y, 2, 5), 255];
+  if (edge > prof) return null;
+  if (edge > prof - 0.6) return [...rampPick(RGB.teal, 0.55, x, y, 2, 4), 255]; // feine Kante
+  // Photophoren-Reihe auf der Fadenmitte
+  if (Math.abs(edge - prof * 0.5) < 0.8 && yy % 7 < 1.6 && swell > 0.4) return [...BG_LIT.cyan, 255];
+  return [...rampPick(RGB.storm, 0.04 + (pn(u / 4, v / 4, 120, 240) - 0.5) * 0.15, x, y, 0, 1), 255];
+}
+
 /* ---------- Ebenen-Verwaltung ---------- */
 
 /** Ebenen: Datei aus assets/backgrounds/ (LFILE) oder eingebaut erzeugt (LGEN). */
@@ -1329,8 +1399,9 @@ function wallHive(u, v, x, y) {
 }
 
 /**
- * Wand im Tiefenschlund: dichte Wolkenbank aus gewölbten Ballen (Zellrauschen), Licht von oben links,
- * in den Furchen tiefes Violett, vereinzelt türkise Leuchtpunkte von Plankton.
+ * Wand im Tiefenschlund (ab v0.5.15): fast schwarzes, poröses Riffgestein aus großen gewölbten Platten.
+ * Stellenweise wachsen Waben-Elektroorgane darauf (kleine Sechseck-Zellen mit dunklen Stegen, einzelne
+ * Zellen glimmen türkis wie das Organ des Leitrochens), entlang mancher Plattenfugen laufen Photophoren-Reihen.
  */
 function wallDeep(u, v, x, y) {
   const W = WALL_TW,
@@ -1340,9 +1411,23 @@ function wallDeep(u, v, x, y) {
     e = c.d2 - c.d1,
     h = bgBulge(e, 5),
     light = (h - bgBulge(cl.d2 - cl.d1, 5)) * 2.4;
-  if (e < 0.8) return rampPick(RGB.storm, 0.05, x, y, 0, 2);
-  if (hash(c.id, 58) > 0.88 && c.d1 < 0.9) return c.d1 < 0.45 ? BG_LIT.cyanHot : BG_LIT.cyan;
-  return rampPick(RGB.storm, 0.18 + h * 0.32 + light * 0.5 + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.1, x, y, 0, 5);
+  // Fuge: schwarz; an jeder dritten Platte sitzt eine Reihe Photophoren darin
+  if (e < 0.8) {
+    if (hash(c.id, 58) > 0.66 && (u + v * 0.7) % 3 < 0.9) return BG_LIT.cyan;
+    return rampPick(RGB.storm, 0, x, y, 0, 0);
+  }
+  // Waben-Elektroorgan: Flecken aus 4-Pixel-Zellen (4 teilt 64 und 96, die Kachel bleibt nahtlos)
+  const organ = pn(u / 16, v / 16, 4, 6);
+  if (organ > 0.6) {
+    const comb = abyssComb(u / 4, v / 4, W / 4, H / 4);
+    if (comb.wall) return rampPick(RGB.storm, 0.02, x, y, 0, 1);
+    const glow = hash(comb.id, 59) > 0.8 && organ > 0.66; // einzelne Zellen geladen
+    if (glow) return comb.d < 0.22 ? BG_LIT.cyanHot : rampPick(RGB.teal, 0.85, x, y, 3, 5);
+    return rampPick(RGB.teal, 0.2 + (0.5 - comb.d) * 0.6 + light * 0.3, x, y, 1, 3);
+  }
+  // Poren im Gestein
+  if (pn(u / 2, v / 2, 32, 48) > 0.78) return rampPick(RGB.storm, 0, x, y, 0, 0);
+  return rampPick(RGB.storm, 0.06 + h * 0.2 + light * 0.4 + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.1, x, y, 0, 3);
 }
 
 /**

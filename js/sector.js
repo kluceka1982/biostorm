@@ -1627,6 +1627,40 @@ const secBox = (u, v, rx, ry, hh) => {
   return q > 0 ? Math.min(1, q * 3) * hh : 0;
 };
 
+/**
+ * Schwebefels des Tiefenschlunds (ab v0.5.15, passend zum Leitrochen): fast schwarzes, poröses Gestein mit
+ * einem Flecken Waben-Elektroorgan, dessen einzelne Zellen türkis glimmen, einer Reihe Photophoren am Rand
+ * und ein paar dünnen Nadelzähnen, die kaum über die runde Form hinausstehen (die Trefferzone ist ein Kreis).
+ * hh = Höhe der Kuppel, seed = Lage des Organs. Gilt für rockD (24 px) und rockXLD (48 px, js/terrain.js).
+ */
+function abyssRock(u, v, hh, seed) {
+  const r = Math.hypot(u / 0.96, v / 0.92),
+    h = ell(u, v, 0, 0, 0.96, 0.92, hh) * (0.72 + 0.45 * vnoise(u * 5 + seed, v * 5));
+  // Nadelzähne: sechs dünne Spitzen vom Rand nach außen
+  let needle = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + seed * 0.7,
+      cs = Math.cos(a),
+      sn = Math.sin(a);
+    needle = Math.max(needle, sprSpike(u, v, cs * 0.78, sn * 0.74, cs * 0.99, sn * 0.98, 0.07, hh * 0.5));
+  }
+  if (!h) return needle ? Pt(needle, RAMP.bone, { t: 1 }) : null;
+  // Waben-Organ auf der Oberseite: Rand der Zellen dunkel, einige Zellen geladen
+  const organ = vnoise(u * 2.2 + seed, v * 2.2 + 3);
+  if (organ > 0.56 && r < 0.8) {
+    const comb = abyssComb((u + 1) * 7, (v + 1) * 7);
+    if (comb.wall) return Pt(h, RAMP.abyss, { t: -3 });
+    if (hash(comb.id, seed) > 0.7) return { h: h + 0.3, c: comb.d < 0.2 ? '#e6fbff' : '#7fe6d2' };
+    return Pt(h + 0.3, RAMP.teal, { t: 0 });
+  }
+  // Photophoren: Reihe kleiner Lichter auf einem Bogen kurz vor dem Rand
+  const ang = Math.atan2(v, u);
+  if (Math.abs(r - 0.74) < 0.04 && ang > 0.5 && ang < 2.2 && ((ang / TAU) * 18) % 1 < 0.3) return { h: h + 0.5, c: '#7fe6d2' };
+  // Poren im Gestein
+  if (vnoise(u * 9 + seed, v * 9 + 7) > 0.8) return Pt(h, RAMP.abyss, { t: -2 });
+  return Pt(h, RAMP.abyss, { t: -1 });
+}
+
 /** Erzeugt alle Sprites dieser Datei (beim Laden, bevor assets.js die Dateien darüberlegt). */
 function buildSectorSprites() {
   const vein = (u, v) => Math.abs(Math.sin(u * 9 + v * 4)) < 0.12;
@@ -1902,15 +1936,19 @@ function buildSectorSprites() {
   SP.rockH = mkSpr(24, 24, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 7, v * 4)), vnoise(u * 3, v * 3 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
   );
-  // Schwebefels im Tiefenschlund: violettes Gestein mit türkisen Kristallsplittern
-  SP.rockD = mkSpr(24, 24, (u, v) => {
-    const h = ell(u, v, 0, 0, 0.95, 0.9, 9) * (0.75 + 0.45 * vnoise(u * 4 + 11, v * 4));
-    if (h > 0 && vnoise(u * 6 + 2, v * 6 + 9) > 0.78) return Pt(h + 2, RAMP.teal, { t: 1 });
-    return Pt(h, RAMP.storm);
+  // Schwebefels im Tiefenschlund (ab v0.5.15): fast schwarzes Riffgestein mit Waben-Elektroorgan (abyssRock)
+  SP.rockD = mkSpr(24, 24, (u, v) => abyssRock(u, v, 9, 11));
+  // Kapsel im Tiefenschlund: Leuchtei mit dunkler, gerippter Schale; durch einen Spalt glimmt der türkise Kern
+  SP.cratedeep = mkSpr(16, 16, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.82, 0.92, 6);
+    if (!h) return null;
+    const core = Math.hypot(u * 1.6, v);
+    if (Math.abs(u) < 0.1 + 0.06 * (1 - Math.abs(v) / 0.6) && Math.abs(v) < 0.6)
+      return { h: h + 0.5, c: core < 0.25 ? '#e6fbff' : '#7fe6d2' }; // Spalt mit Kern, in der Mitte am breitesten
+    if (Math.abs(u) < 0.26 && Math.abs(v) < 0.7) return Pt(h, RAMP.teal, { t: 0 }); // Lichthof am Spalt
+    const rib = Math.abs(Math.sin(v * 7)) < 0.18; // Querrippen der Schale
+    return Pt(h, RAMP.abyss, { t: rib ? -2 : -1 });
   });
-  SP.cratedeep = mkSpr(16, 16, (u, v) =>
-    Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vnoise(u * 5 + 4, v * 5) > 0.55 ? RAMP.teal : RAMP.storm, { t: 1 })
-  );
   SP.cratebio = mkSpr(16, 16, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 6), vein(u, v) ? RAMP.hazard : RAMP.chitin, { t: 1 }));
   SP.cratemech = mkSpr(16, 16, (u, v) =>
     Pt(secBox(u, v, 0.92, 0.92, 5), Math.abs(u) < 0.1 || Math.abs(v) < 0.1 ? RAMP.hazard : RAMP.steel2)

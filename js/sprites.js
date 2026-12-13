@@ -225,6 +225,22 @@ const sprLimb = (u, v, pts, wd, hh, taper = 0.4) => {
   }
   return best;
 };
+/**
+ * Wabenraster für Elektroorgane (Tiefenschlund: Felsen in js/sector.js, Wand in js/backgrounds.js): Reihen versetzter Zellen, die bei kleiner Größe wie
+ * Sechsecke wirken. (cu, cv) in Zelleinheiten, gw x gh Zellen bis zur Wiederholung (gerade Zeilenzahl);
+ * liefert id der Zelle (wiederholt sich mit dem Raster, damit Kacheln nahtlos bleiben), d (Abstand zur
+ * Mitte, 0..0.7) und wall (true auf dem Steg zwischen zwei Zellen).
+ */
+function abyssComb(cu, cv, gw = 1e6, gh = 1e6) {
+  const row = Math.floor(cv),
+    off = (row & 1) * 0.5, // jede zweite Reihe um eine halbe Zelle versetzt
+    col = Math.floor(cu + off),
+    fx = cu + off - col - 0.5,
+    fy = cv - row - 0.5,
+    d = Math.max(Math.abs(fx) * 0.9 + Math.abs(fy) * 0.45, Math.abs(fy)); // abgeschrägte Ecken
+  return { id: (((col % gw) + gw) % gw) * 131 + (((row % gh) + gh) % gh) * 17, d, wall: d > 0.4 };
+}
+
 /** Kleine Pixel-Symbole (z. B. auf Pickups). */
 /** Leuchtfarbe der Pickup-Kapseln: Power, Schild (Energie), Schnellfeuer, Pulsbombe. */
 /** Waffenkapsel W0/W1/W2 = Plasma, Lanze, Schwarmnadeln in deren Farben (js/weapons.js). */
