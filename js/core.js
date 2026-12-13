@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.35';
+const VERSION = '0.5.36';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.35';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.36',
+    date: '2026-12-13',
+    title: 'Die Gemeinde der Geblendeten',
+    notes: [
+      'In der Sonnenkorona beten sie den Sonnentrinker an: Wesen aus ausgebleichtem Knochen und Blattgold, die zu lange ins Licht gestarrt haben. Aus ihren ausgebrannten Augen laufen Tränen aus Gold, und wer fällt, verglüht zu Asche.',
+      'Schwarze Saugadern zapfen den Stern an, Sonnenflecken werden zu Schlünden mit bleichen Zähnen, und an der Kathedralenmauer glühen Spitzbogenfenster. In den Schildfelsen stecken die Gebeine derer, die vor uns Schatten gesucht haben.',
+      'Die Glutmotte breitet goldene Flügel mit starrenden Augen aus, und der Heliarch weint flüssiges Gold. Dazu erklingt eine Sonnenmesse aus Orgel, Chor und Totenglocke.'
+    ]
+  },
   {
     v: '0.5.35',
     date: '2026-12-13',

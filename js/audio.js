@@ -686,7 +686,7 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Sonnenkorona (ab v0.5.33 bedrohlicher, passend zu den Geblendeten): die Sonnenmesse. D-Phrygisch
+  /* Sektor · Sonnenkorona (ab v0.5.36 bedrohlicher, passend zu den Geblendeten): die Sonnenmesse. D-Phrygisch
      (das Es gibt die Klage, das A-Dur am Ende jeder Strophe die Spannung), 76 BPM, ein Loop von gut einer Minute.
      Eine Kathedralenorgel, ein brummender Chor auf "ah", jeden zweiten Takt die Totenglocke und eine schwere
      Prozessionspauke, darunter atmet der Stern mit tiefem Brausen. Die Melodie singt wie ein Choral, im dritten

@@ -407,7 +407,7 @@ window.BIOSTORM_ASSETS = {
     gatesun: { file: 'sprites/obstacle_gate_sun.png', frames: 1 },
     debrisS: { file: 'sprites/fx_debris_sun.png', frames: 4 },
     map_sun: { file: 'sprites/map_sector_sun.png', frames: 1 },
-    // Geblendete: Variante der Gegner in der Sonnenkorona (js/glareart.js, ab v0.5.33)
+    // Geblendete: Variante der Gegner in der Sonnenkorona (js/glareart.js, ab v0.5.36)
     jellyL: { file: 'sprites/enemy_jelly_sunblind.png', frames: 1 },
     dartL: { file: 'sprites/enemy_dart_sunblind.png', frames: 16 },
     splitL: { file: 'sprites/enemy_pod_sunblind.png', frames: 1 },

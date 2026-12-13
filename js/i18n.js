@@ -1001,6 +1001,13 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Die Gemeinde der Geblendeten': 'The Congregation of the Sunblind',
+  'In der Sonnenkorona beten sie den Sonnentrinker an: Wesen aus ausgebleichtem Knochen und Blattgold, die zu lange ins Licht gestarrt haben. Aus ihren ausgebrannten Augen laufen Tränen aus Gold, und wer fällt, verglüht zu Asche.':
+    'In the Solar Corona they worship the Sun Drinker: creatures of bleached bone and gold leaf who stared into the light for too long. Tears of gold run from their burnt-out eyes, and whatever falls burns away to ash.',
+  'Schwarze Saugadern zapfen den Stern an, Sonnenflecken werden zu Schlünden mit bleichen Zähnen, und an der Kathedralenmauer glühen Spitzbogenfenster. In den Schildfelsen stecken die Gebeine derer, die vor uns Schatten gesucht haben.':
+    'Black drain veins tap the star, sunspots turn into maws ringed with pale teeth, and pointed windows glow in the cathedral walls. The shield rocks hold the bones of those who sought shade here before us.',
+  'Die Glutmotte breitet goldene Flügel mit starrenden Augen aus, und der Heliarch weint flüssiges Gold. Dazu erklingt eine Sonnenmesse aus Orgel, Chor und Totenglocke.':
+    'The Ember Moth spreads golden wings full of staring eyes, and the Heliarch weeps molten gold. A solar mass of organ, choir and funeral bell sounds over it all.',
   'Die Gebundenen erwachen': 'The Bound Awaken',
   'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.':
     'In the Precursor Crypt the dead rise again: bodies of cracked obsidian wrapped in yellowed burial linen, their eyes thin glowing slits. Whatever falls crumbles to dust, and its soul drifts upward.',
