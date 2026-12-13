@@ -506,10 +506,58 @@ function bgPlate(u, v, x, y, W, H, ramp, lampCols) {
   return rampPick(ramp, val, x, y, 0, 4);
 }
 
-/** Rumpf der Station Kerberos: Platten, Gräben mit Rohren, Lichter in Cyan und Bernstein. */
+/**
+ * Dunkles Geschützmetall der Station Kerberos (ab v0.5.29): kälter und eine Stufe dunkler als das alte Metall,
+ * damit die Station nicht mehr wie ein sauberer Hangar wirkt, sondern wie ein abgedunkelter Zwinger.
+ */
+RGB.kerbHull = ['#050608', '#0b0f14', '#151b23', '#212934', '#323d4b', '#4f5d70'].map(rgbOf);
+/** Rote Notbeleuchtung der Station (Lichtpfützen auf dem Rumpf). */
+const KERB_RED = rgbOf('#8a1212');
+
+/**
+ * Krallenspuren: Gruppen aus drei parallelen, schrägen Furchen, als hätte etwas Großes über den Rumpf gekratzt.
+ * Eine mögliche Gruppe je Kachel von 96 x 128 Pixeln (480 x 640 teilt sich glatt, darum nahtlos).
+ * Liefert -1 (Furche, dunkel), 1 (hell aufgeworfener Rand) oder 0.
+ */
+function kerbClaw(u, v) {
+  const cx = Math.floor(u / 96),
+    cy = Math.floor(v / 128);
+  if (hash(cx + 3, cy + 61) < 0.45) return 0;
+  const a = 0.5 + hash(cx, cy + 62) * 0.6, // Richtung der Furchen
+    ox = cx * 96 + 20 + hash(cx + 1, cy + 63) * 56,
+    oy = cy * 128 + 20 + hash(cx + 2, cy + 64) * 70,
+    du = u - ox,
+    dv = v - oy,
+    along = du * Math.cos(a) + dv * Math.sin(a), // Lage entlang der Furche
+    across = -du * Math.sin(a) + dv * Math.cos(a); // Abstand quer dazu
+  if (along < 0 || along > 38) return 0;
+  const taper = Math.sin((along / 38) * Math.PI); // in der Mitte am tiefsten, an den Enden spitz
+  for (const k of [-4, 0, 4]) {
+    const d = across - k - along * 0.04; // leicht gespreizt wie eine Pranke
+    if (Math.abs(d) < 0.6 * taper + 0.15) return -1;
+    if (d > 0 && d < 0.6 * taper + 1) return 1;
+  }
+  return 0;
+}
+
+/**
+ * Rumpf der Station Kerberos (ab v0.5.29 düsterer): dunkle Platten, rote Positionslichter (nur noch wenige
+ * bernsteinfarbene), rote Notlicht-Pfützen, Brandflecken mit rostigem Saum und Krallenspuren.
+ */
 function mechFar(u, v, x, y, W, H) {
-  const amber = hash(Math.floor(u / BG_PLATE_W), Math.floor(v / BG_PLATE_H) + 31) > 0.6;
-  return bgPlate(u, v, x, y, W, H, RGB.metal, amber ? [BG_LIT.amber, BG_LIT.amberHot] : [BG_LIT.cyan, BG_LIT.cyanHot]);
+  const amber = hash(Math.floor(u / BG_PLATE_W), Math.floor(v / BG_PLATE_H) + 31) > 0.85;
+  let c = bgPlate(u, v, x, y, W, H, RGB.kerbHull, amber ? [BG_LIT.amber, BG_LIT.amberHot] : [BG_LIT.red, BG_LIT.redHot]);
+  const claw = kerbClaw(u, v);
+  if (claw < 0) return rampPick(RGB.kerbHull, 0.02, x, y);
+  if (claw > 0) c = rampPick(RGB.kerbHull, 0.7, x, y);
+  // Brandflecken: rußschwarz in der Mitte, rostiger Saum
+  const burn = bgFbm(u, v, 70, 3, W, H, 71);
+  if (burn > 0.66) c = bgMix(c, [8, 7, 7], Math.min(0.85, (burn - 0.66) * 6));
+  else if (burn > 0.62) c = bgMix(c, [70, 34, 22], 0.35);
+  // Rote Notbeleuchtung: weiche Lichtpfützen (Bayer-Raster, damit es pixelig bleibt)
+  const red = bgFbm(u, v, 150, 2, W, H, 73);
+  if (red > 0.6 && (red - 0.6) * 4 > BAY[(y & 3) * 4 + (x & 3)] * 0.6) c = bgMix(c, KERB_RED, 0.22);
+  return c;
 }
 
 /** Gitterträger, die über dem Rumpf schweben: [obere Kante, x von, x bis] in Spielpixeln (Höhe 12). */
@@ -544,11 +592,11 @@ function bgGirder(u, v) {
   return null;
 }
 
-/** Schwebende Ebene der Station: Gitterträger mit Schatten und Warnlichtern. */
+/** Schwebende Ebene der Station: Gitterträger aus dunklem Geschützmetall mit Schatten und roten Warnlichtern. */
 function mechMid(u, v, x, y, W, H) {
   const g = bgGirder(u, v);
-  if (g) return g.lamp ? [...BG_LIT.red, 255] : [...rampPick(RGB.steel, g.val, x, y, 0, 5), 255];
-  if (bgGirder(u - 5, v - 7)) return [0, 0, 0, 130];
+  if (g) return g.lamp ? [...BG_LIT.red, 255] : [...rampPick(RGB.kerbHull, g.val + 0.12, x, y, 0, 5), 255];
+  if (bgGirder(u - 5, v - 7)) return [0, 0, 0, 150];
   return null;
 }
 
@@ -785,7 +833,7 @@ function iceMid(u, v, x, y, W, H) {
 const bgGraveHole = (u, v, W, H) => bgFbm(u, v, 160, 3, W, H, 101) + (bgFbm(u, v, 20, 2, W, H, 102) - 0.5) * 0.25;
 
 /**
- * Rostfahne auf Rumpfplatten (ab v0.5.28): unter der oberen Plattenfuge (Nieten) läuft Rost in schmalen Streifen
+ * Rostfahne auf Rumpfplatten (ab v0.5.29): unter der oberen Plattenfuge (Nieten) läuft Rost in schmalen Streifen
  * nach unten. Spalten von 2 Pixeln, etwa jede siebte trägt eine Fahne mit eigener Länge. rowH = Plattenhöhe.
  * Liefert die Stärke 0 (kein Rost) bis 1 (direkt unter der Niete).
  */
@@ -799,7 +847,7 @@ function graveRust(u, v, rowH, seed) {
 }
 
 /**
- * Blick durch ein Loch im Rumpf auf das Gerippe eines tieferen Wracks (ab v0.5.28): gewaltige Spanten wie Rippen
+ * Blick durch ein Loch im Rumpf auf das Gerippe eines tieferen Wracks (ab v0.5.29): gewaltige Spanten wie Rippen
  * eines toten Riesen, leicht gebogen, an einem Kiel aufgereiht; einige fehlen, dahinter das schwarze All mit
  * wenigen Sternen. Alles deutlich dunkler als der Rumpf davor, damit die Tiefe lesbar ist.
  * Nahtlos: Spantenabstand 20 teilt 640, die Biegung ist ein Sinus über die volle Breite.
@@ -834,7 +882,7 @@ function graveDeep(u, v, x, y, W, H) {
 
 /**
  * Boden des Schiffsfriedhofs: Rumpfplatten eines riesigen Wracks in kaltem, fast schwarzem Stahl, fast alle
- * Lichter tot (nur selten glimmt Bernstein). Ab v0.5.28 laufen Rostfahnen von den Nieten nach unten, und durch
+ * Lichter tot (nur selten glimmt Bernstein). Ab v0.5.29 laufen Rostfahnen von den Nieten nach unten, und durch
  * die großen Löcher sieht man auf das Gerippe eines noch tieferen Wracks (graveDeep). Die Lochränder sind
  * schmal verkohlt, nur selten glimmt dort noch Glut.
  */
@@ -879,7 +927,7 @@ function graveDebris(u, v, W, H) {
 }
 
 /**
- * Toter Raumfahrer, der zwischen den Wracks treibt (ab v0.5.28): Helm mit dunklem Visier (ein matter
+ * Toter Raumfahrer, der zwischen den Wracks treibt (ab v0.5.29): Helm mit dunklem Visier (ein matter
  * Bernsteinreflex), Rumpf mit Tornister, Arme und Beine schlaff abgespreizt, in jeder Zelle anders gedreht.
  * Etwa jede zwanzigste Zelle (80 Pixel, teilt 480 und 640) hat einen (Phil: selten). Liefert null oder { val (Helligkeit 0..1), visor, glint }.
  */
@@ -913,7 +961,7 @@ function bgSegD(p, q, x0, y0, x1, y1) {
 
 /**
  * Schwebende Ebene des Schiffsfriedhofs: treibende Wrackteile mit Schatten, kalter Staubschleier, dazu ab
- * v0.5.28 tote Raumfahrer in bleichen Anzügen (graveCorpse), die langsam zwischen den Trümmern treiben.
+ * v0.5.29 tote Raumfahrer in bleichen Anzügen (graveCorpse), die langsam zwischen den Trümmern treiben.
  */
 function graveMid(u, v, x, y, W, H) {
   const b = graveCorpse(u, v, W, H);
@@ -1373,6 +1421,7 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (th == 'holo') return fgHolo(edge, right, u, v, x, y);
   if (BG_FG_EXT[th]) return BG_FG_EXT[th](edge, right, u, v, x, y); // Sektoren mit eigener Grafikdatei (z. B. js/relicart.js)
   if (th == 'deep') return fgDeep(edge, right, u, v, x, y);
+  if (th == 'mech') return fgKerb(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -1411,6 +1460,44 @@ function fgLayer(th, u, v, x, y, W, H) {
 }
 
 /**
+ * Vordergrund der Station Kerberos (ab v0.5.29): Greifarme der Station ragen vom Rand herein: dicker
+ * Hydraulikarm mit Gelenk und Warnstreifen, vorne eine Klaue aus zwei Haken, dazu ein rotes Sensorauge am Gelenk.
+ * Sehr dunkle Silhouette mit roter Lichtkante. edge = Abstand zum Rand in Spielpixeln.
+ */
+function fgKerb(edge, right, u, v, x, y) {
+  const band = Math.floor(v / 160),
+    yy = v - band * 160 - 80, // Lage relativ zur Armmitte
+    on = hash(band * 2 + (right ? 1 : 0), 7) > 0.4;
+  if (!on) return null;
+  const len = 15 + hash(band, right ? 81 : 82) * 7, // so weit ragt der Arm herein (Spielfeld bleibt frei)
+    rim = [...BG_LIT.red.map(c => c * 0.7), 255];
+  // Fuß an der Wand: breiter Block mit Warnstreifen
+  if (edge < 4 && Math.abs(yy) < 14) {
+    if (edge > 3.5) return rim;
+    return (u + v) % 6 < 3 ? [...rampPick(RGB.hazard, 0.25, x, y, 1, 3), 255] : [...rampPick(RGB.kerbHull, 0.08, x, y, 0, 2), 255];
+  }
+  // Klaue: zwei Haken, die sich von der Armspitze nach oben und unten zurückkrümmen
+  for (const s of [-1, 1]) {
+    const t = (edge - (len - 4)) / 8; // 0 am Ansatz, 1 an der Spitze
+    if (t >= 0 && t <= 1) {
+      const cy = s * (3 + Math.sin(t * Math.PI * 0.8) * 6),
+        half = 1.8 * (1 - t) + 0.4;
+      if (Math.abs(yy - cy) < half) return t > 0.75 ? [...BG_LIT.red, 255] : [...rampPick(RGB.kerbHull, 0.25, x, y, 0, 3), 255];
+      if (Math.abs(yy - cy) < half + 0.6) return rim;
+    }
+  }
+  // Arm: Rohr mit Querrillen, am Gelenk (Mitte) ein rotes Auge
+  if (edge < len && Math.abs(yy) < 3) {
+    const joint = Math.hypot(edge - len * 0.55, yy);
+    if (joint < 1.2) return [...BG_LIT.redHot, 255];
+    if (joint < 2.2) return [...BG_LIT.red, 255];
+    if (Math.abs(yy) > 2.4) return rim;
+    return [...rampPick(RGB.kerbHull, 0.12 - Math.abs(yy) * 0.03 + (edge % 4 < 1 ? 0.1 : 0), x, y, 0, 3), 255];
+  }
+  return null;
+}
+
+/**
  * Vordergrund des Frostschweifs: Eiszähne, die vom Rand hereinragen wie die Fänge eines Gebisses. Lang, leicht
  * nach unten gekrümmt, aus Schwarzeis mit fahler Spitze; dazwischen ein schartiger Eissaum.
  * edge = Abstand zum Rand in Spielpixeln.
@@ -1445,7 +1532,7 @@ function fgGrave(edge, right, u, v, x, y) {
     jag = len - hash(Math.floor(v), k) * 3; // gezacktes Ende
   // Außenhaut am Rand
   if (edge < 3) return [...rampPick(RGB.hull, 0.3 + (v % 12 < 1 ? -0.2 : 0), x, y, 0, 3), 255];
-  // Ab v0.5.28: am Ende mancher Spanten hängt ein abgerissenes Kabel herab, mit Bernsteinglut an der Spitze
+  // Ab v0.5.29: am Ende mancher Spanten hängt ein abgerissenes Kabel herab, mit Bernsteinglut an der Spitze
   if (on && hash(k, 106) > 0.45) {
     const yb = k * 40 + 20 + (len - 3) ** 2 * 0.02, // Ansatz am Spant
       cx = len - 3 - Math.sin((v - yb) * 0.25) * 1.2, // pendelt leicht
@@ -1662,6 +1749,28 @@ function wallMech(u, v, x, y, ramp = RGB.metal) {
   return rampPick(ramp, 0.36 + tone * 0.18 + (pn(u / 8, v / 8, 8, 12) - 0.5) * 0.12 - (lv / 24) * 0.06, x, y, 0, 5);
 }
 
+/**
+ * Wand der Station Kerberos (ab v0.5.29): Metallwand aus dunklem Geschützmetall mit Krallenspuren und einem roten
+ * Notlicht-Streifen je Kachel (gleiches Raster wie wallMech, damit die Kacheln nahtlos bleiben).
+ */
+function wallKerb(u, v, x, y) {
+  // Krallenspur: drei schräge Furchen in der oberen Kachelhälfte (64 x 96 Kachel)
+  const du = u - 18,
+    dv = v - 30;
+  if (du > 0 && du < 26) {
+    const t = Math.sin((du / 26) * Math.PI);
+    for (const k of [0, 5, 10]) {
+      const d = dv - du * 0.7 - k;
+      if (Math.abs(d) < 0.5 * t + 0.1) return rampPick(RGB.kerbHull, 0.02, x, y);
+      if (d > 0 && d < 0.5 * t + 0.9) return rampPick(RGB.kerbHull, 0.75, x, y);
+    }
+  }
+  // Notlicht-Streifen: schmales rotes Band mit dunkler Fassung
+  if (Math.abs(v - 72) < 1.2 && u > 4 && u < 28) return Math.abs(v - 72) < 0.5 ? BG_LIT.redHot : BG_LIT.red;
+  if (Math.abs(v - 72) < 2 && u > 3 && u < 29) return rampPick(RGB.kerbHull, 0.05, x, y);
+  return wallMech(u, v, x, y, RGB.kerbHull);
+}
+
 /** Wand im befallenen Kern: rostiges Metall, über das an manchen Stellen Biomasse wächst. */
 function wallHive(u, v, x, y) {
   const m = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.25;
@@ -1743,7 +1852,7 @@ function wallGrave(u, v, x, y) {
   const burn = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.3;
   if (burn > 0.76) return rampPick(RGB.hull, 0, x, y, 0, 0);
   if (burn > 0.69) return rampPick(RGB.scorch, 0.1 + (0.76 - burn) * 4, x, y, 0, 3);
-  // Ab v0.5.28: Bullaugen (alle 32 x 48 Pixel, versetzt zu den Warnlichtern) mit dunklem Glas, in wenigen
+  // Ab v0.5.29: Bullaugen (alle 32 x 48 Pixel, versetzt zu den Warnlichtern) mit dunklem Glas, in wenigen
   // glimmt noch Bernstein; Rostfahnen laufen von den Plattenfugen nach unten
   const pu = (u % 32) - 24,
     pv = (v % 48) - 30,
@@ -1843,7 +1952,7 @@ function wallSun(u, v, x, y) {
 /** Erzeugt die kachelbare Wandtextur eines Themas (64 x 96 Spielpixel, PXS-fach fein). */
 function genWallTex(th) {
   const gen =
-    { bio: wallBio, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo, sun: wallSun }[
+    { bio: wallBio, mech: wallKerb, hive: wallHive, deep: wallDeep, ice: wallIce, grave: wallGrave, forge: wallForge, void: wallVoid, holo: wallHolo, sun: wallSun }[
       th
     ] ||
     BG_WALL_EXT[th] ||

@@ -824,6 +824,13 @@ const I18N = {
     'Through the holes in the hull you look down on the skeleton of an even bigger wreck, lost spacefarers drift between the debris, and no one sleeps in the cryo pods anymore.',
   'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.':
     'The Dead Admiral and its Tow Cruiser now bear the scars of their years in the dark as well.',
+  'Die Meute der Bastion': 'The Bastion\'s Pack',
+  'Station Kerberos ist dunkel geworden: Nur rote Notlichter brennen noch, Brandflecken und tiefe Krallenspuren ziehen sich über den Rumpf, und vom Rand greifen Stahlklauen nach euch.':
+    'Station Kerberos has gone dark: only red emergency lights still burn, scorch marks and deep claw gouges run across the hull, and steel claws reach for you from the edges.',
+  'Was euch hier jagt, gehört zur Meute der Bastion: Kettenhunde aus schwarzem Geschützmetall mit Klingen, Sägezähnen und je drei roten Augen. Wer fällt, stirbt im Kurzschluss, und die Augen erlöschen.':
+    'What hunts you here belongs to the Bastion\'s pack: chain hounds of black gunmetal with blades, saw teeth and three red eyes each. Whatever falls dies in a short circuit, and its eyes go out.',
+  'Auch der Panzerzug trägt jetzt ihr Gesicht, mit gezahntem Rammpflug, und im Ereignis fliegt euch nur noch Stahlschrott um die Ohren.':
+    'The Armored Train now wears their face too, with a serrated ram plough, and when the station shakes it is only steel scrap flying past your ears.',
   'Das Loch atmet ein': 'The Hole Breathes In',
   'In der Singularität hört ihr jetzt, wie das Loch saugt: Ein tiefes Dröhnen schwillt an, rutscht nach unten und reißt plötzlich ab, als hätte die Dunkelheit es verschluckt.':
     'In the Maelstrom you can now hear the hole feeding: a deep drone swells, slides downward and suddenly breaks off, as if the dark had swallowed it whole.',
