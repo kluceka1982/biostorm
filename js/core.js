@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.13';
+const VERSION = '0.5.14';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.13';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.14',
+    date: '2026-12-13',
+    title: 'Der Leitrochen erwacht',
+    notes: [
+      'Aus dem Abgrund steigt ein Zitterrochen mit Nadelzähnen, Perlaugen und gekrümmten Hörnern, zwischen denen Funken springen. Seine Elektroorgane glühen auf, während er Ladung sammelt.',
+      'Eine knisternde Hülle schützt ihn, bis er sich entlädt. Zu zweit tastet er voll geladen nach dem Energieband zwischen euren Schiffen, und nur der Blitz ins Band reißt ihn auf.',
+      'Allein bist du selbst der Blitzableiter: Lock ihn dicht unter seine Schwingen, warte, bis das Fadenkreuz erstarrt, und weich aus.'
+    ]
+  },
   {
     v: '0.5.13',
     date: '2026-12-13',

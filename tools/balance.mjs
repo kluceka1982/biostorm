@@ -211,9 +211,15 @@ function playInBrowser(cfg) {
         if (m.open > 0 || m.sacRest > 0) return null;
         // Zu zweit fest je ein Sack; allein erst links, nach dem Treffer im Leuchten nach rechts
         return [m.x + COOP_MINI.mother.sacX * (duo ? side : m.bph == 'lit' && m.bhit && m.bhit[0] > 0 ? 1 : -1), low];
-      case 'manta':
-        if (!duo || m.rear > 0 || m.zapCd > 0) return null;
-        return [m.x + side * 45, m.y + 80];
+      case 'manta': {
+        // Zu zweit: Band unter den geladenen Rochen. Allein: Blitz locken (dicht darunter bleiben, bis das
+        // Fadenkreuz feststeht, dann seitlich ausweichen)
+        if (m.wide > 0) return null;
+        if (duo) return m.ready ? [m.x + side * 45, m.y + 80] : null;
+        const C = COOP_MINI.manta;
+        if (m.lockT > 0) return m.lockT > C.lock - C.track ? [m.x, m.y + 110] : [m.lockX + (m.lockX < W / 2 ? 90 : -90), p.y];
+        return m.ready ? [m.x, m.y + 110] : null;
+      }
       case 'roller':
         if (m.open > 0) return null;
         // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze

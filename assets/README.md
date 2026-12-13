@@ -56,6 +56,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Story:** `type` (typewriter click of the story text).
 - **Brood Mother sacs (js/coop.js):** `sacHit` (hit a glowing sac at the right moment: wet splat with a bright rising tone), `sacFull` (a side has enough hits: pulse and two bells, it locks in).
 - **Fire Roller brake pads (js/coop.js):** `brakeHit` (hit a glowing brake pad at the right moment: hard metal clang with a bright rising tone), `brakeFull` (a side has enough hits: heavy clunk with a screech and two bells, it locks in).
+- **Storm Ray (js/coop.js):** `arcReady` (fully charged and looking for a lightning rod: crackling discharges over a rising hum, a bright spark at the end).
 - **Resonance (js/reso.js):** `resoFull` (meter full, quiet tuning fork), `reso` (overdrive ignited), `resoSync` (unison: both pilots at once, the link becomes a blade).
 - **Ship:** `hurt` (shield hit), `shieldLow` (quiet warning pulse with low shields, local only), `alarm` (shield drops below 30), `scrape` (wall).
 - **Sector events:** `heartbeat` (Brood Nest), `vortex` (The Abyss), `breach` (Kerberos), `nerve` (Infested Core), `magnet` (Graveyard Fleet).

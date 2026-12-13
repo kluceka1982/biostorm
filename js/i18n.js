@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Der Leitrochen erwacht': 'The Storm Ray Awakens',
+  'Aus dem Abgrund steigt ein Zitterrochen mit Nadelzähnen, Perlaugen und gekrümmten Hörnern, zwischen denen Funken springen. Seine Elektroorgane glühen auf, während er Ladung sammelt.':
+    'A torpedo ray rises from the abyss, all needle teeth, pearl eyes and curved horns with sparks leaping between them. Its electric organs flare as it gathers charge.',
+  'Eine knisternde Hülle schützt ihn, bis er sich entlädt. Zu zweit tastet er voll geladen nach dem Energieband zwischen euren Schiffen, und nur der Blitz ins Band reißt ihn auf.':
+    'A crackling shell guards him until he discharges. When two pilots fly, he reaches for the energy band between your ships once fully charged, and only lightning into the band tears him open.',
+  'Allein bist du selbst der Blitzableiter: Lock ihn dicht unter seine Schwingen, warte, bis das Fadenkreuz erstarrt, und weich aus.':
+    'Alone, you are the lightning rod: lure him close beneath his wings, wait for the crosshair to freeze, then break away.',
   'Die Wächter rüsten auf': 'The Wardens Arm Themselves',
   'Bastion-7 krallt sich mit vier Klammerbeinen an die Station, ihre Lüftungsgitter glühen rot, und um die Linse dreht sich eine Blende aus Stahllamellen.':
     'Bastion-7 clings to the station with four clamping legs, her vents glow red, and a shutter of steel blades turns around her lens.',

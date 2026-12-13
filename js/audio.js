@@ -1666,6 +1666,16 @@ const SFX = {
     bell(mtof(88), t + 0.11, 0.8, 0.08, rev);
   },
 
+  /* --- Leitrochen (js/coop.js, ab v0.5.14): voll geladen, sucht einen Blitzableiter --- */
+  arcReady: (t, o, rev) => {
+    // Knisternde Entladungen (kurze, helle Rauschstöße in unregelmäßigem Abstand) über einem anschwellenden
+    // Summen, am Ende ein heller Funkenton: "jetzt ist er geladen". Feste Abstände, damit der Export gleich bleibt.
+    [0, 0.07, 0.11, 0.2, 0.26, 0.31, 0.4].forEach((d, j) => noise(t + d, 0.03, 0.35 + j * 0.04, 'highpass', 4200, o));
+    tone(70, t, 0.5, 'sawtooth', 0.1, o, 140);
+    tone(140, t + 0.02, 0.48, 'square', 0.04, o, 280);
+    bell(mtof(93), t + 0.42, 0.5, 0.05, rev);
+  },
+
   /* --- Resonanz (js/reso.js, ab v0.4.47) --- */
   resoFull: (t, o, rev) => {
     // Leiste voll: zwei leise, helle Glockentöne im Quintabstand, wie eine angeschlagene Stimmgabel
@@ -1838,6 +1848,7 @@ const SFX_TRIM = {
   // Bremsklötze der Feuerwalze: wie die Brutsäcke
   brakeHit: 0,
   brakeFull: -1.5,
+  arcReady: 0, // Leitrochen geladen (v0.5.14)
   resoSync: 0
 };
 

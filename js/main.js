@@ -446,7 +446,8 @@ function update(dt) {
       }
     for (const e of G.en)
       // Ein festgeklammerter Parasit rammt nicht (er drosselt nur das Feuer)
-      if (!e.dead && !e.hid && !(e.att >= 0) && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + HIT_CORE) ** 2) {
+      // Rammen über denselben Trefferkörper wie die Schüsse (Kapsel bei breiten Gegnern, ab v0.5.14)
+      if (!e.dead && !e.hid && !(e.att >= 0) && enDist2(e, p.x, p.y) < (e.r + HIT_CORE) ** 2) {
         const was = p.inv;
         hurt(p, 25);
         if (!was) {
@@ -707,11 +708,12 @@ function gameOver() {
 /**
  * Abstand² eines Punkts (x, y) zum Trefferkörper von Gegner e. Normal ein Kreis um die Mitte; mit e.hx eine
  * liegende Kapsel: eine waagerechte Strecke von e.x - hx bis e.x + hx, um die herum der Radius e.r gilt.
- * So trifft man breite, flache Gegner (Feuerwalze) bis an ihre Enden, ohne dass sie oben und unten wachsen.
+ * So trifft man breite, flache Gegner (Feuerwalze, Leitrochen) bis an ihre Enden, ohne dass sie oben und unten wachsen.
+ * e.hy verschiebt den Trefferkörper nach unten, wenn der Leib nicht in der Bildmitte sitzt.
  */
 function enDist2(e, x, y) {
   const dx = e.hx ? Math.max(0, Math.abs(x - e.x) - e.hx) : x - e.x;
-  return dx * dx + (y - e.y) ** 2;
+  return dx * dx + (y - e.y - (e.hy || 0)) ** 2; // e.hy: Mitte des Trefferkörpers liegt so weit unter e.y (Leitrochen)
 }
 
 /** Hauptschleife: Zeit messen, Eingaben lesen, rechnen (Gastgeber) oder Zustand übernehmen (Gast), zeichnen. */

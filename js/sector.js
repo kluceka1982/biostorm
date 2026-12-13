@@ -70,7 +70,7 @@ Object.assign(ENEMY, {
   cell: { r: 9, hp: 3, val: 2, pts: 60, drop: 0 },
   // Mini-Bosse im Balance-Durchgang v0.3.9 zäher (zu zweit lagen sie im Bot-Test nach 7–9 s)
   mother: { r: 44, hp: 80, val: 120, pts: 3000, drop: 1 },
-  manta: { r: 46, hp: 65, val: 120, pts: 3000, drop: 1 },
+  manta: { r: 34, hp: 65, val: 120, pts: 3000, drop: 1 }, // Trefferkörper: Kapsel ±MANTA_HX, MANTA_HY tiefer (v0.5.14)
   // Panzerzug: Wagen-Radius 24 statt 30, Kupplung 12 statt 10. Vorher fingen die Wagen fast jeden Schuss ab
   // (die Kupplung war nur ein 8 px breiter Spalt bei 120 px/s Fahrt), jetzt ist die Lücke gut 20 px breit
   train: { r: 24, hp: 999, val: 0, pts: 0, drop: 0, fixedHp: true },
@@ -79,6 +79,14 @@ Object.assign(ENEMY, {
 });
 
 /** Chance, dass ein normaler Gegner als Elite (golden, dreifache Energie, sicheres Pickup) erscheint. */
+/**
+ * Trefferkörper des Leitrochens (ab v0.5.14, Phil: Trefferzone soll zum Leib passen): liegende Kapsel (enDist2 in
+ * js/main.js) mit Radius r aus ENEMY um die Strecke ±MANTA_HX, deren Mitte MANTA_HY unter e.x/e.y liegt. Sie deckt
+ * die breiten Schwingen bis an die Spitzen und das Maul, nicht aber Schwanz, Peitschenfäden und Hörner.
+ * Werte in Logikpixeln (Leib 128 × 64, Mitte 10 unter der Bildmitte).
+ */
+const MANTA_HX = 28,
+  MANTA_HY = 10;
 const ELITE_CHANCE = 0.06;
 /** Arten, die Elite werden können (keine Schwärme, keine Mini-Bosse). */
 const ELITE_OK = new Set(['spore', 'jelly', 'barn', 'split', 'brood', 'spitter', 'beetle', 'squid', 'turret', 'miner', 'adrone', 'shieldm', 'host', 'hybrid']);
@@ -469,7 +477,7 @@ function spawnMini() {
   if (secExt('mini', th)) {
     // weitere Sektoren (js/frost.js, js/grave.js) haben ihren Mini-Boss schon erzeugt
   } else if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
-  else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
+  else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, hx: MANTA_HX, hy: MANTA_HY, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
   else if (th == 'mech') {
     const id = Math.random();
     // Zug: vier Wagen in Reihe, Kupplungen dazwischen; alle hängen an derselben Fahrposition (G.trainX)
@@ -750,7 +758,7 @@ function sectorUpdEnemy(e, dt) {
       e.cyc += dt;
       if (e.rear > 0) e.rear -= dt;
       else if (e.cyc > 4.5) {
-        // Aufbäumen: Bauch nach vorn (verwundbar) und ein Ring aus Funken
+        // Aufbäumen: ein Ring aus Funken. Verwundbar ist er dabei nicht mehr (ab v0.5.14 nur nach einem Blitz, js/coop.js)
         e.cyc = 0;
         e.rear = 1.8;
         sfx('open');
@@ -1065,7 +1073,7 @@ function sectorHit(e, bl) {
     case 'mother':
       return e.open > 0 ? false : bounce();
     case 'manta':
-      return e.rear > 0 ? false : bounce();
+      return coopMantaOpen(e) ? false : bounce(); // eigentlich schon in coopHit entschieden
     case 'maw':
       return e.ph == 'suck' ? false : bounce();
     case 'train':
@@ -1398,13 +1406,13 @@ function drawSectorEnemy(e) {
       spr(S, e.x, e.y, { sh: 6, fl });
       return true;
     case 'manta':
-      // Aufgebäumt: leuchtender Bauch (verwundbar), sonst dunkler Rücken mit schwachen Leuchtpunkten
-      if (e.rear > 0) gxGlow(x, y + 4, 30, '#7ff0e0', 0.6);
-      spr(e.rear > 0 ? SP.en_mantaOpen : S, e.x, e.y, { sh: 10, fl });
+      // Offen nur nach einem Blitz (js/coop.js): leuchtender Bauch; sonst dunkler Rücken, die Funkenhülle zeichnet coopDrawManta
+      if (coopMantaOpen(e)) gxGlow(x, y + 4, 30, '#7ff0e0', 0.6);
+      spr(coopMantaOpen(e) ? SP.en_mantaOpen : S, e.x, e.y, { sh: 10, fl });
       // Knisternde Entladungen an den Schwingenspitzen (feste Pixel, auch bei "Klassisch" sichtbar)
       if (((tt * 9 + e.x * 0.01) | 0) % 3 == 0)
         for (const s of [-1, 1]) {
-          const wx = x + s * 34,
+          const wx = x + s * 32,
             wy = y + 2;
           gxLine(wx, wy, wx + s * R(2, 7), wy + R(-6, 6), 1, '#bffcff', 0.8);
           gxGlow(wx, wy, 6, '#7ff0e0', 0.5);
@@ -1724,50 +1732,108 @@ function buildSectorSprites() {
   const motherBig = open => sprGrow((u, v) => motherBody(u, v, open), { kx: 0.78, ky: 0.74, oy: -0.04 }, motherExtra);
   SP.en_mother = mkSpr(60, 54, motherBig(0));
   SP.en_motherOpen = mkSpr(60, 54, motherBig(1));
-  // Leitrochen: breite Schwingen, Kopf nach unten. Rücken dunkel mit Leuchtpunkten; aufgebäumt der helle Bauch
+  // Leitrochen (ab v0.5.14 abgründiger, Phil): ein Zitterrochen aus der Tiefe, der Sturmladung sammelt. Breite
+  // Schwingen mit zerfranster Hinterkante, Kopf nach unten. Rücken fast schwarz mit Knorpelstrahlen und Reihen von
+  // Leuchtpunkten, ein Grat aus Knochenhöckern über dem Rückgrat, zwei Elektroorgane aus Waben (glühen beim Laden auf,
+  // Zeichnen in drawMantaCharge) und ein Maul voller Nadelzähne zwischen den Kopflappen; Augenreihen wie Perlen.
+  // Aufgebäumt (offen): bleicher Bauch, glühende Kiemenspalten, aufgerissenes Maul, die Organe liegen weißglühend frei.
+  // Der Leib bleibt so groß wie vor v0.5.14 (64 × 32 Spielpixel); ihn deckt die Trefferkapsel (r, hx in ENEMY).
   const mantaBody = (u, v, open) => {
-    const wing = Math.abs(u) / 0.98 + ((v + 0.1) / 0.75) ** 2 * (0.4 + Math.abs(u) * 0.6);
+    const au = Math.abs(u);
+    // Hinterkante (oben) zerfranst: kleine Zacken, nur am Rand der Schwingen, damit die Trefferform gleich bleibt
+    const fray = v < -0.05 ? 0.06 * Math.max(0, Math.sin(au * 38 + 1)) * Math.min(1, au * 1.5) : 0;
+    const wing = au / 0.98 + ((v + 0.1) / 0.75) ** 2 * (0.4 + au * 0.6) + fray;
     if (wing >= 1) {
       // Kopflappen vorn (unten) links und rechts
-      if (Math.hypot(Math.abs(u) - 0.16, v - 0.72) < 0.13) return Pt(3, RAMP.storm);
+      if (Math.hypot(au - 0.16, v - 0.72) < 0.13) return Pt(3, RAMP.storm, { t: -1 });
       return null;
     }
     const h = (1 - wing) * 12 + 2;
-    if (open) {
-      // Bauch: Kiemenreihen und leuchtende Organe in der Mitte
-      if (Math.abs(u) < 0.22 && Math.abs(v - 0.1) < 0.35) return { h: h + 1, c: Math.abs(v - 0.1) < 0.12 ? '#e6fbff' : '#7ff0e0' };
-      if (Math.abs(Math.abs(u) - 0.35) < 0.04 && Math.abs(v - 0.15) < 0.3) return { h, c: '#ff6ad5' };
-      return Pt(h, RAMP.bone, { t: 1 });
+    // Maul zwischen den Kopflappen: Reihe nach vorn gerichteter Nadelzähne (auch geschlossen sichtbar)
+    if (v > 0.5 && au < 0.13) {
+      const tooth = Math.abs(((u * 40) % 2 + 2) % 2 - 1); // 0 an jeder Zahnspitze
+      if (v > 0.62 && tooth < 0.45 - (v - 0.62) * 3) return { h: h + 1, c: '#d8ecea' };
+      if (v > 0.58) return Pt(h, open ? RAMP.flesh : RAMP.storm, { t: open ? 0 : -2 });
     }
-    if (hash(Math.floor((u + 1) * 26), Math.floor((v + 1) * 16)) > 0.94 && Math.abs(u) > 0.2) return { h, c: '#7ff0e0' };
-    return Pt(h, Math.abs(u) < 0.18 ? RAMP.teal : RAMP.storm, { t: Math.abs(u) > 0.7 ? -1 : 0 });
+    // Augen: je Seite drei blasse Perlen in einer Reihe hinter dem Maul
+    for (let k = 0; k < 3; k++) if (Math.hypot(au - 0.14 - k * 0.07, v - 0.48 + k * 0.05) < 0.035) return { h: h + 1, c: k ? '#bffcff' : '#ffffff' };
+    if (open) {
+      // Bauch: Elektroorgane liegen weißglühend frei, Kiemenspalten als glühende Bögen, sonst bleiche Haut
+      const org = Math.hypot((au - 0.32) / 0.12, (v - 0.02) / 0.26);
+      if (org < 1) {
+        // Waben glühen hell, die Wände dazwischen türkis
+        const cx = au * 14,
+          cy = v * 9 + (Math.floor(au * 14) % 2) * 0.5,
+          wall = Math.min(Math.abs(cx - Math.round(cx)), Math.abs(cy - Math.round(cy)));
+        return { h: h + 1, c: wall < 0.16 ? '#2a9a8c' : org < 0.5 ? '#ffffff' : '#bffcff' };
+      }
+      // Kiemenspalten: fünf glühende Bögen je Seite zwischen Organ und Maul
+      for (let k = 0; k < 5; k++) {
+        const gv = 0.42 - k * 0.075;
+        if (Math.abs(v - gv - (au - 0.1) ** 2 * 1.2) < 0.02 && au > 0.1 && au < 0.22) return { h, c: '#ff6ad5' };
+      }
+      if (au < 0.08 && Math.abs(v - 0.15) < 0.3) return { h: h + 1, c: Math.abs(v - 0.15) < 0.1 ? '#e6fbff' : '#7ff0e0' };
+      // Bleiche Haut mit fleckigen, dunkleren Stellen zum Rand hin
+      const blot = hash(Math.floor(u * 18 + 40), Math.floor(v * 12 + 40)) > 0.8 && au > 0.4;
+      return Pt(h, RAMP.bone, { t: blot ? -1 : au > 0.6 ? 0 : 1 });
+    }
+    // Rücken: Elektroorgane als dunkle Waben mit türkisem Kern in jeder Zelle
+    const org = Math.hypot((au - 0.32) / 0.12, (v - 0.02) / 0.26);
+    if (org < 1) {
+      const cx = au * 14,
+        cy = v * 9 + (Math.floor(au * 14) % 2) * 0.5, // versetzte Reihen = Waben
+        wall = Math.min(Math.abs(cx - Math.round(cx)), Math.abs(cy - Math.round(cy)));
+      return wall < 0.16 ? Pt(h + 1, RAMP.storm, { t: 1 }) : { h: h + 0.5, c: org < 0.55 ? '#2a9a8c' : '#15625f' };
+    }
+    // Grat aus Knochenhöckern über dem Rückgrat
+    if (au < 0.05 && v < 0.45) return Pt(h + (Math.sin(v * 40) > 0 ? 2 : 1), RAMP.bone, { t: -1 });
+    // Knorpelstrahlen: feine Rippen vom Rückgrat strahlenförmig zu den Schwingenspitzen
+    const ang = Math.atan2(v - 0.25, au),
+      rib = Math.abs(((ang * 9) % 1 + 1) % 1 - 0.5);
+    if (rib < 0.08 && au > 0.12) {
+      // Leuchtpunkte reihen sich auf den Rippen, nach außen dichter (Leuchtorgane wie bei Tiefseefischen)
+      const dot = Math.abs(((Math.hypot(au, v - 0.25) * 22) % 1) - 0.5) < 0.16 && au > 0.42;
+      return dot ? { h: h + 0.5, c: '#7ff0e0' } : Pt(h + 0.5, RAMP.storm, { t: 0 });
+    }
+    // Haut: fast schwarz, zur Mitte hin ein Schimmer Türkis
+    return Pt(h, au < 0.18 ? RAMP.teal : RAMP.storm, { t: au > 0.55 ? -2 : -1 });
   };
-  // Anbauten des Leitrochens (ab v0.4.36): langer Stachelschwanz nach hinten (oben) mit Widerhaken und leuchtender
-  // Giftspitze, Hakendornen an den Schwingenspitzen und lange Kopfhörner vorn mit türkis glühenden Enden
+  // Anbauten (Bild 92 × 64 statt 76 × 52, Leib gleich groß): langer, gegliederter Stachelschwanz nach hinten (oben)
+  // mit Widerhaken und gegabelter, glühender Spitze, Peitschenfäden von den Schwingenspitzen mit Leuchtködern,
+  // Hakendornen an der Vorderkante und gekrümmte Kopfhörner wie Elektroden (zwischen ihnen knistert es, drawMantaCharge).
   const mantaExtra = (u, v) => {
     let best = null;
-    // Schwanz: leicht geschwungen, nach hinten dünner
-    const tail = sprLimb(u, v, [[0, -0.2], [0.03, -0.55], [-0.02, -0.8], [0, -0.92]], 0.08, 5, 0.3);
-    if (tail) best = Pt(tail.h, RAMP.storm, { t: tail.t > 0.5 ? 1 : 0 });
-    for (let i = 0; i < 3; i++) {
-      const ty = -0.45 - i * 0.15;
-      for (const s of [-1, 1]) best = Un(best, Pt(sprSpike(u, v, 0, ty, s * 0.16, ty + 0.12, 0.05, 6), RAMP.bone));
+    // Schwanz: geschwungen, nach hinten dünner, mit Gliederringen
+    const tail = sprLimb(u, v, [[0, -0.12], [0.04, -0.45], [-0.03, -0.7], [0.01, -0.86]], 0.07, 5, 0.35);
+    if (tail) best = Pt(tail.h, Math.sin(tail.t * 40) > 0.6 ? RAMP.bone : RAMP.storm, { t: tail.t > 0.5 ? 0 : -1 });
+    for (let i = 0; i < 4; i++) {
+      const ty = -0.36 - i * 0.12;
+      for (const s of [-1, 1]) best = Un(best, Pt(sprSpike(u, v, 0, ty, s * 0.13, ty + 0.1, 0.045, 6), RAMP.bone));
     }
-    const sting = sprSpike(u, v, 0, -0.88, 0, -1, 0.06, 5);
-    if (sting) best = Un(best, { h: sting + 1, c: '#7ff0e0' });
-    // Hakendornen an den Schwingenspitzen, nach hinten gebogen
+    // Gegabelte Giftspitze
     for (const s of [-1, 1]) {
-      best = Un(best, Pt(sprSpike(u, v, s * 0.8, 0.16, s * 0.99, -0.12, 0.06, 5), RAMP.storm, { t: 1 }));
-      best = Un(best, Pt(sprSpike(u, v, s * 0.62, 0.0, s * 0.74, -0.24, 0.05, 4), RAMP.storm, { t: 1 }));
-      // Kopfhörner vorn (unten), Spitzen leuchten
-      const horn = sprSpike(u, v, s * 0.12, 0.74, s * 0.24, 1, 0.06, 6);
-      if (horn) best = Un(best, horn < 2.2 ? { h: horn + 1, c: '#7ff0e0' } : Pt(horn, RAMP.storm, { t: 1 }));
+      const sting = sprSpike(u, v, 0, -0.84, s * 0.06, -0.99, 0.05, 5);
+      if (sting) best = Un(best, { h: sting + 1, c: '#7ff0e0' });
+    }
+    for (const s of [-1, 1]) {
+      // Peitschenfäden von den Schwingenspitzen nach hinten, an der Spitze ein kleiner Leuchtköder
+      const whip = sprLimb(u, v, [[s * 0.66, 0.08], [s * 0.8, -0.04], [s * 0.86, -0.24], [s * 0.94, -0.36], [s * 0.96, -0.56]], 0.018, 3, 0.5);
+      if (whip) best = Un(best, Pt(whip.h, RAMP.storm, { t: whip.t > 0.5 ? 1 : 0 }));
+      if (Math.hypot(u - s * 0.96, v + 0.58) < 0.03) best = Un(best, { h: 4, c: '#bffcff' });
+      // Hakendornen an der Vorderkante, nach hinten gebogen
+      best = Un(best, Pt(sprSpike(u, v, s * 0.66, 0.12, s * 0.82, -0.08, 0.05, 5), RAMP.storm, { t: 1 }));
+      best = Un(best, Pt(sprSpike(u, v, s * 0.52, 0.2, s * 0.62, -0.02, 0.045, 4), RAMP.storm, { t: 1 }));
+      best = Un(best, Pt(sprSpike(u, v, s * 0.38, 0.28, s * 0.44, 0.1, 0.04, 4), RAMP.bone, { t: 0 }));
+      // Kopfhörner: nach vorn und zur Mitte gekrümmt (Elektroden), Spitzen glühen
+      const horn = sprLimb(u, v, [[s * 0.14, 0.52], [s * 0.22, 0.72], [s * 0.2, 0.88], [s * 0.1, 0.96]], 0.05, 6, 0.3);
+      if (horn) best = Un(best, horn.t > 0.8 ? { h: horn.h + 1, c: '#7ff0e0' } : Pt(horn.h, RAMP.storm, { t: horn.t > 0.4 ? 1 : 0 }));
     }
     return best;
   };
-  const mantaBig = open => sprGrow((u, v) => mantaBody(u, v, open), { kx: 0.84, ky: 0.62, oy: 0.2 }, mantaExtra);
-  SP.en_manta = mkSpr(76, 52, mantaBig(0));
-  SP.en_mantaOpen = mkSpr(76, 52, mantaBig(1));
+  // Leib wie bisher 64 × 32 Spielpixel, 5 Pixel unter der Bildmitte (kx = 64/92, ky = 32/64, oy = 5/32)
+  const mantaBig = open => sprGrow((u, v) => mantaBody(u, v, open), { kx: 64 / 92, ky: 0.5, oy: 5 / 32 }, mantaExtra);
+  SP.en_manta = mkSpr(92, 64, mantaBig(0));
+  SP.en_mantaOpen = mkSpr(92, 64, mantaBig(1));
   // Panzerzug (ab v0.4.36 größer): Panzerwagen mit Geschützkuppel, Kettenschürzen oben und unten, Warnstreifen.
   // Die beiden Endwagen (Lok und Schlusswagen) tragen dazu einen Rammpflug nach außen (rechts; der Schlusswagen
   // wird gespiegelt gezeichnet) und eine schwere Doppelkanone.

@@ -6,8 +6,10 @@
 
    - Brutmutter   Zangengriff: Die Brutsäcke an den Flanken leuchten im Takt kurz auf; nur dann zählen Treffer,
                   beide Seiten von je einem Piloten → Maul weit auf. Dunkel getroffen = Sack versiegelt.
-   - Leitrochen   Blitzableiter: Gleitet er über das Energieband zwischen den Schiffen, schlägt ein Blitz ein,
-                  er bäumt sich auf und zeigt länger den Bauch.
+   - Leitrochen   Blitzableiter: Eine knisternde Funkenhülle schützt ihn ganz (auch beim Aufbäumen). Ist er voll
+                  geladen, tastet er mit Fühlerblitzen nach dem Energieband; gleitet er darüber, schlägt ein Blitz
+                  ein, die Hülle fällt und er zeigt den Bauch. Zu zweit ist das der einzige Weg (Phil 2026-12-13).
+                  Allein ist das eigene Schiff der Blitzableiter: dicht unter ihn fliegen, der Blitz zielt, ausweichen.
    - Gletscherkrabbe  Köder und Schütze: Fliegt ein Pilot zu zweit dicht unter sie (Eiskristall-Linie), packt
                   sie ihn mit der Schere statt zuzuschlagen; der Panzer klafft weit offen, der Partner hat freie Bahn.
    - Feuerwalze   Bremsklötze: Zu zweit leuchten die Klötze an beiden Enden im Takt des Rollens auf; beide
@@ -48,6 +50,13 @@
  * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
  * Feuerwalze: Ab wheelX (Logikpixel von der Mitte) trifft ein Schuss ein Rad, hub = Mitte der Achsnabe mit dem
  * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js).
+ * Leitrochen (v0.5.14, Phil: Zustand muss erkennbar sein, zu zweit nur über das Band verwundbar, allein schwieriger):
+ * Verwundbar nur nach einem Blitz (e.wide > 0), sonst schützt ihn die Funkenhülle, auch beim Aufbäumen. reach = so nah
+ * muss das Band kommen, open/dmg = Öffnung zu zweit, cd = Nachladen danach, warn = so lange vor dem Schließen blinkt der
+ * Bauch. Allein "Blitz locken": Bleibt der Pilot lureHold s im Feld unter ihm (lureX breit, lureY0 bis lureY tiefer),
+ * zielt ein Blitz lock s lang auf ihn; die ersten (lock - track) s folgt das Fadenkreuz dem Schiff, dann steht es.
+ * Wer danach noch innerhalb hitR steht, nimmt boltDmg Schaden und der Rochen bleibt zu; sonst schlägt der Blitz in
+ * den Boden und er liegt openSolo s offen (cdSolo s Nachladen).
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
@@ -57,7 +66,11 @@ const COOP_MINI = {
     open: 2.8, dmg: 1.6, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
     fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, larvaEvery: 6, oldSolo: 0.5
   },
-  manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
+  manta: {
+    reach: 90, open: 2.6, dmg: 1.2, cd: 3, warn: 0.6,
+    lureX: 70, lureY0: 20, lureY: 170, lureHold: 0.35, lock: 0.85, track: 0.45, hitR: 26, boltDmg: 30,
+    openSolo: 1.8, cdSolo: 3.5
+  },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
   roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
@@ -552,25 +565,112 @@ function coopUpdMother(e, dt) {
   return false;
 }
 
-/** Leitrochen: Berührt er das Energieband, schlägt ein Blitz ein und er bäumt sich lange auf. */
+/** Ist der Leitrochen gerade verwundbar? Nur nach einem Blitz; sonst schützt ihn die Funkenhülle (auch beim Aufbäumen). */
+const coopMantaOpen = e => e.wide > 0;
+
+/**
+ * Leitrochen: Funkenhülle, Laden, Blitz. Zu zweit entlädt er sich nur ins Energieband, allein in den Boden neben dem
+ * Schiff, das ihn gelockt hat (Blitz locken). Klänge melden jeden Wechsel: geladen (charge), Hülle fällt (shieldDown),
+ * Hülle wieder da (shieldUp).
+ */
 function coopUpdManta(e, dt) {
-  const C = COOP_MINI.manta;
+  const C = COOP_MINI.manta,
+    duo = coopDuo(),
+    wasOpen = coopMantaOpen(e);
   e.zapCd = Math.max(0, (e.zapCd || 0) - dt);
   if (e.zap > 0) e.zap -= dt;
   if (e.wide > 0) e.wide -= dt;
-  e.dmgK = e.wide > 0 ? C.dmg : coopBase();
-  if (!G.link || e.rear > 0 || e.zapCd > 0 || e.t < 2) return false;
-  const [a, b] = G.players;
-  if (distToBand(e.x, e.y, a, b) > C.reach) return false;
-  // Blitz vom Rochen ins Band: Bauch auf, länger als beim normalen Aufbäumen, kein Funkenring
-  e.rear = e.wide = C.open;
+  if (e.shellF > 0) e.shellF -= dt; // Aufknistern der Hülle nach einem abgeprallten Schuss
+  // Bauch schließt sich: die Hülle springt hörbar wieder an
+  if (wasOpen && !coopMantaOpen(e)) {
+    sfx('shieldUp');
+    pfxNet('burst', e.x, e.y, 0.5, '#7ff0e0');
+  }
+  e.dmgK = coopMantaOpen(e) && e.wideDuo ? C.dmg : 1;
+  // Voll geladen: einmal hörbar melden (die Hülle leuchtet dann hell und die Fühlerblitze tasten, coopDrawManta)
+  if (!e.ready && e.zapCd <= 0 && e.t >= 2 && !coopMantaOpen(e)) {
+    e.ready = 1;
+    sfx('arcReady');
+  }
+  if (duo) {
+    e.lockT = 0; // ein angefangenes Zielen aus dem Solo-Teil verfällt, sobald zwei fliegen
+    if (!G.link || !e.ready) return false;
+    const [a, b] = G.players;
+    if (distToBand(e.x, e.y + (e.hy || 0), a, b) > C.reach) return false;
+    // Blitz vom Rochen ins Band: Hülle fällt, Bauch auf, länger und verwundbarer als allein
+    coopMantaZap(e, (a.x + b.x) / 2, (a.y + b.y) / 2, C.open, C.open + C.cd, 1);
+    coopMark(e);
+    return false;
+  }
+  return coopMantaLure(e, dt, C);
+}
+
+/**
+ * Allein: Blitz locken. Fliegt der Pilot dicht unter den geladenen Rochen, zielt ein Blitz auf ihn (Fadenkreuz folgt
+ * erst dem Schiff, dann steht es). Ausgewichen = der Blitz schlägt in den Boden, der Rochen ist entladen und offen;
+ * getroffen = Schaden, und der Rochen lädt neu, ohne sich zu öffnen.
+ */
+function coopMantaLure(e, dt, C) {
+  if (e.lockT > 0) {
+    e.lockT -= dt;
+    const p = G.players[e.lockP];
+    // Solange das Fadenkreuz noch folgt, klebt es am Schiff; danach steht es, das ist der Moment zum Ausweichen
+    if (p && alive(p) && e.lockT > C.lock - C.track) {
+      e.lockX = p.x;
+      e.lockY = p.y;
+    } else if (!e.lockSet) {
+      e.lockSet = 1;
+      sfx('lock');
+    }
+    if (e.lockT <= 0) coopMantaStrike(e, C);
+    return false;
+  }
+  if (!e.ready || e.t < 2) return false;
+  // Lockfeld: dicht unter ihm, zwischen den Schwingen; dort fallen auch seine Funken
+  const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.lureX && q.y - e.y > C.lureY0 && q.y - e.y < C.lureY);
+  e.lureH = p ? (e.lureH || 0) + dt : Math.max(0, (e.lureH || 0) - dt * 2);
+  if (!p || e.lureH < C.lureHold) return false;
+  e.lureH = 0;
+  e.lockT = C.lock;
+  e.lockP = G.players.indexOf(p);
+  e.lockSet = 0;
+  e.lockX = p.x;
+  e.lockY = p.y;
+  sfx('charge'); // steigender Ton, so lang wie das Zielen
+  return false;
+}
+
+/** Allein: Der gezielte Blitz schlägt ein. Wer noch im Kreuz steht, nimmt Schaden; sonst entlädt sich der Rochen. */
+function coopMantaStrike(e, C) {
+  const hit = G.players.filter(p => alive(p) && Math.hypot(p.x - e.lockX, p.y - e.lockY) < C.hitR);
+  if (hit.length) {
+    // Getroffen: der Pilot war der Blitzableiter, die Ladung fließt durch ihn ab, die Hülle bleibt
+    e.zap = 0.45;
+    e.zx = e.lockX;
+    e.zy = e.lockY;
+    e.ready = 0;
+    e.zapCd = C.cdSolo;
+    sfx(sfxHas('thunder') ? 'thunder' : 'laser');
+    for (const p of hit) hurt(p, C.boltDmg);
+    return;
+  }
+  coopMantaZap(e, e.lockX, e.lockY, C.openSolo, C.openSolo + C.cdSolo, 0);
+  pfxNet('burst', e.lockX, e.lockY, 0.8, '#bffcff');
+}
+
+/** Blitz nach (x, y): Hülle fällt, Bauch auf für open s, danach cd s Nachladen. duo = Öffnung mit Koop-Schadensfaktor. */
+function coopMantaZap(e, x, y, open, cd, duo) {
+  e.rear = e.wide = open;
+  e.wideDuo = duo;
   e.cyc = 0;
   e.zap = 0.45;
-  e.zapCd = C.open + C.cd;
+  e.zx = x;
+  e.zy = y;
+  e.ready = 0;
+  e.zapCd = cd;
   sfx(sfxHas('thunder') ? 'thunder' : 'laser');
+  sfx('shieldDown');
   pfxNet('burst', e.x, e.y + 10, 1, '#7ff0e0');
-  coopMark(e);
-  return false;
 }
 
 /** Gletscherkrabbe: zu zweit packt sie den Piloten unter sich, statt zuzuschlagen. */
@@ -788,6 +888,12 @@ function coopHit(e, bl) {
       }
       return true;
     }
+    case 'manta':
+      // Leitrochen: nur nach einem Blitz verwundbar, sonst prallt alles an der Funkenhülle ab (auch beim Aufbäumen)
+      if (coopMantaOpen(e)) return false;
+      clink(bl);
+      e.shellF = 0.12; // die Hülle knistert dort kurz auf (coopMantaShell)
+      return true;
     case 'moth':
       // Schattenwurf: der Werfer steht im eigenen Schatten und trifft nicht, nur der Partner
       if (e.ph == 'fold' && e.foldDuo && coopShooter(bl) == e.caster) {
@@ -925,15 +1031,9 @@ function coopDraw(e, x, y) {
       if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
       return;
     }
-    case 'manta': {
-      // Blitz ins Band: gezackte Linie zur Bandmitte
-      if (!(e.zap > 0) || G.players.length < 2) return;
-      const [a, b] = G.players,
-        mx = lx((a.x + b.x) / 2),
-        my = lx((a.y + b.y) / 2);
-      coopBolt(x, y + 6, mx, my, '#bffcff', e.zap / 0.45);
+    case 'manta':
+      coopDrawManta(e, x, y);
       return;
-    }
     case 'train':
       // Bremslichter an Lok und Schlusswagen
       if (e.j == 0 || e.j == 3) {
@@ -1026,6 +1126,131 @@ function coopDraw(e, x, y) {
       if (e.ph == 'choke') coopSpot(x + Math.sin(tt * 40) * 1.5, y + 6, 7, '#e8ff6a', 0.8);
       return;
   }
+}
+
+/**
+ * Leitrochen über dem Sprite (x, y in Spielpixeln). Alles ohne Text, auch bei "Klassisch" sichtbar:
+ * - geschützt: knisternde Funkenhülle um den Leib, je voller geladen, desto heller und dichter;
+ * - geladen: Fühlerblitze tasten nach unten, zu zweit nach dem Energieband (bzw. nach beiden Schiffen, solange das Band
+ *   aus ist: ein schwacher Geisterfaden zwischen ihnen zeigt, wo es entstehen würde); allein nach dem Schiff im Lockfeld;
+ * - allein beim Zielen: Fadenkreuz auf dem Schiff, das sich zusammenzieht und beim Feststehen weiß wird;
+ * - offen: keine Hülle, der Bauch leuchtet (js/sector.js); kurz vor dem Schließen flackert die Hülle schon auf.
+ */
+function coopDrawManta(e, x, y) {
+  const C = COOP_MINI.manta;
+  // Der Blitz selbst (ins Band, in den Boden oder in das Schiff)
+  if (e.zap > 0 && e.zx != null) coopBolt(x, y + 6, lx(e.zx), lx(e.zy), '#e8ffff', e.zap / 0.45);
+  coopMantaOrgans(e, x, y);
+  if (coopMantaOpen(e)) {
+    // Gleich ist er wieder zu: die Hülle flackert in schnellem Takt an
+    if (e.wide < C.warn && ((tt * 16) | 0) % 2) coopMantaShell(x, y, 0.45, 0.5);
+    return;
+  }
+  // Ladung 0..1: nach einem Blitz wächst die Hülle wieder an
+  const full = e.wideDuo ? C.open + C.cd : C.openSolo + C.cdSolo,
+    q = e.ready ? 1 : clamp(1 - (e.zapCd || 0) / full, 0.25, 0.9);
+  const a = e.ready ? 0.75 + 0.25 * Math.sin(tt * 10) : 0.35 + 0.3 * q;
+  coopMantaShell(x, y, e.shellF > 0 ? 1 : q, e.shellF > 0 ? 1 : a); // abgeprallter Schuss: kurz voll auf
+  if (!e.ready) return;
+  const by = y + 10; // Bauch (Ausgang der Fühlerblitze)
+  if (coopDuo()) {
+    const [a, b] = G.players,
+      ax = lx(a.x),
+      ay = lx(a.y),
+      bx = lx(b.x),
+      byy = lx(b.y);
+    if (G.link) {
+      // Das Band summt im Takt der Ladung: helle Funken laufen darauf hin und her, ein Fühler tastet zur Mitte
+      const mx = (ax + bx) / 2,
+        my = (ay + byy) / 2,
+        k = 0.35 + 0.15 * Math.sin(tt * 7);
+      for (let j = 0; j < 3; j++) {
+        const u = (tt * 0.9 + j / 3) % 1;
+        coopSpot(ax + (bx - ax) * u, ay + (byy - ay) * u, 1, '#e8ffff', 0.8);
+      }
+      if (((tt * 12) | 0) % 3 != 0) coopBolt(x, by, x + (mx - x) * k, by + (my - by) * k, '#bffcff', 0.55);
+    } else {
+      // Band aus: Fühler tasten nach beiden Schiffen, ein Geisterfaden zeigt das Band, das ihn erden würde
+      for (const [px, py] of [[ax, ay], [bx, byy]])
+        if (((tt * 10 + px) | 0) % 3 == 0) coopBolt(x, by, x + (px - x) * 0.22, by + (py - by) * 0.22, '#bffcff', 0.45);
+      const n = 9;
+      for (let j = 0; j < n; j++) {
+        if ((j + ((tt * 6) | 0)) % 3 == 0) continue; // gestrichelt, die Lücken wandern
+        const u0 = j / n,
+          u1 = (j + 0.5) / n;
+        gxLine(ax + (bx - ax) * u0, ay + (byy - ay) * u0, ax + (bx - ax) * u1, ay + (byy - ay) * u1, 1, '#7ff0e0', 0.25);
+      }
+    }
+    return;
+  }
+  // Allein: Lockfeld unter ihm als Funkenregen, Fühler zum Schiff, wenn es nah ist, beim Zielen das Fadenkreuz
+  for (let j = 0; j < 4; j++) {
+    const u = (tt * 0.8 + j / 4) % 1,
+      sx = x + Math.sin(tt * 3 + j * 2.1) * lx(C.lureX) * 0.7,
+      sy = y + lx(C.lureY0) + u * lx(C.lureY - C.lureY0);
+    gxRect(sx, sy, 1, 2, '#bffcff', 0.5 * (1 - u));
+  }
+  if (e.lockT > 0) {
+    const tx = lx(e.lockX),
+      ty = lx(e.lockY),
+      set = e.lockT <= C.lock - C.track,
+      r = lx(C.hitR) * (0.6 + 0.8 * (e.lockT / C.lock)),
+      col = set ? '#ffffff' : '#7ff0e0';
+    gxRing(tx, ty, r, r, col, set ? 0.9 : 0.6);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) gxLine(tx + dx * r, ty + dy * r, tx + dx * (r + 4), ty + dy * (r + 4), 1, col, 0.9);
+    coopBolt(x, by, x + (tx - x) * 0.3, by + (ty - by) * 0.3, '#e8ffff', set ? 0.9 : 0.5);
+    return;
+  }
+  const p = G.players.find(alive);
+  if (p && Math.abs(p.x - e.x) < C.lureX * 1.6 && p.y > e.y && ((tt * 10) | 0) % 3 == 0) {
+    const px = lx(p.x),
+      py = lx(p.y);
+    coopBolt(x, by, x + (px - x) * 0.3, by + (py - by) * 0.3, '#bffcff', 0.5);
+  }
+}
+
+/**
+ * Lebende Teile des Leitrochen-Sprites (Lagen in Spielpixeln zur Mitte, passend zu mantaBody/mantaExtra in js/sector.js):
+ * Die beiden Elektroorgane auf dem Rücken glühen mit der Ladung auf (voll geladen pulsierend), zwischen den Spitzen
+ * der Kopfhörner springen Funken, und die Leuchtköder an den Peitschenfäden schimmern. Offen glühen die Organe weiß.
+ */
+function coopMantaOrgans(e, x, y) {
+  const C = COOP_MINI.manta,
+    open = coopMantaOpen(e),
+    full = e.wideDuo ? C.open + C.cd : C.openSolo + C.cdSolo,
+    q = open ? 1 : e.ready ? 0.75 + 0.25 * Math.sin(tt * 10) : clamp(1 - (e.zapCd || 0) / full, 0, 0.6);
+  for (const s of [-1, 1]) {
+    gxGlow(x + s * 10, y + 5, 7 + q * 5, open ? '#e6fbff' : '#7ff0e0', 0.25 + q * 0.5);
+    gxGlow(x + s * 44, y - 19, 4, '#bffcff', 0.4 + 0.3 * Math.sin(tt * 3 + s));
+  }
+  // Funken zwischen den Hornspitzen: geladen fast immer, beim Laden nur ab und zu
+  if (((tt * 14) | 0) % (e.ready ? 2 : 5) == 0) coopBolt(x - 5, y + 30, x + 5, y + 30, '#e8ffff', 0.5 + q * 0.4);
+}
+
+/**
+ * Funkenhülle des Leitrochens: gezackte Bögen auf einer Ellipse um den Leib. q = Ladung (0..1, mehr und hellere
+ * Bögen), a = Deckkraft.
+ */
+function coopMantaShell(x, y, q, a) {
+  const rx = 38,
+    ry = 20,
+    n = 12,
+    on = Math.round(4 + q * 6); // so viele Bögen brennen gerade
+  const pt = j => {
+    const w = (j / n) * Math.PI * 2 + tt * 0.6;
+    return [x + Math.cos(w) * rx, y + 2 + Math.sin(w) * ry];
+  };
+  const step = (tt * 8) | 0;
+  for (let j = 0; j < n; j++) {
+    if ((j * 7 + step) % n >= on) continue; // wechselnde Bögen aus und an: Knistern
+    const [x0, y0] = pt(j),
+      [x1, y1] = pt(j + 1),
+      mx = (x0 + x1) / 2 + R(-2, 2),
+      my = (y0 + y1) / 2 + R(-2, 2);
+    gxLine(x0, y0, mx, my, 1, '#bffcff', a);
+    gxLine(mx, my, x1, y1, 1, '#bffcff', a);
+  }
+  gxGlow(x, y + 2, 34, '#7ff0e0', 0.25 * a * (0.5 + q));
 }
 
 /** Gezackter Blitz von (x0, y0) nach (x1, y1) in Spielpixeln, a = Deckkraft. */
