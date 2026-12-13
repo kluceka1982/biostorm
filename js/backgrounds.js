@@ -928,13 +928,13 @@ function voidFar(u, v, x, y, W, H) {
     }
   }
   // Glutströme: nur der schmale Kamm des Bandes leuchtet (Kern weißorange, Saum dunkelrot und violett)
-  if (band > 0.66) {
-    const k = (band - 0.66) * 3;
-    if (heat + BAY[(y & 3) * 4 + (x & 3)] * 0.06 > 0.5) return rampPick(RGB.disk, k * 1.1 + 0.1, x, y, 0, 5);
-    return rampPick(RGB.aether, k * 0.7, x, y, 0, 2);
+  if (band > 0.63) {
+    const k = (band - 0.63) * 3;
+    if (heat + BAY[(y & 3) * 4 + (x & 3)] * 0.06 > 0.5) return rampPick(RGB.disk, k * 1.1 + 0.15, x, y, 0, 5);
+    return rampPick(RGB.aether, k * 0.75 + 0.05, x, y, 0, 3);
   }
-  // Grund: fast schwarz, nur ein Hauch violetter Staub in der Nähe der Ströme
-  return rampPick(RGB.abyss, Math.max(0, band - 0.45) * 0.6, x, y, 0, 2);
+  // Grund: sehr dunkles Violett, zu den Strömen hin etwas heller (violetter Staub)
+  return rampPick(RGB.abyss, 0.12 + Math.max(0, band - 0.4) * 0.7, x, y, 0, 3);
 }
 
 /**
@@ -1621,7 +1621,7 @@ function wallVoid(u, v, x, y) {
   }
   const a = hash(c.id, 223) * TAU,
     g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16;
-  return rampPick(RGB.abyss, 0.08 + hash(c.id, 224) * 0.2 + g * 0.35, x, y, 0, 3);
+  return rampPick(RGB.abyss, 0.14 + hash(c.id, 224) * 0.22 + g * 0.35, x, y, 0, 4);
 }
 
 /**

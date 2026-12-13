@@ -713,7 +713,7 @@ function drawWarden(e, x, y, fl) {
   const open = e.ph == 'open';
   if (!open) gxRing(x, y, lx(WARDEN_CATCH), lx(WARDEN_CATCH), '#c8b0ff', 0.15 + 0.08 * Math.sin(tt * 4));
   if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y, 34, '#ffffff', 0.6);
-  if (open) gxGlow(x, y, 30, '#c8b0ff', 0.55 + 0.2 * Math.sin(tt * 9));
+  if (open) gxGlow(x, y, 30, '#ffc08a', 0.55 + 0.2 * Math.sin(tt * 9)); // offener Kern glüht wie die Scheibe
   spr(open ? SP.en_wardenOpen : SP.en_warden, e.x, e.y, { sh: 8, fl });
   // Gefangene Schüsse: helle Punkte auf zwei Bahnen, je mehr, desto dichter
   const n = Math.min(24, e.cap);

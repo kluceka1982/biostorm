@@ -1246,39 +1246,61 @@ function buildVoidSprites() {
     return null;
   });
 
-  // Ereigniswächter (Mini-Boss): Kugel aus sechs Blütenblatt-Platten. Zu: Platten geschlossen, nur feine Fugen
-  // (fängt Schüsse ein). Offen: Platten zurückgeklappt, leuchtender Kern sichtbar (verwundbar).
+  // Ereigniswächter (Mini-Boss, ab v0.5.23 im Stil des Horizontfressers): Kugel aus sechs Platten schwarzen Glases,
+  // deren Fugen von innen glühen. Zu: Platten geschlossen, in der Mitte ein halb offenes Schlitzauge (das obere
+  // Lid hängt darüber), das die gefangenen Schüsse beobachtet. Offen: Platten zurückgeklappt, der Kern liegt
+  // weißglühend frei (verwundbar, bleibt das hellste Signal im Bild). Größe und Trefferzone wie vorher.
   const warden = open => (u, v) => {
     const r = Math.hypot(u, v),
       a = Math.atan2(v, u);
     if (r > 0.98) return null;
-    const core = open ? 0.52 : 0.18;
-    if (r < core) return { h: 10, c: r < core * 0.45 ? '#ffffff' : r < core * 0.75 ? '#e4d8ff' : '#8a6aff' };
-    // Plattenkante: sechs Sektoren, Fuge dazwischen
+    if (open) {
+      if (r < 0.52) return { h: 10, c: r < 0.23 ? '#ffffff' : r < 0.36 ? '#fff0cc' : r < 0.45 ? '#ffa858' : '#c8543a' };
+    } else if (r < 0.3) {
+      // Halb offenes Schlitzauge: Lid deckt die obere Hälfte, darunter Iris mit senkrechter Pupille
+      const lid = v < -0.02 + 0.04 * Math.cos(u * 6);
+      if (lid) return Pt(11, RAMP.abyss, { t: r > 0.24 ? 1 : 0 });
+      if (r > 0.25) return { h: 10, c: '#3c1426' };
+      if (Math.abs(u) < 0.045) return { h: 10.5, c: '#05030c' };
+      return { h: 10.5, c: r < 0.12 ? '#fff4c8' : r < 0.19 ? '#ffe07a' : '#ffa858' };
+    }
+    // Plattenkante: sechs Sektoren, Fuge dazwischen glüht (zu) bzw. ist offen (offen)
     const sec = ((((a / TAU + 1) * 6) % 1) + 1) % 1,
-      seam = Math.min(sec, 1 - sec) < (open ? 0.1 : 0.025);
-    if (seam) return open ? null : { h: 6, c: '#6e54c2' };
+      seam = Math.min(sec, 1 - sec) < (open ? 0.1 : 0.03);
+    if (seam) return open ? null : { h: 6, c: artGlow(0.55 + (1 - r) * 0.35) };
     // Offen: Platten bilden nur noch einen Ring mit Zackenkrone
-    if (open && r < 0.6 + 0.12 * Math.abs(Math.sin(sec * Math.PI))) return { h: 6, c: '#271a4c' };
+    if (open && r < 0.6 + 0.12 * Math.abs(Math.sin(sec * Math.PI))) return { h: 6, c: '#160812' };
     const h = Math.sqrt(Math.max(0, 1 - r * r)) * 12 + 2,
-      rib = Math.abs(sec - 0.5) < 0.04;
-    return Pt(h, rib ? RAMP.aether : RAMP.abyss, { t: rib ? 1 : r > 0.85 ? -1 : 0 });
+      rib = Math.abs(sec - 0.5) < 0.035;
+    if (rib) return Pt(h, RAMP.aether, { t: -1 }); // schwacher violetter Grat
+    // feine Glutrisse in den Platten
+    if (artVein(u * 1.4, v * 1.4, 3, 0.03, 17) && r > 0.35) return { h, c: artGlow(0.4) };
+    return Pt(h, RAMP.abyss, { t: r > 0.85 ? -1 : 0 });
   };
-  // Anbauten des Ereigniswächters (ab v0.4.36): sechs Dornen in den Plattenfugen, dazwischen ein zerbrochener
-  // Ring aus Ätherscherben, der den Leib wie ein Halo umschließt
+  // Anbauten (ab v0.5.23): sechs Krallen in den Plattenfugen, gegen den Drehsinn gebogen, Spitzen glühen; dazwischen
+  // ein zerbrochener Ring aus schwarzen Glasscherben mit orangem Schimmer, der den Leib wie ein Halo umschließt
   const wardenExtra = (u, v) => {
     let best = null;
     const r = Math.hypot(u, v),
       a = Math.atan2(v, u);
     for (let k = 0; k < 6; k++) {
       const da = (k / 6) * TAU,
-        th = artShard(u, v, Math.cos(da) * 0.6, Math.sin(da) * 0.6, da, 0.4, 0.09, 9);
-      if (th) best = Un(best, th < 2.5 ? { h: th + 1, c: '#e4d8ff' } : Pt(th, RAMP.abyss, { t: 1 }));
+        x0 = Math.cos(da) * 0.62,
+        y0 = Math.sin(da) * 0.62,
+        // Kralle in zwei Gliedern: erst nach außen, dann seitlich eingekrümmt
+        mx = Math.cos(da - 0.12) * 0.82,
+        my = Math.sin(da - 0.12) * 0.82,
+        x1 = Math.cos(da - 0.42) * 0.97,
+        y1 = Math.sin(da - 0.42) * 0.97,
+        base = sprSpike(u, v, x0, y0, mx, my, 0.1, 9),
+        tip = sprSpike(u, v, mx, my, x1, y1, 0.06, 7);
+      if (tip) best = Un(best, Math.hypot(u - x1, v - y1) < 0.08 ? { h: tip + 2, c: '#ffd25e' } : Pt(tip + 2, RAMP.abyss, { t: 1 }));
+      if (base) best = Un(best, Pt(base + 1, RAMP.abyss, { t: base > 5 ? 1 : 0 }));
     }
-    // Scherbenring: zwölf Bruchstücke zwischen den Dornen
+    // Scherbenring: zwölf Bruchstücke zwischen den Krallen
     const seg = ((((a / TAU + 1) * 12) % 1) + 1) % 1;
     if (Math.abs(r - 0.9) < 0.04 && seg > 0.2 && seg < 0.8 && Math.floor((a / TAU + 1) * 12) % 2)
-      best = Un(best, Pt(4, RAMP.aether, { t: 1 }));
+      best = Un(best, seg < 0.3 ? { h: 4, c: '#c8543a' } : Pt(4, RAMP.abyss, { t: 1 }));
     return best;
   };
   const wardenBig = open => sprGrow(warden(open), { kx: 0.76, ky: 0.76 }, wardenExtra);
@@ -1315,19 +1337,19 @@ function buildVoidSprites() {
         sucker = Math.abs(((r * 14) % 1) - 0.5) < 0.18 && arm < armW * 0.35;
       // Saugnäpfe: heller Ring mit dunkler Mitte
       if (sucker) return { h: 6 + k * 6, c: Math.abs(((r * 14) % 1) - 0.5) < 0.07 ? '#2a1a4a' : '#a58ae6' };
-      return Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 1 : 0 });
+      return Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 0 : -1 }); // ab v0.5.23 eine Stufe dunkler
     }
     // Panzerkranz um das Loch: Platten mit hellen Kanten, nach außen ausfransend
     const crown = 0.62 + 0.06 * Math.sin(a * 8);
     if (r < crown) {
       const seg = ((a / TAU) * 16 + 16) % 1,
         edge = Math.min(seg, 1 - seg) < 0.06;
-      if (edge) return Pt(9, RAMP.abyss, { t: -2 });
+      if (edge) return Pt(9, RAMP.abyss, { t: -3 });
       // Akkretionsglut zwischen Platten nahe dem Loch
       if (r < 0.48 && hash(Math.floor((a / TAU) * 16 + 16), 4) > 0.5) return { h: 8, c: artGlow(0.7 - (r - 0.4) * 4) };
       // Feine Risse im Panzer, aus denen violettes Licht dringt
       if (artVein(u * 1.6, v * 1.6, 3, 0.035, 12)) return { h: 9, c: '#6a4ab0' };
-      return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -1 : -2 });
+      return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -2 : -3 }); // ab v0.5.23 eine Stufe dunkler
     }
     return null;
   };
@@ -1380,18 +1402,12 @@ function buildVoidSprites() {
     if (artVein(u + seed, v, 2.6, 0.03, seed + 3) && r < 0.8) return { h, c: v > 0.1 ? '#7a2636' : '#45318a' }; // Bruchlinien
     // Facetten: harte Grate wie bei Obsidian, Licht von oben links
     const f = artCell(u, v, 0.45, seed);
-    return Pt(h + f.e * 2, RAMP.abyss, { t: (f.id > 0.7 ? -1 : -2) - (u > 0.3 ? 1 : 0) + (v > 0.3 ? 1 : 0) });
+    return Pt(h + f.e * 2, RAMP.abyss, { t: (f.id > 0.7 ? 0 : -1) - (u > 0.3 ? 1 : 0) + (v > 0.3 ? 1 : 0) });
   };
   SP.rockV = mkSpr(24, 24, voidRock(2, 10));
-  SP.rockXLV = mkSpr(48, 48, (u, v) => {
-    const rock = Un(voidRock(6, 15)(u * 1.1 + 0.08, v * 1.1 + 0.1), voidRock(9, 11)((u + 0.45) * 2.1, (v - 0.45) * 2.1));
-    if (!rock) return null;
-    // Schlitzauge im großen Brocken: etwas lebt darin
-    const d = Math.hypot(u + 0.02, (v - 0.12) * 1.5);
-    if (d < 0.17) return { h: rock.h + 1, c: Math.abs(u + 0.02) < 0.035 ? '#05030c' : d < 0.11 ? '#ffe07a' : '#ffa858' };
-    if (d < 0.22) return { h: rock.h + 0.5, c: '#3c1426' };
-    return rock;
-  });
+  SP.rockXLV = mkSpr(48, 48, (u, v) =>
+    Un(voidRock(6, 15)(u * 1.1 + 0.08, v * 1.1 + 0.1), voidRock(9, 11)((u + 0.45) * 2.1, (v - 0.45) * 2.1))
+  );
   // Kapsel: Käfig aus schwarzem Glas mit vier Krallen, darin ein gefangener kleiner Schlund (schwarz, oranger
   // Photonenring); bleibt als Kapsel erkennbar
   SP.cratevoid = mkSpr(16, 16, (u, v) => {
