@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.29';
+const VERSION = '0.5.30';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.29';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.30',
+    date: '2026-12-13',
+    title: 'Ketten im Zwinger',
+    notes: [
+      'Station Kerberos klingt jetzt wie ein Zwinger aus Stahl: Ketten rasseln über das Deck, der Rumpf ächzt und knarzt unter der Last, und eine Presse stampft im Takt, dass der Dampf zischt.',
+      'Mitten im Flug heult das Alarmhorn auf, als hätte jemand die Meute losgelassen.'
+    ]
+  },
   {
     v: '0.5.29',
     date: '2026-12-13',

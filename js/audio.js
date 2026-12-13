@@ -362,21 +362,33 @@ const SONGS = {
     ]
   },
 
-  /* Sektor 3 · Station Kerberos: kalt und maschinell. Treibender Bass, Metallschläge, Alarm-Melodie. */
+  /* Sektor 3 · Station Kerberos (ab v0.5.30 bedrohlicher, passend zu den Kettenhunden): ein Zwinger aus Stahl in
+     E-Moll mit verminderter Quinte (B-Dur gegen Bb), 132 BPM. Ketten rasseln über das Deck (kerbChain), der Rumpf
+     ächzt und knarzt unter Last (kerbCreak), eine Hydraulikpresse stampft mit Dampfzischen auf 2 und 4 (kerbPress),
+     dazu der Doppel-Kick und der treibende Sechzehntelbass. Im Mittelteil heult ein Klaxon (kerbKlaxon) über dem
+     Chor, der Schlussteil marschiert ohne Lead weiter. Instrumente in js/kerbart.js. */
   lv1: {
-    bpm: 120,
+    bpm: 132,
     lead: 'square',
-    cut: 2200,
+    cut: 1500,
+    order: [0, 1, 2, 1, 3],
     parts: [
-      { ch: 'Em Em C D', play: 'bass16 clank hat drone' },
+      { ch: 'Em Em Bb Em', play: 'drone kerbCreak kerbChain kickHalf hat' },
       {
-        ch: 'Em C Am B Em C D B',
-        play: 'kick snare hat bass16 clank arp16 lead',
+        ch: 'Em C Em Bb Em C Am B',
+        play: 'kick8 kerbPress bass16 kerbChain kerbCreak clank hat lead',
         mel:
-          'E5 - - - G5 - F#5 - | E5 - - - B4 - - - | A4 - C5 - E5 - D5 - | D#5 - - - - - . . |' +
-          'E5 - - - B5 - - - | G5 - - - E5 - - - | F#5 - D5 - A4 - F#5 - | D#5 - - - B4 - - -'
+          'E5 - - - - - G5 - | F#5 - - - E5 - - - | B4 - - - E5 - G5 - | A#5 - - - - - . . |' +
+          'B5 - - - A5 - G5 - | E5 - - - C5 - - - | A4 - C5 - E5 - G5 - | F#5 - - - D#5 - - -'
       },
-      { ch: 'Am B Em Em', play: 'kick hat bass16 pad clank riser' }
+      {
+        ch: 'Am Bb Em Em Am Bb B B',
+        play: 'kick kerbPress dist choir bass16 kerbKlaxon kerbChain kerbCreak stab lead',
+        mel:
+          'C6 - - - B5 - A5 - | A#5 - - - - - . . | G5 - - - - - E5 - | B4 - - - - - . . |' +
+          'C6 - - - E6 - C6 - | A#5 - - - F5 - - - | D#5 - - - F#5 - B5 - | A#5 - - - B5 - - -'
+      },
+      { ch: 'Em Bb Em Bb', play: 'kick8 tom dist kerbPress kerbChain kerbCreak clank riser' }
     ]
   },
 

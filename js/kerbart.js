@@ -11,6 +11,7 @@
       Sektor-Gegner (en_turretZ, en_minerZ, en_mineZ, en_adroneZ, en_shieldmZ)
    3. Bewegtes (kerbFx): pulsierende Linsen, Kühlschlitze, Rotorschimmer
    4. Abschuss als Kurzschluss (pfxShort): Lichtbögen, Blechsplitter, Schrauben, Ölrauch
+   5. Klänge des Zwingers (ab v0.5.30): Instrumente kerbChain, kerbCreak, kerbPress, kerbKlaxon für die Musik lv1
 
    Haken: nestSpr() (js/nestart.js) wählt in der Station Kerberos die Variante Z; drawEnemy (js/render.js) und
    drawSectorEnemy (js/sector.js) rufen danach kerbFx(); killE (js/game.js) wählt das Material 'short'. Der
@@ -519,3 +520,75 @@ function pfxShort(x, y, n, big) {
   pfxDrops(x, y, big ? 5 : 3, '#0c0e10', Math.PI / 2, 1.2, 30, 120); // Öl tropft ab
   pfxSmoke(x, y, big ? 3 : 1, '#1a1d22', big ? 14 : 7, big ? 1.4 : 0.9, big ? 1.6 : 1.1);
 }
+
+/* ---------- 5. Klänge des Zwingers (Musik lv1 in js/audio.js, ab v0.5.30) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.kerbChain = 0.05;
+MIX.kerbCreak = 0.05;
+MIX.kerbPress = 0.1;
+MIX.kerbKlaxon = 0.025;
+
+/**
+ * Neue Instrumente der Station Kerberos (über INSTR_EXT in playStep, je Sechzehntel):
+ * kerbChain   Kettenrasseln: am Ende jedes zweiten Takts eine Kette, die über Stahl gezogen wird. Viele kurze,
+ *             helle Klicks (Glieder) in unregelmäßigen Abständen, jedes mit eigener Tonhöhe, dazu ein leises,
+ *             metallisches Klirren; in den Takten dazwischen nur ein kurzes Nachschleifen
+ * kerbCreak   Knarzender Stahl: alle vier Takte ächzt der Rumpf unter Last. Zwei leicht verstimmte, tiefe
+ *             Sägezähne rutschen langsam nach unten (Schwebung = Knarzen), dazu ein schmales Rauschband, das
+ *             stockend nach unten wandert
+ * kerbPress   Hydraulikpresse auf 2 und 4: dumpfer Stoß nach unten, Stahlklang mit unharmonischen Obertönen und
+ *             ein Dampfzischen, das danach abklingt
+ * kerbKlaxon  Alarmhorn: zwei Töne im Tritonus-Abstand, durch ein enges Band gefiltert, einmal je zwei Takte
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, barLen, barNo, root, MX } = c;
+  const six = barLen / 16; // Länge eines Sechzehntels
+
+  if (on('kerbChain') && st == 12) {
+    const full = barNo % 2 == 1, // ganze Kette nur jeden zweiten Takt
+      links = full ? 14 : 4;
+    let at = t;
+    for (let i = 0; i < links; i++) {
+      // Glieder kommen erst schnell, dann langsamer (die Kette kommt zur Ruhe)
+      at += six * (0.18 + hash(barNo * 31 + i, 5) * 0.35) * (1 + i / links);
+      const fq = 2600 + hash(barNo * 17 + i, 9) * 4200,
+        k = 1 - (i / links) * 0.6;
+      noise(at, 0.012, MX.kerbChain * k, 'bandpass', fq, drumG);
+      if (i % 3 == 0) tone(fq * 0.5, at, 0.05, 'triangle', MX.kerbChain * 0.25 * k, bellG); // Klirren
+    }
+  }
+
+  if (on('kerbCreak') && barNo % 4 == 2 && st == 4) {
+    const len = barLen * 1.4,
+      f = mtof(root - 12 + 7);
+    tone(f, t, len, 'sawtooth', MX.kerbCreak, padF, f * 0.82, len * 0.3);
+    tone(f * 1.013, t, len, 'sawtooth', MX.kerbCreak * 0.8, padF, f * 0.8, len * 0.3);
+    // Stockendes Knarzen: drei kurze Rauschbänder, jedes tiefer als das letzte
+    for (let j = 0; j < 3; j++) {
+      const at = t + len * (0.1 + j * 0.27);
+      sweep(at, len * 0.18, MX.kerbCreak * 0.9, 1400 - j * 300, 900 - j * 250, padF);
+    }
+  }
+
+  if (on('kerbPress') && (st == 4 || st == 12)) {
+    const f = mtof(root + 27);
+    tone(70, t, 0.16, 'sine', MX.kerbPress * 2, drumG, 38); // Stoß nach unten
+    noise(t, 0.025, MX.kerbPress * 1.2, 'bandpass', 1800, drumG); // Anschlag
+    tone(f, t, 0.22, 'square', MX.kerbPress * 0.1, bellG, 0, 0.002); // Stahlklang
+    tone(f * 2.76, t, 0.12, 'sine', MX.kerbPress * 0.2, bellG, 0, 0.002);
+    tone(f * 5.4, t, 0.06, 'sine', MX.kerbPress * 0.12, bellG, 0, 0.002);
+    noise(t + 0.05, 0.32, MX.kerbPress * 0.45, 'highpass', 5000, drumG); // Dampfzischen
+  }
+
+  if (on('kerbKlaxon') && barNo % 2 == 0 && st == 0) {
+    const f = mtof(root + 12);
+    for (const [k, off] of [
+      [1, 0],
+      [Math.SQRT2, 0.5] // Tritonus
+    ]) {
+      tone(f * k, t + barLen * off, barLen * 0.42, 'square', MX.kerbKlaxon, padF, 0, 0.03);
+      tone(f * k * 1.006, t + barLen * off, barLen * 0.42, 'square', MX.kerbKlaxon * 0.7, padF, 0, 0.03);
+    }
+  }
+});

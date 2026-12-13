@@ -824,6 +824,11 @@ const I18N = {
     'Through the holes in the hull you look down on the skeleton of an even bigger wreck, lost spacefarers drift between the debris, and no one sleeps in the cryo pods anymore.',
   'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.':
     'The Dead Admiral and its Tow Cruiser now bear the scars of their years in the dark as well.',
+  'Ketten im Zwinger': 'Chains in the Kennel',
+  'Station Kerberos klingt jetzt wie ein Zwinger aus Stahl: Ketten rasseln über das Deck, der Rumpf ächzt und knarzt unter der Last, und eine Presse stampft im Takt, dass der Dampf zischt.':
+    'Station Kerberos now sounds like a kennel of steel: chains rattle across the deck, the hull groans and creaks under the strain, and a press stamps out the beat with a hiss of steam.',
+  'Mitten im Flug heult das Alarmhorn auf, als hätte jemand die Meute losgelassen.':
+    'Halfway through, the klaxon howls, as if someone had just let the pack loose.',
   'Die Meute der Bastion': 'The Bastion\'s Pack',
   'Station Kerberos ist dunkel geworden: Nur rote Notlichter brennen noch, Brandflecken und tiefe Krallenspuren ziehen sich über den Rumpf, und vom Rand greifen Stahlklauen nach euch.':
     'Station Kerberos has gone dark: only red emergency lights still burn, scorch marks and deep claw gouges run across the hull, and steel claws reach for you from the edges.',
