@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.36';
+const VERSION = '0.5.37';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.36';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.37',
+    date: '2026-12-13',
+    title: 'Das Ritual der Gebundenen',
+    notes: [
+      'Tief in der Vorläufergruft dröhnen Steingongs, eine Totenglocke ruft, und aus den Wänden flüstern die Gebundenen.',
+      'Eine Knochenrassel schlägt den alten Rhythmus, bis die Klage der Toten zum Schlachtgesang wird.'
+    ]
+  },
   {
     v: '0.5.36',
     date: '2026-12-13',

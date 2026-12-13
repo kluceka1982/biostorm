@@ -675,23 +675,39 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Vorläufergruft (ab v0.4.42): uralt und feierlich, D-Phrygisch-Dominant (mit Fis über Es).
-     Tiefe Trommeln wie in einer Grabkammer, ein Chor aus dem Stein, kalte Glocken für die Runen und
-     ein heller, singender Lead über allem; ~100 BPM, der Schlussteil nur Trommeln und Chor. */
+  /* Sektor · Vorläufergruft (ab v0.5.37 neu): Ritual der Gebundenen. Langsam und feierlich, D-Phrygisch (Es über
+     D), der Schlussteil mit A-Dur als dunkle Dominante. Steingongs auf der Eins, eine Totenglocke jeden zweiten
+     Takt, ein flüsternder Chor aus den Wänden, eine Knochenrassel im Ritualrhythmus 3-3-2 und darüber eine
+     klagende Melodie, die im letzten Teil zum Schlachtgesang wird. 76 BPM, 4 Teile 4+8+4+4 Takte, Schleife ~63 s.
+     Instrumente cryptGong/cryptToll/cryptWhisper/cryptRattle in js/cryptart.js. */
   lv10: {
-    bpm: 100,
+    bpm: 76,
     lead: 'triangle',
-    cut: 1600,
+    leadK: 1.6, // die Melodie trägt das Stück
+    cut: 1500,
     parts: [
-      { ch: 'D Eb D Cm', play: 'drone tom choir wind' },
+      // Erwachen: nur Gong, Flüstern und Wind, die Glocke ruft
+      { ch: 'Dm Eb Dm Dm', play: 'drone cryptGong cryptToll cryptWhisper wind' },
+      // Prozession: Rassel und Trommeln setzen ein, Klage über dem Chor
       {
-        ch: 'D Eb Gm D Cm Eb D D',
-        play: 'kickHalf tom bass choir bell pad lead',
+        ch: 'Dm Eb Dm Cm Bb Eb Dm Dm',
+        play: 'drone cryptGong cryptRattle cryptWhisper tom choir lead',
         mel:
-          'A5 - - - Bb5 - A5 - | F#5 - - - - - . . | G5 - - - Bb5 - A5 - | F#5 - Eb5 - D5 - . . |' +
-          'C6 - - - Bb5 - A5 - | Bb5 - - - G5 - - - | A5 - Bb5 - A5 - G5 - | F#5 - - - - - - -'
+          'D5 - - - Eb5 - D5 - | C5 - - - - - . . | F5 - - - Eb5 - D5 - | Eb5 - - - C5 - . . |' +
+          'D5 - - - F5 - Bb5 - | A5 - - - G5 - Eb5 - | F5 - Eb5 - D5 - C5 - | D5 - - - - - - -'
       },
-      { ch: 'Gm Eb D D', play: 'drone tom choir glass bell riser' }
+      // Die Gruft: Glocke und gläserne Runen, die Melodie steigt in die Höhe
+      {
+        ch: 'Gm Eb Cm A',
+        play: 'cryptToll cryptWhisper glass bell choir pad lead',
+        mel: 'Bb5 - - - A5 - G5 - | Eb5 - - - - - G5 - | C6 - - - Bb5 - A5 - | C#5 - - - E5 - A5 -'
+      },
+      // Schlachtgesang: Gong auf jedem Schlag doppelt, Kick, Rassel, die Melodie wird hart und kurz
+      {
+        ch: 'Dm Eb Dm A',
+        play: 'cryptGong cryptToll cryptRattle kickHalf tom bass choir riser lead',
+        mel: 'D5 - D5 - F5 - Eb5 - | D5 - Bb4 - C5 - D5 - | F5 - A5 - G5 - F5 - | E5 - C#5 - A4 - - -'
+      }
     ]
   },
 
