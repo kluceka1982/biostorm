@@ -45,6 +45,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.21
+- Infested Core: the sector's own enemies get the festering look of the Brood Nest enemies (variant `N` in `js/nestart.js`, section 2b): host as a bloated tick with a pus window, scuttling legs and a feeding tube to the wreck (`nestUnder`), husk as a rusty box with flesh bulging from burst seams and a sick eye, hybrid turret overgrown by flesh roots with a throbbing tissue growth as weak point (`nestHiveTissue`, stays pink with red glow), parasite as a leech with a toothed mouth, nerve node as a folded ganglion (bright core stays the target) with nerve paths and sparks to its guard cells (`nestSynapses`), guard cells as pale phagocytes. Visual only: same image sizes and hit zones. New swappable PNGs `sprites/*_hive_nest.png`.
+
+### 0.5.20
+- The Abyss: the stretch after the mini-boss (Storm Ray) up to the Leviathan gets more level geometry (`BAU[1]` in `js/terrain.js`). A slalom of reef teeth starts right after the mini-boss and runs through the storm front (shallower teeth, depth 0.4, because gusts push the ships sideways), the cloud gorge (pinch with lightning barrier and gate) follows directly after the storm, and a deeper needle-reef slalom (depth 0.48) closes the section before the boss warning. Bot check (route through The Abyss): wall scrapes rise from almost zero to a noticeable amount, deaths in this section stay level solo; the bot only reacts to walls at its current position, so humans reading ahead should scrape less.
+
 ### 0.5.19
 - Ink squid clouds in The Abyss now have an effect: inside a cloud a ship moves at half speed (`INK_SLOW_K`) and keeps the ink for 0.6 s after leaving (`INK_STICK`, `p.ink`, drips drawn on the ship), so the squid's follow-up aimed shot is harder to dodge. Clouds get a violet rim with drifting lights so they read against the dark background (also in Classic). Hook via `SEC_EXT` (`post`, `botDanger`) in `js/sector.js`; the balance bot avoids clouds.
 

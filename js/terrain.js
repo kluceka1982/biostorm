@@ -42,12 +42,19 @@ const BAU = [
     { t: 66, k: 'gate' },
     { t: 104, k: 'slalom', len: 960, step: 320, depth: 0.5 }
   ],
-  // Sektor 2 · Tiefenschlund: treibende Felsinseln, Kristallriff mit Kristallschranken, enger Wolkenschlund
+  // Sektor 2 · Tiefenschlund: treibende Felsinseln, Kristallriff mit Kristallschranken, enger Wolkenschlund.
+  // Nach dem Leitrochen (Wellenuhr ab 80 s) folgt Riff auf Riff ohne lange Leerlauf-Strecke (v0.5.20):
+  //   81 s  Riffzähne im Sturm: flache Zähne, weil die Sturmfront (86–100 s) die Schiffe seitlich schiebt
+  //   96 s  Wolkenschlund mit Blitzschranke und Schranke (erreicht die Schiffe erst nach der Sturmfront)
+  //  109 s  Nadelriff: tiefere Zähne als Schlussprüfung; das letzte Stück verlässt das Bild bei ~133 s,
+  //         also bevor die Warnung zum Leviathan beginnt (letzte Welle 133 s + 6 s)
   [
     { t: 8, k: 'isles', len: 0, n: 6 },
     { t: 30, k: 'spine', len: 800, hw: 52, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] },
     { t: 58, k: 'gate' },
-    { t: 102, k: 'pinch', len: 820, gap: 320, wig: 120, turns: 2, items: [{ at: 280, k: 'laser' }, { at: 600, k: 'gate' }] }
+    { t: 81, k: 'slalom', len: 780, step: 260, depth: 0.4 },
+    { t: 96, k: 'pinch', len: 700, gap: 320, wig: 120, turns: 2, items: [{ at: 230, k: 'laser' }, { at: 500, k: 'gate' }] },
+    { t: 109, k: 'slalom', len: 780, step: 260, depth: 0.48 }
   ],
   // Sektor 3 · Station Kerberos: Stahlzähne, Doppelgang mit Panzertoren, Schleuse mit Tor
   [
