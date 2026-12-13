@@ -16,6 +16,8 @@
       en_weaverY/en_weaverOpenY (Mini-Boss) und die Trümmer debrisY, alle als PNG in assets/manifest.js
    3. Bewegte Zusätze (howlFx): die Kehlen glühen im Takt der Grotte, auf jeden Schlag läuft ein dünner Schallring
       aus dem Maul
+   2d. Glockenwurm leicht angeglichen (SP.bellSeg, SP.bellHead): bleiches Fleisch zwischen den Platten, Kopf ohne
+      Augen mit Glaszähnen und glühender Kehle
    4. Abschuss: der letzte Schrei (pfxHowl): Aufblitz in Rosa, drei Schallringe, Amethystsplitter, bleiche
       Fleischbrocken und violetter Staub
 
@@ -424,7 +426,60 @@ function buildHowlWeaver() {
   SP.en_weaverOpenY = echoArtPx(88, 64, weaver(1));
 }
 
+/**
+ * Glockenwurm leicht angeglichen (ab v0.5.33): Die Wurmglieder zeigen zwischen Kristallplatte und Rückendorn
+ * bleiches, faltiges Fleisch wie die Schreier, der Kopf ist augenlos (zugewachsene Höhle) und sein Maul trägt
+ * Glaszähne vor einer glühenden Kehle. Überschreibt SP.bellSeg und SP.bellHead aus js/echoart.js; Größen, Lage und
+ * Drehung bleiben gleich (die Trefferzonen des Bosses hängen ohnehin nur an der Glocke).
+ */
+function buildHowlBell() {
+  // Wurmglied (in 16er-Maßen entworfen, auf 20 x 20 vergrößert)
+  SP.bellSeg = echoArtPx(20, 20, (x0, y0) => {
+    const x = x0 / 1.25,
+      y = y0 / 1.25;
+    const sp = sprSpike(x, y, 0, -4, 0, -8, 2.4, 4);
+    if (sp) return sp < 1.4 ? { h: sp + 6, c: HOWL_COL.tooth } : Pt(sp + 6, RAMP.amethyst, { t: 1 });
+    const b = ell(x, y, 0, 0.5, 7, 6.5, 7);
+    if (!b) return null;
+    const plate = echoArtGem(x, y, 0, -0.8, 3.6, 4);
+    if (plate) return Pt(b + plate * 0.5, RAMP.amethyst, { t: plate > 2.5 ? 1 : 0 });
+    // dunkle Fuge rund um die Platte, wo das Fleisch an den Kristall stößt
+    if (echoArtGem(x, y, 0, -0.8, 4.4, 4)) return { h: b, c: HOWL_COL.scar };
+    return howlSkin(x / 7, y / 7, b, 13, y > 3 ? -1 : 0);
+  });
+
+  // Kopf (blickt nach rechts, in 24er-Maßen entworfen, auf 32 x 32 vergrößert): Kristallhörner wie bisher,
+  // bleicher, faltiger Schädel ohne Augen, Maul mit Glaszähnen und glühender Kehle
+  SP.bellHead = echoArtPx(32, 32, (x0, y0) => {
+    const x = x0 / 1.33,
+      y = y0 / 1.33;
+    let best = null;
+    for (const [ax, ay, bx, by] of [
+      [-3, -5, -11, -11],
+      [1, -6, -4, -12],
+      [-6, -3, -12, -5],
+      [-2, 5, -9, 10]
+    ]) {
+      const hr = sprSpike(x, y, ax, ay, bx, by, 2.4, 5);
+      if (hr) best = Un(best, hr < 1.6 ? { h: hr + 6, c: HOWL_COL.tooth } : Pt(hr + 5, RAMP.amethyst, { t: 1 }));
+    }
+    const skull = ell(x, y, -1, 0, 10.5, 7.5, 9);
+    if (!skull) return best;
+    // Maul: Keil nach rechts, Zahnreihen oben und unten, hinten glüht die Kehle
+    if (x > 1 && Math.abs(y - 1) < (x - 1) * 0.6) {
+      const edge = (x - 1) * 0.6 - Math.abs(y - 1);
+      if (edge < 1.3 && Math.floor(x * 1.2) % 2 == 0) return { h: skull, c: HOWL_COL.tooth };
+      if (x < 4.5) return { h: skull - 3, c: x < 3 ? HOWL_COL.throatHot : HOWL_COL.throat };
+      return { h: skull - 3, c: HOWL_COL.throatDeep };
+    }
+    const sc = howlScar(x, y, -1, -3, 2.4, skull);
+    if (sc) return sc;
+    return Un(best, howlSkin(x / 10, y / 8, skull, 14, y < 0 ? 1 : 0));
+  });
+}
+
 buildHowlSprites();
+buildHowlBell();
 
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy und js/echo.js) ---------- */
 
