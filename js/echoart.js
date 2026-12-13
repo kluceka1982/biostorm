@@ -585,7 +585,7 @@ BG_WALL_EXT.echo = wallEcho;
 
 /* ---------- Musik lv9 ---------- */
 
-/* Sektor · Echogrotte (ab v0.5.39 bedrohlicher, passend zu den Blinden Schreiern): Cis-Phrygisch (das D gibt die
+/* Sektor · Echogrotte (ab v0.5.40 bedrohlicher, passend zu den Blinden Schreiern): Cis-Phrygisch (das D gibt die
    Beklemmung), 96 BPM (ECHO_BEAT in js/echo.js richtet die Grotte danach aus, darum bleibt das Tempo), Loop von gut
    einer Minute. Wasser tropft und hallt durch die Höhle, Klickfolgen der blinden Jäger tasten das Dunkel ab und
    kommen als Echo zurück, aus der Tiefe knurrt und atmet ein Schlund, fern heulen Stimmen ohne Worte. Die tiefe

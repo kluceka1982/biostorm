@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.39';
+const VERSION = '0.5.40';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.39';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.40',
+    date: '2026-12-13',
+    title: 'Was im Dunkeln klickt',
+    notes: [
+      'In der Echogrotte tropft Wasser und hallt von den Wänden zurück. Etwas tastet das Dunkel mit schnellen Klicks ab, immer dichter, und das Echo kommt zurück.',
+      'Aus der Tiefe knurrt und atmet ein Schlund, fern heulen Stimmen ohne Worte, und über allem trägt eine hohle Melodie durch die Höhle.'
+    ]
+  },
   {
     v: '0.5.39',
     date: '2026-12-13',

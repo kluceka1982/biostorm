@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.40
+- New Echo Grotto music (`lv9`, still 96 BPM because `ECHO_BEAT` drives the sector, C# Phrygian, order 0-1-2-1-3, loop 70 s): dripping water with echoes, accelerating echolocation click trains that return as a quieter echo, a growling and breathing maw, distant wordless howls (sawtooth through formant filters), the deep bell on the one and a hollow melody in all parts. New instruments `howlDrip`, `howlClick`, `howlThroat`, `howlCry` via `INSTR_EXT` in `js/howlart.js`. Re-exported `music/lv9.wav`.
+
 ### 0.5.39
 - Solar Corona looks more menacing: regular and sector enemies get the "sunblind" variant `L` (`js/glareart.js`, prefix `glare`): bleached bone and gold leaf (`RAMP.glareBone`/`RAMP.glareGold` in `js/sprites.js`), burnt-out eye sockets with molten gold tears, bone-spike halos. Skull bell, gold spear, reliquary with four skulls, plasma jelly with a drifting skull, sail moth with gilded eye wings, spot mine as an eye, comet spewer as a gilded death mask. Moving details via `glareFx` (gold tears, halo, rising motes). Kill effect "burn away" (`pfxAsh`, material `'ash'`): white flash, golden ring, bone shards (`debrisL`), rising gold leaf, pale ash.
 - Ember Moth as a death's-head moth (`en_mothL`/`en_mothFoldL`, same size, hit zones and mechanics). Obstacles moved to `js/glareart.js`: shield rocks with bones of earlier shade-seekers, reliquary shrine, plasma gate between vertebra clamps. Heliarch slightly aligned: gold tears from the eye windows, bone horns and buttresses.

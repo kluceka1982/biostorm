@@ -1024,6 +1024,11 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Was im Dunkeln klickt': 'What Clicks in the Dark',
+  'In der Echogrotte tropft Wasser und hallt von den Wänden zurück. Etwas tastet das Dunkel mit schnellen Klicks ab, immer dichter, und das Echo kommt zurück.':
+    'In the Echo Grotto water drips and rings back off the walls. Something feels its way through the dark with rapid clicks, ever closer together, and the echo answers.',
+  'Aus der Tiefe knurrt und atmet ein Schlund, fern heulen Stimmen ohne Worte, und über allem trägt eine hohle Melodie durch die Höhle.':
+    'From the depths a maw growls and breathes, distant voices howl without words, and above it all a hollow melody carries through the cave.',
   'Die Grotte hat Zähne': 'The Grotto Has Teeth',
   'In der Echogrotte öffnen sich Schlünde im Gestein, Kränze aus Glaszähnen um eine glühende Kehle. Vom Rand ragen Fangzähne herein, und der Fels trägt Narben vergangener Schreie.':
     'Maws open in the rock of the Echo Grotto, rings of glass teeth around a glowing throat. Fangs reach in from the edges, and the stone bears the scars of old screams.',

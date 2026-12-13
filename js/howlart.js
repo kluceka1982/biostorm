@@ -20,7 +20,7 @@
       Augen mit Glaszähnen und glühender Kehle
    4. Abschuss: der letzte Schrei (pfxHowl): Aufblitz in Rosa, drei Schallringe, Amethystsplitter, bleiche
       Fleischbrocken und violetter Staub
-   5. Klänge der Grotte für die Musik lv9 (ab v0.5.39): hallende Tropfen, Klickfolgen mit Echo, knurrender Schlund,
+   5. Klänge der Grotte für die Musik lv9 (ab v0.5.40): hallende Tropfen, Klickfolgen mit Echo, knurrender Schlund,
       ferne Schreie (howlDrip, howlClick, howlThroat, howlCry über INSTR_EXT; das Stück steht in js/echoart.js)
 
    Haken: nestSpr() (js/nestart.js) wählt in der Echogrotte die Variante Y; drawEnemy (js/render.js) und die
@@ -587,7 +587,7 @@ function pfxHowl(x, y, n, big) {
   }
 }
 
-/* ---------- 5. Klänge der Grotte (Musik lv9 in js/echoart.js, ab v0.5.39) ---------- */
+/* ---------- 5. Klänge der Grotte (Musik lv9 in js/echoart.js, ab v0.5.40) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.howlDrip = 0.16;
