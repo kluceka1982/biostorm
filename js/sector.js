@@ -1378,12 +1378,14 @@ function drawSectorEnemy(e) {
       // Kopf zeigt in Flugrichtung (Sprite schaut nach rechts), blaue Leuchtstreifen am Rücken
       spr(S, e.x, e.y, { sh: 6, fl, flip: e.dir < 0 });
       gxGlow(x, y, 8, '#7ff0e0', 0.25);
+      abyssFx(e, x, y); // Leuchtköder am Schwanz (js/abyssart.js)
       return true;
     case 'bloat': {
       // Gasblase: der orange Kern glüht im eigenen Takt, umso heller, je näher ein Pilot ist (Warnung)
       const p = target(e.x, e.y),
         near = clamp(1 - Math.hypot(p.x - e.x, p.y - e.y) / (GAS_R * 2), 0, 1);
       gxGlow(x, y, 12 + near * 8, '#ffb46a', 0.3 + 0.2 * Math.sin(tt * 4 + e.t) + near * 0.3);
+      abyssFx(e, x, y); // Nesselfäden unter der Blase (js/abyssart.js)
       spr(S, e.x, e.y + Math.sin(e.t * 2) * 2, { sh: 8, fl });
       return true;
     }
@@ -1404,6 +1406,7 @@ function drawSectorEnemy(e) {
     case 'squid':
       if (e.tel > 0) gxGlow(x, y + 6, 14, '#8461b0', 0.8);
       spr(S, e.x, e.y, { sh: 6, fl });
+      abyssFx(e, x, y); // blinkende Armspitzen (js/abyssart.js)
       return true;
     case 'manta':
       // Offen nur nach einem Blitz (js/coop.js): leuchtender Bauch; sonst dunkler Rücken, die Funkenhülle zeichnet coopDrawManta

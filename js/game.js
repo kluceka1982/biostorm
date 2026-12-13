@@ -719,7 +719,8 @@ const KILL_COL = { mech: '#ffb02e', deep: '#9a7aff', ice: '#bfefff', grave: '#ff
 function killE(e, by) {
   e.dead = 1;
   const big = e.r > 18;
-  explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big);
+  // Im Tiefenschlund zerfließen die Tiefsee-Gegner in einer Tintenwolke (pfxInk, js/particles.js), sonst Explosion
+  explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, abyssOn() && !e.mini ? 'ink' : undefined);
   sfx('boom', big);
   comboHit(e.x, e.y);
   const m = comboMult();

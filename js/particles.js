@@ -316,6 +316,7 @@ const pfxRing = (x, y, r, c, life = 0.45) => pfxAdd(PK.RING, x, y, 0, 0, life, {
  * bei großen Explosionen Trümmer. n = Stärke wie bisher, mat = Material ('M', 'B', 'H' oder Sektor).
  */
 function pfxExplosion(x, y, n, c, big, mat) {
+  if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);
@@ -333,6 +334,33 @@ function pfxExplosion(x, y, n, c, big, mat) {
   pfxSmoke(x, y, big ? 3 + n / 10 : 1 + n / 14, M.smoke, big ? 18 : 8, big ? 1.5 : 0.9, big ? 1.6 : 1);
   if (big || n >= 14) pfxDebris(x, y, big ? 3 + n / 7 : 2, M, 60, big ? 240 : 150, big ? 1.4 : 0.9);
   if (M.drop && !big) pfxDrops(x, y, 4, M.drop, null, 0, 40, 140);
+}
+
+/**
+ * Tintenwolke (ab v0.5.15, Abschuss der Tiefsee-Gegner im Tiefenschlund, js/abyssart.js): Statt Feuerball und
+ * Funken quillt eine fast schwarze Wolke auf, in der ein paar türkise und magenta Leuchtfunken langsam treiben
+ * und verlöschen, wie Photophoren eines sterbenden Tiefseewesens. Nur ein schwacher Aufblitz in Türkis.
+ * n = Stärke wie bei pfxExplosion, big = großer Gegner.
+ */
+function pfxInk(x, y, n, big) {
+  pfxFlash(x, y, big ? 9 : 5, '#7ff0e0', 0.06);
+  // Tinte: mehrere dunkle Wolken, langsamer und länger als Rauch, damit sie sich ausbreitet und stehen bleibt
+  for (let i = pfxN(big ? 5 : 3); i-- > 0; ) {
+    const [vx, vy] = pfxDir(R(0, TAU), R(10, big ? 60 : 35));
+    pfxAdd(PK.SMOKE, x + R(-6, 6), y + R(-6, 6), vx, vy, R(1.1, big ? 2 : 1.5), {
+      c: Math.random() < 0.3 ? '#4a3070' : '#2a2050', // dunkles Tintenviolett, vor dem schwarzen Himmel noch lesbar
+      s: (big ? 1.4 : 0.9) * R(0.8, 1.2),
+      d: 2.2,
+      w: R(-0.4, 0.4),
+      a: R(0.75, 0.95),
+      drift: PFX_CFG.scroll
+    });
+  }
+  // Leuchtfunken: wenige, langsam treibend und flackernd (Glutkörner ohne Aufstieg)
+  for (let i = pfxN(n * 0.4); i-- > 0; ) {
+    const [vx, vy] = pfxDir(R(0, TAU), R(8, big ? 70 : 45));
+    pfxAdd(PK.EMBER, x + R(-4, 4), y + R(-4, 4), vx, vy, R(0.6, 1.4), { c: Math.random() < 0.25 ? '#ff6ad5' : '#7ff0e0', d: 2 });
+  }
 }
 
 /** Schuss trifft einen Gegner: Funken (Metall) oder Schleimtropfen (Bio), zurück Richtung Schütze. */

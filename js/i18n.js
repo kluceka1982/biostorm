@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Was im Schlund lauert': 'What Lurks in the Abyss',
+  'Die Wesen des Tiefenschlunds haben ihre wahre Gestalt gezeigt: schwarze Haut, Reihen kalter Leuchtpunkte, Nadelzähne und blasse Perlaugen. Aalwürmer locken mit einem Köder vor dem Maul, Vampirkalmare spreizen ihre dornigen Arme.':
+    'The creatures of the Abyss have shown their true form: black skin, rows of cold lights, needle teeth and pale pearl eyes. Gulper eels dangle a lure before their jaws, vampire squids spread their thorny arms.',
+  'In den Laichballen zucken Embryonen mit leuchtenden Augen, unter den Gasblasen wehen Nesselfäden.':
+    'Embryos with glowing eyes twitch inside the spawn clusters, and stinging threads drift beneath the gas bladders.',
+  'Wer getroffen wird, zerfließt in einer dunklen Tintenwolke, in der die letzten Lichter verlöschen.':
+    'Whatever you hit dissolves into a dark cloud of ink as its last lights die out.',
   'Der Leitrochen erwacht': 'The Storm Ray Awakens',
   'Aus dem Abgrund steigt ein Zitterrochen mit Nadelzähnen, Perlaugen und gekrümmten Hörnern, zwischen denen Funken springen. Seine Elektroorgane glühen auf, während er Ladung sammelt.':
     'A torpedo ray rises from the abyss, all needle teeth, pearl eyes and curved horns with sparks leaping between them. Its electric organs flare as it gathers charge.',
