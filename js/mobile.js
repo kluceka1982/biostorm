@@ -482,8 +482,12 @@ function mobBuzz(i, fx, scale = 1) {
   link('manifest', 'manifest.webmanifest');
   link('apple-touch-icon', 'icons/icon-180.png');
   // Service Worker nur auf sicheren Seiten (https oder localhost); Fehler beim Registrieren bleiben still
-  if ('serviceWorker' in navigator && (location.protocol == 'https:' || /^(localhost|127\.)/.test(location.hostname)))
-    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator && (location.protocol == 'https:' || /^(localhost|127\.)/.test(location.hostname))) {
+    // Die Skripte hängt der Ladebildschirm erst nach und nach ein (js/loader.js): ist die Seite schon fertig, gleich anmelden
+    const reg = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (document.readyState == 'complete') reg();
+    else addEventListener('load', reg);
+  }
 })();
 
 // Start: Handy erkannt? Dann gleich im Handy-Layout beginnen (sonst erst beim ersten Fingertipp)

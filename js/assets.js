@@ -7,13 +7,19 @@
    Klänge laufen über <audio> und gehen in beiden Fällen direkt aus den Dateien.
 
    Feinere Grafiken: Ist eine PNG doppelt so groß wie das eingebaute Sprite, wird sie mit doppelter
-   Pixeldichte angezeigt (gleiche Größe im Spiel, mehr Details). */
+   Pixeldichte angezeigt (gleiche Größe im Spiel, mehr Details).
+
+   Ladebildschirm (js/loader.js): Jede angeforderte Datei meldet sich mit loadWant, jede fertige (geladen oder
+   fehlgeschlagen) mit loadGot. So wartet der Lader, bis alle Grafiken da sind, bevor das Spiel startet. */
 (function () {
   const M = window.BIOSTORM_ASSETS;
   if (!M || window.BIOSTORM_NO_FILES) return;
   const dir = 'assets/',
     packed = window.BIOSTORM_PACKED || {},
-    local = location.protocol == 'file:';
+    local = location.protocol == 'file:',
+    // Meldungen an den Ladebildschirm (fehlt er, z. B. in tools/export.html, passiert nichts)
+    want = kind => typeof loadWant == 'function' && loadWant(kind),
+    got = kind => typeof loadGot == 'function' && loadGot(kind);
   /** Lädt Grafik f (Pfad relativ zu assets/) und ruft cb(bild) auf. */
   const img = (f, cb) => {
     const src = local ? packed[f] : dir + f;
@@ -22,8 +28,15 @@
       return;
     }
     const i = new Image();
-    i.onload = () => cb(i);
-    i.onerror = () => console.warn('Grafik fehlt, nutze eingebaute:', f);
+    want('img');
+    i.onload = () => {
+      cb(i);
+      got('img');
+    };
+    i.onerror = () => {
+      console.warn('Grafik fehlt, nutze eingebaute:', f);
+      got('img');
+    };
     i.src = src;
   };
   /** Breite eines eingebauten Sprites in Spielpixeln (für die Pixeldichte geladener Dateien). */
@@ -68,8 +81,23 @@
   const aud = (f, cb) => {
     const a = new Audio();
     a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => cb(a), { once: true });
-    a.addEventListener('error', () => console.warn('Klang fehlt, nutze Synthesizer:', f), { once: true });
+    want('aud');
+    a.addEventListener(
+      'canplaythrough',
+      () => {
+        cb(a);
+        got('aud');
+      },
+      { once: true }
+    );
+    a.addEventListener(
+      'error',
+      () => {
+        console.warn('Klang fehlt, nutze Synthesizer:', f);
+        got('aud');
+      },
+      { once: true }
+    );
     a.src = dir + f;
     a.load();
   };

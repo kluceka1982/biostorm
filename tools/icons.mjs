@@ -17,6 +17,7 @@ const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..'
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
+await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)
 await page.waitForFunction(() => typeof SP != 'undefined' && SP.ship0 && SP.ship0[2] && SP.ship0[2].img, null, { timeout: 30000 });
 fs.mkdirSync(path.join(root, 'icons'), { recursive: true });
 /**

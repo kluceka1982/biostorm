@@ -787,5 +787,11 @@ function frame(now) {
   MOUSE.wheel = 0; // Mausrad-Schritte gelten nur für diesen Frame
   requestAnimationFrame(frame);
 }
-cv.focus();
-requestAnimationFrame(frame);
+/** Startet die Hauptschleife. Mit Ladebildschirm (js/loader.js) erst, wenn Bilder, Klänge und Grafikkarte bereit sind. */
+function bootGame() {
+  cv.focus();
+  lastT = performance.now(); // die Ladezeit zählt nicht als erstes dt
+  requestAnimationFrame(frame);
+}
+if (typeof loadDone == 'function') loadDone(bootGame);
+else bootGame();

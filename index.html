@@ -26,6 +26,10 @@
 <script src="lib/peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
 <script src="lib/pixi.min.js"></script>
+<!-- Spielskripte in fester Reihenfolge. Sie stehen in einem <template> und laufen nicht von selbst: Der
+     Ladebildschirm (js/loader.js, darunter) hängt sie der Reihe nach ein und lädt danach Bilder, Klänge und die
+     Grafikkarte vor. Neue Skripte hier eintragen, nicht als eigene Tags. data-local = nur beim Doppelklick. -->
+<template id="gameScripts">
 <script src="js/core.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/mobile.js"></script>
@@ -90,8 +94,10 @@
 <script src="js/net.js"></script>
 <script src="js/dev.js"></script>
 <script src="assets/manifest.js"></script>
-<script src="assets/packed.js"></script>
+<script src="assets/packed.js" data-local></script>
 <script src="js/assets.js"></script>
 <script src="js/main.js"></script>
+</template>
+<script src="js/loader.js"></script>
 </body>
 </html>

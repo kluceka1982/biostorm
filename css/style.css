@@ -218,3 +218,5 @@ body.mob-play #mob .mstick,body.mob-play #mob .mbomb,body.mob-play #mob .mreso,b
 @keyframes mobturn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 /* Unsichtbares Eingabefeld für den Raumcode (holt die Bildschirmtastatur) */
 #mob .mcode{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;font-size:16px}
+/* Ladebildschirm (js/loader.js): eigener Canvas über dem Spielfeld, blendet am Ende aus und entfernt sich */
+#load{z-index:3;pointer-events:none;image-rendering:pixelated}

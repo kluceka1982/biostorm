@@ -566,7 +566,10 @@ PIXI.autoDetectRenderer({
   background: '#000000',
   resolution: 1,
   autoDensity: false,
-  powerPreference: 'high-performance'
+  powerPreference: 'high-performance',
+  // Unbenutzte Texturen erst nach etwa 5 Minuten (statt 1 Minute) vom Grafikspeicher werfen: Der Ladebildschirm
+  // lädt alle Sprites vor (js/loader.js), sie sollen nicht schon während einer Minute im Menü wieder verschwinden
+  textureGCMaxIdle: 60 * 60 * 5
 })
   .then(r => {
     GX.renderer = r;

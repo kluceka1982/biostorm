@@ -576,6 +576,7 @@ for (const n of crews) {
       window.requestAnimationFrame = () => 0; // frame() nie aufrufen, wir rechnen selbst
     });
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
+    await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)
     await page.waitForTimeout(300);
     results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, nocoop: !!process.env.BAL_NOCOOP, noreso: !!process.env.BAL_NORESO }));
     await page.close();

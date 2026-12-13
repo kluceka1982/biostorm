@@ -57,7 +57,9 @@ async function check(browser, address) {
     if (m.type() == 'error' && !/peerjs|ERR_|net::/i.test(m.text())) errors.push(m.text());
   });
   await page.goto(address);
-  await wait(2000);
+  // Ladebildschirm abwarten (js/loader.js): erst danach läuft das Spiel
+  await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 });
+  await wait(1000);
   // Intro überspringen: Klick weckt den Ton, Esc springt weiter
   await page.mouse.click(400, 300);
   await wait(1000);
