@@ -590,9 +590,9 @@ function pfxHowl(x, y, n, big) {
 /* ---------- 5. Klänge der Grotte (Musik lv9 in js/echoart.js, ab v0.5.39) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
-MIX.howlDrip = 0.09;
-MIX.howlClick = 0.05;
-MIX.howlCry = 0.09;
+MIX.howlDrip = 0.16;
+MIX.howlClick = 0.14;
+MIX.howlCry = 0.2;
 MIX.howlThroat = 0.2;
 
 /**
