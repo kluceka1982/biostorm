@@ -406,7 +406,7 @@ function gateBreak(b, o) {
 /** Schranke zeichnen: Glieder aus dem Kachel-Sprite über die ganze Breite, Risse je nach Schaden. */
 function drawGate(b) {
   const [l, r] = gateSpan(b),
-    S = SP['gate' + b.th] || SP.gatemech,
+    S = nestSpr('gate' + b.th) || SP.gatemech, // Kern: Muskelstrang (js/nestart.js)
     x0 = lx(l),
     x1 = lx(r),
     y = lx(b.y) - S.h / 2,
@@ -427,6 +427,7 @@ function drawGate(b) {
       if (dmg > 0.6) gxLine(cx, cy, cx + 4, cy - 2, 1, '#06070a', 0.9);
     }
   }
+  if (b.th == 'hive' && nestOn()) nestGateFx(x0, lx(b.y), tw, n, b.sd); // Kern: Pusteln, Klammern, Schleim (js/nestart.js)
   // Brutnest: Membran glüht grün, solange sie nachwächst (Frostschweif: Eis glimmt hellblau beim Zufrieren)
   if (b.grow) gxGlowLine(x0, lx(b.y), x1, lx(b.y), 6, b.th == 'ice' ? '#bfefff' : '#9cff6a', 0.25 + 0.15 * Math.sin(tt * 8));
   // Kern: Nervenkerne pulsieren hell (Schwachstelle zeigt sich durch Leuchten, nicht durch Text)
@@ -435,7 +436,7 @@ function drawGate(b) {
     const cx = lx(gateCoreX(b, c)),
       cy = lx(b.y);
     gxGlow(cx, cy, 12, '#ff6ad5', 0.45 + 0.25 * Math.sin(tt * 6 + c.f * 9));
-    spr(SP.gateCore, gateCoreX(b, c), b.y, { fl: c.flash > 0 });
+    spr(nestSpr('gateCore'), gateCoreX(b, c), b.y, { fl: c.flash > 0 });
   }
 }
 

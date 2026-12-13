@@ -25,7 +25,10 @@
 RAMP.nestBruise = ['#0e0509', '#24091a', '#3d1028', '#5a1a36', '#7a2a48', '#a04a62'];
 RAMP.nestPus = ['#141208', '#2e2a10', '#54501e', '#7a7a3a', '#a8a050', '#d8d080'];
 RAMP.nestSick = ['#120a0c', '#2a171b', '#4a2a30', '#74464a', '#a07070', '#d0a8a0'];
-for (const k of ['nestBruise', 'nestPus', 'nestSick']) RGB[k] = RAMP[k].map(rgbOf);
+// Gedämpftes Kern-Violett für die Kern-Hindernisse (ab v0.5.22): dunkler und matter als RAMP.purple,
+// damit die Klumpen nicht heller leuchten als die Gegner
+RAMP.nestHive = ['#0a0510', '#1a0b22', '#2e1438', '#46214f', '#643468', '#8c5488'];
+for (const k of ['nestBruise', 'nestPus', 'nestSick', 'nestHive']) RGB[k] = RAMP[k].map(rgbOf);
 
 /** Feste Farben der Zusätze: Schleim, Eiter in Rissen, Pustelkern/-glanz/-hof, Glanzpunkt, Larvenschatten. */
 const NEST_COL = {
@@ -480,7 +483,14 @@ buildNestHiveSprites();
  * Kerns bleiben (Rost + violettes Fleisch). Nur Optik: gleiche Bildgrößen wie rockH/rockXLH/cratehive,
  * die Trefferzone bleibt der Kreis aus G.ob.
  */
+const NEST_ROCK = {
+  // Pustelnester [u, v, r] im Bild der Kern-Klumpen; nestRockFx lässt dieselben Stellen pochen
+  pust: [[-0.55, 0.5, 0.14], [0.55, 0.48, 0.12], [0.12, 0.55, 0.1], [-0.62, -0.1, 0.1]],
+  // Auge des großen Klumpens: Mitte u, v und Radien rx, ry im Bild (−1…1)
+  eye: [-0.28, 0.42, 0.22, 0.14]
+};
 function buildNestHiveRocks() {
+  const P = NEST_ROCK.pust;
   /**
    * Formfunktion eines Klumpens: n = Größe in Spielpixeln, s = Musterversatz, eye = mit Auge (nur groß).
    * Aufbau von unten nach oben: Fleischbeulen (Grundmasse), darauf zwei verdrehte Rostbleche mit Nieten und
@@ -512,8 +522,9 @@ function buildNestHiveRocks() {
 
       // Auge (nur der große Klumpen): gelbe Iris mit Schlitzpupille unter einem schweren Lid, roter Hof
       if (eye) {
-        const ex = (u + 0.28) / 0.22,
-          ey = (v - 0.42) / 0.14,
+        const [eu, ev, erx, ery] = NEST_ROCK.eye,
+          ex = (u - eu) / erx,
+          ey = (v - ev) / ery,
           eq = ex * ex + ey * ey;
         if (eq < 1) {
           if (ey < -0.35) return Pt(hf + 1.5, RAMP.nestBruise, { t: 1 }); // Lid hängt über die obere Hälfte
@@ -541,11 +552,11 @@ function buildNestHiveRocks() {
       }
 
       // Fleisch: Pustelnester, nasse Glanzpunkte, Poren, sonst kranke Haut mit Blutergüssen
-      const p = nestPust(u, v, hf, [[-0.55, 0.5, 0.14], [0.55, 0.48, 0.12], [0.12, 0.55, 0.1], [-0.62, -0.1, 0.1]]);
+      const p = nestPust(u, v, hf, P);
       if (p) return Un(strut, p);
       if (nestWet(u, v, 0.35, 0.22, 0.06) || nestWet(u, v, -0.42, 0.18, 0.05)) return Un(strut, { h: hf + 1, c: NEST_COL.wet });
       for (const [pu, pv] of [[0.05, 0.3], [0.5, -0.35], [-0.1, 0.72]]) if (Math.hypot(u - pu, v - pv) < 0.05) return Un(strut, { h: hf - 1, c: '#1a0508' });
-      return Un(strut, nestSkin(u, v, hf * 0.8, s, { vk: 1.3 }));
+      return Un(strut, nestSkin(u, v, hf * 0.8, s, { m: RAMP.nestHive, vk: 1.3 }));
     };
   };
   SP.rockK = mkSpr(24, 24, lump(24, 7, false));
@@ -568,7 +579,51 @@ function buildNestHiveRocks() {
       if (nestVein(u, v, 6, 1.4)) return Pt(h, RAMP.purple, { t: -2 });
       return { h, c: r < 0.2 ? '#eaff9a' : r < 0.36 ? '#c6e060' : '#8aa040' };
     }
-    return nestSkin(u, v, h, 6, { m: RAMP.purple });
+    return nestSkin(u, v, h, 6, { m: RAMP.nestHive });
+  });
+
+  // Schranke (Glied, 16 x 16, wird gekachelt): gedrehter Strang aus violetten Muskelfasern wie ein Tau,
+  // dunkle Adern dazwischen, nasser Glanz oben. Die Fasern hängen nur von ganzen Vielfachen von πu ab,
+  // darum gehen die Glieder ohne Naht ineinander über. Pusteln, Klammern und Tropfen setzt nestGateFx
+  // je Glied unterschiedlich darüber, damit das Band nicht wie gestempelt aussieht.
+  SP.gatehiveN = mkSpr(16, 16, (u, v) => {
+    const edge = 0.74 + 0.1 * Math.cos(Math.PI * u * 2);
+    if (Math.abs(v) > edge) return null;
+    const h = (1 - (v / edge) ** 2) * 6;
+    if (v < -edge * 0.45 && Math.abs(Math.sin(Math.PI * u * 2 + 1)) < 0.35) return { h: h + 1, c: '#c8a0d0' }; // nasser Glanz
+    // Tau-Fasern: schräge Bänder, die über das ganze Glied laufen (2 Windungen je Glied)
+    const tw = Math.sin(v * 9 - Math.PI * u * 4);
+    if (tw > 0.75) return Pt(h - 0.5, RAMP.nestBruise, { t: -1 }); // Furche zwischen den Fasern
+    if (Math.abs(Math.sin(v * 17 + Math.PI * u * 2) + 0.3 * Math.cos(Math.PI * u * 6)) < 0.1) return Pt(h, RAMP.red, { t: -2 }); // Ader
+    return Pt(h, RAMP.nestHive, { t: tw < -0.5 ? 1 : 0 });
+  });
+
+  // Nervenkern der Schranke: der helle, pinke Kern bleibt das Ziel; drumherum ein wulstiges Lid aus
+  // violettem Fleisch mit Wimpern aus Nervenfasern, wie ein Auge, das aus dem Strang starrt
+  SP.gateCoreN = mkSpr(12, 12, (u, v) => {
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    if (r < 0.3) return { h: 7, c: r < 0.15 ? '#fff4c8' : '#ff6ad5' };
+    if (r < 0.4) return Pt(6, RAMP.red, { t: 0 }); // blutiger Hof um den Kern
+    const da = Math.abs((((((a * 10) / TAU) % 1) + 1.5) % 1) - 0.5);
+    if (r > 0.82 && r < 0.98 && da < 0.08) return Pt(3, RAMP.nestSick, { t: 1 }); // Nervenfasern
+    const h = ell(u, v, 0, 0, 0.85, 0.85, 6);
+    if (!h) return null;
+    if (nestWet(u, v, -0.42, -0.45, 0.1)) return { h: h + 1, c: '#f4e0ff' };
+    return Pt(h, nestBruise(u, v, 33) ? RAMP.nestBruise : RAMP.nestHive, { t: nestVein(u, v, 33, 1.5) ? -2 : 0 });
+  });
+
+  // Wrack (Rest eines abgeschossenen Kern-Gegners, 14 x 10): verbogenes Rostblech, aus dem Fleisch
+  // und ein Rest Sehne hängt, ein paar Pusteln
+  SP.wreckN = mkSpr(14, 10, (u, v) => {
+    const hb = secBox(u, v, 0.9, 0.7, 2) * (0.5 + vnoise(u * 6, v * 6));
+    const flesh = ell(u, v, 0.2, 0.25, 0.5, 0.55, 2.6);
+    if (flesh > hb) {
+      const p = nestPust(u, v, flesh, [[0.35, 0.3, 0.2]]);
+      if (p) return p;
+      return nestSkin(u, v, flesh, 35, { m: RAMP.nestHive, vk: 1.6 });
+    }
+    return Pt(hb, nestVein(u, v, 35, 1.2) ? RAMP.nestBruise : RAMP.rust, { t: -1 });
   });
 }
 buildNestHiveRocks();
@@ -787,4 +842,78 @@ function nestVineRoot(x, y, fl) {
   gxCircle(x - 2, y + 2.5, 1, NEST_COL.pust);
   gxCircle(x, y, 2.2 + Math.sin(tt * 5) * 0.4, '#2a0306');
   gxCircle(x - 2, y - 2.5, 0.8, NEST_COL.wet, 0.7);
+}
+
+/* ---------- 3b. Bewegtes an den Kern-Hindernissen (ab v0.5.22, aus drawObstacle) ---------- */
+
+/**
+ * Kern-Klumpen leben: die Pusteln pochen im Doppelschlag, unten tropft Schleim, und der große Klumpen
+ * blinzelt mit seinem Auge und schaut dem nächsten Schiff nach. b = Hindernis aus G.ob, x/y = Mitte und
+ * d = gezeichnete Größe in Spielpixeln. Nur Zeichnen, ändert keinen Zustand.
+ */
+function nestRockFx(b, x, y, d) {
+  const hr = d / 2, // Bildradius: (u, v) im Sprite = Versatz / hr
+    s = (b.sd || 0) * 0.137; // eigener Takt je Klumpen
+  // Pusteln: Doppelschlag (stark, schwach, Pause), etwas versetzt je Pustel
+  NEST_ROCK.pust.forEach(([pu, pv, pr], j) => {
+    const beat = Math.max(0, Math.sin(tt * 6 + s + j * 0.7)) * (Math.sin(tt * 3 + s) > 0 ? 1 : 0.4);
+    gxCircle(x + pu * hr, y + pv * hr, pr * hr * (0.5 + 0.35 * beat), NEST_COL.pust, 0.25 + 0.5 * beat);
+  });
+  // Schleim tropft unten aus der Masse
+  nestDrip(x - hr * 0.2, y + hr * 0.78, tt * 0.45 + s, hr > 15 ? 5 : 3, NEST_COL.slime);
+  if (hr > 15) nestDrip(x + hr * 0.45, y + hr * 0.7, tt * 0.38 + s + 0.5, 4, '#b07ac0');
+  if (b.r < 36) return; // nur der große Klumpen hat ein Auge
+  // Auge: Iris schaut zum nächsten lebenden Schiff
+  const [eu, ev, erx, ery] = NEST_ROCK.eye,
+    ex = x + eu * hr,
+    ey = y + ev * hr,
+    rx = erx * hr,
+    ry = ery * hr;
+  let tx = ex,
+    ty = ey + 20, // ohne Schiff: Blick nach unten
+    best = 1e9;
+  for (const p of G.players || []) {
+    if (!alive(p)) continue;
+    const dd = Math.hypot(lx(p.x) - ex, lx(p.y) - ey);
+    if (dd < best) [best, tx, ty] = [dd, lx(p.x), lx(p.y)];
+  }
+  const a = Math.atan2(ty - ey, tx - ex),
+    ox = Math.cos(a) * rx * 0.45,
+    oy = Math.sin(a) * ry * 0.35;
+  gxCircle(ex, ey, ry * 0.95, '#9aa030'); // Augapfel, gelblich trüb
+  gxCircle(ex + ox, ey + oy, ry * 0.75, NEST_COL.eye);
+  gxRect(snap(ex + ox - 0.5), snap(ey + oy - ry * 0.7), 1, ry * 1.4, NEST_COL.pupil); // Schlitzpupille
+  // Blinzeln: alle paar Sekunden senkt sich das schwere Lid kurz über das ganze Auge
+  const cyc = (tt * 0.3 + s) % 1,
+    shut = cyc < 0.05 ? 1 - Math.abs(cyc - 0.025) / 0.025 : 0;
+  const lid = 0.35 + 0.65 * shut; // Anteil des Auges, den das Lid bedeckt (offen hängt es halb)
+  gxRect(ex - rx, ey - ry, rx * 2, ry * 2 * lid, '#3d1028');
+  gxRect(ex - rx, ey - ry + ry * 2 * lid - 0.5, rx * 2, 0.5, '#7a2a48'); // Lidkante
+}
+
+/**
+ * Bewegtes an einer Kern-Schranke: je Glied (fest über hash, also ohne Flackern) eine pochende Pustel,
+ * eine Rostklammer oder ein Schleimfaden, der nach unten tropft. x0/x1 = Enden, y = Mitte, tw = Gliedbreite,
+ * n = Zahl der Glieder, sd = Muster der Schranke. Nur Zeichnen.
+ */
+function nestGateFx(x0, y, tw, n, sd) {
+  for (let i = 0; i < n; i++) {
+    const kind = hash(i, sd + 41),
+      cx = x0 + tw * (i + 0.25 + 0.5 * hash(i + 3, sd)),
+      side = hash(i + 9, sd) > 0.5 ? 1 : -1;
+    if (kind < 0.3) {
+      // Pustel, pocht im Doppelschlag
+      const beat = Math.max(0, Math.sin(tt * 6 + i)) * (Math.sin(tt * 3 + i * 0.5) > 0 ? 1 : 0.4);
+      gxCircle(cx, y + side * 2.5, 2.6, NEST_COL.pustRim);
+      gxCircle(cx, y + side * 2.5, 1.6 + beat * 0.6, NEST_COL.pust);
+      gxCircle(cx - 0.5, y + side * 2.5 - 0.5, 0.5, NEST_COL.pustLit, 0.8);
+    } else if (kind < 0.45) {
+      // Rostklammer quer über den Strang
+      gxRect(snap(cx - 1), y - 5, 2, 10, '#6a3d22');
+      gxRect(snap(cx - 1), y - 5, 0.5, 10, '#9a6038');
+      gxRect(snap(cx - 0.5), y - 0.5, 1, 1, '#9aaac0');
+    } else if (kind < 0.7) {
+      nestDrip(cx, y + 4.5, tt * 0.4 + hash(i + 5, sd), 4, i % 2 ? NEST_COL.slime : '#b07ac0');
+    }
+  }
 }
