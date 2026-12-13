@@ -785,7 +785,7 @@ function iceMid(u, v, x, y, W, H) {
 const bgGraveHole = (u, v, W, H) => bgFbm(u, v, 160, 3, W, H, 101) + (bgFbm(u, v, 20, 2, W, H, 102) - 0.5) * 0.25;
 
 /**
- * Rostfahne auf Rumpfplatten (ab v0.5.26): unter der oberen Plattenfuge (Nieten) läuft Rost in schmalen Streifen
+ * Rostfahne auf Rumpfplatten (ab v0.5.28): unter der oberen Plattenfuge (Nieten) läuft Rost in schmalen Streifen
  * nach unten. Spalten von 2 Pixeln, etwa jede siebte trägt eine Fahne mit eigener Länge. rowH = Plattenhöhe.
  * Liefert die Stärke 0 (kein Rost) bis 1 (direkt unter der Niete).
  */
@@ -799,7 +799,7 @@ function graveRust(u, v, rowH, seed) {
 }
 
 /**
- * Blick durch ein Loch im Rumpf auf das Gerippe eines tieferen Wracks (ab v0.5.26): gewaltige Spanten wie Rippen
+ * Blick durch ein Loch im Rumpf auf das Gerippe eines tieferen Wracks (ab v0.5.28): gewaltige Spanten wie Rippen
  * eines toten Riesen, leicht gebogen, an einem Kiel aufgereiht; einige fehlen, dahinter das schwarze All mit
  * wenigen Sternen. Alles deutlich dunkler als der Rumpf davor, damit die Tiefe lesbar ist.
  * Nahtlos: Spantenabstand 20 teilt 640, die Biegung ist ein Sinus über die volle Breite.
@@ -834,7 +834,7 @@ function graveDeep(u, v, x, y, W, H) {
 
 /**
  * Boden des Schiffsfriedhofs: Rumpfplatten eines riesigen Wracks in kaltem, fast schwarzem Stahl, fast alle
- * Lichter tot (nur selten glimmt Bernstein). Ab v0.5.26 laufen Rostfahnen von den Nieten nach unten, und durch
+ * Lichter tot (nur selten glimmt Bernstein). Ab v0.5.28 laufen Rostfahnen von den Nieten nach unten, und durch
  * die großen Löcher sieht man auf das Gerippe eines noch tieferen Wracks (graveDeep). Die Lochränder sind
  * schmal verkohlt, nur selten glimmt dort noch Glut.
  */
@@ -879,7 +879,7 @@ function graveDebris(u, v, W, H) {
 }
 
 /**
- * Toter Raumfahrer, der zwischen den Wracks treibt (ab v0.5.26): Helm mit dunklem Visier (ein matter
+ * Toter Raumfahrer, der zwischen den Wracks treibt (ab v0.5.28): Helm mit dunklem Visier (ein matter
  * Bernsteinreflex), Rumpf mit Tornister, Arme und Beine schlaff abgespreizt, in jeder Zelle anders gedreht.
  * Etwa jede zwanzigste Zelle (80 Pixel, teilt 480 und 640) hat einen (Phil: selten). Liefert null oder { val (Helligkeit 0..1), visor, glint }.
  */
@@ -913,7 +913,7 @@ function bgSegD(p, q, x0, y0, x1, y1) {
 
 /**
  * Schwebende Ebene des Schiffsfriedhofs: treibende Wrackteile mit Schatten, kalter Staubschleier, dazu ab
- * v0.5.26 tote Raumfahrer in bleichen Anzügen (graveCorpse), die langsam zwischen den Trümmern treiben.
+ * v0.5.28 tote Raumfahrer in bleichen Anzügen (graveCorpse), die langsam zwischen den Trümmern treiben.
  */
 function graveMid(u, v, x, y, W, H) {
   const b = graveCorpse(u, v, W, H);
@@ -1055,43 +1055,52 @@ function forgeMid(u, v, x, y, W, H) {
 /* ---------- Singularität (Schwarzes Loch mit Akkretionsscheibe) ---------- */
 
 /**
- * Boden der Singularität: Ströme der Akkretionsscheibe ziehen schräg durch das Bild. Glühende Gasbänder
- * (lang gestreckt, von einem zweiten Rauschen verbogen) in Orange und Violett über fast schwarzem Grund,
- * dazu zu Bögen verzogene Sterne (gekrümmtes Licht). Das Loch selbst ist nicht im Bild: Man fliegt durch
- * die Scheibe hindurch.
+ * Boden der Singularität (ab v0.5.26 im Stil des Horizontfressers): fast schwarzer Abgrund, Licht nur aus der
+ * Akkretionsscheibe. Wenige, schmale Glutströme ziehen schräg durch das Bild, ihr Kern glüht weißorange, der Saum
+ * verglimmt violett. Sterne sind von der Gezeitenkraft zu langen Fäden zerrissen, die zum Loch (nach oben) zeigen
+ * (Spaghettifizierung: heller Kopf unten, verblassender Schweif oben). Vereinzelt liegen kleine Schlünde im Boden:
+ * ein schwarzer Kern mit orangem Photonenring und violettem Linsenhof. Das Loch selbst ist nicht im Bild.
  */
 function voidFar(u, v, x, y, W, H) {
-  // Verbiegung: die Bänder schwingen langsam hin und her
+  // Kleiner Schlund: schwarzer Kern, dünner Photonenring, schwacher violetter Hof
+  const m = bgCell(u, v, 120, W, H, 176);
+  if (hash(m.id, 177) > 0.6) {
+    const r = 5 + hash(m.id, 178) * 6,
+      d = Math.hypot(m.dx, m.dy * 1.25); // leicht gekippt wie der Boden
+    if (d < r) return rampPick(RGB.abyss, 0, x, y, 0, 0);
+    if (d < r + 1.2) return rampPick(RGB.disk, 0.75 + (m.dy > 0 ? 0.2 : 0), x, y, 3, 5);
+    if (d < r * 2.2 && Math.abs(((Math.atan2(m.dy, m.dx) + d * 0.35) / TAU) * 5 % 1) < 0.18)
+      return rampPick(RGB.aether, 0.45 - (d - r) / (r * 1.2) * 0.35, x, y, 0, 3); // eingesogene Spiralfäden
+  }
+  // Verbiegung: die Ströme schwingen langsam hin und her
   const bend = (bgFbm(u, v, 160, 2, W, H, 171) - 0.5) * 90,
-    // Strömung schräg: Leseposition entlang einer Diagonale verschoben (Periode bleibt erhalten, weil
-    // die Verschiebung selbst periodisch ist)
+    // Strömung schräg: Leseposition entlang einer Diagonale verschoben (Verschiebung selbst periodisch)
     sv = v + bend + u * 0.5,
     band = pn(u / 160, sv / 8, W / 160, H / 8) * 0.6 + pn(u / 40, sv / 4, W / 40, H / 4) * 0.4,
     heat = bgFbm(u, v, 160, 3, W, H, 172);
-  // Gekrümmte Sterne: kurze Bögen statt Punkte (Zellkern + Bogen um eine zufällige Mitte)
-  const c = bgCell(u, v, 20, W, H, 173);
-  if (hash(c.id, 174) > 0.55) {
-    const a = hash(c.id, 175) * TAU,
-      rr = 4 + hash(c.id, 176) * 6,
-      ox = Math.cos(a) * rr,
-      oy = Math.sin(a) * rr,
-      d = Math.abs(Math.hypot(c.dx + ox, c.dy + oy) - rr),
-      along = Math.hypot(c.dx, c.dy);
-    if (d < 0.35 && along < 3) return along < 0.8 ? [...BG_LIT.aetherHot] : rgbOf('#6e54c2');
+  // Zerrissene Sterne: senkrechte Fäden, unten ein heller Kopf, nach oben dünner und dunkler
+  const c = bgCell(u, v, 24, W, H, 173);
+  if (hash(c.id, 174) > 0.5) {
+    const len = 6 + hash(c.id, 175) * 14,
+      up = -c.dy; // Abstand über dem Kopf
+    if (Math.abs(c.dx) < 0.45 && up > -0.8 && up < len) {
+      if (up < 0.8) return hash(c.id, 176) > 0.7 ? [...BG_LIT.aetherHot] : rampPick(RGB.disk, 0.85, x, y, 3, 5);
+      return rampPick(RGB.aether, 0.55 - (up / len) * 0.5, x, y, 0, 4);
+    }
   }
-  // Glühende Gasbänder: Farbe nach Hitze (orange heiß, violett kühler), sonst fast schwarzer Grund
-  if (band > 0.62) {
-    const k = (band - 0.62) * 2.6;
-    return heat + BAY[(y & 3) * 4 + (x & 3)] * 0.06 > 0.55
-      ? rampPick(RGB.disk, k * 0.9 + 0.05, x, y, 0, 4)
-      : rampPick(RGB.abyss, k + 0.1, x, y, 0, 5);
+  // Glutströme: nur der schmale Kamm des Bandes leuchtet (Kern weißorange, Saum dunkelrot und violett)
+  if (band > 0.63) {
+    const k = (band - 0.63) * 3;
+    if (heat + BAY[(y & 3) * 4 + (x & 3)] * 0.06 > 0.5) return rampPick(RGB.disk, k * 1.1 + 0.15, x, y, 0, 5);
+    return rampPick(RGB.aether, k * 0.75 + 0.05, x, y, 0, 3);
   }
-  return rampPick(RGB.abyss, Math.max(0, band - 0.35) * 0.5, x, y, 0, 2);
+  // Grund: sehr dunkles Violett, zu den Strömen hin etwas heller (violetter Staub)
+  return rampPick(RGB.abyss, 0.12 + Math.max(0, band - 0.4) * 0.7, x, y, 0, 3);
 }
 
 /**
  * Prüft, ob bei (u, v) eine Gravitationslinse der mittleren Ebene liegt: ein Ring aus verbogenem Licht um
- * einen unsichtbaren dunklen Körper (Einstein-Ring). Liefert null oder { k: Helligkeit 0..1, core }.
+ * einen unsichtbaren dunklen Körper (Einstein-Ring). Liefert null oder { k: Helligkeit 0..1, core, hot (oranger statt violetter Ring) }.
  */
 function voidLens(u, v, W, H) {
   const c = bgCell(u, v, 80, W, H, 181);
@@ -1103,31 +1112,38 @@ function voidLens(u, v, W, H) {
   if (ring > 1.4) return null;
   // Ring nicht gleichmäßig: auf einer Seite heller (Lichtquelle dahinter)
   const side = 0.5 + 0.5 * Math.cos(Math.atan2(c.dy, c.dx) - hash(c.id, 184) * TAU);
-  return { k: (1 - ring / 1.4) * (0.4 + side * 0.6), core: false };
+  return { k: (1 - ring / 1.4) * (0.4 + side * 0.6), core: false, hot: hash(c.id, 189) > 0.5 }; // hot: oranger Photonenring
 }
 
-/** Schwebende Ebene der Singularität: Linsenringe mit dunklem Kern, treibende Trümmer, feiner Gasschleier. */
+/**
+ * Schwebende Ebene der Singularität: Linsenringe mit dunklem Kern (abwechselnd violett und als oranger
+ * Photonenring), Trümmer, die die Gezeitenkraft zu langen Splittern zum Loch hin (nach oben) zieht, und ein
+ * feiner Gasschleier.
+ */
 function voidMid(u, v, x, y, W, H) {
   const l = voidLens(u, v, W, H);
-  if (l)
-    return l.core
-      ? [0, 0, 0, 200]
-      : [...rampPick(RGB.aether, 0.3 + l.k * 0.7, x, y, 2, 5), Math.round(110 + l.k * 145)];
-  // Trümmer: kleine dunkle Splitter, untere Kante vom Scheibenlicht orange angestrahlt
+  if (l) {
+    if (l.core) return [0, 0, 0, 200];
+    const ramp = l.hot ? RGB.disk : RGB.aether;
+    return [...rampPick(ramp, 0.3 + l.k * 0.7, x, y, 2, 5), Math.round(110 + l.k * 145)];
+  }
+  // Trümmer: dunkle Splitter, nach oben lang gezogen; die Unterkante glüht im Licht der Scheibe,
+  // nach oben läuft ein Schweif aus zerrissenem Gestein aus
   const c = bgCell(u, v, 40, W, H, 185);
-  if (hash(c.id, 186) > 0.78) {
+  if (hash(c.id, 186) > 0.74) {
     const r = 1.5 + hash(c.id, 187) * 3,
-      d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 89, 6));
+      stretch = 1 + Math.max(0, -c.dy) / (r * 0.9), // oberhalb der Mitte zieht sich der Splitter lang
+      d = Math.hypot(c.dx * stretch, c.dy / (c.dy < 0 ? 3 : 1)) / (r * artJag(c.dx, c.dy, c.id % 89, 6));
     if (d < 1)
       return [
-        ...(c.dy > r * 0.3 && d > 0.6
-          ? rampPick(RGB.disk, 0.6, x, y, 2, 4)
-          : rampPick(RGB.abyss, 0.4 - c.dy * 0.05, x, y, 1, 4)),
+        ...(c.dy > r * 0.3 && d > 0.55
+          ? rampPick(RGB.disk, 0.55 + (d - 0.55), x, y, 2, 5)
+          : rampPick(RGB.abyss, 0.35 + c.dy * 0.04, x, y, 0, 3)),
         255
       ];
   }
   const g = bgFbm(u - v * 0.5, v, 80, 3, W, H, 188);
-  if (g > 0.66) return [...rampPick(RGB.aether, (g - 0.66) * 2, x, y, 0, 3), 50];
+  if (g > 0.68) return [...rampPick(RGB.aether, (g - 0.68) * 1.6, x, y, 0, 2), 45];
   return null;
 }
 
@@ -1429,7 +1445,7 @@ function fgGrave(edge, right, u, v, x, y) {
     jag = len - hash(Math.floor(v), k) * 3; // gezacktes Ende
   // Außenhaut am Rand
   if (edge < 3) return [...rampPick(RGB.hull, 0.3 + (v % 12 < 1 ? -0.2 : 0), x, y, 0, 3), 255];
-  // Ab v0.5.26: am Ende mancher Spanten hängt ein abgerissenes Kabel herab, mit Bernsteinglut an der Spitze
+  // Ab v0.5.28: am Ende mancher Spanten hängt ein abgerissenes Kabel herab, mit Bernsteinglut an der Spitze
   if (on && hash(k, 106) > 0.45) {
     const yb = k * 40 + 20 + (len - 3) ** 2 * 0.02, // Ansatz am Spant
       cx = len - 3 - Math.sin((v - yb) * 0.25) * 1.2, // pendelt leicht
@@ -1487,21 +1503,35 @@ function fgForge(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund der Singularität: dunkle Splitter, die vom Rand in Spiralbahnen nach innen gezogen werden
- * (schräg gestreckt), mit violettem Lichtrand; der Rand selbst flimmert als dünner Lichtbogen.
+ * Vordergrund der Singularität (ab v0.5.26): Fangarme des Horizontfressers greifen vom Rand herein. Jeder Arm
+ * krümmt sich nach unten (vom Loch weg, als taste er nach den Schiffen), ist fast schwarz-violett mit hellem
+ * Grat, trägt auf der Innenseite eine Reihe Saugnäpfe und endet in einer glühenden Klaue. Abschnitte von
+ * 200 Pixeln Höhe, nicht in jedem greift ein Arm. Am Rand selbst ein dünner violetter Saum.
+ * edge = Abstand zum Rand (0 bis 26).
  */
 function fgVoid(edge, right, u, v, x, y) {
-  const k = Math.floor(v / 30),
-    on = hash(k, right ? 201 : 202) > 0.3,
-    len = 10 + hash(k, right ? 203 : 204) * 16,
-    // Splitter neigt sich mit wachsendem Abstand vom Rand nach unten (Sog zur Mitte)
-    y0 = k * 30 + 15 + edge * 0.6,
-    half = 4.5 * (1 - edge / len),
-    dy = v - y0;
-  if (edge < 1.2 && pn(v / 6, 0, 160, 1) > 0.5) return [...BG_LIT.aether, 255];
-  if (!on || edge > len || Math.abs(dy) > half) return null;
-  if (Math.abs(dy) > half - 0.6) return [...BG_LIT.aether, 255];
-  return [...rampPick(RGB.abyss, dy < 0 ? 0.35 : 0.1, x, y, 0, 3), 255];
+  if (edge < 1.2 && pn(v / 6, 0, 160, 1) > 0.55) return [...BG_LIT.aether, 255];
+  const band = Math.floor(v / 200),
+    yy = v % 200,
+    on = hash(band * 2 + (right ? 1 : 0), 211) > 0.3;
+  if (!on || yy < 30 || yy > 190) return null;
+  // Mittellinie des Arms: läuft vom Rand (Wurzel bei yy0) schräg nach innen und biegt sich nach unten
+  const yy0 = 40 + hash(band, right ? 212 : 213) * 40,
+    reach = 18 + hash(band, right ? 214 : 215) * 7, // wie weit die Klaue hereinragt
+    t = edge / reach; // 0 am Rand, 1 an der Klaue
+  if (t > 1.08) return null;
+  const mid = yy0 + t * t * 70 + Math.sin(t * 5 + band) * 4, // Bogen nach unten
+    wd = 7 * (1 - t * 0.8) + 1,
+    dy = yy - mid;
+  // Klaue: gekrümmte Spitze am Ende, glüht
+  if (t > 0.9) return Math.abs(dy - (t - 0.9) * 30) < 1.4 * (1.1 - t) * 6 ? [...rampPick(RGB.disk, 0.95, x, y, 4, 5), 255] : null;
+  if (Math.abs(dy) > wd) return null;
+  // Saugnäpfe auf der Unterseite (zu den Schiffen): heller Ring, dunkle Mitte
+  const sk = (t * 9) % 1,
+    sd = Math.hypot((sk - 0.5) * (reach / 9), dy - wd * 0.45);
+  if (dy > 0 && t < 0.85 && sd < wd * 0.38) return sd < wd * 0.16 ? [...rampPick(RGB.abyss, 0, x, y, 0, 0), 255] : [...rampPick(RGB.aether, 0.65, x, y, 3, 4), 255];
+  if (dy < -wd + 1) return [...rampPick(RGB.aether, 0.45, x, y, 2, 3), 255]; // Grat oben
+  return [...rampPick(RGB.abyss, 0.25 - dy / wd * 0.1, x, y, 0, 3), 255];
 }
 
 /**
@@ -1713,7 +1743,7 @@ function wallGrave(u, v, x, y) {
   const burn = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.3;
   if (burn > 0.76) return rampPick(RGB.hull, 0, x, y, 0, 0);
   if (burn > 0.69) return rampPick(RGB.scorch, 0.1 + (0.76 - burn) * 4, x, y, 0, 3);
-  // Ab v0.5.26: Bullaugen (alle 32 x 48 Pixel, versetzt zu den Warnlichtern) mit dunklem Glas, in wenigen
+  // Ab v0.5.28: Bullaugen (alle 32 x 48 Pixel, versetzt zu den Warnlichtern) mit dunklem Glas, in wenigen
   // glimmt noch Bernstein; Rostfahnen laufen von den Plattenfugen nach unten
   const pu = (u % 32) - 24,
     pv = (v % 48) - 30,
@@ -1758,8 +1788,9 @@ function wallForge(u, v, x, y) {
 }
 
 /**
- * Wand in der Singularität: schwarzes, glasiges Gestein mit schrägen Bruchflächen; dünne Lichtadern
- * aus verbogenem Sternenlicht ziehen hindurch, auf den Kanten liegt violetter Schimmer.
+ * Wand in der Singularität (ab v0.5.26): schwarzes, glasiges Gestein mit schrägen Bruchflächen; die
+ * Kanten schimmern nur noch schwach violett, dünne Adern aus Scheibenglut ziehen hindurch, und vereinzelt
+ * starrt aus einer Platte ein Schlitzauge wie die Augen auf dem Panzer des Horizontfressers.
  */
 function wallVoid(u, v, x, y) {
   const W = WALL_TW,
@@ -1767,12 +1798,21 @@ function wallVoid(u, v, x, y) {
     c = bgCell(u, v, 16, W, H, 221),
     cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 221),
     e = c.d2 - c.d1;
-  if (bgRidge(u, v, 32, 3, W, H, 222) > 0.993) return BG_LIT.aether;
+  if (bgRidge(u, v, 32, 3, W, H, 222) > 0.994) return rampPick(RGB.disk, 0.7, x, y, 3, 5); // Glutader
   if (e < 0.7) return rampPick(RGB.abyss, 0, x, y, 0, 0);
-  if (cl.id != c.id && e < 1.6) return rampPick(RGB.aether, 0.35, x, y, 1, 3);
+  if (cl.id != c.id && e < 1.6) return rampPick(RGB.aether, 0.2, x, y, 0, 2);
+  // Schlitzauge in manchen Platten: oranger Ring, gelber Kern, schwarze senkrechte Pupille
+  if (hash(c.id, 225) > 0.9) {
+    const d = Math.hypot(c.dx, c.dy * 1.6);
+    if (d < 3.2) {
+      if (Math.abs(c.dx) < 0.55 && d < 2.6) return rampPick(RGB.abyss, 0, x, y, 0, 0);
+      return rampPick(RGB.disk, d < 2.2 ? 0.95 : 0.6, x, y, 3, 5);
+    }
+    if (d < 4.2) return rampPick(RGB.disk, 0.25, x, y, 1, 2); // Lidrand
+  }
   const a = hash(c.id, 223) * TAU,
     g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16;
-  return rampPick(RGB.abyss, 0.12 + hash(c.id, 224) * 0.25 + g * 0.4, x, y, 0, 4);
+  return rampPick(RGB.abyss, 0.14 + hash(c.id, 224) * 0.22 + g * 0.35, x, y, 0, 4);
 }
 
 /**

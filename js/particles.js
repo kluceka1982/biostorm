@@ -320,6 +320,7 @@ function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
   if (mat == 'rust' && typeof pfxRustBlast == 'function') return pfxRustBlast(x, y, n, c, big); // Wiedergänger: rostige Explosion (js/hulkart.js)
+  if (mat == 'crush') return pfxCrush(x, y, n, big); // Verschlungene werden zum Loch hin zerrissen
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);
@@ -389,6 +390,49 @@ function pfxSlag(x, y, n, big) {
   pfxDrops(x, y, big ? 6 : 3, '#ff6a2a', Math.PI / 2, 1.2, 40, 150); // flüssige Glut tropft ab
   pfxEmbers(x, y, n * 0.3, '#ffb070', big ? 16 : 8);
   pfxSmoke(x, y, big ? 2 : 1, '#2a2220', big ? 12 : 6, big ? 1.1 : 0.7, big ? 1.4 : 0.9);
+}
+
+/**
+ * Spaghettifizierung (ab v0.5.26, Abschuss der Verschlungenen in der Singularität, js/spagart.js): Statt eines
+ * Feuerballs stürzt der Leib in sich zusammen. Ein Kranz violetter Funken fällt nach innen auf einen Punkt, dort
+ * blitzt ein oranger Photonenring auf, und die Reste werden in langen Fäden zum Loch (nach oben) gerissen: je
+ * Faden eine Spalte von Funken mit gestaffeltem Tempo, die nach oben beschleunigt und sich so zu einer Linie zieht.
+ * Dazu ein paar schwarze Splitter, die mitgerissen werden. n = Stärke wie bei pfxExplosion, big = großer Gegner.
+ */
+function pfxCrush(x, y, n, big) {
+  const R0 = big ? 22 : 13; // Radius des einstürzenden Kranzes (Logik-Einheiten)
+  // Kranz: startet außen und fliegt genau in der Lebenszeit zur Mitte
+  for (let i = pfxN(big ? 18 : 10); i-- > 0; ) {
+    const a = R(0, TAU),
+      life = R(0.14, 0.2),
+      sp = R0 / life;
+    pfxAdd(PK.SPARK, x + Math.cos(a) * R0, y + Math.sin(a) * R0, -Math.cos(a) * sp, -Math.sin(a) * sp, life, {
+      c: Math.random() < 0.3 ? '#e4d8ff' : '#a58ae6'
+    });
+  }
+  pfxFlash(x, y, big ? 8 : 5, '#ffe0a8', 0.1);
+  pfxRing(x, y, big ? 22 : 12, '#ffa858', 0.3); // Photonenring
+  // Gezeitenfäden: Spalten aus Funken, die nach oben beschleunigen (negative Schwerkraft = Zug des Lochs)
+  for (let f = pfxN(big ? 5 : 3); f-- > 0; ) {
+    const fx = x + R(-1, 1) * (big ? 10 : 5),
+      drift = R(-30, 30);
+    for (let j = 0; j < 7; j++)
+      pfxAdd(PK.SPARK, fx, y + R(-2, 2), drift, -40 - j * R(30, 45), R(0.5, big ? 1 : 0.8), {
+        c: j < 2 ? '#fff0cc' : j < 4 ? '#ffa858' : '#6e54c2',
+        g: -PFX_CFG.sparkGrav * 1.4,
+        d: 0.2
+      });
+  }
+  // Schwarze Splitter werden mit nach oben gerissen (Trümmer-Sprites der Singularität)
+  for (let i = pfxN(big ? 4 : 2); i-- > 0; )
+    pfxAdd(PK.DEBRIS, x + R(-4, 4), y + R(-4, 4), R(-40, 40), R(-120, -40), R(0.5, big ? 1 : 0.7), {
+      c: pfxMat().debris,
+      f: (Math.random() * 4) | 0,
+      s: R(0.5, 0.9),
+      g: -220,
+      w: R(-9, 9)
+    });
+  pfxEmbers(x, y, n * 0.2, '#a58ae6', big ? 12 : 6);
 }
 
 /** Schuss trifft einen Gegner: Funken (Metall) oder Schleimtropfen (Bio), zurück Richtung Schütze. */

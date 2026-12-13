@@ -310,7 +310,8 @@ SEC_EXT.push({
     switch (e.k) {
       case 'orbiter':
         gxGlow(x, y, 8, '#ffd25e', 0.3);
-        spr(SP.en_orbiter, e.x, e.y, { sh: 5, fl });
+        spr(nestSpr('en_orbiter'), e.x, e.y, { sh: 5, fl }); // Verschlungene (js/spagart.js)
+        spagFx(e, x, y);
         return true;
       case 'lens':
         // Ablenkfeld: feiner Ring mit wandernden Lichtpunkten (zeigt die Reichweite)
@@ -320,14 +321,16 @@ SEC_EXT.push({
           gxRect(snap(x + Math.cos(a) * lx(LENS_R)), snap(y + Math.sin(a) * lx(LENS_R)), 1, 1, '#e8dcff', 0.6);
         }
         gxWave(x, y, (tt * 0.6) % 1, lx(LENS_R), 0.3);
-        spr(SP.en_lens, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_lens'), e.x, e.y, { sh: 6, fl });
+        spagFx(e, x, y);
         return true;
       case 'rift':
         drawRift(e, x, y, fl);
         return true;
       case 'collapsar':
         gxGlow(x, y, 12, '#ffd25e', 0.4 + 0.2 * Math.sin(tt * 6 + e.t));
-        spr(SP.en_collapsar, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_collapsar'), e.x, e.y, { sh: 6, fl });
+        spagFx(e, x, y);
         return true;
       case 'warden':
         drawWarden(e, x, y, fl);
@@ -511,7 +514,7 @@ function updRift(e, dt, D) {
 /** Riftling zeichnen (nur sichtbar; die Vorwarnung zeichnet drawRiftWarn, weil er dabei versteckt ist). */
 function drawRift(e, x, y, fl) {
   gxGlow(x, y, 10, '#8a6aff', 0.45);
-  spr(SP.en_rift, e.x, e.y, { sh: 5, fl });
+  spr(nestSpr('en_rift'), e.x, e.y, { sh: 5, fl }); // Verschlungene (js/spagart.js)
 }
 
 /** Vorwarnung des Riftlings: senkrechter, wachsender Riss mit hellem Ring am nächsten Ort. */
@@ -710,7 +713,7 @@ function drawWarden(e, x, y, fl) {
   const open = e.ph == 'open';
   if (!open) gxRing(x, y, lx(WARDEN_CATCH), lx(WARDEN_CATCH), '#c8b0ff', 0.15 + 0.08 * Math.sin(tt * 4));
   if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y, 34, '#ffffff', 0.6);
-  if (open) gxGlow(x, y, 30, '#c8b0ff', 0.55 + 0.2 * Math.sin(tt * 9));
+  if (open) gxGlow(x, y, 30, '#ffc08a', 0.55 + 0.2 * Math.sin(tt * 9)); // offener Kern glüht wie die Scheibe
   spr(open ? SP.en_wardenOpen : SP.en_warden, e.x, e.y, { sh: 8, fl });
   // Gefangene Schüsse: helle Punkte auf zwei Bahnen, je mehr, desto dichter
   const n = Math.min(24, e.cap);

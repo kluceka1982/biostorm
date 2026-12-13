@@ -576,23 +576,26 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Singularität: tief und gedehnt, G-Moll. Ein Schwerkraft-Puls wie ein langsamer Herzschlag,
-     Flächen, deren Töne nach unten wegrutschen (Zeit dehnt sich), seltene gläserne Töne und ein leiser,
-     weiter Lead. */
+  /* Sektor · Singularität (ab v0.5.27 bedrohlicher, passend zum Horizontfresser): G-Phrygisch, 72 BPM, ein Loop
+     von gut einer Minute. Ein tiefer Drone wird alle zwei Takte ins Loch gesogen (schwillt an, rutscht nach unten,
+     reißt ab), darunter schlägt ein verzerrter, stolpernder Herzschlag. Gezeitenrauschen stürzt nach innen, ein
+     hoher Ton gleitet als Rotverschiebung nach unten. Der Lead bleibt tief und dunkel, der Mittelteil lässt das
+     Herz fast allein unter dem Chor schlagen. Instrumente spagHeart/spagSuck/spagRush/spagShift in js/spagart.js. */
   lv7: {
-    bpm: 70,
-    lead: 'triangle',
-    cut: 1200,
+    bpm: 72,
+    lead: 'sawtooth',
+    cut: 850,
     parts: [
-      { ch: 'Gm Gm Eb D', play: 'drone gpulse stretch wind' },
+      { ch: 'Gm Gm Ab Gm', play: 'spagSuck spagHeart spagShift wind' },
       {
-        ch: 'Gm Eb Cm D Gm Eb Ab D',
-        play: 'gpulse kickHalf drone bass stretch pad sonar lead',
+        ch: 'Gm Ab Gm Eb Cm Ab Gm D',
+        play: 'spagSuck spagHeart drone dist stretch spagRush spagShift lead',
         mel:
-          'D5 - - - - - Bb4 - | G4 - - - - - . . | C5 - - - Eb5 - D5 - | D5 - - - - - . . |' +
-          'G5 - - - F5 - D5 - | Eb5 - - - - - Bb4 - | C5 - - - Eb5 - Ab4 - | A4 - - - - - - -'
+          'G4 - - - - - Ab4 - | G4 - - - - - . . | D5 - - - - - C5 - | Bb4 - - - - - . . |' +
+          'C5 - - - Eb5 - D5 - | Ab4 - - - - - - - | G4 - - - Bb4 - A4 - | F#4 - - - - - - -'
       },
-      { ch: 'Eb D Cm D', play: 'gpulse drone choir stretch glass riser' }
+      { ch: 'Ab Gm Ab D', play: 'spagSuck spagHeart choir stretch spagRush spagShift' },
+      { ch: 'Gm Ab Gm Gm', play: 'spagSuck spagHeart drone dist spagShift riser' }
     ]
   },
 

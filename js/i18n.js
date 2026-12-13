@@ -817,6 +817,18 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Das Loch atmet ein': 'The Hole Breathes In',
+  'In der Singularität hört ihr jetzt, wie das Loch saugt: Ein tiefes Dröhnen schwillt an, rutscht nach unten und reißt plötzlich ab, als hätte die Dunkelheit es verschluckt.':
+    'In the Maelstrom you can now hear the hole feeding: a deep drone swells, slides downward and suddenly breaks off, as if the dark had swallowed it whole.',
+  'Darunter schlägt ein rauer Herzschlag, der immer wieder stolpert, wo sich die Zeit dehnt. Rauschen stürzt nach innen, und ein ferner, hoher Ton sinkt langsam ins Nichts.':
+    'Beneath it beats a ragged heart that keeps stumbling where time stretches. Static falls inward, and a distant, high tone sinks slowly into nothing.',
+  'Am Rand des Lochs': 'At the Edge of the Hole',
+  'Die Singularität ist dunkel geworden: Sterne sind zu Fäden zerrissen, die zum Loch hinaufzeigen, kleine Schlünde öffnen sich im Boden, und vom Rand tasten Fangarme mit glühenden Klauen nach euch. Aus der Wand starren Schlitzaugen.':
+    'The Maelstrom has gone dark: stars are torn into threads that point up toward the hole, small maws open in the ground, and from the edges tentacles grope for you with glowing claws. Slit eyes stare out of the walls.',
+  'Was euch hier angreift, ist schon halb verschlungen: schwarzes Chitin, Augen wie die des Horizontfressers, Fäden, an denen das Loch zerrt. Wer fällt, stürzt in sich zusammen und wird nach oben gerissen.':
+    'What attacks you here is already half devoured: black chitin, eyes like those of the Horizon Eater, threads the hole keeps pulling at. Whatever falls collapses into itself and is torn upward.',
+  'Der Ereigniswächter trägt jetzt Platten aus schwarzem Glas mit glühenden Fugen und beobachtet euch aus einem halb geschlossenen Auge. Auch der Horizontfresser ist tiefer in die Dunkelheit gesunken.':
+    'The Event Warden now wears plates of black glass with glowing seams and watches you through a half-closed eye. The Horizon Eater has sunk deeper into the dark as well.',
   'Schwarzes Eis': 'Black Ice',
   'Der Frostschweif ist kein stilles Eis mehr: Unter euch klaffen Gletscherspalten ohne Boden, aus denen kaltes Licht steigt, und tief im Eis liegen Wesen, die hier erfroren sind. Ihre blassen Augen sehen euch nach.':
     'The Comet Tail is no longer quiet ice: bottomless crevasses gape beneath you, cold light rising from their depths, and deep in the ice lie creatures that froze here. Their pale eyes follow you.',

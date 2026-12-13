@@ -1,4 +1,4 @@
-/* Biostorm · Wiedergänger im Schiffsfriedhof (ab v0.5.26)
+/* Biostorm · Wiedergänger im Schiffsfriedhof (ab v0.5.28)
    Im Schiffsfriedhof (grave) sehen die normalen Gegner aus wie Maschinen der verlorenen Flotte, die nach Jahren im
    Dunkeln wieder angesprungen sind: rostzerfressene Rümpfe, aus deren Nieten und Brandlöchern Rostfahnen nach
    hinten laufen, aufgerissene Platten mit freiliegenden Spanten wie Rippen, gesprungene Cockpitscheiben, hinter
@@ -359,7 +359,7 @@ function buildHulkSprites() {
 }
 buildHulkSprites();
 
-/* ---------- 2b. Hindernisse des Schiffsfriedhofs (ab v0.5.26, vorher in js/sectorart.js) ---------- */
+/* ---------- 2b. Hindernisse des Schiffsfriedhofs (ab v0.5.28, vorher in js/sectorart.js) ---------- */
 
 /**
  * Rumpfstück (Felsen-Ersatz): Vieleck mit wenigen harten Ecken wie eine abgerissene Platte (Umriss wie früher,
@@ -428,7 +428,7 @@ function buildHulkObstacles() {
     return hulkPlate(u, v, h, 13, 0, 2);
   });
   // Gitterträger: Gurte oben und unten, Diagonalstreben dazwischen; Periode 1 in u, kachelt nahtlos.
-  // Ab v0.5.26 rostig, an den Gurten laufen Rostfahnen herab
+  // Ab v0.5.28 rostig, an den Gurten laufen Rostfahnen herab
   SP.gategrave = mkSpr(16, 16, (u, v) => {
     if (Math.abs(v) > 0.9) return null;
     if (Math.abs(v) > 0.58) {
@@ -443,7 +443,7 @@ function buildHulkObstacles() {
 }
 buildHulkObstacles();
 
-/* ---------- 2c. Totenadmiral leicht angeglichen (ab v0.5.26) ---------- */
+/* ---------- 2c. Totenadmiral leicht angeglichen (ab v0.5.28) ---------- */
 
 /**
  * Der Rumpf des Totenadmirals bekommt dieselben Rostfahnen wie die Wiedergänger: wo der alte Rumpf (admFullPx,
@@ -543,7 +543,7 @@ function hulkFx(e, x, y) {
 /* ---------- 4. Abschuss: rostige Explosion ---------- */
 
 /**
- * Ein Wiedergänger explodiert (ab v0.5.26): die übliche Explosion des Sektors (Feuerball, Funken, Rauch), dazu
+ * Ein Wiedergänger explodiert (ab v0.5.28): die übliche Explosion des Sektors (Feuerball, Funken, Rauch), dazu
  * fliegen verrostete Plattenstücke davon, Rostflocken rieseln herab und eine braune Rostwolke bleibt kurz stehen.
  * n = Stärke wie bei pfxExplosion, c = Explosionsfarbe, big = großer Gegner.
  */

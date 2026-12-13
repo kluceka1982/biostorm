@@ -292,16 +292,18 @@ function drawEnemy(e) {
       spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
       if (abyssOn()) abyssFx(e, lx(e.x), lx(e.y)); // türkises Glimmen statt des grünen Lichthofs
       else if (rimeOn()) rimeFx(e, lx(e.x), lx(e.y)); // kalter Reifschimmer
+      else if (spagOn()) spagFx(e, lx(e.x), lx(e.y)); // Gezeitenfäden und glimmendes Auge (js/spagart.js)
       else gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
     case 'mini':
       spr(nestSpr('mini', sk), e.x, e.y, { sh: 4, fl });
+      spagFx(e, lx(e.x), lx(e.y));
       break;
     case 'jelly': {
       if (sk == 'B' && !rimeOn()) {
         // Tentakel (im Frostschweif hängen stattdessen Eiszapfen, rimeFx): fein gestufte Pixelreihen, die sich wellen
-        // Tiefsee: dunkler; Glutschmiede: Schlackefäden, oben heiß, unten erkaltet
-        const tc = abyssOn() ? ABYSS_COL.tent : smeltOn() ? SMELT_COL.tent : ['#55367d', '#342052', '#1d1030'];
+        // Tiefsee: dunkler; Glutschmiede: Schlackefäden, oben heiß, unten erkaltet; Singularität: violett bis schwarz
+        const tc = abyssOn() ? ABYSS_COL.tent : smeltOn() ? SMELT_COL.tent : spagOn() ? SPAG_COL.tent : ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
@@ -309,7 +311,7 @@ function drawEnemy(e) {
               y = lx(e.y) + 1 + jj;
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
-        if (!abyssOn() && !smeltOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
+        if (!abyssOn() && !smeltOn() && !spagOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
       } else if (sk != 'B') {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
@@ -321,6 +323,7 @@ function drawEnemy(e) {
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
       hulkFx(e, lx(e.x), lx(e.y)); // Lichter, Lecks und Funken der Wiedergänger nur im Schiffsfriedhof (js/hulkart.js)
+      spagFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'dart': {
@@ -333,6 +336,7 @@ function drawEnemy(e) {
       }
       spr(nestSpr('dart', sk)[k], e.x, e.y, { sh: 6, fl });
       smeltFx(e, lx(e.x), lx(e.y));
+      spagFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'barn': {
@@ -362,6 +366,7 @@ function drawEnemy(e) {
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
       hulkFx(e, lx(e.x), lx(e.y));
+      spagFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren
