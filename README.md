@@ -45,8 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.5.35
+### 0.5.36
 - New Mirage Bastion music (`lv11`, 104 BPM, C minor with raised B and Phrygian D flat, order 0-1-2-1-3, loop about 65 s): synthetic machine choir with sliding vowel formants that breaks off and stutters every other bar (`masqVox`, `masqVoice`), clockwork tick-tock with balance-wheel clonk and winding ratchet (`masqTick`), glitch beat with 32nd-note retriggers and tape stop (`masqStutter`); middle part briefly turns to A flat major. Instruments via `INSTR_EXT` in `js/masqart.js`. `assets/music/lv11.wav` re-exported, loudness matched to `lv7`.
+
+### 0.5.35
+- Precursor Crypt reworked in the style of the Obsidian Colossus: normal enemies (base and sector enemies) show the new variant `U` ("the Bound", `js/cryptart.js`, prefix `crypt`): cracked obsidian leaking rune light, yellowed burial linen (`RAMP.relicLinen`), glowing eye slits; obelisk with a bound corpse in a niche, masks with chin wrap and light tears, statues with crossed arms and splinter crown. Animated linen ends and soul sparks (`cryptFx`). Kill effect "crumble" (`pfxCryptDust`, material `'dust'`): obsidian splinters, linen scraps, grave dust, a rising soul.
+- Environment (`js/relicart.js`): floor plates now 40×40 (seamless), glass-like fracture network with rune light, rare open graves with a bound corpse (`relicMummy`), precursor skulls in the moon dust; floating splinters in the mid layer; burial niches in the wall; splinter teeth and hanging linen at the edge pillars. Obsidian rocks with glowing fractures, the big one with a corpse trapped in the glass; canopic urn with skull lid.
+- Scarab Warden: rotting precursor skull grown into its back, mandibles, five-spike splinter crown, linen-wrapped legs (same size, hit zones and mechanics). Obsidian Colossus slightly aligned: linen-wrapped fists and a linen sash across the chest. Re-exported `*_bound`, `*_relic`, `boss_obsidian_*`, `relic_*`, `wall_relic`.
 
 ### 0.5.34
 - Mirage Bastion looks more menacing: regular and sector enemies get the "masqueraders" variant `T` (`js/masqart.js`, prefix `masq`): porcelain masks with slanted eye slits, violet facets with magenta seams, glitch-torn rows (`masqTorn`), moving details via `masqFx`. Kill effect "derez" (`pfxDerez`, material `'derez'`): scanline flash, rows sliding apart in magenta/cyan, rising light pixels, porcelain shards (`debrisT`). Broken statue heads `rockT`/`rockXLT` (`ROCK_KEY.holo = 'T'`), Mirror Warden `en_prismT` (96×88, same hit radius, six legs, horns, mirror-shard halo).

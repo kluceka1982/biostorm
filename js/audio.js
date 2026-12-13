@@ -646,7 +646,7 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Trugbild-Bastion (ab v0.5.35 bedrohlicher, passend zu den Maskenträgern): C-Moll mit hartem H und
+  /* Sektor · Trugbild-Bastion (ab v0.5.36 bedrohlicher, passend zu den Maskenträgern): C-Moll mit hartem H und
      phrygischem Des, 104 BPM, ein Loop von gut einer Minute. Ein Chor aus kalten, synthetischen Stimmen singt
      Vokale, die sich langsam verformen, und bricht immer wieder stotternd ab; darunter tickt ein Uhrwerk als
      Herzschlag der Maschine, und die Beats zerreißen in Bildfehlern (Wiederholer, Bandstopp). Der Mittelteil zeigt

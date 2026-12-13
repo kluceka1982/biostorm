@@ -281,7 +281,8 @@ SEC_EXT.push({
     switch (e.k) {
       case 'rdrone':
         gxGlow(x, y, 7, relicRune(), 0.35);
-        spr(SP.en_rdrone, e.x, e.y, { sh: 5, fl });
+        spr(nestSpr('en_rdrone'), e.x, e.y, { sh: 5, fl }); // die Gebundenen (Variante U, js/cryptart.js)
+        cryptFx(e, x, y);
         return true;
       case 'obelisk':
         drawObelisk(e, x, y, fl);
@@ -289,17 +290,19 @@ SEC_EXT.push({
       case 'mask': {
         const open = maskOpen(e);
         if (open) gxGlow(x, y, 14, RELIC_CURSE, 0.45);
-        spr(open ? SP.en_maskOpen : SP.en_mask, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr(open ? 'en_maskOpen' : 'en_mask'), e.x, e.y, { sh: 6, fl });
+        cryptFx(e, x, y);
         return true;
       }
       case 'tomb':
         if (e.st == 'stand') {
           gxGlow(x, y, 10, relicRune(), 0.35);
-          spr(SP.en_tombOpen, e.x, e.y, { sh: 4, fl });
+          spr(nestSpr('en_tombOpen'), e.x, e.y, { sh: 4, fl });
+          cryptFx(e, x, y);
         } else {
           // Rollend: das Kugelbild dreht sich mit der Bewegung
           gxGroup({ x, y, px: x, py: y, rot: (e.y + e.x) * 0.05 });
-          spr(SP.en_tomb, e.x, e.y, { fl });
+          spr(nestSpr('en_tomb'), e.x, e.y, { fl });
           gxEndGroup();
         }
         return true;
@@ -509,7 +512,8 @@ function drawObelisk(e, x, y, fl) {
     gxRect(x - 1.5, y + 14, 3, LH - y, '#ffffff', 0.85 * k);
     gxGlowLine(x, y + 14, x, LH, 12, col, 0.6 * k);
   }
-  spr(SP.en_obelisk, e.x, e.y, { sh: 6, fl });
+  spr(nestSpr('en_obelisk'), e.x, e.y, { sh: 6, fl }); // Grabnische mit Gebundenem (js/cryptart.js)
+  cryptFx(e, x, y);
 }
 
 /** Wächtermaske: sinkt auf ihre Höhe, pendelt, öffnet im Takt die Augen und feuert dann ein Paar. */
@@ -637,8 +641,9 @@ function drawStatue(e, x, y, fl) {
     big = e.curse ? 1.4 : 1;
   if (e.curse) gxGlow(x, y, 30, RELIC_CURSE, 0.25 + 0.1 * Math.sin(tt * 5));
   gxGroup({ x, y, px: x, py: y, scale: big, rot: 0 });
-  spr(SP.en_statue, e.x, e.y, { sh: 6, fl, flip: !!e.side });
+  spr(nestSpr('en_statue'), e.x, e.y, { sh: 6, fl, flip: !!e.side }); // als Gebundener (js/cryptart.js)
   gxEndGroup();
+  cryptFx(e, x, y);
   // Auge: zu = schwacher Schimmer, haftet = glüht auf, offen = hell mit weißem Kern
   const X = lx(ex),
     Y = lx(e.y + (e.curse ? -25 : -18)),

@@ -492,7 +492,7 @@ function buildMasqPrism() {
 }
 buildMasqPrism();
 
-/* ---------- 7. Klänge der Maskerade (Musik lv11 in js/audio.js, ab v0.5.35) ---------- */
+/* ---------- 7. Klänge der Maskerade (Musik lv11 in js/audio.js, ab v0.5.36) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.masqVox = 0.035;
