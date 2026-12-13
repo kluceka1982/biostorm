@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.33
+- Mirage Bastion looks more menacing: regular and sector enemies get the "masqueraders" variant `T` (`js/masqart.js`, prefix `masq`): porcelain masks with slanted eye slits, violet facets with magenta seams, glitch-torn rows (`masqTorn`), moving details via `masqFx`. Kill effect "derez" (`pfxDerez`, material `'derez'`): scanline flash, rows sliding apart in magenta/cyan, rising light pixels, porcelain shards (`debrisT`). Broken statue heads `rockT`/`rockXLT` (`ROCK_KEY.holo = 'T'`), Mirror Warden `en_prismT` (96×88, same hit radius, six legs, horns, mirror-shard halo).
+- Environment (`js/backgrounds.js`): rare face reliefs in the floor, faces on holo panels, mask gallery in the wall, camera eyes on the edge struts (`bgMaskFace`). The Many-Faced's side faces now in porcelain with the same slanted stare. New PNGs `sprites/*_masked.png`, re-exported holo backgrounds/wall and boss body.
+
 ### 0.5.32
 - Graveyard Fleet music (`lv5`): a melody in all four parts instead of only the middle one, lead louder via the new per-song factor `leadK` in `SONGS` (`js/audio.js`), chains quieter (`MIX.hulkChain`). `assets/music/lv5.wav` re-exported.
 

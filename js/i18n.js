@@ -817,6 +817,11 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Die Gesichtslosen': 'The Faceless',
+  'In der Trugbild-Bastion tragen die Gegner jetzt gestohlene Gesichter: blasse Masken mit bösem Blick, aus denen das Bild in Zeilen reißt. Getroffen zerfallen sie in Licht und Porzellansplitter.':
+    'In the Mirage Bastion the enemies now wear stolen faces: pale masks with a vicious stare, the image tearing apart at the seams. When hit, they crumble into light and porcelain shards.',
+  'Aus Boden, Wänden und Holotafeln starren Gesichter herüber, der Spiegelwächter hat Beine, Hörner und einen Kranz aus Scherben bekommen. Was echt ist, wirft weiterhin einen Schatten.':
+    'Faces stare out of the floor, the walls and the holo panels, and the Mirror Warden has grown legs, horns and a halo of shards. Whatever is real still casts a shadow.',
   'Klagelied der Wracks': 'Lament of the Wrecks',
   'Über dem Totenmarsch des Schiffsfriedhofs singt jetzt eine hohle, klagende Melodie durch das ganze Stück. Die Ketten treten dafür ein Stück zurück ins Dunkel.':
     'Above the funeral march of the Graveyard Fleet, a hollow, mournful melody now sings through the whole piece. The chains step back a little into the dark.',
