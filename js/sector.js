@@ -1284,7 +1284,8 @@ function drawSectorBelow() {
   }
   for (const w of G.wk) {
     const a = Math.min(1, (7 - w.t) / 2);
-    gxImg(SP.wreck.img, lx(w.x) - SP.wreck.w / 2, lx(w.y) - SP.wreck.h / 2, { a });
+    const s = nestSpr('wreck'); // im Kern mit Fleischresten (js/nestart.js)
+    gxImg(s.img, lx(w.x) - s.w / 2, lx(w.y) - s.h / 2, { a });
   }
   secAll('below'); // weitere Sektoren (unter den Hindernissen)
   for (const b of G.ob) drawObstacle(b);
@@ -1360,6 +1361,7 @@ function drawObstacle(b) {
   gxImg(s.img, x - d / 2, y - d / 2, { w: d, h: d });
   if (b.flash > 0) gxImg(s.wh, x - d / 2, y - d / 2, { w: d, h: d, a: 0.65 });
   if (b.k == 'crate') gxGlow(x, y, 10, CRATE_COL[b.th] || '#c6ff5e', 0.25);
+  else if (b.th == 'hive' && nestOn()) nestRockFx(b, x, y, d); // Kern-Klumpen: Pusteln, Schleim, Auge (js/nestart.js)
 }
 
 /** Ranke: Wurzel an der Wand, Vorwarnung als Leuchten, ausgewachsen als pulsierender Strang. */

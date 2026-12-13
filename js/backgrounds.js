@@ -639,7 +639,7 @@ function hiveMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Frostschweif (Eisschweif eines Kometen), ab v0.5.24 Schwarzeis ----------
+/* ---------- Frostschweif (Eisschweif eines Kometen), ab v0.5.25 Schwarzeis ----------
    Der Komet ist kein freundliches Eis mehr: Man fliegt über blauschwarzes Gletschereis, in dem riesige Wesen
    eingefroren liegen (nur Schemen mit Rippen und blassen Augen), über bodenlose Gletscherspalten, aus denen
    kaltes Licht steigt, und an Wänden aus scharfkantigem Schwarzeis vorbei. Präfix rime (Raureif), weil frost

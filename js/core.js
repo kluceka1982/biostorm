@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.24';
+const VERSION = '0.5.25';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,13 +10,22 @@ const VERSION = '0.5.24';
  */
 const CHANGELOG = [
   {
-    v: '0.5.24',
+    v: '0.5.25',
     date: '2026-12-13',
     title: 'Schwarzes Eis',
     notes: [
       'Der Frostschweif ist kein stilles Eis mehr: Unter euch klaffen Gletscherspalten ohne Boden, aus denen kaltes Licht steigt, und tief im Eis liegen Wesen, die hier erfroren sind. Ihre blassen Augen sehen euch nach.',
       'Was euch jetzt entgegenfliegt, ist auch erfroren und fliegt trotzdem: schwarzblaues Fleisch, aus dem Eisnadeln wachsen, milchig tote Augen und ein Atem aus Reif. Wer fällt, zerspringt in Splitter und Reifstaub.',
       'Selbst die Gletscherkrabbe trägt jetzt einen Panzer aus Schwarzeis, und in ihrem Rücken steckt einer der Erfrorenen, den Arm nach euch ausgestreckt.'
+    ]
+  },
+  {
+    v: '0.5.24',
+    date: '2026-12-13',
+    title: 'Der Kern starrt zurück',
+    notes: [
+      'Im Kern wuchert jetzt alles: Rostbrocken der Station, von violettem Fleisch verschluckt, pochen und tropfen, und aus den größten starrt ein gelbes Auge, das jedem Schiff nachblickt.',
+      'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.'
     ]
   },
   {

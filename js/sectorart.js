@@ -119,7 +119,7 @@ const CRYO_FROST = {
   ]
 };
 /**
- * Brocken aus Schwarzeis (ab v0.5.24): facettierter Block mit schartigem Umriss, ein paar kurzen Eisdornen, die
+ * Brocken aus Schwarzeis (ab v0.5.25): facettierter Block mit schartigem Umriss, ein paar kurzen Eisdornen, die
  * kaum über die runde Trefferzone hinausstehen, kalt leuchtenden Rissen und Reif auf der Oberseite.
  * seed = Lage der Facetten, hh = Höhe.
  */
@@ -395,7 +395,7 @@ function buildIceSprites() {
     return Pt(artFacet(u, v, 7, 1.05, 0.2) * 10, RAMP.ice, { t: -1 });
   });
 
-  // Hindernisse (ab v0.5.24 Schwarzeis): Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied
+  // Hindernisse (ab v0.5.25 Schwarzeis): Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied
   SP.rockI = mkSpr(24, 24, rimeRock(1.3, 11));
   SP.rockXLI = mkSpr(48, 48, (u, v) => {
     // Großer Brocken: zwei verwachsene Blöcke

@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Der Kern starrt zurück': 'The Core Stares Back',
+  'Im Kern wuchert jetzt alles: Rostbrocken der Station, von violettem Fleisch verschluckt, pochen und tropfen, und aus den größten starrt ein gelbes Auge, das jedem Schiff nachblickt.':
+    'In the Core everything festers now: rusted chunks of the station, swallowed by violet flesh, throb and drip, and from the largest a yellow eye stares, following every ship.',
+  'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
+    'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
   'Schwarzes Eis': 'Black Ice',
   'Der Frostschweif ist kein stilles Eis mehr: Unter euch klaffen Gletscherspalten ohne Boden, aus denen kaltes Licht steigt, und tief im Eis liegen Wesen, die hier erfroren sind. Ihre blassen Augen sehen euch nach.':

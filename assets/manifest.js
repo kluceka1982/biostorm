@@ -143,6 +143,13 @@ window.BIOSTORM_ASSETS = {
     en_parasiteN: { file: 'sprites/enemy_parasite_hive_nest.png', frames: 1 },
     en_nerveN: { file: 'sprites/enemy_nervenode_hive_nest.png', frames: 1 },
     en_cellN: { file: 'sprites/enemy_guardcell_hive_nest.png', frames: 1 },
+    // Hindernisse des Befallenen Kerns im selben Stil (ab v0.5.24, js/nestart.js 2c)
+    rockK: { file: 'sprites/obstacle_debris_hive_nest.png', frames: 1 },
+    rockXLK: { file: 'sprites/obstacle_debris_big_hive_nest.png', frames: 1 },
+    cratehiveN: { file: 'sprites/obstacle_growth_hive_nest.png', frames: 1 },
+    gatehiveN: { file: 'sprites/obstacle_gate_hive_nest.png', frames: 1 },
+    gateCoreN: { file: 'sprites/obstacle_gate_core_hive_nest.png', frames: 1 },
+    wreckN: { file: 'sprites/wreck_hive_nest.png', frames: 1 },
     en_mother: { file: 'sprites/miniboss_broodmother.png', frames: 1 },
     en_motherOpen: { file: 'sprites/miniboss_broodmother_open.png', frames: 1 },
     en_manta: { file: 'sprites/miniboss_manta_deep.png', frames: 1 },
