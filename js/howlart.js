@@ -20,6 +20,8 @@
       Augen mit Glaszähnen und glühender Kehle
    4. Abschuss: der letzte Schrei (pfxHowl): Aufblitz in Rosa, drei Schallringe, Amethystsplitter, bleiche
       Fleischbrocken und violetter Staub
+   5. Klänge der Grotte für die Musik lv9 (ab v0.5.39): hallende Tropfen, Klickfolgen mit Echo, knurrender Schlund,
+      ferne Schreie (howlDrip, howlClick, howlThroat, howlCry über INSTR_EXT; das Stück steht in js/echoart.js)
 
    Haken: nestSpr() (js/nestart.js) wählt in der Echogrotte die Variante Y; drawEnemy (js/render.js) und die
    Zeichnung der Grotten-Gegner (js/echo.js) rufen danach howlFx(); killE (js/game.js) wählt das Material 'howl'
@@ -584,3 +586,123 @@ function pfxHowl(x, y, n, big) {
     });
   }
 }
+
+/* ---------- 5. Klänge der Grotte (Musik lv9 in js/echoart.js, ab v0.5.39) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.howlDrip = 0.09;
+MIX.howlClick = 0.05;
+MIX.howlCry = 0.09;
+MIX.howlThroat = 0.2;
+
+/**
+ * Ein Tropfen fällt ins Wasser: kurzer Sinus, der nach oben schnalzt ("plink"), dazu zwei leisere Wiederholungen
+ * im Hall, als käme das Geräusch von den Höhlenwänden zurück. t = Zeit, f = Grundton, vol = Lautstärke.
+ */
+function howlPlink(t, f, vol) {
+  for (let k = 0; k < 3; k++) {
+    const tk = t + k * 0.29,
+      vk = vol * [1, 0.35, 0.14][k];
+    tone(f, tk, 0.07, 'sine', vk, k ? bellG : drumG, f * 2.1, 0.002);
+    tone(f * 3.1, tk, 0.03, 'sine', vk * 0.3, bellG, 0, 0.001);
+  }
+}
+
+/** Ein Klick der blinden Jäger: winziger, harter Rauschknack mit einem hohen Glasoberton. */
+function howlTick(t, vol, f) {
+  noise(t, 0.008, vol * 1.4, 'highpass', 5200, drumG);
+  tone(f, t, 0.02, 'sine', vol * 0.6, bellG, 0, 0.001);
+}
+
+/**
+ * Ein Schrei aus der Ferne: Sägezahn mit Vibrato, der von hoch nach tief gleitet, durch zwei Formantfilter
+ * ("Aaah"), schwillt an und verhallt. f0/f1 = Start- und Zieltonhöhe, len = Länge, vol = Lautstärke.
+ */
+function howlVoice(t, f0, f1, len, vol) {
+  const o = AC.createOscillator(),
+    vib = AC.createOscillator(),
+    vg = AC.createGain(),
+    g = AC.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  // Vibrato: zittert schneller, je länger der Schrei dauert
+  vib.frequency.setValueAtTime(4.5, t);
+  vib.frequency.linearRampToValueAtTime(7.5, t + len);
+  vg.gain.value = f0 * 0.018;
+  vib.connect(vg);
+  vg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + len * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  for (const [fq, q, k] of [[780, 7, 1], [1220, 9, 0.6], [2600, 12, 0.25]]) {
+    const f = AC.createBiquadFilter(),
+      fg = AC.createGain();
+    f.type = 'bandpass';
+    f.frequency.value = fq;
+    f.Q.value = q;
+    fg.gain.value = k;
+    o.connect(f);
+    f.connect(fg);
+    fg.connect(g);
+  }
+  g.connect(bellG); // fern: fast nur Hall
+  g.connect(padF);
+  o.start(t);
+  vib.start(t);
+  o.stop(t + len + 0.05);
+  vib.stop(t + len + 0.05);
+}
+
+/**
+ * Neue Instrumente der Echogrotte (über INSTR_EXT in playStep, je Sechzehntel):
+ * howlDrip    Wasser tropft: ein bis zwei Tropfen je Takt an zufälligen Stellen, in Tönen der Tonart, mit Echo
+ * howlClick   Klickfolgen der blinden Jäger: jeden zweiten Takt auf der Vier sechs bis neun Klicks, die immer
+ *             dichter werden (wie eine Fledermaus kurz vor dem Zugriff), eine halbe Sekunde später kommt die Folge
+ *             leiser und dumpfer als Echo zurück
+ * howlThroat  ein Schlund knurrt: auf der Eins ein tiefes, raues Grollen, auf der Drei atmet er hörbar ein
+ * howlCry     ferne Schreie ohne Worte: alle vier Takte heult eine Stimme lang abwärts, kurz danach antwortet eine
+ *             zweite einen Halbton darüber (reibt sich am ersten Schrei)
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, MX } = c;
+
+  if (on('howlDrip')) {
+    // Stellen der Tropfen in diesem Takt: fest aus der Taktnummer, damit sich der Loop gleich anhört
+    const a = Math.floor(hash(barNo, 201) * 16),
+      b = Math.floor(hash(barNo, 202) * 16);
+    if (st == a || (st == b && hash(barNo, 203) > 0.45)) {
+      const steps = [0, 1, 4, 6, 7, 10]; // Cis, D, E, Fis, Gis, H (Phrygisch)
+      howlPlink(t, mtof(root + 36 + steps[Math.floor(hash(barNo * 16 + st, 204) * steps.length)]), MX.howlDrip);
+    }
+  }
+
+  if (on('howlClick') && barNo % 2 == 1 && st == 12) {
+    const n = 6 + Math.floor(hash(barNo, 211) * 4),
+      f = 3400 + hash(barNo, 212) * 900;
+    let tt0 = t,
+      gap = dur * 0.55;
+    for (let i = 0; i < n; i++) {
+      howlTick(tt0, MX.howlClick, f);
+      howlTick(tt0 + barLen * 0.22, MX.howlClick * 0.3, f * 0.7); // Echo von der Höhlenwand
+      tt0 += gap;
+      gap *= 0.78; // Klicks rücken immer dichter
+    }
+  }
+
+  if (on('howlThroat')) {
+    if (st == 0) {
+      // Grollen: zwei tiefe Sägezähne, leicht gegeneinander verstimmt, gedämpft; dazu raues Rauschen
+      for (const f of [mtof(root - 24), mtof(root - 24) * 1.03])
+        tone(f, t, barLen * 0.45, 'sawtooth', MX.howlThroat * 0.5, bassF, f * 0.85, 0.05);
+      noise(t, barLen * 0.35, MX.howlThroat * 0.35, 'lowpass', 260, bassF);
+    }
+    if (st == 8) noise(t, barLen * 0.3, MX.howlThroat * 0.22, 'bandpass', 700, padF); // Einatmen
+  }
+
+  if (on('howlCry') && barNo % 4 == 1 && st == 4) {
+    const len = barLen * 1.4;
+    howlVoice(t, mtof(root + 19), mtof(root + 10), len, MX.howlCry);
+    howlVoice(t + barLen * 0.5, mtof(root + 20), mtof(root + 12), len * 0.8, MX.howlCry * 0.7);
+  }
+});

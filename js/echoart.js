@@ -585,23 +585,41 @@ BG_WALL_EXT.echo = wallEcho;
 
 /* ---------- Musik lv9 ---------- */
 
-/* Sektor · Echogrotte: kristallin und weit, Cis-Moll, 96 BPM (ECHO_BEAT in js/echo.js richtet die Grotte danach aus).
-   Eine tiefe Glocke auf jeder Eins, gläsernes Schlagwerk (kurze, helle Klangstäbe in einem schiefen Muster), Sonar und
-   viel Hall; der zweite Teil bringt Bass, weichen Kick und eine Dreiecks-Melodie, der dritte nur Chor und Glas. */
+/* Sektor · Echogrotte (ab v0.5.39 bedrohlicher, passend zu den Blinden Schreiern): Cis-Phrygisch (das D gibt die
+   Beklemmung), 96 BPM (ECHO_BEAT in js/echo.js richtet die Grotte danach aus, darum bleibt das Tempo), Loop von gut
+   einer Minute. Wasser tropft und hallt durch die Höhle, Klickfolgen der blinden Jäger tasten das Dunkel ab und
+   kommen als Echo zurück, aus der Tiefe knurrt und atmet ein Schlund, fern heulen Stimmen ohne Worte. Die tiefe
+   Glocke auf der Eins verbindet das Stück mit dem Glockenwurm; eine hohle Melodie trägt durch alle Teile.
+   Instrumente howlDrip/howlClick/howlCry/howlThroat in js/howlart.js, toll/crys weiter unten. */
 SONGS.lv9 = {
   bpm: 96,
   lead: 'triangle',
-  cut: 2200,
+  leadK: 1.5, // die Melodie soll über Tropfen und Klicken tragen
+  cut: 1500,
+  order: [0, 1, 2, 1, 3],
   parts: [
-    { ch: 'C#m A C#m G#', play: 'drone toll crys wind sonar' },
     {
-      ch: 'C#m A E B C#m A F#m G#',
-      play: 'kickHalf hatSoft bass toll crys pad sonar lead',
-      mel:
-        'G#5 - - - E5 - C#5 - | E5 - - - - - . . | B4 - - - E5 - G#5 - | F#5 - - - - - . . |' +
-        'G#5 - - - B5 - A5 - | G#5 - - - E5 - C#5 - | F#5 - - - A5 - G#5 - | G#5 - - - - - - -'
+      ch: 'C#m C#m D C#m',
+      play: 'drone howlDrip howlClick howlCry wind lead',
+      mel: 'C#5 - - - - - D5 - | C#5 - - - - - . . | E5 - - - D5 - - - | C#5 - - - - - . .'
     },
-    { ch: 'A B C#m C#m', play: 'drone choir glass toll crys riser' }
+    {
+      ch: 'C#m D C#m A F#m D C#m G#',
+      play: 'kickHalf howlThroat howlClick howlDrip toll bass pad lead',
+      mel:
+        'G#5 - - - A5 - G#5 - | F#5 - - - D5 - - - | E5 - - - C#5 - - - | E5 - F#5 - A5 - - - |' +
+        'F#5 - - - E5 - D5 - | D5 - - - - - . . | C#5 - E5 - G#5 - B5 - | G#5 - - - - - - -'
+    },
+    {
+      ch: 'A D C#m C#m',
+      play: 'choir howlCry howlDrip crys sonar lead',
+      mel: 'C#6 - - - B5 - A5 - | D6 - - - - - A5 - | G#5 - - - E5 - D5 - | C#5 - - - - - . .'
+    },
+    {
+      ch: 'C#m D C#m D',
+      play: 'kickHalf howlThroat howlClick howlCry toll drone riser lead',
+      mel: 'C#5 - E5 - G#5 - E5 - | D5 - F#5 - A5 - F#5 - | C#5 - E5 - G#5 - C#6 - | D6 - - - - - - -'
+    }
   ]
 };
 
