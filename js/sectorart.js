@@ -1367,34 +1367,59 @@ function buildVoidSprites() {
     return null;
   });
 
-  // Hindernisse: dunkle Trümmer, an der dem Loch zugewandten Seite (unten) von der Scheibe angeglüht
+  // Hindernisse (ab v0.5.23 im Stil des Horizontfressers): Brocken aus schwarzem Glas, von der Gezeitenkraft
+  // nach oben zum Loch gezerrt (oben spitz ausgezogen, gezackt), die Unterseite glüht im Licht der Scheibe,
+  // feine violette Bruchlinien laufen hindurch. Umriss und Größe bleiben etwa wie vorher (Trefferzone gleich).
   const voidRock = (seed, hh) => (u, v) => {
-    const r = Math.hypot(u, v) / artJag(u, v, seed, 7);
+    // Oberhalb der Mitte wird der Brocken schmaler und zieht sich zu Zacken aus (Spaghettifizierung)
+    const pull = v < 0 ? 1 + -v * 0.9 : 1,
+      r = Math.hypot(u * pull, v * (v < 0 ? 0.78 : 1)) / artJag(u, v, seed, 11);
     if (r > 1) return null;
     const h = (1 - r * r) * hh * (0.8 + 0.3 * vnoise(u * 4 + seed, v * 4));
-    if (r > 0.86 && v > 0.25) return { h, c: artGlow(0.25 + (r - 0.86) * 3 + v * 0.2) };
-    return Pt(h, RAMP.abyss, { t: vnoise(u * 7 + seed, v * 7) > 0.65 ? 1 : 0 });
+    if (r > 0.84 && v > 0.2) return { h, c: artGlow(0.3 + (r - 0.84) * 3 + v * 0.25) }; // Glut an der Unterkante
+    if (artVein(u + seed, v, 2.6, 0.03, seed + 3) && r < 0.8) return { h, c: v > 0.1 ? '#7a2636' : '#45318a' }; // Bruchlinien
+    // Facetten: harte Grate wie bei Obsidian, Licht von oben links
+    const f = artCell(u, v, 0.45, seed);
+    return Pt(h + f.e * 2, RAMP.abyss, { t: (f.id > 0.7 ? -1 : -2) - (u > 0.3 ? 1 : 0) + (v > 0.3 ? 1 : 0) });
   };
   SP.rockV = mkSpr(24, 24, voidRock(2, 10));
-  SP.rockXLV = mkSpr(48, 48, (u, v) =>
-    Un(voidRock(6, 15)(u * 1.1 + 0.08, v * 1.1 + 0.1), voidRock(9, 11)((u + 0.45) * 2.1, (v - 0.45) * 2.1))
-  );
-  SP.cratevoid = mkSpr(16, 16, (u, v) => {
-    // Stasis-Kapsel: dunkler Rahmen, violett leuchtender Kern
-    const h = artBox(u, v, 0.92, 0.92, 6);
-    if (!h) return null;
-    if (Math.abs(u) < 0.4 && Math.abs(v) < 0.4) return { h, c: Math.hypot(u, v) < 0.2 ? '#e4d8ff' : '#8a6aff' };
-    return Pt(h, RAMP.abyss, { t: Math.abs(u) > 0.75 || Math.abs(v) > 0.75 ? 1 : -1 });
+  SP.rockXLV = mkSpr(48, 48, (u, v) => {
+    const rock = Un(voidRock(6, 15)(u * 1.1 + 0.08, v * 1.1 + 0.1), voidRock(9, 11)((u + 0.45) * 2.1, (v - 0.45) * 2.1));
+    if (!rock) return null;
+    // Schlitzauge im großen Brocken: etwas lebt darin
+    const d = Math.hypot(u + 0.02, (v - 0.12) * 1.5);
+    if (d < 0.17) return { h: rock.h + 1, c: Math.abs(u + 0.02) < 0.035 ? '#05030c' : d < 0.11 ? '#ffe07a' : '#ffa858' };
+    if (d < 0.22) return { h: rock.h + 0.5, c: '#3c1426' };
+    return rock;
   });
-  // Schrankenglied: Energiepfosten mit Lichtbogen dazwischen, kachelt nahtlos
+  // Kapsel: Käfig aus schwarzem Glas mit vier Krallen, darin ein gefangener kleiner Schlund (schwarz, oranger
+  // Photonenring); bleibt als Kapsel erkennbar
+  SP.cratevoid = mkSpr(16, 16, (u, v) => {
+    const r = Math.hypot(u, v);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TAU + Math.PI / 4,
+        sp = sprSpike(u, v, Math.cos(a) * 0.55, Math.sin(a) * 0.55, Math.cos(a - 0.5) * 0.98, Math.sin(a - 0.5) * 0.98, 0.16, 5);
+      if (sp) return sp < 1.4 ? { h: sp + 3, c: artGlow(0.75) } : Pt(sp + 3, RAMP.abyss, { t: 1 });
+    }
+    const h = artBox(u, v, 0.8, 0.8, 6);
+    if (!h) return null;
+    if (r < 0.22) return { h, c: '#05030c' };
+    if (r < 0.34) return { h, c: r < 0.28 ? '#fff0cc' : '#ffa858' };
+    if (r < 0.46) return { h, c: '#45318a' }; // Linsenhof
+    return Pt(h, RAMP.abyss, { t: Math.abs(u) > 0.6 || Math.abs(v) > 0.6 ? 1 : -1 });
+  });
+  // Schrankenglied: Krallenpfosten aus schwarzem Glas mit glühender Spitze oben und unten, dazwischen ein
+  // zuckender Lichtbogen aus Scheibenglut und Violett; kachelt nahtlos
   SP.gatevoid = mkSpr(16, 16, (u, v) => {
     const p = (((u + 1) % 1) + 1) % 1,
       post = 0.5 - Math.abs(p - 0.5);
-    if (post > 0.36)
-      return Math.abs(v) < 0.9 ? Pt(4 + (post - 0.36) * 30, RAMP.abyss, { t: Math.abs(v) < 0.15 ? 2 : 0 }) : null;
-    // Lichtbogen: Zickzack zwischen den Pfosten
-    const zig = Math.abs(v - 0.25 * Math.sin(p * TAU * 2 + 1)) < 0.09;
-    return zig ? { h: 2, c: '#c8b0ff' } : null;
+    if (post > 0.34) {
+      if (Math.abs(v) > 0.78) return Math.abs(v) < 0.98 && post > 0.4 ? { h: 5, c: artGlow(0.85) } : null; // Krallenspitzen
+      return Pt(4 + (post - 0.34) * 30, RAMP.abyss, { t: Math.abs(v) < 0.15 ? 2 : 0 });
+    }
+    const zig = Math.abs(v - 0.25 * Math.sin(p * TAU * 2 + 1));
+    if (zig < 0.05) return { h: 2, c: '#fff0cc' };
+    return zig < 0.11 ? { h: 2, c: Math.abs(v) < 0.2 ? '#ffa858' : '#a58ae6' } : null;
   });
   // Trümmer: dunkle Splitter mit violettem Glanz
   SP.debrisV = [0, 1, 2, 3].map(f =>

@@ -46,7 +46,8 @@ const nestOn = () => typeof PAL != 'undefined' && (PAL.th == 'bio' || PAL.th == 
 /**
  * Sprite eines Grundgegners: in den Fleisch-Sektoren die eklige Variante N (falls vorhanden), im Tiefenschlund
  * die Tiefsee-Variante A (js/abyssart.js, ab v0.5.15), in der Glutschmiede die Schmiededämonen F
- * (js/smeltart.js, ab v0.5.22), sonst die übliche Variante sk (B oder M).
+ * (js/smeltart.js, ab v0.5.22), in der Singularität die Verschlungenen X (js/spagart.js, ab v0.5.23), sonst die übliche
+ * Variante sk (B oder M).
  * key ohne Endung, z. B. 'spore' oder 'en_brood' (dann sk leer).
  */
 function nestSpr(key, sk = '') {
@@ -54,6 +55,7 @@ function nestSpr(key, sk = '') {
     (nestOn() && SP[key + 'N']) ||
     (typeof abyssOn == 'function' && abyssOn() && SP[key + 'A']) ||
     (typeof smeltOn == 'function' && smeltOn() && SP[key + 'F']) || // Schmiededämonen (js/smeltart.js, ab v0.5.22)
+    (typeof spagOn == 'function' && spagOn() && SP[key + 'X']) || // Verschlungene der Singularität (js/spagart.js, ab v0.5.23)
     SP[key + sk]
   );
 }
