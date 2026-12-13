@@ -817,6 +817,10 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Das Uhrwerk hinter der Maske': 'The Clockwork Behind the Mask',
+  'Die Trugbild-Bastion singt jetzt mit einem Chor aus kalten Maschinenstimmen, die mitten im Ton hängenbleiben und stottern. Darunter tickt ein Uhrwerk, und der Beat zerreißt in Bildfehlern.':
+    'The Mirage Bastion now sings with a choir of cold machine voices that freeze mid-note and stutter. Beneath it a clockwork ticks, and the beat tears apart in glitches.',
+  'Für einen Moment klingt sie fast schön, dann fällt die Maske wieder.': 'For a moment it sounds almost beautiful, then the mask falls again.',
   'Die Gesichtslosen': 'The Faceless',
   'In der Trugbild-Bastion tragen die Gegner jetzt gestohlene Gesichter: blasse Masken mit bösem Blick, aus denen das Bild in Zeilen reißt. Getroffen zerfallen sie in Licht und Porzellansplitter.':
     'In the Mirage Bastion the enemies now wear stolen faces: pale masks with a vicious stare, the image tearing apart at the seams. When hit, they crumble into light and porcelain shards.',
