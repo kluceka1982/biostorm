@@ -319,7 +319,7 @@ function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
   if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
-  if (mat == 'breach' && typeof pfxBreach == 'function') return pfxBreach(x, y, n, big); // Wiedergänger: Hüllenbruch (js/hulkart.js)
+  if (mat == 'rust' && typeof pfxRustBlast == 'function') return pfxRustBlast(x, y, n, c, big); // Wiedergänger: rostige Explosion (js/hulkart.js)
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);

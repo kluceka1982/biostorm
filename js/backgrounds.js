@@ -881,11 +881,11 @@ function graveDebris(u, v, W, H) {
 /**
  * Toter Raumfahrer, der zwischen den Wracks treibt (ab v0.5.26): Helm mit dunklem Visier (ein matter
  * Bernsteinreflex), Rumpf mit Tornister, Arme und Beine schlaff abgespreizt, in jeder Zelle anders gedreht.
- * Etwa jede zehnte Zelle (80 Pixel, teilt 480 und 640) hat einen. Liefert null oder { val (Helligkeit 0..1), visor, glint }.
+ * Etwa jede zwanzigste Zelle (80 Pixel, teilt 480 und 640) hat einen (Phil: selten). Liefert null oder { val (Helligkeit 0..1), visor, glint }.
  */
 function graveCorpse(u, v, W, H) {
   const c = bgCell(u, v, 80, W, H, 171);
-  if (hash(c.id, 172) < 0.9) return null;
+  if (hash(c.id, 172) < 0.955) return null;
   const [p, q] = rot(c.dx, c.dy, hash(c.id, 173) * TAU);
   if (Math.abs(p) > 9 || Math.abs(q) > 9) return null;
   // Helm: Kugel oben, das Visier zeigt zur Seite

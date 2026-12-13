@@ -705,8 +705,8 @@ function buildGraveSprites() {
     return null;
   });
 
-  // Totenadmiral: alter Rumpf mit Rammsporn, Spanten, Mast und Sonnensegeln (admFullPx oben)
-  SP.admBody = mkSpr(164, 124, admFullPx);
+  // Totenadmiral: Rumpf aus admFullPx (oben); das Sprite SP.admBody entsteht ab v0.5.26 in js/hulkart.js (2c),
+  // dort laufen zusätzlich Rostfahnen über den Rumpfstahl
   // Kommandobrücke: gestufter Turm, geisterhaft grüne Sichtfenster vorn, Antennenmast
   SP.admBridge = mkSpr(32, 24, (u, v) => {
     if (Math.abs(v - 0.45) < 0.08 && Math.abs(u) < 0.55)

@@ -16,11 +16,12 @@
    2b. Hindernisse des Sektors (rockG, rockXLG, crategrave, gategrave): Rumpfstücke mit Rost, Brandloch und
       freien Spanten, Kälteschlafkapsel mit totem Schläfer, rostiger Gitterträger
    3. Bewegte Zusätze (hulkFx): flackernde Positionslichter, Funken aus abgerissenen Kabeln, entweichende Luft
-   4. Abschuss: Hüllenbruch (pfxBreach) statt Feuerball: Dekompressionsstoß, Rostplatten, wenige Funken
+   2c. Totenadmiral leicht angeglichen: Rostfahnen auf dem Rumpf (SP.admBody), flackernde Bernsteinlichter
+   4. Abschuss: rostige Explosion (pfxRustBlast): Explosion des Sektors, dazu Rostplatten, Rostflocken, Rostwolke
 
    Haken: nestSpr() (js/nestart.js) wählt im Schiffsfriedhof die Variante W; drawEnemy (js/render.js) und die
    Zeichnung der Schiffsfriedhof-Gegner (js/grave.js) rufen danach hulkFx(); killE (js/game.js) wählt das Material
-   'breach' für pfxExplosion (js/particles.js). Alle anderen Sektoren behalten ihre Gegner.
+   'rust' für pfxExplosion (js/particles.js). Alle anderen Sektoren behalten ihre Gegner.
    Geladen nach js/smeltart.js (braucht mkSpr, Pt, Un, ell, rot, vnoise, hash, sprSpike, sprLimb, sprGrow aus
    js/sprites.js und artBox, artSegD, artCell aus js/sectorart.js).
    Globale Namen beginnen mit hulk/HULK_ (grave/GRAVE_ gehört der Spiellogik in js/grave.js).
@@ -44,7 +45,7 @@ const HULK_COL = {
   boneDark: '#6e664f', // Augenhöhlen, Schatten am Schädel
   hole: '#030202', // Inneres eines Brandlochs
   ember: '#ff8a3a', // letzte Glut am Rand frischer Löcher
-  air: '#dfe6e8' // entweichende Luft (friert zu Reif)
+  air: '#dfe6e8' // entweichende Luft aus Lecks (hulkVent)
 };
 
 /** Ist gerade der Schiffsfriedhof aktiv? */
@@ -442,6 +443,35 @@ function buildHulkObstacles() {
 }
 buildHulkObstacles();
 
+/* ---------- 2c. Totenadmiral leicht angeglichen (ab v0.5.26) ---------- */
+
+/**
+ * Der Rumpf des Totenadmirals bekommt dieselben Rostfahnen wie die Wiedergänger: wo der alte Rumpf (admFullPx,
+ * js/sectorart.js) Rumpfstahl zeigt, läuft Rost von oben nach unten. Form, Höhen und Größe bleiben gleich, damit
+ * Schwachstellen, Geschütze und Trefferzonen weiter passen. Das grüne Glimmen der Schwachstellen bleibt das
+ * einzige Grün am Boss.
+ */
+SP.admBody = mkSpr(164, 124, (u, v) => {
+  const p = admFullPx(u, v);
+  if (!p || p.m != RAMP.hull) return p;
+  const rr = hulkRustRun(u, v, 21, 9);
+  return rr > 0.15 ? Object.assign({}, p, { m: RAMP.hulkRust, t: rr > 0.6 ? -1 : -2 }) : p;
+});
+
+/** Lage der flackernden Bernsteinlichter am Rumpf des Admirals (u, v wie ADM_WRECK, Mitte 0, Rand ±1). */
+const HULK_ADM_LAMPS = [
+  [-0.7, -0.1],
+  [-0.2, -0.55],
+  [0.26, -0.5],
+  [0.6, 0.1],
+  [-0.05, 0.55]
+];
+
+/** Zeichnet die flackernden Bernsteinlichter des Totenadmirals (aus drawAdmiralWreck, js/grave.js). */
+function hulkAdmiralLamps(X, Y) {
+  HULK_ADM_LAMPS.forEach(([u, v], i) => hulkLamp(X + u * 82, Y + v * 62, i * 0.23, 5));
+}
+
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy und js/grave.js) ---------- */
 
 /** Flackerndes Positionslicht: meist matt an, setzt manchmal kurz aus. s = Versatz je Gegner. */
@@ -510,36 +540,36 @@ function hulkFx(e, x, y) {
   }
 }
 
-/* ---------- 4. Abschuss: Hüllenbruch ---------- */
+/* ---------- 4. Abschuss: rostige Explosion ---------- */
 
 /**
- * Ein Wiedergänger bricht auf (ab v0.5.26, statt Feuerball): kurzer, kalter Aufblitz, ein Stoß entweichender Luft,
- * der zu Reif gefriert, verrostete Plattenstücke, die taumelnd davontreiben, und nur wenige, schnell erlöschende
- * Funken. Kein Feuer: in den toten Rümpfen ist nichts mehr, das brennen könnte.
- * n = Stärke wie bei pfxExplosion, big = großer Gegner.
+ * Ein Wiedergänger explodiert (ab v0.5.26): die übliche Explosion des Sektors (Feuerball, Funken, Rauch), dazu
+ * fliegen verrostete Plattenstücke davon, Rostflocken rieseln herab und eine braune Rostwolke bleibt kurz stehen.
+ * n = Stärke wie bei pfxExplosion, c = Explosionsfarbe, big = großer Gegner.
  */
-function pfxBreach(x, y, n, big) {
-  pfxFlash(x, y, big ? 10 : 5, '#eef2f0', 0.06);
-  pfxRing(x, y, big ? 20 : 11, '#9aa49c', 0.35);
-  // Dekompression: Luft schießt in eine Richtung heraus und gefriert zu Reifkörnern
-  const dir = R(0, TAU);
-  for (let i = pfxN(n * 0.6); i-- > 0; ) {
-    const [vx, vy] = pfxDir(dir + R(-0.5, 0.5), R(80, big ? 280 : 200));
-    pfxAdd(PK.DROP, x, y, vx, vy, R(0.3, big ? 0.8 : 0.55), { c: Math.random() < 0.5 ? '#ffffff' : HULK_COL.air, g: 0, d: 2.6, s: 1 });
+function pfxRustBlast(x, y, n, c, big) {
+  pfxExplosion(x, y, n, c, big); // ohne Material: normale Explosion mit dem Material des Sektors
+  pfxDebris(x, y, big ? 4 + n / 10 : 2, { debris: 'debrisW' }, 50, big ? 200 : 140, big ? 1.4 : 1);
+  // Rostflocken: klein, schwer, fallen nach unten
+  for (let i = pfxN(n * 0.5); i-- > 0; ) {
+    const [vx, vy] = pfxDir(R(0, TAU), R(30, big ? 180 : 120));
+    pfxAdd(PK.DROP, x, y, vx, vy, R(0.4, big ? 0.9 : 0.6), {
+      c: Math.random() < 0.5 ? RAMP.hulkRust[4] : RAMP.hulkRust[3],
+      g: PFX_CFG.dropGrav,
+      d: 1.6,
+      s: 1
+    });
   }
-  for (let i = pfxN(big ? 4 : 2); i-- > 0; ) {
-    const [vx, vy] = pfxDir(dir + R(-0.4, 0.4), R(30, big ? 90 : 60));
-    pfxAdd(PK.SMOKE, x, y, vx, vy, R(0.6, big ? 1.2 : 0.9), { c: '#c8d0cc', s: (big ? 1.2 : 0.8) * R(0.8, 1.2), d: 2.5, w: R(-0.4, 0.4), a: 0.5, drift: PFX_CFG.scroll });
-  }
-  // Wenige Funken aus zerrissenen Leitungen
-  for (let i = pfxN(n * 0.3); i-- > 0; ) {
-    const [vx, vy] = pfxDir(R(0, TAU), R(40, big ? 200 : 140));
-    pfxAdd(PK.SPARK, x, y, vx, vy, R(0.2, 0.45), { c: Math.random() < 0.3 ? '#ffffff' : HULK_COL.lamp, g: PFX_CFG.sparkGrav, d: 1.5 });
-  }
-  // Rostplatten und ein wenig Rostrauch
-  pfxDebris(x, y, big ? 5 + n / 8 : 3, { debris: 'debrisW' }, 40, big ? 170 : 110, big ? 1.6 : 1.1);
-  for (let i = pfxN(big ? 3 : 1); i-- > 0; ) {
+  // Rostwolke: braun, bleibt mit dem Boden zurück
+  for (let i = pfxN(big ? 3 : 2); i-- > 0; ) {
     const [vx, vy] = pfxDir(R(0, TAU), R(10, 40));
-    pfxAdd(PK.SMOKE, x + R(-4, 4), y + R(-4, 4), vx, vy, R(0.9, 1.5), { c: '#5a3a28', s: (big ? 1.3 : 0.9) * R(0.8, 1.2), d: 2, w: R(-0.4, 0.4), a: 0.55, drift: PFX_CFG.scroll });
+    pfxAdd(PK.SMOKE, x + R(-4, 4), y + R(-4, 4), vx, vy, R(0.9, 1.5), {
+      c: Math.random() < 0.5 ? '#5a3a28' : '#6e4a30',
+      s: (big ? 1.3 : 0.9) * R(0.8, 1.2),
+      d: 2,
+      w: R(-0.4, 0.4),
+      a: 0.6,
+      drift: PFX_CFG.scroll
+    });
   }
 }

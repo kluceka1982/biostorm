@@ -790,6 +790,7 @@ function drawAdmiralWreck(b, X, Y) {
     gxRect(snap(x) - 0.5, snap(y) - 0.5, 1.5, 1.5, col);
     gxGlow(x, y, 7, col, 0.55);
   });
+  hulkAdmiralLamps(X, Y); // flackernde Bernsteinlichter wie bei den Wiedergängern (js/hulkart.js)
 }
 
 /** Über dem Schleier: Lichtkegel, Geschützaugen, Glimmen der Schwachstellen und Brückenfenster. */
