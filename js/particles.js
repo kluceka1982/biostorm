@@ -320,6 +320,7 @@ function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
   if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
+  if (mat == 'rust' && typeof pfxRustBlast == 'function') return pfxRustBlast(x, y, n, c, big); // Wiedergänger: rostige Explosion (js/hulkart.js)
   if (mat == 'crush') return pfxCrush(x, y, n, big); // Verschlungene werden zum Loch hin zerrissen
   if (mat == 'short' && typeof pfxShort == 'function') return pfxShort(x, y, n, big); // Kettenhunde: Kurzschluss (js/kerbart.js)
   const M = pfxMat(mat);

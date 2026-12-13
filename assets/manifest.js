@@ -132,7 +132,7 @@ window.BIOSTORM_ASSETS = {
     en_lensX: { file: 'sprites/enemy_lenseye_devoured_void.png', frames: 1 },
     en_riftX: { file: 'sprites/enemy_riftling_devoured_void.png', frames: 1 },
     en_collapsarX: { file: 'sprites/enemy_collapsar_devoured_void.png', frames: 1 },
-    // Kettenhunde: Variante der Gegner in der Station Kerberos (js/kerbart.js, ab v0.5.28)
+    // Kettenhunde: Variante der Gegner in der Station Kerberos (js/kerbart.js, ab v0.5.29)
     headZ: { file: 'sprites/enemy_worm_head_kerberos.png', frames: 1 },
     segZ: { file: 'sprites/enemy_worm_segment_kerberos.png', frames: 1 },
     sporeZ: { file: 'sprites/enemy_drone_kerberos.png', frames: 1 },
@@ -224,6 +224,7 @@ window.BIOSTORM_ASSETS = {
     debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 },
     debrisA: { file: 'sprites/fx_debris_abyss.png', frames: 4 }, // Gallertfetzen im Tiefenschlund (js/abyssart.js)
     debrisK: { file: 'sprites/fx_debris_frozen.png', frames: 4 }, // erfrorene Brocken im Frostschweif (js/rimeart.js)
+    debrisW: { file: 'sprites/fx_debris_revenant.png', frames: 4 }, // Rostplatten der Wiedergänger (js/hulkart.js)
     // Frostschweif (js/sectorart.js): Gegner, Gletscherkrabbe, Kryokoloss, Hindernisse, Trümmer
     en_shard: { file: 'sprites/enemy_splinterdrone_ice.png', frames: 1 },
     en_spinner: { file: 'sprites/enemy_frostspinner_ice.png', frames: 1 },
@@ -248,6 +249,19 @@ window.BIOSTORM_ASSETS = {
     en_boarder: { file: 'sprites/enemy_boardingpod_grave.png', frames: 1 },
     en_tow: { file: 'sprites/miniboss_towcruiser_grave.png', frames: 1 },
     en_towHook: { file: 'sprites/miniboss_towcruiser_hook_grave.png', frames: 1 },
+    // Wiedergänger im Schiffsfriedhof (js/hulkart.js)
+    jellyW: { file: 'sprites/enemy_jelly_revenant.png', frames: 1 },
+    dartW: { file: 'sprites/enemy_dart_revenant.png', frames: 16 },
+    splitW: { file: 'sprites/enemy_pod_revenant.png', frames: 1 },
+    miniW: { file: 'sprites/enemy_mini_revenant.png', frames: 1 },
+    en_turretW: { file: 'sprites/enemy_turret_revenant.png', frames: 1 },
+    en_salvW: { file: 'sprites/enemy_salvagedrone_revenant.png', frames: 1 },
+    en_dturretW: { file: 'sprites/enemy_deadturret_revenant.png', frames: 1 },
+    en_dturretOnW: { file: 'sprites/enemy_deadturret_on_revenant.png', frames: 1 },
+    en_dmineW: { file: 'sprites/enemy_driftmine_revenant.png', frames: 1 },
+    en_boarderW: { file: 'sprites/enemy_boardingpod_revenant.png', frames: 1 },
+    en_towW: { file: 'sprites/miniboss_towcruiser_revenant.png', frames: 1 },
+    en_towHookW: { file: 'sprites/miniboss_towcruiser_hook_revenant.png', frames: 1 },
     admBody: { file: 'sprites/boss_deadadmiral_body.png', frames: 1 },
     admBridge: { file: 'sprites/boss_deadadmiral_bridge.png', frames: 1 },
     admWeak: { file: 'sprites/boss_deadadmiral_weakpoint.png', frames: 1 },

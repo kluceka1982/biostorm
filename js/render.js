@@ -324,6 +324,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      hulkFx(e, lx(e.x), lx(e.y)); // Lichter, Lecks und Funken der Wiedergänger nur im Schiffsfriedhof (js/hulkart.js)
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
       break;
@@ -367,6 +368,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      hulkFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
       break;

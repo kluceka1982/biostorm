@@ -817,6 +817,13 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Die Flotte erwacht': 'The Fleet Awakens',
+  'Im Schiffsfriedhof springen die toten Maschinen wieder an: zerfressen von Rost, voller Brandlöcher, hinter gesprungenen Scheiben sitzt noch der Pilot. Ihre letzten Lichter flackern, wenn sie auf euch zukommen.':
+    'In the Graveyard Fleet the dead machines are starting up again: eaten by rust, riddled with burn holes, their pilots still sitting behind cracked glass. Their last lights flicker as they close in.',
+  'Durch die Löcher im Rumpf blickt ihr auf das Gerippe eines noch größeren Wracks, zwischen den Trümmern treiben verlorene Raumfahrer, und in den Kälteschlafkapseln schläft niemand mehr.':
+    'Through the holes in the hull you look down on the skeleton of an even bigger wreck, lost spacefarers drift between the debris, and no one sleeps in the cryo pods anymore.',
+  'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.':
+    'The Dead Admiral and its Tow Cruiser now bear the scars of their years in the dark as well.',
   'Die Meute der Bastion': 'The Bastion\'s Pack',
   'Station Kerberos ist dunkel geworden: Nur rote Notlichter brennen noch, Brandflecken und tiefe Krallenspuren ziehen sich über den Rumpf, und vom Rand greifen Stahlklauen nach euch.':
     'Station Kerberos has gone dark: only red emergency lights still burn, scorch marks and deep claw gouges run across the hull, and steel claws reach for you from the edges.',

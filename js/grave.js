@@ -320,17 +320,18 @@ SEC_EXT.push({
 
   /** Zeichnen der Schiffsfriedhof-Gegner (Lichter kommen in above über den Schleier). */
   draw(e) {
-    const S = SP['en_' + e.k],
+    const S = nestSpr('en_' + e.k), // Wiedergänger-Variante W (js/hulkart.js)
       fl = e.flash > 0,
       x = lx(e.x),
       y = lx(e.y);
     switch (e.k) {
       case 'salv':
         spr(S, e.x, e.y, { sh: 5, fl });
+        hulkFx(e, x, y); // flackerndes Licht, Funken aus der Zange (js/hulkart.js)
         return true;
       case 'dturret':
         // Aus: dunkler Klotz; beim Hochfahren flackert das Auge, dann glüht es rot
-        spr(e.on && !(e.wake > 0 && ((tt * 20) | 0) % 2) ? SP.en_dturretOn : S, e.x, e.y, { sh: 4, fl, tint: e.on ? null : '#8a8a8a' });
+        spr(e.on && !(e.wake > 0 && ((tt * 20) | 0) % 2) ? nestSpr('en_dturretOn') : S, e.x, e.y, { sh: 4, fl, tint: e.on ? null : '#8a8a8a' });
         return true;
       case 'dmine':
         spr(S, e.x, e.y, { sh: 4, fl });
@@ -343,12 +344,13 @@ SEC_EXT.push({
         }
         if (e.st == 2) gxLine(x, y, x - Math.cos(e.a) * 14, y - Math.sin(e.a) * 14, 2, '#ffb02e', 0.6);
         spr(S, e.x, e.y, { sh: 5, fl });
+        hulkFx(e, x, y);
         return true;
       case 'tow':
         drawTow(e, x, y, fl);
         return true;
       case 'thook':
-        spr(SP.en_towHook, e.x, e.y, { sh: 4, fl });
+        spr(nestSpr('en_towHook'), e.x, e.y, { sh: 4, fl });
         return true;
     }
     return false;
@@ -553,7 +555,8 @@ function drawTow(e, x, y, fl) {
   }
   if (towOpen(e)) gxGlow(x, y + 4, 18, '#7affc0', 0.45 + 0.2 * Math.sin(tt * 8)); // Winde offen = verwundbar
   if (e.stun > 0 && ((tt * 10) | 0) % 2) gxRect(snap(x + R(-20, 20)), snap(y + R(-8, 8)), 1, 1, '#ffcf6a');
-  spr(SP.en_tow, e.x, e.y, { sh: 8, fl });
+  spr(nestSpr('en_tow'), e.x, e.y, { sh: 8, fl });
+  hulkFx(e, x, y); // flackernde Brücke, Funken aus den Flanken (js/hulkart.js)
 }
 
 /* ---------- Boss Totenadmiral ---------- */
@@ -787,6 +790,7 @@ function drawAdmiralWreck(b, X, Y) {
     gxRect(snap(x) - 0.5, snap(y) - 0.5, 1.5, 1.5, col);
     gxGlow(x, y, 7, col, 0.55);
   });
+  hulkAdmiralLamps(X, Y); // flackernde Bernsteinlichter wie bei den Wiedergängern (js/hulkart.js)
 }
 
 /** Über dem Schleier: Lichtkegel, Geschützaugen, Glimmen der Schwachstellen und Brückenfenster. */

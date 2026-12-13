@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.28';
+const VERSION = '0.5.29';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,13 +10,23 @@ const VERSION = '0.5.28';
  */
 const CHANGELOG = [
   {
-    v: '0.5.28',
+    v: '0.5.29',
     date: '2026-12-13',
     title: 'Die Meute der Bastion',
     notes: [
       'Station Kerberos ist dunkel geworden: Nur rote Notlichter brennen noch, Brandflecken und tiefe Krallenspuren ziehen sich über den Rumpf, und vom Rand greifen Stahlklauen nach euch.',
       'Was euch hier jagt, gehört zur Meute der Bastion: Kettenhunde aus schwarzem Geschützmetall mit Klingen, Sägezähnen und je drei roten Augen. Wer fällt, stirbt im Kurzschluss, und die Augen erlöschen.',
       'Auch der Panzerzug trägt jetzt ihr Gesicht, mit gezahntem Rammpflug, und im Ereignis fliegt euch nur noch Stahlschrott um die Ohren.'
+    ]
+  },
+  {
+    v: '0.5.28',
+    date: '2026-12-13',
+    title: 'Die Flotte erwacht',
+    notes: [
+      'Im Schiffsfriedhof springen die toten Maschinen wieder an: zerfressen von Rost, voller Brandlöcher, hinter gesprungenen Scheiben sitzt noch der Pilot. Ihre letzten Lichter flackern, wenn sie auf euch zukommen.',
+      'Durch die Löcher im Rumpf blickt ihr auf das Gerippe eines noch größeren Wracks, zwischen den Trümmern treiben verlorene Raumfahrer, und in den Kälteschlafkapseln schläft niemand mehr.',
+      'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.'
     ]
   },
   {
