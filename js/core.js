@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.10';
+const VERSION = '0.5.11';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.10';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.11',
+    date: '2026-12-13',
+    title: 'Sie zeigen ihre Fratzen',
+    notes: [
+      'Der Horizontfresser reißt einen Schlund voller Fangzähne auf, Dutzende Augen auf seinem Panzer folgen euch, Tentakel peitschen durch eine glühende Akkretionsscheibe.',
+      'Auf den Türmen des Heliarchen lodern Flammen, aus seinen Augenfenstern starrt Glut, und von ihm tropft geschmolzene Sonne. Der Obsidiankoloss trägt eine Splitterkrone, Scherben kreisen um ihn, und Ketten aus Runenlicht halten seine Fäuste.',
+      'Um den Vielgesichtigen schweben klagende Masken, und sein Bild zerreißt immer wieder in Bildfehlern. Welcher von ihnen echt ist, verrät euch das trotzdem nicht.'
+    ]
+  },
   {
     v: '0.5.10',
     date: '2026-12-13',

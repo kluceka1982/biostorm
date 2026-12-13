@@ -249,10 +249,13 @@ function buildScarabSprites() {
  * Hüften, die Steine selbst zeichnet js/relic.js mit ihrem Leuchten), das Gesicht ist eine geschlossene
  * Maske (obsFace offen = glühender Kern). Dazu zwei schwebende Fäuste (obsHand).
  * Lage der Fassungen (Spielpixel ab Mitte): Schultern ±48/-15, Hüften ±26/+17, Gesicht 0/-23.
+ * Ab v0.5.9 bedrohlicher (Bild größer, Lage aller Teile gleich): Krone aus Obsidiansplittern hinter dem Kopf,
+ * eingravierte Runen auf Schultern und Rumpf, Risse, aus denen Runenlicht dringt, und ein Behang aus
+ * Splittern unter dem Rumpf. Schwebende Splitter, Runenkreis und Ketten zeichnet js/relic.js (bewegt).
  */
 function buildObsidSprites() {
-  const W = 150,
-    H = 118,
+  const W = 160,
+    H = 146,
     // Spielpixel ab Bildmitte in u/v umrechnen
     pu = px => px / (W / 2),
     pv = py => py / (H / 2);
@@ -276,6 +279,13 @@ function buildObsidSprites() {
       if (Math.abs(fy + 2) < 1.2 && Math.abs(u * (W / 2)) > 3) return { h: 8, c: '#06302a' }; // Augenschlitz
       return Pt(10 - fd * 3, RAMP.obsid, { t: 0.5 });
     }
+    // Splitterkrone hinter dem Kopf: sieben gezackte Obsidiandornen, die Spitzen glühen im Runenlicht
+    for (let j = -3; j <= 3; j++) {
+      const a = -Math.PI / 2 + j * 0.36,
+        len = 46 - Math.abs(j) * 3 + (j % 2 ? -6 : 0),
+        sp = sprSpike(u, v, pu(Math.cos(a) * 12), pv(-26 + Math.sin(a) * 12), pu(Math.cos(a) * len), pv(-26 + Math.sin(a) * len), pu(6.5), 14);
+      if (sp) best = Un(best, sp < 1.6 ? { h: sp + 1, c: RELIC_GLOW } : Pt(sp + 1, RAMP.obsid, { t: j < 0 ? 1 : 0 }));
+    }
     // Kopf (Helm mit Kamm) über dem Gesicht
     const head = ell(u, v, 0, pv(-26), pu(19), pv(22), 12);
     if (head) best = Un(best, Math.abs(u) < pu(1.5) && v < pv(-36) ? { h: head + 1, c: '#18a58a' } : Pt(head, RAMP.obsid, { t: 1 }));
@@ -296,8 +306,24 @@ function buildObsidSprites() {
         Math.abs(u) < pu(1.2) && v > pv(0) ? { h: torso, c: '#0d5a4c' } : Pt(torso - (rib ? 1.5 : 0), RAMP.obsid, { t: rib ? -1 : 0 })
       );
     }
-    // Feine Risse über allem (uraltes Gestein)
-    if (best && !best.c && artVein(u * 1.4, v * 1.4, 3, 0.03, 9) > 0.5) best = Pt(best.h - 1, RAMP.obsid, { t: -2 });
+    // Behang aus Splittern unter dem Rumpf: hängende Obsidianzacken, die Spitzen glimmen
+    for (const [cx, len] of [[-22, 12], [-14, 17], [-6, 13], [6, 15], [14, 18], [22, 11]]) {
+      const sp = sprSpike(u, v, pu(cx), pv(40), pu(cx * 1.1), pv(46 + len), pu(3.5), 7);
+      if (sp) best = Un(best, sp < 1.4 ? { h: sp + 1, c: '#18a58a' } : Pt(sp + 1, RAMP.obsid, { t: cx < 0 ? 1 : 0 }));
+    }
+    // Eingravierte Runen auf den Schultern und dem Rumpf (glimmen schwach, das Pulsieren kommt aus js/relic.js)
+    if (best && !best.c)
+      for (const [gx, gy, gs, id] of [[-62, -6, 6, 0], [62, -6, 6, 2], [-15, 30, 6, 5], [15, 30, 6, 6], [0, 46, 5, 3]]) {
+        const gu = (u - pu(gx)) / pu(gs),
+          gv = (v - pv(gy)) / pv(gs);
+        if (Math.abs(gu) < 1 && Math.abs(gv) < 1 && relicGlyph(gu, gv, id, 0.2)) return { h: best.h - 1, c: '#18a58a' };
+      }
+    // Risse über allem (uraltes Gestein); die tiefsten lassen Runenlicht durch
+    if (best && !best.c) {
+      const crack = artVein(u * 1.4, v * 1.4, 3, 0.03, 9);
+      if (crack > 0.75) best = { h: best.h - 1, c: '#0d5a4c' };
+      else if (crack > 0.5) best = Pt(best.h - 1, RAMP.obsid, { t: -2 });
+    }
     return best;
   });
   // Offenes Gesicht: Die Maske ist geteilt, dahinter glüht der Kern

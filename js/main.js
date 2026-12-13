@@ -409,7 +409,7 @@ function update(dt) {
     }
     for (const e of G.en) {
       if (e.dead || e.hid) continue;
-      if (enDist2(e, b.x, b.y) < (e.r + (b.r || 4)) ** 2) {
+      if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 < (e.r + (b.r || 4)) ** 2) {
         // Panzer, Schilde und verwundbare Stellen der Sektor-Arten: Abpraller verbrauchen den Schuss (js/sector.js)
         if (sectorHit(e, b) || schoolHit(e, b)) {
           b.dead = 1;
@@ -702,16 +702,6 @@ function gameOver() {
     } catch (e) {}
   }
   metaRunEnd(false); // Bestenliste (js/meta.js)
-}
-
-/**
- * Abstand² eines Punkts (x, y) zum Trefferkörper von Gegner e. Normal ein Kreis um die Mitte; mit e.hx eine
- * liegende Kapsel: eine waagerechte Strecke von e.x - hx bis e.x + hx, um die herum der Radius e.r gilt.
- * So trifft man breite, flache Gegner (Feuerwalze) bis an ihre Enden, ohne dass sie oben und unten wachsen.
- */
-function enDist2(e, x, y) {
-  const dx = e.hx ? Math.max(0, Math.abs(x - e.x) - e.hx) : x - e.x;
-  return dx * dx + (y - e.y) ** 2;
 }
 
 /** Hauptschleife: Zeit messen, Eingaben lesen, rechnen (Gastgeber) oder Zustand übernehmen (Gast), zeichnen. */

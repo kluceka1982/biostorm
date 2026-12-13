@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Sie zeigen ihre Fratzen': 'They Show Their Faces',
+  'Der Horizontfresser reißt einen Schlund voller Fangzähne auf, Dutzende Augen auf seinem Panzer folgen euch, Tentakel peitschen durch eine glühende Akkretionsscheibe.':
+    'The Horizon Eater tears open a maw full of fangs, dozens of eyes on its shell follow you, and tentacles lash through a glowing accretion disc.',
+  'Auf den Türmen des Heliarchen lodern Flammen, aus seinen Augenfenstern starrt Glut, und von ihm tropft geschmolzene Sonne. Der Obsidiankoloss trägt eine Splitterkrone, Scherben kreisen um ihn, und Ketten aus Runenlicht halten seine Fäuste.':
+    "Flames blaze on the Heliarch's spires, embers glare from its eye windows, and molten sunlight drips from its body. The Obsidian Colossus wears a crown of shards, splinters circle it, and chains of rune light bind its fists.",
+  'Um den Vielgesichtigen schweben klagende Masken, und sein Bild zerreißt immer wieder in Bildfehlern. Welcher von ihnen echt ist, verrät euch das trotzdem nicht.':
+    'Wailing masks drift around The Many-Faced, and its image keeps tearing apart in glitches. It still will not tell you which of them is real.',
   'Das Nest eitert': 'The Nest Festers',
   'Was euch im Brutnest und im Befallenen Kern entgegenkriecht, ist krank geworden: fleckige Haut, schwarze Adern, gelbe Pusteln, Eiter, in dem sich Larven winden.':
     'Whatever crawls at you in the Brood Nest and the Infested Core has turned sick: blotched skin, black veins, yellow pustules, pus with larvae squirming inside.',

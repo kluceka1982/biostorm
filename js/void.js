@@ -836,7 +836,14 @@ BOSS_EXT.horizon = {
     }
     // Haltefäden zu den Ankern
     for (const p of b.parts) if (p.alive) gxLine(x, y, lx(p.x), lx(p.y), 0.6, '#c8b0ff', 0.35 + 0.15 * Math.sin(tt * 6 + p.i));
+    // Hinter dem Leib: Tentakel, die sich in den Raum winden, und die hintere Hälfte der Akkretionsscheibe
+    drawHorizonTentacles(b, x, y);
+    drawHorizonDisc(b, x, y, false);
     spr(SP.horBody, b.x, b.y, { sh: 12, fl });
+    // Auf dem Panzer: viele Augen, die den Piloten folgen; Materie stürzt in Fäden in den Schlund
+    drawHorizonEyes(b, x, y, open);
+    drawHorizonInfall(b, x, y);
+    drawHorizonDisc(b, x, y, true);
     // Linse: flimmernder Ring, gebrochen nur noch ein Splitterkranz
     if (!open) {
       gxRing(x, y, lx(C.lensR), lx(C.lensR) * 0.9, '#e8dcff', 0.25 + 0.1 * Math.sin(tt * 5));
@@ -876,6 +883,147 @@ BOSS_EXT.horizon = {
     }
   }
 };
+
+/* ---------- Optik des Horizontfressers (ab v0.5.9, nur Zeichnen, ändert keinen Zustand) ---------- */
+
+/** Lage der Augen auf dem Panzerkranz: Winkel (rad) und Abstand von der Mitte (Spielpixel), Größe. */
+const HOR_EYES = [
+  [-2.6, 34, 1],
+  [-1.9, 37, 0.8],
+  [-1.15, 33, 1.15],
+  [-0.4, 38, 0.85],
+  [0.35, 34, 1],
+  [1.2, 36, 0.75],
+  [2.0, 33, 0.9],
+  [2.75, 37, 0.8]
+];
+
+/**
+ * Tentakel: sieben lange Fangarme ragen hinter dem Leib hervor und winden sich langsam (Winkel drehen mit der Zeit,
+ * jedes Glied schwingt versetzt). Dunkler Schlauch mit hellem Rand, Saugnäpfe und glühende Spitze.
+ * x, y Mitte in Spielpixeln.
+ */
+function drawHorizonTentacles(b, x, y) {
+  const n = 7,
+    rage = b.rage ? 1.6 : 1;
+  for (let i = 0; i < n; i++) {
+    let a = (i / n) * TAU + tt * 0.12 + 0.3,
+      px = x + Math.cos(a) * 52,
+      py = y + Math.sin(a) * 46;
+    const segs = 11;
+    for (let j = 0; j < segs; j++) {
+      const k = j / segs,
+        // Krümmung: das Ende rollt sich ein und peitscht, wütend schneller
+        bend = Math.sin(tt * 1.6 * rage + i * 1.9 + j * 0.45) * (0.12 + k * 0.28) + 0.09,
+        len = 4.6 - k * 1.6,
+        w = 5.2 * (1 - k * 0.75);
+      a += bend;
+      const nx = px + Math.cos(a) * len,
+        ny = py + Math.sin(a) * len * 0.9;
+      gxLine(px, py, nx, ny, w + 1.4, '#05030c', 1);
+      gxLine(px, py, nx, ny, w, j % 2 ? '#2a2154' : '#3a2d70', 1);
+      // Saugnäpfe auf der Innenseite
+      if (j % 2 == 0 && j < segs - 2) gxCircle(nx + Math.cos(a + 1.57) * w * 0.3, ny + Math.sin(a + 1.57) * w * 0.3, 0.8, '#a58ae6', 0.8);
+      px = nx;
+      py = ny;
+    }
+    gxCircle(px, py, 1.2, '#ffd25e', 0.95); // glühende Spitze
+    gxGlow(px, py, 7, '#ffb84a', 0.35 + 0.2 * Math.sin(tt * 5 + i));
+  }
+}
+
+/**
+ * Akkretionsscheibe: schräg liegender Ring aus glühender Materie, der um das Loch kreist. Die hintere Hälfte
+ * (front = false) liegt hinter dem Leib, die vordere läuft vor ihm vorbei; so wirkt sie räumlich.
+ */
+function drawHorizonDisc(b, x, y, front) {
+  const n = 48,
+    tilt = -0.16; // leicht gekippt
+  // Drei Bänder: innen heiß und schnell, außen kühler und langsamer (wie echte Akkretionsscheiben)
+  for (const [ring, sp, w, cA, cB] of [
+    [70, 1.1, 2, '#fff1c4', '#ffb84a'],
+    [78, 0.8, 2, '#ffb84a', '#d4481a'],
+    [87, 0.55, 1, '#d4481a', '#8a2412']
+  ]) {
+    let lx0 = null,
+      ly0 = 0;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * TAU,
+        s = Math.sin(a),
+        ex = Math.cos(a) * ring,
+        px = x + ex,
+        py = y + s * ring * 0.24 + ex * tilt;
+      if (lx0 != null && front == s > 0) {
+        // Helle Klumpen laufen um: Helligkeit hängt vom Winkel minus Zeit ab
+        const hot = 0.5 + 0.5 * Math.sin(a * 3 - tt * sp * 3),
+          col = hot > 0.6 ? cA : cB;
+        gxLine(lx0, ly0, px, py, w, col, (front ? 0.75 : 0.4) * (0.5 + hot * 0.5));
+      }
+      lx0 = px;
+      ly0 = py;
+    }
+  }
+  if (front) gxGlow(x, y + 10, 80, '#ff7a26', 0.12);
+}
+
+/**
+ * Augen auf dem Panzer: dunkle Höhle, gelbe Iris, Schlitzpupille, die zum nächsten Piloten blickt. Jedes Auge
+ * blinzelt zu seiner eigenen Zeit (aus der Uhr, nicht gespeichert); wütend glühen sie rot, bei gebrochener Linse
+ * reißen sie weit auf.
+ */
+function drawHorizonEyes(b, x, y, open) {
+  // Nächster lebender Pilot als Blickziel (sonst nach unten)
+  let tx = x,
+    ty = y + 80,
+    best = 1e9;
+  for (const p of G.players) {
+    if (!alive(p)) continue;
+    const d = (p.x - b.x) ** 2 + (p.y - b.y) ** 2;
+    if (d < best) ((best = d), (tx = lx(p.x)), (ty = lx(p.y)));
+  }
+  HOR_EYES.forEach(([a, r, sz], i) => {
+    const ex = x + Math.cos(a) * r,
+      ey = y + Math.sin(a) * r * 0.88,
+      R = 3.4 * sz * (open ? 1.25 : 1),
+      cyc = (tt * 0.23 + i * 0.37) % 1,
+      shut = cyc < 0.045; // kurz geschlossen
+    gxCircle(ex, ey, R + 1.2, '#05030c', 1); // Augenhöhle
+    gxCircle(ex, ey - 0.6, R + 1.2, '#463a86', 0.5); // Lidwulst oben
+    if (shut) {
+      gxLine(ex - R, ey, ex + R, ey, 1, '#7b6cc0', 1);
+      return;
+    }
+    // Iris: außen dunkler Ring, innen heller (so bleibt die Pupille im Licht erkennbar)
+    gxCircle(ex, ey, R, b.rage ? '#8a1a12' : '#8a4a10', 1);
+    gxCircle(ex, ey, R * 0.78, b.rage ? '#ff5a3a' : open ? '#fff1c4' : '#e8a030', 1);
+    // Schlitzpupille, leicht zum Ziel verschoben
+    const dx = tx - ex,
+      dy = ty - ey,
+      d = Math.hypot(dx, dy) || 1,
+      ox = (dx / d) * R * 0.35,
+      oy = (dy / d) * R * 0.35;
+    gxRect(ex + ox - 0.75, ey + oy - R * 0.85, 1.5, R * 1.7, '#05030c', 1);
+    gxRect(ex - R * 0.4, ey - R * 0.55, 1, 1, '#ffffff', 0.9); // Glanzpunkt
+    gxGlow(ex, ey, 5 * sz, b.rage ? '#ff3a2a' : '#ffb84a', 0.15);
+  });
+}
+
+/**
+ * Einsturz: Fäden aus Licht, die spiralförmig in den Schlund stürzen und dabei heller werden (vor dem Leib).
+ */
+function drawHorizonInfall(b, x, y) {
+  for (let i = 0; i < 5; i++) {
+    const ph = (tt * 0.5 + i / 5) % 1; // 0 außen, 1 im Loch
+    for (let j = 0; j < 6; j++) {
+      const k = Math.min(1, ph + j * 0.03),
+        r = 60 * (1 - k) + 12,
+        a = i * 1.26 + k * 4.2,
+        px = x + Math.cos(a) * r,
+        py = y + Math.sin(a) * r * 0.85;
+      gxRect(Math.round(px), Math.round(py), 1, 1, k > 0.7 ? '#fff1c4' : '#ffb84a', (1 - j / 6) * (0.3 + k * 0.7));
+    }
+  }
+}
 
 /**
  * Linse des Horizontfressers: Schüsse in lensR werden auf eine Kreisbahn gelenkt (quer zur Richtung zur Mitte)

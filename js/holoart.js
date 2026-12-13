@@ -145,11 +145,26 @@ function buildHoloSprites() {
 
   // Leib: schwebender Kopf aus Facettenplatten, Hörnerkrone, vier Kabelarme, unten ein Gesichtsfenster.
   // In der Mitte unten sitzt das Gesicht (mirEye offen / mirMask geschlossen, eigene Sprites).
-  SP.mirBody = mkSpr(116, 100, (u, v) => {
+  // Ab v0.5.9 bedrohlicher: vier kleine Nebengesichter in den Facetten (starr, mit leeren Augen), dazu zwei
+  // lange Hinterbeine mit Klauen. Schwebende Masken, Scanlinien und Bildfehler zeichnet js/holo.js (bewegt).
+  const mirHead = (u, v) => {
     let best = null;
     // Kopf: oben breit, unten spitz
     const head = 1 - Math.abs(u) / (0.62 - v * 0.14) - Math.abs(v - 0.02) / 0.72;
     if (head > 0) {
+      // Nebengesichter: ovale Masken mit Augenschlitzen und schmalem Mund, je zwei links und rechts
+      for (const [fx, fy, fs] of [[-0.3, -0.3, 1], [0.3, -0.3, 1], [-0.4, 0.0, 0.8], [0.4, 0.0, 0.8]]) {
+        const du = (u - fx) / (0.14 * fs),
+          dv = (v - fy) / (0.17 * fs),
+          r = Math.hypot(du, dv);
+        if (r < 1) {
+          if (r > 0.8) return { h: 7 + head * 12, c: '#ff5ad8' }; // Leuchtfuge um die Maske
+          const eye = Math.abs(dv + 0.2) < 0.14 && Math.abs(Math.abs(du) - 0.38) < 0.2,
+            mouth = Math.abs(dv - 0.42) < 0.08 && Math.abs(du) < 0.3;
+          if (eye || mouth) return { h: 6 + head * 12, c: '#0a0614' }; // leere Augen, stummer Mund
+          return { h: 9 + head * 12 - r * 2, c: du < -0.3 ? '#c8a0e0' : du < 0.3 ? '#9a6ac0' : '#6a3a90' };
+        }
+      }
       const f = artFacet(u * 1.1, v * 1.1, 10, 1.2, 0.2),
         seam = f < 0.05 || Math.abs(u) < 0.012;
       best = seam ? { h: 6 + head * 10, c: holoNeon(0.5 + head) } : Pt(6 + head * 12, RAMP.neon, { t: v < -0.2 ? 1 : u < 0 ? 0 : -1 });
@@ -177,7 +192,34 @@ function buildHoloSprites() {
         if (arm) best = Un(best, arm.t > 0.92 ? { h: arm.h + 1, c: '#78fff0' } : Pt(arm.h + 2, RAMP.neon, { t: Math.round(arm.t * 2) % 2 }));
       }
     return best;
-  });
+  };
+  // Hinterbeine im vergrößerten Bild: lang, dreigliedrig, nach außen gespreizt, mit zweizinkiger Klaue
+  const mirLegs = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1]) {
+      const leg = sprLimb(
+        u,
+        v,
+        [
+          [s * 0.3, -0.2],
+          [s * 0.7, -0.55],
+          [s * 0.97, -0.15],
+          [s * 0.9, 0.55]
+        ],
+        0.05,
+        5,
+        0.5
+      );
+      if (leg) best = Un(best, leg.t > 0.3 && leg.t < 0.36 ? { h: leg.h + 1, c: '#ff5ad8' } : Pt(leg.h + 1, RAMP.neon, { t: leg.t < 0.5 ? 1 : 0 }));
+      // Klaue: zwei Zinken, Spitzen leuchten
+      for (const d of [-1, 1]) {
+        const sp = sprSpike(u, v, s * 0.9, 0.53, s * (0.9 + d * 0.07), 0.72, 0.03, 4);
+        if (sp) best = Un(best, sp < 1.2 ? { h: sp + 1, c: '#78fff0' } : Pt(sp + 1, RAMP.neon, { t: 1 }));
+      }
+    }
+    return best;
+  };
+  SP.mirBody = mkSpr(132, 112, sprGrow(mirHead, { kx: 116 / 132, ky: 100 / 112, hk: 1 }, mirLegs));
   // Gesicht offen: Auge aus konzentrischen Bildringen (verwundbar)
   SP.mirEye = mkSpr(28, 22, (u, v) => {
     const r = Math.hypot(u, v * 1.1);

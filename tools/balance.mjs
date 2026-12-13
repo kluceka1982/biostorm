@@ -217,7 +217,7 @@ function playInBrowser(cfg) {
       case 'roller':
         if (m.open > 0) return null;
         // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze
-        return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + COOP_MINI.roller.hub * (duo ? side : -1), low];
+        return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + (COOP_MINI.roller.wheelX + 12) * (duo ? side : -1), low];
       case 'coupling': {
         if (!duo || !G.train || G.train.squeeze > 0) return null;
         const car = G.en.find(e => e.k == 'train' && !e.dead && e.j == (p.i ? 3 : 0));

@@ -1019,6 +1019,7 @@ BOSS_EXT.helio = {
       if (b.wfl[i] > 0) helioGlow(b, wx, wy, 30, '#fff2b0', b.wfl[i] * 6);
     }
     spr(SP.helBody, b.x, b.y, { sh: 12, fl });
+    drawHelioFlames(b, x, y);
     // Sonnenherz: offen beim Würgen (pulsierend), sonst hinter der Rosette, die im Takt des Trinkens glimmt
     const cy = b.y + C.coreY;
     if (b.ph == 'choke' || b.dying) {
@@ -1040,6 +1041,64 @@ BOSS_EXT.helio = {
     if (b.ray && !b.dying) drawHelioRay(b);
   }
 };
+
+/* ---------- Optik des Heliarchen (ab v0.5.9, nur Zeichnen, ändert keinen Zustand) ---------- */
+
+/** Spitzen der fünf Fialen auf dem Leib (Spielpixel ab Mitte), dort brennen Flammen. */
+const HELIO_SPIRES = [
+  [0, -47, 1.3],
+  [-15, -40, 1],
+  [15, -40, 1],
+  [-28, -32, 0.8],
+  [28, -32, 0.8]
+];
+/** Schlacke-Zapfen unter dem Leib (Spielpixel ab Mitte), von dort tropft Glut. */
+const HELIO_DRIPS = [-28, -17, -7, 7, 17, 28];
+
+/**
+ * Flammen auf den Fialen, Glut in den Augenfenstern und Schmelztropfen unter dem Leib. Beim Trinken lodern die
+ * Flammen höher, beim Würgen flackern sie, wütend werden sie weiß. Alles aus der Uhr, nichts gespeichert;
+ * beim Abgang (Sonnenfinsternis) erlöschen die Flammen mit dem Licht.
+ */
+function drawHelioFlames(b, x, y) {
+  const fade = b.dying ? clamp(1 - bossShowDieA(b) / 0.5, 0, 1) : 1,
+    drink = b.ph == 'drink',
+    choke = b.ph == 'choke';
+  if (fade <= 0) return;
+  // Maßwerk im Rosenfenster: acht Lichtspeichen drehen sich langsam um das Sonnenherz, beim Trinken heller
+  for (let j = 0; j < 8; j++) {
+    const a = (j / 8) * TAU + tt * 0.25,
+      c = Math.cos(a),
+      sn = Math.sin(a);
+    gxLine(x + c * 15, y + 2 + sn * 13, x + c * 31, y + 2 + sn * 25, 1, '#ffb040', (drink ? 0.75 : 0.45) * fade);
+    gxCircle(x + c * 31, y + 2 + sn * 25, 1.2, '#fff2b0', 0.8 * fade);
+  }
+  HELIO_SPIRES.forEach(([dx, dy, k], i) => {
+    const fx = x + dx,
+      fy = y + dy,
+      hgt = (drink ? 9 : 6) * k * (choke ? 0.6 + 0.4 * Math.abs(Math.sin(tt * 17 + i)) : 1);
+    // Flamme aus übereinanderliegenden Zungen, die einzeln flackern und seitlich wehen
+    for (let j = 0; j < 5; j++) {
+      const q = j / 5,
+        fl = 0.6 + 0.4 * Math.sin(tt * (11 + j * 3) + i * 2.1 + j),
+        wx = fx + Math.sin(tt * 5 + i + j * 0.8) * q * 2,
+        wy = fy - q * hgt * fl,
+        r = (2.2 - q * 1.6) * k,
+        col = b.rage ? (q < 0.4 ? '#ffffff' : '#fff2b0') : q < 0.2 ? '#ffffff' : q < 0.5 ? '#fff2b0' : q < 0.8 ? '#ffb040' : '#ff6a1a';
+      gxCircle(wx, wy, r, col, fade * (1 - q * 0.5));
+    }
+    helioGlow(b, fx, fy - 3, 10 * k, '#ffb040', (drink ? 0.55 : 0.35) * fade);
+  });
+  // Augenfenster: Glut pulsiert, beim Trinken heller, wütend fast weiß
+  for (const s of [-1, 1]) helioGlow(b, x + s * 8.4, y - 18, 7, b.rage ? '#ffffff' : '#ffd25a', (0.35 + (drink ? 0.3 : 0) + 0.15 * Math.sin(tt * 4)) * fade);
+  // Schmelztropfen: lösen sich von den Zapfen, fallen und verglühen
+  HELIO_DRIPS.forEach((dx, i) => {
+    const cyc = (tt * 0.7 + i * 0.29) % 1,
+      dy = 51 + (cyc < 0.5 ? cyc * 2 : 1 + (cyc - 0.5) * 2 * 18), // erst wächst der Tropfen, dann fällt er
+      r = cyc < 0.5 ? 0.6 + cyc * 1.2 : 1.2 * (1 - (cyc - 0.5) * 2);
+    gxCircle(x + dx, y + dy, Math.max(0.4, r), cyc < 0.5 ? '#fff2b0' : '#ffb040', fade * (cyc < 0.5 ? 1 : 1 - (cyc - 0.5) * 1.6));
+  });
+}
 
 /**
  * Licht am Heliarchen: wie gxGlow, aber bei der Sonnenfinsternis (Abgang) erlöschend. Lichter liegen über der Welt

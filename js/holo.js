@@ -1233,6 +1233,7 @@ BOSS_EXT.mirage = {
       spr(SP.mirBody, c.x + jit, c.y, { fl: fl || c.fl > 0 });
       spr(open ? SP.mirEye : SP.mirMask, c.x + jit, c.y + 6, { fl });
       if (shadow) continue;
+      drawMirageExtras(b, x + lx(jit), y, open);
       if (c.feed > 0) gxGlow(x, y + 3, 10 + c.feed * 3, '#ff5ad8', 0.15 + c.feed * 0.08);
       if (c.real && b.rev > 0) {
         // Entlarvt: weißer Umriss und kaltes Leuchten am Auge
@@ -1246,6 +1247,88 @@ BOSS_EXT.mirage = {
     for (const bar of b.bars) mirageDrawBar(bar);
   }
 };
+/* ---------- Optik des Vielgesichtigen (ab v0.5.9, nur Zeichnen, ändert keinen Zustand) ----------
+   Alles hängt nur an der Uhr und am Bosszustand, nie am einzelnen Körper: Kopien und echter Körper sehen so
+   immer gleich aus (sonst verriete die Optik den echten). Im Schattenlauf wird nichts davon gezeichnet. */
+
+/**
+ * Ausdrücke der schwebenden Masken: Augen (Höhe in Spielpixeln), Mund ('wail' klagender Bogen, 'scream' offenes
+ * Loch, 'none' stumm) und tear = dunkle Tränenspuren unter den Augen.
+ */
+const MIRAGE_MOODS = [
+  { eye: 1.4, mouth: 'wail', tear: 1 },
+  { eye: 2.4, mouth: 'scream', tear: 0 },
+  { eye: 2, mouth: 'none', tear: 1 }
+];
+/** Waagerechte Bänder des Leibs (Spielpixel ab Oberkante, Höhe), die bei einem Bildfehler verrutschen. */
+const MIRAGE_SLICES = [
+  [22, 6],
+  [46, 4],
+  [68, 8]
+];
+
+/**
+ * Masken, Scanlinie und Bildfehler um einen Körper (x, y Mitte in Spielpixeln). open = Auge offen (verwundbar):
+ * dann starren die Masken alle zum Gesicht und leuchten heller.
+ */
+function drawMirageExtras(b, x, y, open) {
+  const S = SP.mirBody;
+  // Bildfehler: etwa alle 1,6 s für einen Augenblick verrutschen Bänder des Leibs, mit Farbsaum
+  const g = (tt * 0.62) % 1;
+  if (g < 0.05 || (b.rage && g > 0.5 && g < 0.54)) {
+    MIRAGE_SLICES.forEach(([sy, sh], i) => {
+      const dx = (i % 2 ? 1 : -1) * (2 + i * 1.5);
+      gxImg(S.img, x - S.w / 2 + dx, y - S.h / 2 + sy, { frame: [0, sy, S.w, sh], a: 0.9 });
+      gxImg(S.wh, x - S.w / 2 + dx + 1.5, y - S.h / 2 + sy, { frame: [0, sy, S.w, sh], a: 0.35, tint: '#78fff0', add: true });
+    });
+  }
+  // Scanlinie: ein heller Streifen läuft durch den Leib hinab, dahinter ein schwacher Nachzieher
+  const sl = (tt * 0.7) % 1,
+    sy = y - S.h / 2 + sl * S.h;
+  gxRect(x - S.w * 0.32, sy, S.w * 0.64, 1, '#ffffff', 0.25);
+  gxRect(x - S.w * 0.32, sy - 3, S.w * 0.64, 1, '#ff5ad8', 0.15);
+  // Schwebende Masken: fünf Gesichter kreisen schräg über dem Kopf, wechseln stotternd den Ausdruck
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + tt * 0.5,
+      mx = x + Math.cos(a) * 50,
+      my = y - 40 + Math.sin(a) * 10,
+      near = Math.sin(a) > 0, // vorne: größer und heller
+      sz = near ? 1.15 : 0.85,
+      flick = ((tt * 9 + i * 5) | 0) % 13 == 0, // kurzes Aussetzen
+      mood = MIRAGE_MOODS[(Math.floor(tt * 0.8 + i * 0.6) + i) % 3];
+    if (flick) continue;
+    drawMirageMask(mx, my, sz, near ? 0.75 : 0.45, mood, open, x, y + 6);
+  }
+}
+
+/**
+ * Eine schwebende Holo-Maske bei (mx, my): ovales Gesicht mit leeren Augen und einem Mund je Ausdruck.
+ * fx, fy = Blickziel, wenn das Auge offen liegt (die Masken starren dann alle darauf).
+ */
+function drawMirageMask(mx, my, sz, a, mood, open, fx, fy) {
+  const w = 5 * sz,
+    h = 6.5 * sz,
+    face = open ? '#e8d0f8' : '#c8a0e0';
+  // Gesicht aus Kreisen (oval), mit dunkler Fuge und cyanfarbenem Saum
+  gxCircle(mx, my, h + 0.8, '#2e1a48', a);
+  gxCircle(mx, my - h * 0.2, w, face, a);
+  gxCircle(mx, my + h * 0.25, w * 0.8, face, a);
+  gxRect(mx - w, my - h * 0.2, 1, h * 0.5, '#78fff0', a * 0.7); // Saum links
+  // Augen: leere, dunkle Höhlen, beim Schreien weit aufgerissen; offen blicken sie zur Mitte
+  const look = open ? Math.sign(fx - mx) * 0.6 : 0,
+    eh = mood.eye * sz;
+  for (const s of [-1, 1]) {
+    const ex = mx + s * w * 0.45 - 0.75 + look;
+    gxRect(ex, my - h * 0.25 - eh / 2, 1.5, eh, '#0a0614', a);
+    if (mood.tear) gxRect(ex + 0.25, my - h * 0.25 + eh / 2, 1, h * 0.45, '#4a2a6a', a); // Tränenspur
+  }
+  // Mund: klagend als Bogen nach unten, schreiend als offenes Loch, sonst stumm
+  if (mood.mouth == 'scream') gxCircle(mx, my + h * 0.42, 1.4 * sz, '#0a0614', a);
+  else if (mood.mouth == 'wail')
+    for (let k = -1; k <= 1; k++) gxRect(mx + k * 1.2 - 0.5, my + h * 0.4 + (k == 0 ? 0 : 0.9), 1.2, 1, '#0a0614', a);
+  gxGlow(mx, my, 8 * sz, open ? '#78fff0' : '#ff5ad8', 0.18 * a);
+}
+
 // Kopien flackern nach einem Treffer kurz (c.fl): Zeit läuft hier ab, nicht im Zeichnen
 SEC_EXT.push({
   update(dt) {

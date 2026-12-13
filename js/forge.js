@@ -31,11 +31,6 @@ Object.assign(ENEMY, {
   roller: { r: 48, hp: 52, val: 120, pts: 3000, drop: 1 }
 });
 for (const k of ['slag', 'sparker', 'hammer']) ELITE_OK.add(k);
-/**
- * Halbe Länge (Logikpixel) der Trefferstrecke der Feuerwalze: Ihr Trefferkörper ist eine liegende Kapsel (enDist2 in
- * js/main.js) mit Radius r um die Strecke ±ROLLER_HX, damit Schüsse die Räder an den Enden der breiten Walze erreichen.
- */
-const ROLLER_HX = 22;
 
 /** Schwerkraft für Funken, Glutbrocken und Lavaschlangen (px/s²). */
 const FORGE_G = 520;
@@ -401,7 +396,7 @@ SEC_EXT.push({
   /** Mini-Boss Feuerwalze. */
   mini(th) {
     if (th != 'forge') return false;
-    G.en.push(mkE('roller', { x: W / 2, y: -60, ty: 120, hx: ROLLER_HX, t: 0, ph: 'roll', pt: 0, dir: 1, open: 0, roll: 0, fireT: 1.2, pour: 0, mini: 1 }));
+    G.en.push(mkE('roller', { x: W / 2, y: -60, ty: 120, t: 0, ph: 'roll', pt: 0, dir: 1, open: 0, roll: 0, fireT: 1.2, pour: 0, mini: 1 }));
     return true;
   },
 

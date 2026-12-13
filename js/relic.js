@@ -1443,6 +1443,9 @@ function drawObsid(b) {
     // Abgang: Runen erlöschen nacheinander (aus dem Fortschritt des Abgangs, nicht gespeichert)
     dieA = b.dying ? 1 - b.dieT / (b.dieMax || 1) : 0,
     showK = b.ph == 'show' ? obsidShowStep(b) : -1;
+  // Unter dem Koloss: Runenkreis am Boden, hinter ihm die hintere Hälfte der schwebenden Splitter
+  drawObsidCircle(b, x, y, dieA);
+  drawObsidShards(b, x, y, false, dieA);
   // Fäuste mit Schatten und Vorwarnung der Spalte
   for (const h0 of b.hands) {
     // Beim Zerfallen hängen die Fäuste reglos neben dem Leib (nur gezeichnet, der Zustand bleibt)
@@ -1456,10 +1459,12 @@ function drawObsid(b) {
       gxRect(hx + w - 1, lx(h.y), 1, LH, RELIC_CURSE, a);
       gxCircle(hx, LH - 20, 14 + (h.t / C.slamWarn) * 10, '#000000', 0.3);
     }
+    drawObsidChain(b, h, dieA);
     spr(SP.obsHand, h.x, h.y, { sh: 8, fl: false, flip: !h.i });
     if (h.st == 'slam') gxGlowLine(lx(h.x), lx(h.y) - 30, lx(h.x), lx(h.y), 10, '#c8d8dc', 0.3);
   }
   spr(SP.obsBody, b.x, b.y, { sh: 12, fl });
+  drawObsidVeins(b, x, y, dieA);
   // Runensteine
   for (let i = 0; i < 4; i++) {
     const [sx, sy] = obsStone(b, i),
@@ -1493,6 +1498,118 @@ function drawObsid(b) {
     gxGlow(x + 4.5, lx(b.y + C.faceY) - 1, 4, RELIC_GLOW, 0.4);
   }
   if (b.rings > 0) gxRing(x, y - 5, 40 + ((tt * 60) % 30), 30 + ((tt * 45) % 22), RELIC_GLOW, 0.4);
+  drawObsidShards(b, x, y, true, dieA);
+}
+
+/* ---------- Optik des Obsidiankolosses (ab v0.5.9, nur Zeichnen, ändert keinen Zustand) ---------- */
+
+/** Stärke des Runenlichts am Leib: erlischt beim Abgang, im Fluch (falsche Folge) flackert es rot. */
+const obsidLight = (b, dieA) => (b.dying ? clamp(1 - dieA * 1.4, 0, 1) : 1);
+
+/**
+ * Runenkreis am Boden unter dem Koloss: zwei Ringe, dazwischen Zeichen, die sich langsam drehen. Offen (Kern
+ * frei) glüht er heller, im Fluch rot. x, y Mitte in Spielpixeln.
+ */
+function drawObsidCircle(b, x, y, dieA) {
+  const k = obsidLight(b, dieA),
+    curse = b.ph == 'fail',
+    col = curse ? RELIC_CURSE : RELIC_GLOW,
+    a0 = b.ph == 'open' ? 0.45 : 0.22,
+    cy = y + 30;
+  if (k <= 0) return;
+  gxRing(x, cy, 78, 26, col, a0 * k);
+  gxRing(x, cy, 66, 21, col, a0 * 0.6 * k);
+  // Zeichen zwischen den Ringen: kurze Striche in wechselnder Richtung, wandern im Kreis
+  for (let j = 0; j < 16; j++) {
+    const a = (j / 16) * TAU + tt * 0.15,
+      px = x + Math.cos(a) * 72,
+      py = cy + Math.sin(a) * 23.5;
+    if (j % 2) gxRect(Math.round(px), Math.round(py) - 1, 1, 3, col, a0 * 1.4 * k);
+    else gxRect(Math.round(px) - 1, Math.round(py), 3, 1, col, a0 * 1.4 * k);
+  }
+  gxGlow(x, cy, 70, col, 0.12 * k);
+}
+
+/**
+ * Schwebende Splitter: neun Obsidianscherben kreisen schräg um den Koloss (wie ein gebrochener Ring). Die hintere
+ * Hälfte (front = false) liegt hinter dem Leib, die vordere zieht vor ihm vorbei. Jede Scherbe dreht sich und
+ * trägt einen glimmenden Runenpunkt. Beim Abgang fallen sie nach unten weg.
+ */
+function drawObsidShards(b, x, y, front, dieA) {
+  const k = obsidLight(b, dieA),
+    n = 9;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + tt * 0.35,
+      sn = Math.sin(a);
+    if (front != sn > 0) continue;
+    const r = 92 + 8 * Math.sin(i * 2.7),
+      bob = Math.sin(tt * 1.7 + i) * 2,
+      fall = b.dying ? dieA * dieA * 60 : 0, // beim Abgang verlieren sie den Halt
+      px = x + Math.cos(a) * r,
+      py = y - 4 + sn * 20 + bob + fall,
+      spin = tt * (1 + (i % 3) * 0.4) + i,
+      len = 5 + (i % 3) * 1.5,
+      dx = Math.cos(spin) * len,
+      dy = Math.sin(spin) * len * 0.6;
+    // Scherbe: dunkler Keil mit hellem Grat, vorne etwas größer
+    const w = front ? 3.4 : 2.6;
+    gxLine(px - dx, py - dy, px + dx, py + dy, w + 1, '#030405', 1);
+    gxLine(px - dx, py - dy, px + dx, py + dy, w, '#1e2b33', 1);
+    gxLine(px - dx * 0.8, py - dy * 0.8 - 0.8, px + dx * 0.8, py + dy * 0.8 - 0.8, 0.8, '#6a96a0', 0.9);
+    if (k > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(tt * 3 + i * 1.3);
+      gxRect(Math.round(px), Math.round(py), 1, 1, RELIC_GLOW, (0.5 + pulse * 0.5) * k);
+      gxGlow(px, py, 6, RELIC_GLOW, 0.25 * pulse * k);
+    }
+  }
+}
+
+/**
+ * Kette aus Runenlicht von der Schulter zur Faust: hängt im Bogen durch, die Glieder glimmen nacheinander auf.
+ * Saust die Faust herab, spannt sich die Kette straff. h = Faust (nur gelesen).
+ */
+function drawObsidChain(b, h, dieA) {
+  const k = obsidLight(b, dieA);
+  if (k <= 0) return;
+  const s = h.i ? 1 : -1,
+    x0 = lx(b.x) + s * 40,
+    y0 = lx(b.y) - 4,
+    x1 = lx(h.x) - s * 6,
+    y1 = lx(h.y) - 4,
+    taut = h.st == 'slam' || h.st == 'lift',
+    sag = taut ? 2 : 14,
+    n = 14;
+  for (let j = 0; j <= n; j++) {
+    const t = j / n,
+      px = x0 + (x1 - x0) * t,
+      py = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag,
+      lit = 0.5 + 0.5 * Math.sin(tt * 6 - j * 0.7);
+    gxRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2, '#06302a', 0.9 * k);
+    gxRect(Math.round(px), Math.round(py), 1, 1, lit > 0.7 ? RELIC_HOT : RELIC_GLOW, (0.35 + lit * 0.5) * k);
+  }
+}
+
+/**
+ * Runenlicht im Leib: Ein Lichtpuls läuft die Mittelrune vom Kopf hinab, die eingravierten Zeichen und die
+ * Spitzen der Krone glimmen im selben Atem (Lage wie in js/relicart.js, buildObsidSprites).
+ */
+function drawObsidVeins(b, x, y, dieA) {
+  const k = obsidLight(b, dieA),
+    breath = 0.5 + 0.5 * Math.sin(tt * 2.2),
+    col = b.ph == 'fail' ? RELIC_CURSE : RELIC_GLOW;
+  if (k <= 0) return;
+  // Puls die Mittellinie hinab (vom Hals bis unter den Rumpf)
+  const p = (tt * 0.8) % 1,
+    py = y - 6 + p * 56;
+  gxRect(x - 0.5, py - 3, 1, 6, RELIC_HOT, 0.8 * k * (1 - p * 0.5));
+  gxGlow(x, py, 10, col, 0.4 * k);
+  for (const [gx, gy] of [[-62, -6], [62, -6], [-15, 30], [15, 30], [0, 46]]) gxGlow(x + gx, y + gy, 8, col, (0.15 + breath * 0.25) * k);
+  // Kronenspitzen
+  for (let j = -3; j <= 3; j++) {
+    const a = -Math.PI / 2 + j * 0.36,
+      len = 46 - Math.abs(j) * 3 + (j % 2 ? -6 : 0);
+    gxGlow(x + Math.cos(a) * len, y - 26 + Math.sin(a) * len, 5, col, (0.2 + breath * 0.3) * k);
+  }
 }
 
 /* ---------- Bonus-Etappe Grabschacht ---------- */

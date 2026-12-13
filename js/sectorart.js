@@ -965,13 +965,25 @@ function buildVoidSprites() {
 
   // Horizontfresser: Wesen um das Schwarze Loch. Ein Kranz aus Panzerplatten mit acht gekrümmten
   // Fangarmen, die sich in die Scheibe drehen; in der Mitte bleibt ein Loch frei (dort zeichnet das Spiel
-  // den Ereignishorizont und die Gravitationslinse). Innenkante glüht in Akkretionsfarben.
-  SP.horBody = mkSpr(128, 112, (u, v) => {
+  // den Ereignishorizont und die Gravitationslinse). Ab v0.5.9 ein Schlund: Ein Ring aus Fangzähnen ragt ins
+  // Loch, dazwischen glüht der Rachen; außen krallen sich gekrümmte Dornen mit glühenden Spitzen in den Raum.
+  // Die vielen Augen auf dem Panzer, die Tentakel und die Akkretionsscheibe zeichnet js/void.js (bewegt).
+  const horMaw = (u, v) => {
     const r = Math.hypot(u, v),
       a = Math.atan2(v, u);
-    if (r < 0.3) return null; // Loch für Ereignishorizont und Auge
-    // Glühende Innenkante, ungleichmäßig dick (Materie stürzt hinein)
-    if (r < 0.34 + 0.03 * vnoise(a * 3 + 5, 1)) return { h: 4, c: artGlow(0.95 - (r - 0.3) * 9) };
+    if (r < 0.24) return null; // Loch für Ereignishorizont und Auge
+    // Fangzähne: 14 Stück, Spitze innen; je Zahn ein dreieckiger Querschnitt, leicht im Drehsinn gebogen
+    if (r < 0.4) {
+      const seg = (((a - r * 1.6) / TAU) * 14 + 14) % 1,
+        k = (r - 0.24) / 0.16, // 0 Spitze innen, 1 Wurzel
+        fang = Math.abs(seg - 0.5) < 0.42 * k;
+      if (fang) {
+        const ridge = 1 - Math.abs(seg - 0.5) / (0.42 * k + 0.001);
+        return { h: 7 + ridge * 4 + k * 2, c: k < 0.3 ? '#fff4e0' : ridge > 0.5 ? '#e8e0d0' : seg < 0.5 ? '#b0a090' : '#5a4a60' };
+      }
+      // Rachen zwischen den Zähnen: tief dunkelrot, nur ganz innen (am Loch) glühend
+      return { h: 3, c: k < 0.3 ? artGlow(0.75 - k) : k < 0.6 ? '#4a120a' : '#1a0610' };
+    }
     // Fangarme: Spiralen (Winkel wächst mit dem Radius), acht Stück, verjüngen sich nach außen
     const spiral = (((a + r * 2.4) / TAU) * 8 + 8) % 1,
       arm = Math.abs(spiral - 0.5),
@@ -979,7 +991,9 @@ function buildVoidSprites() {
     if (r < 0.99 && arm < armW) {
       const k = 1 - arm / armW,
         sucker = Math.abs(((r * 14) % 1) - 0.5) < 0.18 && arm < armW * 0.35;
-      return sucker ? { h: 6 + k * 6, c: '#a58ae6' } : Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 1 : 0 });
+      // Saugnäpfe: heller Ring mit dunkler Mitte
+      if (sucker) return { h: 6 + k * 6, c: Math.abs(((r * 14) % 1) - 0.5) < 0.07 ? '#2a1a4a' : '#a58ae6' };
+      return Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 1 : 0 });
     }
     // Panzerkranz um das Loch: Platten mit hellen Kanten, nach außen ausfransend
     const crown = 0.62 + 0.06 * Math.sin(a * 8);
@@ -988,11 +1002,27 @@ function buildVoidSprites() {
         edge = Math.min(seg, 1 - seg) < 0.06;
       if (edge) return Pt(9, RAMP.abyss, { t: -2 });
       // Akkretionsglut zwischen Platten nahe dem Loch
-      if (r < 0.44 && hash(Math.floor((a / TAU) * 16 + 16), 4) > 0.5) return { h: 8, c: artGlow(0.7 - (r - 0.36) * 4) };
+      if (r < 0.48 && hash(Math.floor((a / TAU) * 16 + 16), 4) > 0.5) return { h: 8, c: artGlow(0.7 - (r - 0.4) * 4) };
+      // Feine Risse im Panzer, aus denen violettes Licht dringt
+      if (artVein(u * 1.6, v * 1.6, 3, 0.035, 12)) return { h: 9, c: '#6a4ab0' };
       return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -1 : -2 });
     }
     return null;
-  });
+  };
+  // Krallendornen außen: zwölf gekrümmte Stacheln, die dem Drall folgen, mit glühenden Spitzen
+  const horClaws = (u, v) => {
+    let best = null;
+    for (let j = 0; j < 12; j++) {
+      const a0 = (j / 12) * TAU + 0.13,
+        r0 = 0.66,
+        r1 = j % 2 ? 0.92 : 1.0,
+        a1 = a0 - 0.32, // gegen den Drehsinn gebogen, wie mitgerissen
+        sp = sprSpike(u, v, Math.cos(a0) * r0, Math.sin(a0) * r0, Math.cos(a1) * r1, Math.sin(a1) * r1, 0.07, 9);
+      if (sp) best = Un(best, sp < 1.6 ? { h: sp + 2, c: j % 3 ? '#ffd25e' : '#ffe8c0' } : Pt(sp + 3, RAMP.abyss, { t: 1 }));
+    }
+    return best;
+  };
+  SP.horBody = mkSpr(144, 128, sprGrow(horMaw, { kx: 0.89, ky: 0.875, hk: 1 }, horClaws));
   // Auge im Loch: senkrechte Schlitzpupille in einem gelbglühenden Iris-Ring (Schwachstelle)
   SP.horCore = mkSpr(28, 28, (u, v) => {
     const r = Math.hypot(u, v);
@@ -1227,7 +1257,10 @@ function buildSunSprites() {
 
   // Heliarch: Kathedralen-Wesen. Mittlerer Turm mit Spitzen (oben), Strebebögen links und rechts, gotische Fenster
   // voller Sonnenlicht, ein Rosenfenster in der Mitte (dort sitzt das Sonnenherz), Glutspalten an den Flanken.
-  SP.helBody = mkSpr(112, 96, (u, v) => {
+  // Ab v0.5.9 bedrohlicher: brennende Augenfenster im Turm, glühende Schmelzadern im Mauerwerk (Licht von unten),
+  // gebogene Wasserspeier-Hörner an den Schultern und Schlacke-Zapfen unter dem Leib. Flammen auf den Fialen,
+  // Tropfen und Flimmern zeichnet js/sun.js (bewegt).
+  const helCathedral = (u, v) => {
     // Turmspitzen: fünf Fialen auf dem Rücken, Spitzen glühen
     for (const [cx, top, w] of [[0, -0.99, 0.08], [-0.26, -0.84, 0.06], [0.26, -0.84, 0.06], [-0.5, -0.66, 0.05], [0.5, -0.66, 0.05]]) {
       const sp = sprSpike(u, v, cx, -0.3, cx, top, w, 14);
@@ -1238,6 +1271,13 @@ function buildSunSprites() {
     if (v < -0.55 || v > 0.92 || Math.abs(u) > half) return null;
     const edge = half - Math.abs(u);
     let h = Math.min(edge * 30, 14, (v + 0.55) * 30, (0.92 - v) * 30) + 8;
+    // Augenfenster: zwei schräge, schmale Schlitze über dem Sonnenherz (zornig nach innen geneigt), voller Glut
+    for (const s of [-1, 1]) {
+      const du = u - s * 0.15,
+        dv = v + 0.38 + s * du * 0.9;
+      if (Math.abs(du) < 0.1 && Math.abs(dv) < 0.04) return { h: h + 1, c: Math.abs(du) < 0.05 ? '#ffffff' : artSolar(0.95) };
+      if (Math.abs(du) < 0.12 && Math.abs(dv) < 0.07) return Pt(h + 3, RAMP.umbra, { t: 1 }); // Fensterrahmen
+    }
     // Rosenfenster: Kreis mit acht Speichen, hier sitzt Herz bzw. Blende (eigene Sprites darüber)
     const rose = Math.hypot(u / 0.62, (v - 0.04) / 0.6) * 0.27;
     if (rose < 0.27) {
@@ -1252,6 +1292,8 @@ function buildSunSprites() {
           win = Math.abs(du) < 0.065 && dv < 0.16 && dv > -0.16 + Math.abs(du) * 1.4;
         if (win) return { h: h - 1, c: artSolar(0.75 + (dv > 0 ? 0.25 : 0)) };
       }
+    // Schmelzadern: feine Risse, in denen das getrunkene Licht glüht, unten (zum Stern) dichter und heller
+    if (v > -0.1 && artVein(u * 1.5, v * 1.5, 3, 0.02 + Math.max(0, v) * 0.03, 21)) return { h: h - 1, c: artSolar(0.5 + v * 0.45) };
     // Strebebögen: helle Rippen schräg nach außen
     for (const s of [-1, 1])
       if (artSegD(u, v, s * 0.2, -0.4, s * 0.85, 0.35) < 0.025) return Pt(h + 3, RAMP.umbra, { t: 2 });
@@ -1259,7 +1301,38 @@ function buildSunSprites() {
     const plate = artCell(u * 1.3, v, 0.24, 31);
     if (plate.e < 0.03) return v > 0.5 ? { h: h - 1, c: artSolar(0.35 + (v - 0.5)) } : Pt(h - 1, RAMP.umbra, { t: -2 });
     return Pt(h + plate.e * 3, RAMP.umbra, { t: v > 0.6 ? 2 : v > 0.35 ? 1 : 0 });
-  });
+  };
+  // Anbauten im vergrößerten Bild: Wasserspeier-Hörner an den Schultern, Schlacke-Zapfen unter dem Leib
+  const helHorns = (u, v) => {
+    let best = null;
+    for (const s of [-1, 1]) {
+      // Horn: zwei Glieder, erst nach außen, dann nach oben gebogen, Spitze glüht
+      const horn = sprLimb(
+        u,
+        v,
+        [
+          [s * 0.62, -0.32],
+          [s * 0.86, -0.5],
+          [s * 0.9, -0.78],
+          [s * 0.8, -0.97]
+        ],
+        0.07,
+        8,
+        0.15
+      );
+      if (horn) best = Un(best, horn.t > 0.85 ? { h: horn.h + 6, c: artSolar(0.9) } : Pt(horn.h + 6, RAMP.umbra, { t: horn.t < 0.3 ? 0 : 1 }));
+      // Kleiner Nebendorn am Horn
+      const sp = sprSpike(u, v, s * 0.84, -0.55, s * 0.98, -0.6, 0.035, 5);
+      if (sp) best = Un(best, Pt(sp + 6, RAMP.umbra, { t: 1 }));
+    }
+    // Zapfen unten: Schlacke, die nach unten tropft; die Spitzen glühen im Licht des Sterns
+    for (const [cx, len] of [[-0.5, 0.12], [-0.3, 0.16], [-0.12, 0.1], [0.12, 0.1], [0.3, 0.16], [0.5, 0.12]]) {
+      const sp = sprSpike(u, v, cx, 0.8, cx + 0.01, 0.82 + len, 0.05, 6);
+      if (sp) best = Un(best, sp < 2.4 ? { h: sp + 4, c: artSolar(0.85) } : Pt(sp + 4, RAMP.umbra, { t: 2 }));
+    }
+    return best;
+  };
+  SP.helBody = mkSpr(124, 108, sprGrow(helCathedral, { kx: 112 / 124, ky: 96 / 108, hk: 1 }, helHorns));
   // Spiegelflügel (rechte Seite, links spiegelt das Spiel): Gerüst aus dunklen Rippen, Spiegelfelder aus Weißgold
   SP.helWing = mkSpr(64, 80, (u, v) => {
     // Umriss: wie ein Kirchenfenster-Segel, am Ansatz (links) schmal, nach außen breit und spitz
