@@ -769,42 +769,91 @@ function graveMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Glutschmiede (Lavamond mit verlassenen Schmieden) ---------- */
+/* ---------- Glutschmiede (Höllenschmiede auf einem Lavamond) ----------
+   Ab v0.5.20 im Stil des Ambossfürsten: fast schwarzer Obsidian in schroffen Platten, deren Fugen von unten
+   glühen, breite Lavaströme mit treibender Kruste, Dornenfelder aus Obsidian mit glühenden Spitzen, Ascheregen.
+   Grundsatz wie im Tiefenschlund: der Boden bleibt dunkel, Licht kommt nur aus Rissen, Lava und Glut, damit
+   Gegner und Kugeln davor lesbar bleiben. */
 
 /** Lavafarbe nach Glut k (0 = dunkelrot erkaltend, 1 = weißglühend) mit Dithering. */
 const bgLava = (k, x, y) => rampPick(RGB.fire, 0.15 + k * 0.85, x, y, 1, 5);
 
 /**
- * Boden der Glutschmiede: erstarrte Basaltschollen (Zellen, gewölbt, Licht von oben links), dazwischen
- * Lavaflüsse, die zur Mitte hin heller glühen. Einzelne Schollen sind noch heiß (dunkelroter Glanz),
- * in Senken liegen Lavaseen mit schwimmenden Krustenstücken. Grobe Aschefelder dämpfen das Bild.
+ * Obsidiandorn auf dem Boden: Kegel aus Zellrauschen (Zellgröße 40, etwa jede vierte Zelle). Liefert null
+ * oder { h (0 am Fuß bis 1 an der Spitze), lit (Flanke zur Lava hin, also nach unten, 0..1), hot (Spitze glüht),
+ * ridge (auf einem Grat) }. Von oben gesehen ein Stern aus scharfen Graten.
+ */
+function smeltThorn(u, v, W, H) {
+  const c = bgCell(u, v, 40, W, H, 241);
+  if (hash(c.id, 242) < 0.72) return null;
+  const r = 6 + hash(c.id, 243) * 6,
+    n = 4 + Math.floor(hash(c.id, 245) * 3), // Zahl der Grate (4 bis 6)
+    a = Math.atan2(c.dy, c.dx) + hash(c.id, 246) * TAU,
+    // Sternform: Grate reichen bis r, zwischen ihnen zieht sich der Fuß auf knapp die Hälfte ein
+    arm = Math.abs(Math.cos((a * n) / 2)),
+    rr = r * (0.45 + 0.55 * arm ** 1.5),
+    d = Math.hypot(c.dx, c.dy) / rr;
+  if (d > 1) return null;
+  return { h: (1 - d) * (0.5 + arm * 0.5), lit: Math.max(0, c.dy / r), hot: hash(c.id, 244) > 0.5, ridge: arm > 0.95 };
+}
+
+/**
+ * Boden der Glutschmiede: Obsidianplatten (Zellen, glasig, Licht von unten aus der Lava), deren Fugen in
+ * Flecken rot nachglühen; breite Lavaströme mit weißem Kern und treibenden Krustenschollen; Lavaseen;
+ * Dornenfelder mit Schatten nach oben; Aschefelder dämpfen das Bild.
  */
 function forgeFar(u, v, x, y, W, H) {
-  const lake = bgFbm(u, v, 160, 3, W, H, 151);
-  // Lavasee: helle Glut, darauf schwimmende Kruste (Zellmuster), am Ufer dunkler
-  if (lake > 0.66) {
-    const c = bgCell(u, v, 12, W, H, 152),
-      e = c.d2 - c.d1;
-    if (e > 1.4 && hash(c.id, 153) > 0.2) return rampPick(RGB.basalt, 0.12 + bgBulge(e, 4) * 0.2, x, y, 0, 3);
-    return bgLava(0.3 + (lake - 0.66) * 2 + (e < 0.8 ? 0.15 : 0), x, y);
+  // Dornen zuerst: sie stehen auch in Lava und Asche
+  const th = smeltThorn(u, v, W, H);
+  if (th) {
+    if (th.hot && th.h > 0.8) return bgLava(0.3 + th.h * 0.6, x, y); // Glühende Spitze
+    // Flanke zur Lava (unten) rot angestrahlt, abgewandte Seite schwarz; Grat dazwischen etwas heller
+    if (th.lit > 0.55 && th.h < 0.35) return rampPick(RGB.fire, 0.1 + th.lit * 0.15, x, y, 1, 2); // Saum im Lavalicht
+    return rampPick(RGB.basalt, (th.ridge ? 0.3 : 0.08) + th.h * 0.35 - th.lit * 0.15, x, y, 0, 5); // Grate hell, Flanken dunkel
   }
-  if (lake > 0.63) return rampPick(RGB.fire, 0.12, x, y, 0, 1);
-  // Lavaflüsse zwischen großen Schollen: verzweigte Grate im Rauschen
+  // Schatten der Dornen fällt nach oben (Licht von unten)
+  if (smeltThorn(u, v + 7, W, H)) return rampPick(RGB.basalt, 0, x, y, 0, 0);
+
+  const lake = bgFbm(u, v, 160, 3, W, H, 151);
+  // Lavasee: Kruste aus Schollen, dazwischen gleißende Spalten; Ufer dunkelrot
+  if (lake > 0.68) {
+    const c = bgCell(u, v, 10, W, H, 152),
+      e = c.d2 - c.d1;
+    if (e > 1.1 && hash(c.id, 153) > 0.15) return rampPick(RGB.basalt, 0.05 + bgBulge(e, 4) * 0.12, x, y, 0, 2);
+    return bgLava(0.45 + (lake - 0.68) * 2 + (e < 0.6 ? 0.2 : 0), x, y);
+  }
+  if (lake > 0.65) return rampPick(RGB.fire, 0.1, x, y, 0, 1);
+
+  // Lavastrom: breiter als früher, weißer Kern, treibende Schollen am Rand
   const river = bgRidge(u, v, 80, 3, W, H, 154);
-  if (river > 0.96) return bgLava((river - 0.96) * 22, x, y);
-  if (river > 0.93) return rampPick(RGB.fire, 0.05, x, y, 0, 1);
-  // Basaltschollen: gewölbt, Licht von oben links, Fugen dunkel
-  const c = bgCell(u, v, 16, W, H, 155),
-    cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 155),
-    e = c.d2 - c.d1;
-  if (e < 0.8) return rampPick(RGB.basalt, 0.02, x, y, 0, 1);
-  const h = bgBulge(e, 5),
-    light = (h - bgBulge(cl.d2 - cl.d1, 5)) * 2.4,
-    ash = bgFbm(u, v, 160, 2, W, H, 156) + (bgFbm(u, v, 10, 1, W, H, 157) - 0.5) * 0.15,
-    val = 0.03 + h * 0.13 + light * 0.25;
-  // Noch heiße Scholle: rote Glut im Inneren, Ränder dunkel
-  if (hash(c.id, 158) > 0.99 && e > 3) return rampPick(RGB.fire, val * 0.8 + 0.05, x, y, 0, 2);
-  return rampPick(ash > 0.6 ? RGB.steel2 : RGB.basalt, val, x, y, 0, 3);
+  if (river > 0.955) return bgLava(0.55 + (river - 0.955) * 10, x, y);
+  if (river > 0.92) {
+    const c = bgCell(u, v, 5, W, H, 159),
+      e = c.d2 - c.d1;
+    if (e > 0.9 && hash(c.id, 160) > 0.35) return rampPick(RGB.basalt, 0.06, x, y, 0, 2); // Krustenscholle
+    return bgLava(0.2 + (river - 0.92) * 9, x, y);
+  }
+  if (river > 0.89) return rampPick(RGB.fire, 0.06, x, y, 0, 1); // Hitzesaum
+
+  // Obsidianplatten: schroffe Zellen, Facetten (wie Glas) statt weicher Kuppeln
+  const c = bgCell(u, v, 14, W, H, 155),
+    e = c.d2 - c.d1,
+    heat = bgFbm(u, v, 80, 2, W, H, 157); // wo es unter der Kruste noch heiß ist
+  if (e < 0.9) {
+    // Fuge: in heißen Gegenden glüht sie von unten, sonst schwarz
+    if (heat > 0.64) return bgLava((heat - 0.64) * 2.5 + (0.9 - e) * 0.2, x, y);
+    if (heat > 0.58) return rampPick(RGB.fire, 0.08, x, y, 0, 1);
+    return rampPick(RGB.basalt, 0, x, y, 0, 0);
+  }
+  // Hitzehof neben glühenden Fugen
+  if (heat > 0.66 && e < 2) return rampPick(RGB.fire, 0.04, x, y, 0, 1);
+  const a = hash(c.id, 156) * TAU,
+    g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 14, // Neigung der Facette
+    ash = bgFbm(u, v, 160, 2, W, H, 156) + (bgFbm(u, v, 10, 1, W, H, 158) - 0.5) * 0.15,
+    val = 0.06 + hash(c.id, 158) * 0.1 + g * 0.14 + (c.dy > 3 && e < 2.4 ? 0.06 : 0); // Unterkante fängt Lavalicht
+  // Glasiger Glanzstrich auf manchen Platten
+  if (hash(c.id, 159) > 0.86 && Math.abs(g - 0.25) < 0.04) return rampPick(RGB.basalt, 0.5, x, y, 2, 4);
+  return rampPick(ash > 0.62 ? RGB.steel2 : RGB.basalt, ash > 0.62 ? val * 0.8 : val, x, y, 0, 3);
 }
 
 /**
@@ -814,22 +863,31 @@ function forgeFar(u, v, x, y, W, H) {
 function forgeChunk(u, v, W, H) {
   const c = bgCell(u, v, 56, W, H, 161);
   if (hash(c.id, 162) < 0.72) return null;
-  const r = 3 + hash(c.id, 163) * 6,
-    d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 97, 7));
+  const r = 4 + hash(c.id, 163) * 7,
+    d = Math.hypot(c.dx, c.dy) / (r * artJag(c.dx, c.dy, c.id % 97, 5)); // weniger, schärfere Zacken
   if (d > 1) return null;
-  return { val: 0.35 - c.dx * 0.03 - c.dy * 0.04, glow: c.dy > r * 0.4 && d > 0.7 ? d : 0 };
+  return { val: 0.2 - c.dx * 0.02 - c.dy * 0.03, glow: c.dy > r * 0.35 && d > 0.65 ? d : 0 };
 }
 
-/** Schwebende Ebene der Glutschmiede: Schlackebrocken mit Glutkante und Schatten, Rauchschwaden, Funken. */
+/** Schwebende Ebene: Schlackebrocken mit Glutkante und Schatten, schwere Rauchschwaden, Ascheflocken, Funken. */
 function forgeMid(u, v, x, y, W, H) {
   const k = forgeChunk(u, v, W, H);
-  if (k) return k.glow ? [...bgLava(0.5, x, y), 255] : [...rampPick(RGB.basalt, k.val, x, y, 0, 5), 255];
-  if (forgeChunk(u - 5, v - 7, W, H)) return [0, 0, 0, 120];
-  // Funken: kleine, helle Punkte, etwas häufiger über Rauch
-  if (hash(Math.floor(u), Math.floor(v) + 1700) > 0.998) return [...BG_LIT.lava, 230];
-  // Rauch: lange, schräg ziehende Schwaden, halbdurchsichtig, unten von der Lava rötlich angestrahlt
+  if (k) {
+    return k.glow ? [...bgLava(0.4, x, y), 255] : [...rampPick(RGB.basalt, k.val, x, y, 0, 4), 255];
+  }
+  if (forgeChunk(u - 5, v - 7, W, H)) return [0, 0, 0, 140];
+  // Funken (aufsteigende Glut) und graue Ascheflocken
+  const cell = hash(Math.floor(u), Math.floor(v) + 1700);
+  if (cell > 0.9975) return [...BG_LIT.lava, 230];
+  if (cell < 0.003) return [...rampPick(RGB.steel2, 0.55, x, y, 3, 4), 170];
+  // Rauch: dicke, dunkle Schwaden, unten rot angestrahlt
   const sm = bgFbm(u + v * 0.25, v, 80, 3, W, H, 164);
-  if (sm > 0.64) return [...rampPick(RGB.steel2, (sm - 0.64) * 2, x, y, 0, 2), Math.round(60 + (sm - 0.64) * 300)];
+  if (sm > 0.6) {
+    const under = bgFbm(u + v * 0.25, v + 6, 80, 3, W, H, 164) < sm - 0.03; // Unterkante der Schwade
+    return under
+      ? [...rampPick(RGB.fire, 0.1, x, y, 0, 1), 70]
+      : [...rampPick(RGB.basalt, 0.05 + (sm - 0.6) * 0.5, x, y, 0, 2), Math.round(70 + (sm - 0.6) * 380)];
+  }
   return null;
 }
 
@@ -1216,27 +1274,46 @@ function fgGrave(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund der Glutschmiede: Basaltsäulen (sechseckige Prismen) ragen vom Rand herein, verschieden lang,
- * mit glühendem Riss in der Stirnfläche; dazwischen hängen ab und zu schwere Ketten.
+ * Vordergrund der Glutschmiede (ab v0.5.20): geschmiedete Hörner wie die des Ambossfürsten ragen vom Rand
+ * herein, gebogen nach unten, aus Ringen geschmiedet (helle Grate), die Spitze weißglühend. Zwischen manchen
+ * Hörnern hängt eine Kette mit einem Haken. Abschnitte von 60 Pixeln Höhe, nicht jeder ist besetzt.
  */
 function fgForge(edge, right, u, v, x, y) {
-  const k = Math.floor(v / 18), // je 18 Pixel eine Säule
-    len = 4 + hash(k, right ? 191 : 192) * 20,
-    yy = v - k * 18;
-  // Kette: Glieder abwechselnd hoch und quer, an einer langen Säule
-  if (hash(k, 193) > 0.85 && edge > len && edge < len + 10 && Math.abs(yy - 9) < 2.2) {
-    const link = Math.floor((edge - len) / 2.5) % 2;
-    return link || Math.abs(yy - 9) > 1 ? [...rampPick(RGB.iron, 0.4, x, y, 0, 4), 255] : null;
+  const k = Math.floor(v / 60),
+    yy = v - k * 60,
+    seed = k * 2 + (right ? 1 : 0),
+    on = hash(seed, 191) > 0.35,
+    len = 12 + hash(seed, 192) * 12,
+    // Mittellinie des Horns: beginnt bei yy 22 am Rand und biegt sich nach unten
+    cy = 22 + (edge / len) ** 2 * 10,
+    half = 6.5 * (1 - edge / len) ** 0.8,
+    dy = yy - cy;
+  // Kette in den freien Abschnitten: Glieder abwechselnd hoch/quer, unten ein Haken
+  if (!on) {
+    const cx = 5 + hash(seed, 193) * 6,
+      dx = edge - cx;
+    if (hash(seed, 194) > 0.5 || yy > 50) return null;
+    if (yy > 40) {
+      // Haken: Bogen nach außen
+      const hd = Math.abs(Math.hypot(dx - 2, yy - 42) - 3);
+      return hd < 0.9 && !(dx < 2 && yy < 42) ? [...rampPick(RGB.iron, 0.45, x, y, 1, 4), 255] : null;
+    }
+    const link = Math.floor(yy / 4) % 2,
+      ly = yy % 4;
+    if (link ? Math.abs(dx) < 0.7 : Math.abs(Math.abs(dx) - 1.2) < 0.6 && ly > 0.5 && ly < 3.5)
+      return [...rampPick(RGB.iron, link ? 0.25 : 0.4, x, y, 0, 4), 255];
+    return null;
   }
-  if (edge > len || yy < 1 || yy > 17) return null;
-  // Stirnfläche der Säule (die letzten 2 Pixel): dunkel mit Glutriss
-  if (edge > len - 2)
-    return Math.abs(yy - 9 - Math.sin(k) * 3) < 0.8
-      ? [...BG_LIT.lava, 255]
-      : [...rampPick(RGB.basalt, 0.15, x, y, 0, 2), 255];
-  // Seitenflächen: obere Facette hell, untere dunkel (Sechseck im Querschnitt)
-  const face = yy < 5 ? 0.55 : yy > 13 ? 0.08 : 0.3;
-  return [...rampPick(RGB.basalt, face, x, y, 0, 5), 255];
+  if (edge > len || Math.abs(dy) > half) return null;
+  const t = edge / len;
+  // Spitze: von orange zu weiß
+  if (t > 0.78) return [...(t > 0.9 ? BG_LIT.lavaHot : BG_LIT.lava), 255];
+  if (t > 0.7) return [...rampPick(RGB.fire, 0.55, x, y, 2, 4), 255];
+  // Schmiederinge: alle 3 Pixel ein heller Grat
+  const ring = (edge + Math.abs(dy) * 0.3) % 3 < 0.8;
+  // Licht von unten: Unterseite rötlich, Oberseite schwarz
+  if (dy > half - 1.2) return [...rampPick(RGB.fire, 0.12, x, y, 1, 2), 255];
+  return [...rampPick(RGB.iron, (dy > 0 ? 0.22 : 0.08) + (ring ? 0.18 : 0), x, y, 0, 4), 255];
 }
 
 /**
@@ -1462,23 +1539,31 @@ function wallGrave(u, v, x, y) {
 }
 
 /**
- * Wand in der Glutschmiede: Basaltsäulen von oben (Sechseck-Zellen mit Fase), zwischen manchen Säulen
- * fließt Lava; einzelne Säulenköpfe glühen noch nach.
+ * Wand in der Glutschmiede (ab v0.5.20 wie der Leib des Ambossfürsten): schroffe, fast schwarze Felsplatten,
+ * deren Fugen an vielen Stellen orange glühen (Glut sickert von innen durch); die Unterkante jeder Platte
+ * fängt das Lavalicht von unten, einzelne Platten sind noch rotglühend. Dazwischen geschmiedete Eisenbänder
+ * mit Nieten, die quer über die Wand laufen (Reste der alten Schmiede).
  */
 function wallForge(u, v, x, y) {
   const W = WALL_TW,
     H = WALL_TH,
     c = bgCell(u, v, 12, W, H, 211),
-    cl = bgCell(u - 0.7, v - 0.7, 12, W, H, 211),
-    e = c.d2 - c.d1;
-  // Lava in den Fugen, nur entlang eines Adernetzes; sonst dunkle Fuge
-  if (e < 1)
-    return bgRidge(u, v, 32, 2, W, H, 212) > 0.93
-      ? bgLava(0.5 + (1 - e) * 0.4, x, y)
-      : rampPick(RGB.basalt, 0, x, y, 0, 1);
-  if (cl.id != c.id && e < 1.8) return rampPick(RGB.basalt, 0.65, x, y, 2, 5);
-  if (hash(c.id, 213) > 0.9) return rampPick(RGB.fire, 0.1 + bgBulge(e, 4) * 0.25, x, y, 0, 3);
-  return rampPick(RGB.basalt, 0.15 + hash(c.id, 214) * 0.2 + bgBulge(e, 4) * 0.2, x, y, 0, 4);
+    cb = bgCell(u, v + 1, 12, W, H, 211), // ein Stück nach unten: Unterkante zum Licht
+    e = c.d2 - c.d1,
+    seep = pn(u / 8, v / 8, 8, 12); // wo die Glut durchsickert
+  // Eisenband: alle 48 Pixel ein Querband (48 teilt 96), mit Nieten und Rost
+  const by = v % 48;
+  if (by < 5) {
+    if (by < 1 || by > 4) return rampPick(RGB.iron, 0.05, x, y, 0, 1);
+    if (u % 8 < 2 && Math.abs(by - 2.5) < 1) return rampPick(RGB.iron, 0.75, x, y, 3, 5); // Niete
+    return rampPick(RGB.iron, by < 2.5 ? 0.25 : 0.4, x, y, 0, 4);
+  }
+  if (e < 0.9) if (seep > 0.62) return bgLava(0.3 + (seep - 0.62) * 2.5, x, y);
+    return rampPick(RGB.basalt, 0, x, y, 0, 0);
+  if (seep > 0.66 && e < 1.8) return rampPick(RGB.fire, 0.05, x, y, 0, 1); // Hitzehof
+  if (cb.id != c.id && e < 1.8) return rampPick(RGB.fire, 0.06, x, y, 0, 1); // Unterkante im Lavalicht
+  if (hash(c.id, 213) > 0.96) return rampPick(RGB.fire, 0.08 + bgBulge(e, 4) * 0.2, x, y, 0, 2);
+  return rampPick(RGB.basalt, 0.05 + hash(c.id, 214) * 0.12 + bgBulge(e, 4) * 0.12, x, y, 0, 3);
 }
 
 /**

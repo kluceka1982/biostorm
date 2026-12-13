@@ -1108,35 +1108,68 @@ function buildForgeSprites() {
   SP.anvValve = mkSpr(16, 16, valve(0));
   SP.anvValveOpen = mkSpr(16, 16, valve(1));
 
-  // Hindernisse: Schlackebrocken (Basalt mit Glutrissen), heiße Kiste, Schrankenglied aus glühenden Eisenstäben
-  const slagRock = (seed, hh) => (u, v) => {
-    const r = Math.hypot(u, v) / artJag(u, v, seed, 8);
-    if (r > 1) return null;
-    const h = (1 - r * r) * hh * (0.75 + 0.4 * vnoise(u * 3 + seed, v * 3));
-    const vein = artVein(u, v, 2.6, 0.05, seed);
-    if (vein && r < 0.85) return { h, c: artGlow(vein * 0.85) };
-    return Pt(h, RAMP.basalt, { t: vnoise(u * 6 + seed, v * 6) > 0.62 ? 1 : 0 });
+  // Hindernisse (ab v0.5.20 im Stil des Ambossfürsten): schroffe Obsidianbrocken aus Platten mit glühenden
+  // Fugen und Dornen am Rand, Schmelztiegel als Kapsel, Schranke aus glühenden Kettengliedern mit Dornen.
+  // Bildgrößen wie vorher, die Trefferzonen hängen nicht am Bild.
+  const slagRock = (seed, hh, nThorn) => (u, v) => {
+    let best = null;
+    // Dornen am Rand: schräg nach außen, Spitzen glühen (wie die Krone des Ambossfürsten)
+    for (let i = 0; i < nThorn; i++) {
+      const a = (i / nThorn + hash(seed, i) * 0.08) * TAU,
+        x0 = Math.cos(a) * 0.62,
+        y0 = Math.sin(a) * 0.62,
+        x1 = Math.cos(a) * 0.98,
+        y1 = Math.sin(a) * 0.98,
+        sp = sprSpike(u, v, x0, y0, x1, y1, 0.13, hh * 0.7);
+      if (sp) best = Un(best, sp < hh * 0.16 ? { h: sp + 1, c: artGlow(0.75) } : Pt(sp, RAMP.basalt, { t: 1 }));
+    }
+    const r = Math.hypot(u, v) / (0.78 * artJag(u, v, seed, 7));
+    if (r <= 1) {
+      const h = (1 - r * r) * hh * (0.8 + 0.3 * vnoise(u * 3 + seed, v * 3));
+      // Platten: Fugen glühen orange, zur Mitte heißer; einzelne Platten noch rotglühend
+      const plate = artCell(u, v, 0.34, seed);
+      let body;
+      if (plate.e < 0.07 && r < 0.9) body = { h: h - 0.5, c: artGlow(0.45 + (1 - r) * 0.45) };
+      else if (plate.id > 0.88) body = Pt(h, RAMP.fire, { t: -2 });
+      else body = Pt(h + plate.e * 3, RAMP.basalt, { t: v > 0.2 ? 0 : plate.id > 0.5 ? 1 : -1 });
+      best = Un(best, body);
+    }
+    return best;
   };
-  SP.rockF = mkSpr(24, 24, slagRock(3, 10));
+  SP.rockF = mkSpr(24, 24, slagRock(3, 10, 5));
   SP.rockXLF = mkSpr(48, 48, (u, v) =>
-    Un(slagRock(5, 15)(u * 1.12 + 0.1, v * 1.12 + 0.08), slagRock(8, 12)((u - 0.45) * 2, (v - 0.42) * 2))
+    Un(slagRock(5, 15, 7)(u * 1.08 + 0.08, v * 1.08 + 0.06), slagRock(8, 11, 4)((u - 0.5) * 2.1, (v - 0.48) * 2.1))
   );
+  // Kapsel: Schmelztiegel aus Eisen mit zwei Griffen, oben flüssiges Metall mit Kruste
   SP.crateforge = mkSpr(16, 16, (u, v) => {
-    const h = artBox(u, v, 0.92, 0.92, 6);
-    if (!h) return null;
-    // Glühende Kanten (die Kiste liegt in der Hitze), Kreuzstreben dunkel
-    if (Math.max(Math.abs(u), Math.abs(v)) > 0.8)
-      return { h, c: artGlow(0.35 + (Math.max(Math.abs(u), Math.abs(v)) - 0.8) * 3) };
-    if (Math.abs(Math.abs(u) - Math.abs(v)) < 0.1) return Pt(h + 1, RAMP.iron, { t: 1 });
-    return Pt(h, RAMP.iron, { t: -1 });
+    for (const s of [-1, 1]) {
+      const hd = Math.abs(Math.hypot(u - s * 0.82, v) - 0.17);
+      if (hd < 0.07 && u * s > 0.8) return Pt(4, RAMP.iron, { t: 1 });
+    }
+    const r = Math.hypot(u, v);
+    if (r > 0.82) return null;
+    if (r > 0.62) return Pt(6 - (r - 0.62) * 8, RAMP.iron, { t: v < -0.3 ? 1 : v > 0.4 ? -1 : 0 }); // Rand
+    // Schmelze: weiß in der Mitte, orange am Rand, Krustenschollen treiben darauf
+    const crust = artCell(u, v, 0.3, 11);
+    if (crust.e > 0.12 && crust.id > 0.6) return Pt(3, RAMP.basalt, { t: 0 });
+    return { h: 3, c: artGlow(1 - r * 0.9) };
   });
-  // Schrankenglied: glühende Eisenstäbe, kachelt nahtlos (Periode 1 in u)
+  // Schrankenglied: glühende Kettenglieder (abwechselnd Ring und Steg) mit Dornen nach oben und unten,
+  // kachelt nahtlos (Periode 1 in u)
   SP.gateforge = mkSpr(16, 16, (u, v) => {
     const p = (((u + 1) % 1) + 1) % 1,
-      bar = 0.5 - Math.abs(p - 0.5);
-    if (bar < 0.18 || Math.abs(v) > 0.95) return Math.abs(v) < 0.12 && Math.abs(v) > 0.04 ? Pt(3, RAMP.iron) : null;
-    // Stab: mitten weißglühend, Enden kühler
-    return { h: 3 + bar * 10, c: artGlow(0.95 - Math.abs(v) * 0.6 - (0.5 - bar) * 0.8) };
+      q = p - 0.5;
+    // Dornen auf dem Ring: oben und unten je einer
+    for (const s of [-1, 1]) {
+      const sp = sprSpike(u, v, u - q, s * 0.4, u - q, s * 1.0, 0.22, 4);
+      if (sp) return sp < 1.2 ? { h: sp + 3, c: artGlow(0.8) } : Pt(sp + 3, RAMP.iron, { t: 1 });
+    }
+    // Ring (Glied hochkant): Ellipse um p = 0.5
+    const ring = Math.abs(Math.hypot(q / 0.32, v / 0.5) - 1);
+    if (ring < 0.3) return { h: 6 - ring * 6, c: artGlow(0.95 - ring * 1.2 - Math.abs(v) * 0.3) };
+    // Steg zwischen den Ringen (Glied quer): flaches Band
+    if (Math.abs(q) > 0.3 && Math.abs(v) < 0.16) return { h: 4, c: artGlow(0.85 - Math.abs(v) * 2) };
+    return null;
   });
   // Trümmer: Schlackebrocken mit Glutpunkt
   SP.debrisF = [0, 1, 2, 3].map(f =>
