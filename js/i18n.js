@@ -1024,6 +1024,12 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Meilenstein: Die Finsternis hat Gesichter': 'Milestone: The Darkness Has Faces',
+  'Kein Sektor ist mehr, was er war: Jede der zwölf Welten hat ihre eigenen Bewohner bekommen, vom Brutnest über die Wiedergänger der toten Flotte bis zu den Blinden Schreiern der Echogrotte.':
+    'No sector is what it used to be: each of the twelve worlds has its own dwellers now, from the Brood Nest to the revenants of the dead fleet to the Blind Howlers of the Echo Grotto.',
+  'Boden, Wände und Hindernisse erzählen jetzt vom Grauen, das dort haust, jeder Abschuss endet auf seine eigene Art, und viele Sektoren haben neue, unheimliche Musik.':
+    'Floors, walls and obstacles now tell of the horror that lives there, every kill ends in its own way, and many sectors have new, eerie music.',
+  'Die Staffel fliegt in eine Galaxis, die zurückstarrt.': 'The squadron flies into a galaxy that stares back.',
   'Was im Dunkeln klickt': 'What Clicks in the Dark',
   'In der Echogrotte tropft Wasser und hallt von den Wänden zurück. Etwas tastet das Dunkel mit schnellen Klicks ab, immer dichter, und das Echo kommt zurück.':
     'In the Echo Grotto water drips and rings back off the walls. Something feels its way through the dark with rapid clicks, ever closer together, and the echo answers.',

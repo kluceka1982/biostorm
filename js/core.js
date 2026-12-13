@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.40';
+const VERSION = '0.6.0';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.40';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.0',
+    date: '2026-12-13',
+    title: 'Meilenstein: Die Finsternis hat Gesichter',
+    notes: [
+      'Kein Sektor ist mehr, was er war: Jede der zwölf Welten hat ihre eigenen Bewohner bekommen, vom Brutnest über die Wiedergänger der toten Flotte bis zu den Blinden Schreiern der Echogrotte.',
+      'Boden, Wände und Hindernisse erzählen jetzt vom Grauen, das dort haust, jeder Abschuss endet auf seine eigene Art, und viele Sektoren haben neue, unheimliche Musik.',
+      'Die Staffel fliegt in eine Galaxis, die zurückstarrt.'
+    ]
+  },
   {
     v: '0.5.40',
     date: '2026-12-13',

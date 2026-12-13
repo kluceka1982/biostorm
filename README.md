@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.0
+- Milestone: the dark visual rework of all twelve sectors is complete. Every sector has its own enemy variant with its own kill effect (Brood Nest and Infested Core `N`, Abyss `A`, Frost Trail `K`, Ember Forge `F`, Graveyard Fleet `W`, Singularity `X`, Station Kerberos `Z`, Mirage Bastion `T`, Precursor Crypt `U`, Echo Grotto `Y`, Solar Corona `L`), reworked floors, walls, obstacles and mini-bosses, all twelve end bosses made more menacing, and new music for many sectors.
+
 ### 0.5.40
 - New Echo Grotto music (`lv9`, still 96 BPM because `ECHO_BEAT` drives the sector, C# Phrygian, order 0-1-2-1-3, loop 70 s): dripping water with echoes, accelerating echolocation click trains that return as a quieter echo, a growling and breathing maw, distant wordless howls (sawtooth through formant filters), the deep bell on the one and a hollow melody in all parts. New instruments `howlDrip`, `howlClick`, `howlThroat`, `howlCry` via `INSTR_EXT` in `js/howlart.js`. Re-exported `music/lv9.wav`.
 
