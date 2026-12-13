@@ -1343,6 +1343,7 @@ function drawObstacle(b) {
   if (b.k == 'block' || b.k == 'door') {
     const w = b.w / 2,
       h = b.h / 2;
+    if (kerbOn()) return kerbBlock(x, y, w, h); // Station Kerberos: gezahnte Panzerträger (js/kerbart.js)
     gxRect(x - w / 2 + 3, y - h / 2 + 4, w, h, '#000000', 0.4); // Schatten
     gxRect(x - w / 2, y - h / 2, w, h, '#252d3a');
     gxRect(x - w / 2, y - h / 2, w, 1, '#62718a');
@@ -1527,7 +1528,7 @@ function drawSectorEnemy(e) {
     case 'train': {
       // Lok (j 0) und Schlusswagen (j 3) mit Rammpflug nach außen, der Schlusswagen gespiegelt
       const end = e.j == 0 || e.j == 3;
-      spr(end ? SP.en_trainEnd : S, e.x, e.y, { sh: 6, flip: e.j == 3 });
+      spr(end ? nestSpr('en_trainEnd') : S, e.x, e.y, { sh: 6, flip: e.j == 3 }); // Kerberos: Variante Z (js/kerbart.js)
       gxGlow(x, y - 2, 7, '#ffb02e', 0.3);
       return true;
     }

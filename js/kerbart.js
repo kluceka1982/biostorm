@@ -299,6 +299,141 @@ function buildKerbSprites() {
 }
 buildKerbSprites();
 
+/* ---------- 2b. Hindernisse und Panzerzug der Station (ab v0.5.27) ---------- */
+
+/**
+ * Stahlschrott-Brocken: zerrissenes Panzerblech mit gezacktem Umriss, verbogenem Trägerstück, Warnstreifen-Rest und
+ * einer erloschenen Sensorlinse. seed verschiebt Umriss und Teile; lens = Linsen (true = eine glimmt noch).
+ */
+const kerbScrap = (seed, lens) => (u, v) => {
+  const r = Math.hypot(u, v),
+    rim = artJag(u, v, seed, 11) * 0.98;
+  if (r > rim) return null;
+  const h = (1 - r / rim) * 6 + 3;
+  // Verbogener Träger quer über den Brocken
+  const [p, q] = rot(u, v, 0.5 + seed * 0.7);
+  if (Math.abs(q - Math.sin(p * 2) * 0.12) < 0.1) return Pt(h + 1.5, RAMP.steel, { t: Math.abs(p * 8) % 1 < 0.2 ? -2 : 0 });
+  // Linsen eines zerstörten Kettenhunds
+  for (const [lu, lv, live] of lens) {
+    const d = Math.hypot(u - lu, v - lv);
+    if (d < 0.09) return { h: h + 1, c: live ? KERB_COL.eye : KERB_COL.eyeDim };
+    if (d < 0.14) return Pt(h + 0.5, RAMP.steel, { t: 1 });
+  }
+  // Warnstreifen-Rest an einer Kante
+  if (u + v * 0.3 > 0.45 && r > rim * 0.6) return kerbHazard(u, v, h, 0.2);
+  // Ausgefranste Kante: dunkler, mit einzelnen hellen Rissgraten
+  if (r > rim - 0.12) return Pt(h, RAMP.kerbHide, { t: hash(Math.floor(u * 20), Math.floor(v * 20)) > 0.7 ? 1 : -1 });
+  return kerbPlate(u, v, h, 0.55, seed);
+};
+
+/** Erzeugt Brocken, Kisten, Schrankenglieder und Panzerzug der Station Kerberos. */
+function buildKerbObstacles() {
+  // Brocken (ROCK_KEY.mech = 'Z'): im Ereignis fliegen jetzt Stahlschrott statt Bio-Gewebe durchs Bild
+  SP.rockZ = mkSpr(24, 24, kerbScrap(3, [[-0.25, -0.2, false]]));
+  SP.rockXLZ = mkSpr(48, 48, kerbScrap(5, [
+    [-0.3, -0.25, true],
+    [-0.12, -0.35, false],
+    [-0.12, -0.12, false]
+  ]));
+  // Munitionskiste: Geschützmetall mit Kreuzgurten in Warnfarbe und einer roten Linse in der Mitte
+  SP.cratemechZ = mkSpr(16, 16, (u, v) => {
+    const h = artBox(u, v, 0.92, 0.92, 5);
+    if (!h) return null;
+    const r = Math.hypot(u, v);
+    if (r < 0.14) return { h: h + 1, c: KERB_COL.eye };
+    if (r < 0.24) return Pt(h + 0.8, RAMP.steel, { t: 1 });
+    if (Math.abs(u - v) < 0.14 || Math.abs(u + v) < 0.14) return kerbHazard(u, v, h + 0.4, 0.14);
+    if (Math.abs(u) > 0.78 || Math.abs(v) > 0.78) return Pt(h, RAMP.steel, { t: 0 }); // Kantenschutz
+    return kerbPlate(u, v, h, 0.9, 12);
+  });
+  // Schrankenglied: Panzerplatte mit Sägezahn-Kanten oben und unten, Warnstreifen in der Mitte
+  SP.gatemechZ = mkSpr(16, 16, (u, v) => {
+    const av = Math.abs(v);
+    if (av > 0.72) return av < 0.72 + 0.26 * (1 - Math.abs((((u + 1) * 2) % 1) * 2 - 1)) ? Pt(4, RAMP.steel, { t: av > 0.85 ? 1 : 0 }) : null;
+    if (Math.hypot(Math.abs(u) - 0.68, av - 0.5) < 0.09) return Pt(6, RAMP.steel, { t: 2 }); // Nieten
+    const h = artBox(u, v, 0.99, 0.74, 5);
+    if (!h) return null;
+    if (av < 0.26) return kerbHazard(u, v, h, 0.22);
+    return kerbPlate(u, v, h, 0.9, 13);
+  });
+  // Panzerzug: dunkle Panzerwagen mit Linsentrio auf der Geschützkuppel, Sägezähnen an den Kettenschürzen und
+  // roten Sehschlitzen; Endwagen mit gezahntem Rammpflug. Lage aller Teile wie beim alten Zug (Trefferzonen gleich).
+  const car = end => (u, v) => {
+    if (end && u > 0.62) {
+      // Rammpflug: Keil nach rechts, Schneide gezahnt
+      const half = 0.85 * (1 - (u - 0.62) / 0.38);
+      if (Math.abs(v) > half) return null;
+      if (Math.abs(v) > half - 0.12 && kerbSaw(u, 9, 0.5)) return { h: 7, c: KERB_COL.edge };
+      return Math.floor((u * 3 + v) * 5) % 2 ? kerbHazard(u, v, 4 + 4 * (1 - Math.abs(v) / (half + 0.01)), 0.2) : Pt(5, RAMP.kerbHide, { t: 1 });
+    }
+    const bx = end ? u + 0.18 : u,
+      rx = end ? 0.8 : 0.95;
+    // Kettenschürzen oben und unten mit Sägezähnen nach außen
+    if (Math.abs(v) > 0.72 && Math.abs(bx) < rx * 0.96) {
+      if (Math.abs(v) > 0.9) return kerbSaw(u, 7, 0.45) ? Pt(3, RAMP.steel, { t: 1 }) : null;
+      return Pt(4, RAMP.kerbHide, { t: Math.floor((u + 1) * 14) % 2 ? -1 : 0 });
+    }
+    // Geschützkuppel mit Rohr(en) nach vorn (unten), auf der Kuppel drei rote Linsen
+    const dome = ell(bx, v, 0, -0.05, 0.34, 0.5, 9);
+    for (const gx of end ? [-0.07, 0.07] : [0]) if (Math.abs(bx - gx) < 0.045 && v > 0 && v < 0.75) return Pt(10, RAMP.steel, { t: 1 });
+    if (dome) {
+      // Linsentrio: oben eine, darunter zwei (Wagen ist breiter als hoch, darum u gestaucht)
+      for (const [cx, cy] of [
+        [0, -0.38],
+        [-0.12, -0.12],
+        [0.12, -0.12]
+      ]) {
+        const d = Math.hypot((bx - cx) * 1.4, v - cy);
+        if (d < 0.07) return { h: dome + 7, c: KERB_COL.eyeHot };
+        if (d < 0.12) return { h: dome + 7, c: KERB_COL.eye };
+      }
+      return Pt(dome + 6, RAMP.kerbHide, { t: 1 });
+    }
+    // Wagenkasten: rote Sehschlitze, Warnstreifen an den Enden, Nieten, Panzerplatten
+    if (Math.abs(v - 0.1) < 0.08 && Math.abs(bx) > 0.42 && Math.abs(bx) < rx * 0.85 && Math.floor((u + 1) * 7) % 2) return { h: 6, c: KERB_COL.eye };
+    const box = artBox(bx, v * 1.1, rx, 0.78, 6);
+    if (!box) return null;
+    if (Math.abs(bx) > rx * 0.86 && Math.floor((v + 1) * 6) % 2) return kerbHazard(u, v, box, 0.25);
+    return kerbPlate(u, v, box, 0.7, end ? 14 : 15);
+  };
+  SP.en_trainZ = mkSpr(34, 26, car(0));
+  SP.en_trainEndZ = mkSpr(36, 26, car(1));
+}
+buildKerbObstacles();
+ROCK_KEY.mech = 'Z'; // Brocken der Station: rockZ/rockXLZ (js/sector.js, js/events.js)
+
+/**
+ * Stahlträger (Hindernis 'block') und Schotten (Ereignis Alarm) in der Station: dunkle Panzerträger mit gezahnten
+ * Kanten oben und unten, Warnstreifen in der Mitte und roten Warnlampen an den Enden. x, y Mitte, w/h Größe in
+ * Spielpixeln (wie die alte Rechteck-Zeichnung, darum gleiche Kollision).
+ */
+function kerbBlock(x, y, w, h) {
+  const x0 = x - w / 2,
+    y0 = y - h / 2;
+  gxRect(x0 + 3, y0 + 4, w, h, '#000000', 0.45); // Schatten
+  gxRect(x0, y0, w, h, '#151b23');
+  gxRect(x0, y0, w, 1, '#4b5a6c'); // Lichtkante oben
+  gxRect(x0, y0 + h - 1, w, 1, '#05070a');
+  // Sägezähne oben und unten: alle 4 Pixel ein Zahn
+  for (let i = 1; i < w - 2; i += 4) {
+    gxRect(x0 + i, y0 - 1, 2, 1, '#4b5a6c');
+    gxRect(x0 + i + 0.5, y0 - 2, 1, 1, '#8496ab');
+    gxRect(x0 + i, y0 + h, 2, 1, '#2f3a48');
+  }
+  // Warnstreifen in der Mitte, Nieten
+  for (let i = 3; i < w - 6; i += 6) gxRect(x0 + i, y - 1, 3, 2, '#b38a18');
+  for (let i = 4; i < w - 3; i += 10) {
+    gxRect(x0 + i, y0 + 2, 1, 1, '#4b5a6c');
+    gxRect(x0 + i, y0 + h - 3, 1, 1, '#4b5a6c');
+  }
+  // Rote Warnlampen an beiden Enden, pulsieren langsam
+  const pulse = 0.5 + 0.5 * Math.sin(tt * 3 + x * 0.1);
+  for (const lx2 of [x0 + 2, x0 + w - 3]) {
+    gxRect(lx2, y - 1, 1, 2, KERB_COL.eye);
+    gxGlow(lx2 + 0.5, y, 5, KERB_COL.eye, 0.25 + pulse * 0.3);
+  }
+}
+
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy und drawSectorEnemy) ---------- */
 
 /**
