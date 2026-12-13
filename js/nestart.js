@@ -647,6 +647,116 @@ buildNestHiveRocks();
 // Kern-Felsen: eigener Buchstabe K statt H, damit die alten Trümmer (rockH) als Datei erhalten bleiben
 ROCK_KEY.hive = 'K';
 
+/* ---------- 2d. Mini-Boss Säurespeier im Kern-Stil (ab v0.5.33) ----------
+   Der Säurespeier sieht jetzt aus wie ein Bewohner des Kerns: ein aufgeblähter Sack aus violetter, geäderter
+   Haut mit Blutergüssen, in den rostige Panzerplatten der Station eingewachsen sind. Vorn sitzt ein rundes Maul mit
+   zwei Reihen Nadelzähnen (offen: Schlund voll grüner Säure), darüber ein Nest aus fünf gelben Schlitzaugen.
+   Anbauten: zwei rissige Knochenhörner, zwei Paar Spinnenbeine mit Klauen, Rostdornen auf dem Rücken und vier
+   Fangarme mit Saugnäpfen, an deren Spitzen Säure hängt. Die Leitfarbe Säuregrün bleibt (Maul, Tropfen).
+   Nur Optik: Trefferradius und Mechanik (Einatmen, Würgen) bleiben; das Bild ist größer (76 × 64 statt 60 × 50),
+   der Leib selbst etwa so groß wie der Trefferkreis. Bewegtes (pochende Pusteln, Säurefäden, blinzelnde Augen)
+   zeichnet nestMawFx. */
+
+/** Lage der Augen auf dem Säurespeier-Sprite: [u, v, Radius] (u, v von -1 bis 1 über das ganze Bild). */
+const NEST_MAW_EYES = [[0, -0.46, 0.075], [-0.2, -0.38, 0.065], [0.2, -0.38, 0.065], [-0.36, -0.22, 0.05], [0.36, -0.22, 0.05]];
+/** Pusteln auf Schultern und Wangen des Säurespeiers: [u, v, Radius]. */
+const NEST_MAW_PUST = [[-0.44, -0.42, 0.07], [0.47, -0.36, 0.06], [-0.5, 0.2, 0.06], [0.42, 0.34, 0.07], [0.12, -0.62, 0.05]];
+/** Fangarme unter dem Maul: Ansatz u und Phase der Wellenform. */
+const NEST_MAW_ARMS = [[-0.34, 0], [-0.13, 2], [0.13, 4], [0.34, 1]];
+
+/** Formfunktion des Säurespeiers (open = Maul weit offen beim Einatmen). */
+function nestMawShape(open) {
+  const my = 0.2, // Mitte des Mauls
+    mr = open ? 0.27 : 0.14; // Radius des Mauls
+  return (u, v) => {
+    let best = null;
+    // Anbauten hinter und neben dem Leib (der Leib gewinnt, wo er höher ist)
+    for (const s of [-1, 1]) {
+      // Knochenhorn: gebogen, mit Querrissen, Spitze hell
+      const horn = sprLimb(u, v, [[s * 0.26, -0.48], [s * 0.42, -0.78], [s * 0.66, -0.9], [s * 0.8, -0.99]], 0.07, 7, 0.12);
+      if (horn) best = Un(best, Pt(horn.h, RAMP.bone, { t: horn.t > 0.75 ? 1 : Math.sin(horn.t * 34) > 0.7 ? -2 : 0 }));
+      // Zwei Paar Spinnenbeine: Hüfte am Leib, Knie hoch außen, Klaue unten
+      for (const [hy, ky, fy] of [[-0.12, -0.5, -0.02], [0.12, -0.18, 0.5]]) {
+        const leg = sprLimb(u, v, [[s * 0.44, hy], [s * 0.82, ky], [s * 0.97, fy]], 0.055, 5, 0.5);
+        if (leg) best = Un(best, Pt(leg.h, RAMP.nestHive, { t: Math.abs(leg.t - 0.5) < 0.05 ? 1 : Math.sin(leg.t * 40) > 0.8 ? -1 : 0 }));
+        best = Un(best, Pt(sprSpike(u, v, s * 0.97, fy - 0.05, s * 0.9, fy + 0.18, 0.05, 4), RAMP.bone, { t: 1 }));
+        // Knie: kleine Pustel
+        if (Math.hypot(u - s * 0.82, v - ky) < 0.04) best = Un(best, { h: 6, c: NEST_COL.pust });
+      }
+      // Rostdornen an der Flanke
+      for (let i = 0; i < 2; i++)
+        best = Un(best, Pt(sprSpike(u, v, s * 0.5, -0.02 + i * 0.26, s * 0.7, -0.1 + i * 0.3, 0.06, 6), RAMP.rust, { t: 1 }));
+    }
+    // Rostdornen auf dem Rücken
+    for (const du of [-0.12, 0, 0.12])
+      best = Un(best, Pt(sprSpike(u, v, du, -0.5, du * 1.5, -0.78 - (du ? 0 : 0.08), 0.05, 7), RAMP.rust, { t: 1 }));
+    // Fangarme mit Saugnäpfen unter dem Maul, an der Spitze grüne Säure
+    if (v > 0.38)
+      for (const [fx, ph] of NEST_MAW_ARMS) {
+        const k = (v - 0.38) / 0.6, // 0 am Ansatz, 1 an der Spitze
+          wob = fx + Math.sin(v * 9 + ph) * 0.06 + fx * k * 0.5,
+          w = 0.065 * (1 - k * 0.75),
+          d = Math.abs(u - wob);
+        if (d >= w) continue;
+        if (k > 0.88) best = Un(best, { h: 3, c: '#9cff6a' });
+        else if (Math.sin(v * 46) > 0.55 && d < w * 0.55) best = Un(best, Pt(3.5, RAMP.nestBruise, { t: 2 }));
+        else best = Un(best, Pt(3.5, RAMP.nestHive, { t: d < w * 0.4 ? 1 : 0 }));
+      }
+    // Leib: aufgeblähter Sack, leicht unregelmäßig
+    const h = ell(u, v, 0, -0.02, 0.56, 0.6, 12) * (0.92 + 0.16 * vnoise(u * 3 + 9, v * 3));
+    if (!h) return best;
+    const body = (() => {
+      // Maul: zwei Reihen Nadelzähne (ragen über den Rand in den Schlund), Schlund, wulstige Lippen
+      const md = Math.hypot(u / mr, (v - my) / (mr * 0.95)),
+        a = Math.atan2(v - my, u);
+      for (const [r0, n, sh] of [[0.72, 14, 0], [1.12, 11, 0.5]]) {
+        // Zahnreihe: dreieckige Nadeln, Spitze innen (k = 0), Fuß außen (k = 1)
+        const f = ((a / TAU) * n + sh + 10) % 1,
+          k = (md - r0) / 0.5;
+        if (k > -0.02 && k < 1 && Math.abs(f - 0.5) < 0.2 * k + 0.025) return { h: h + 2, c: k < 0.45 ? '#f4ecd8' : '#bfae8a' };
+      }
+      if (md < 1) {
+        if (!open) return { h: h - 4, c: md < 0.5 ? '#3a0a12' : '#1a0610' };
+        const r = Math.hypot(u, v - my - 0.03);
+        if (Math.hypot(u + 0.07, v - my + 0.01) < 0.035 || Math.hypot(u - 0.06, v - my - 0.07) < 0.025) return { h: h - 3, c: '#e8ffb0' }; // Blasen
+        return { h: h - 4, c: r < mr * 0.5 ? '#9cff6a' : r < mr * 0.68 ? '#4a8a2a' : '#2a0306' };
+      }
+      if (md < 1.9) return Pt(h + 1.5 - (md - 1.5) * 2, nestBruise(u, v, 33) ? RAMP.flesh : RAMP.nestBruise, { t: md < 1.65 ? 1 : 0 });
+      // Augennest
+      for (const [eu, ev, er] of NEST_MAW_EYES) {
+        const d = Math.hypot(u - eu, v - ev);
+        if (d < er) {
+          if (Math.abs(u - eu) < er * 0.2 && d < er * 0.8) return { h: h + 2, c: NEST_COL.pupil };
+          if (d < er * 0.35 && u < eu && v < ev) return { h: h + 2, c: NEST_COL.pustLit };
+          return { h: h + 2, c: NEST_COL.eye };
+        }
+        if (d < er * 1.45) return Pt(h + 1.5, RAMP.nestBruise, { t: 1 }); // geschwollenes Lid
+      }
+      const p = nestPust(u, v, h, NEST_MAW_PUST);
+      if (p) return p;
+      if (nestWet(u, v, -0.3, -0.5, 0.05) || nestWet(u, v, 0.28, -0.08, 0.04)) return { h: h + 1, c: NEST_COL.wet };
+      // Eingewachsene Rostplatten an den Flanken, zwischen ihnen quillt Fleisch heraus
+      const side = Math.abs(u);
+      if (side > 0.3 && v > -0.34 && v < 0.3) {
+        const row = Math.floor((v + 0.34) / 0.16),
+          lv = (v + 0.34) / 0.16 - row;
+        if (lv > 0.18 && lv < 0.88 && side < 0.52 - row * 0.02)
+          return Pt(h + 1, RAMP.rust, { t: Math.abs(lv - 0.5) > 0.28 ? -1 : hash(row, u > 0 ? 3 : 4) > 0.6 ? 1 : 0 });
+        return Pt(h + 0.5, RAMP.flesh, { t: -1 });
+      }
+      return nestSkin(u, v, h, 31, { m: RAMP.nestHive, crease: 9, vk: 1.2 });
+    })();
+    return Un(best, body);
+  };
+}
+
+/** Erzeugt die beiden Sprites des Säurespeiers (assets.js legt danach die PNG-Dateien darüber). */
+function buildNestMaw() {
+  SP.en_maw = mkSpr(76, 64, nestMawShape(0));
+  SP.en_mawOpen = mkSpr(76, 64, nestMawShape(1));
+}
+buildNestMaw();
+
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy/drawSectorEnemy) ---------- */
 
 /**
@@ -721,6 +831,34 @@ function nestFx(e, x, y) {
       nestSynapses(e, x, y);
       break;
   }
+}
+
+/**
+ * Bewegtes am Säurespeier (ab v0.5.33), aus drawSectorEnemy nach dem Sprite: die Pusteln pochen im
+ * Doppelschlag, die Augen blinzeln einzeln, an den Fangarmspitzen hängen Säuretropfen, beim Einatmen läuft
+ * Säure aus beiden Mundwinkeln. x/y = Mitte in Spielpixeln; ein Bildpunkt (u, v) liegt bei x + u * 38, y + v * 32.
+ */
+function nestMawFx(e, x, y) {
+  const open = e.ph == 'suck',
+    beat = Math.max(0, Math.sin(tt * 6)) * (Math.sin(tt * 3) > 0 ? 1 : 0.45);
+  // Pochende Pusteln
+  for (const [pu, pv, pr] of NEST_MAW_PUST) {
+    const px = x + pu * 38,
+      py = y + pv * 32;
+    gxCircle(px, py, pr * 18 + beat * 0.6, NEST_COL.pustLit, 0.15 + beat * 0.35);
+    gxGlow(px, py, 3 + beat * 1.5, NEST_COL.pust, 0.15 * beat);
+  }
+  // Blinzeln: jedes Auge schließt sich kurz zu seiner eigenen Zeit (Lid in Hautfarbe)
+  NEST_MAW_EYES.forEach(([eu, ev, er], i) => {
+    if (((tt * 0.45 + i * 0.37) % 1) < 0.06) gxCircle(x + eu * 38, y + ev * 32, er * 36, RAMP.nestHive[3], 1);
+  });
+  // Säure an den Fangarmspitzen
+  NEST_MAW_ARMS.forEach(([fx, ph], i) => {
+    const tip = fx + Math.sin(0.96 * 9 + ph) * 0.06 + fx * 0.5;
+    nestDrip(x + tip * 38, y + 30, tt * 0.6 + i * 0.29, 3, '#9cff6a');
+  });
+  // Beim Einatmen: Säurefäden aus den Mundwinkeln
+  if (open) for (const s of [-1, 1]) nestDrip(x + s * 8, y + 12, tt * 0.9 + (s > 0 ? 0.5 : 0), 5, '#9cff6a');
 }
 
 /**
@@ -934,3 +1072,72 @@ function nestGateFx(x0, y, tw, n, sd) {
     }
   }
 }
+
+/* ---------- 5. Klänge des Befallenen Kerns (Musik lv2 in js/audio.js, ab v0.5.33) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.nestHeart = 0.55;
+MIX.nestBreath = 0.09;
+MIX.nestSquelch = 0.16;
+
+/**
+ * Nasses Schmatzen: kurzes Rauschen durch einen engen Bandpass, dessen Frequenz schnell nach unten rutscht
+ * (wie Lippen, die sich von Schleim lösen), dazu ein tiefes "Blubb" (Sinus, der absackt).
+ * t = Zeit, vol = Lautstärke, f0 = Startfrequenz des Filters, d = Dauer.
+ */
+function nestSlurp(t, vol, f0, d, dest) {
+  const s = AC.createBufferSource(),
+    f = AC.createBiquadFilter(),
+    g = AC.createGain();
+  s.buffer = NB;
+  s.loop = true;
+  f.type = 'bandpass';
+  f.Q.value = 9;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f0 * 0.25, t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  s.start(t, Math.random() * 0.5);
+  s.stop(t + d + 0.02);
+  tone(f0 * 0.18, t + d * 0.3, d * 0.8, 'sine', vol * 0.5, dest, f0 * 0.08, 0.004);
+}
+
+/**
+ * Neue Instrumente des Kerns (über INSTR_EXT in playStep, je Sechzehntel):
+ * nestHeart    Herzschlag des Schwarms: nasses "Lub-Dub" auf 1 und 3 (tiefer Sinus, der absackt, dumpfer Anschlag
+ *              und ein schmatzender Nachklang), jeder vierte Takt stolpert mit einem dritten, schwachen Schlag.
+ * nestBreath   Atmen: alle zwei Takte ein langes Einatmen (Rauschen, dessen Filter steigt und anschwillt), dann ein
+ *              tieferes, raues Ausatmen; klingt, als atme die ganze Station.
+ * nestSquelch  Schmatzen und Blubbern: zwei bis vier nasse Laute je Takt an wechselnden Stellen (nestSlurp),
+ *              manchmal ein schleimiges Gluckern aus drei schnellen Blasen.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, MX } = c;
+
+  if (on('nestHeart') && (st == 0 || st == 3 || st == 8 || st == 11 || (barNo % 4 == 3 && st == 13))) {
+    const k = st % 8 == 0 ? 1 : st == 13 ? 0.35 : 0.6,
+      f = st % 8 == 0 ? 62 : 52;
+    tone(f, t, 0.26, 'sine', MX.nestHeart * k, drumG, f * 0.5, 0.003);
+    noise(t, 0.07, MX.nestHeart * 0.2 * k, 'lowpass', 240, drumG); // dumpfer Anschlag
+    nestSlurp(t + 0.02, MX.nestHeart * 0.08 * k, 900, 0.14, drumG); // nasser Nachklang
+  }
+
+  if (on('nestBreath') && barNo % 2 == 0 && st == 0) {
+    sweep(t, barLen * 1.1, MX.nestBreath, 260, 1400, padF); // Einatmen
+    // Ausatmen: tiefer und rauer, fällt ab
+    sweep(t + barLen * 1.15, barLen * 0.8, MX.nestBreath * 1.3, 900, 180, padF);
+  }
+
+  if (on('nestSquelch')) {
+    // zwei bis vier Stellen je Takt, aus dem Takt abgeleitet (gleicher Takt klingt gleich)
+    if (st % 2 == 1 && hash(barNo * 11, st) > 0.72)
+      nestSlurp(t, MX.nestSquelch * (0.6 + hash(st, barNo) * 0.5), 1200 + hash(barNo, st * 3) * 1800, 0.09 + hash(st * 5, barNo) * 0.1, padF);
+    // Gluckern: drei schnelle Blasen, jeden dritten Takt
+    if (barNo % 3 == 1 && st == 6)
+      for (let k = 0; k < 3; k++) tone(300 + k * 120, t + k * dur * 0.4, dur * 0.5, 'sine', MX.nestSquelch * 0.45, padF, 120 + k * 40, 0.003);
+  }
+});
