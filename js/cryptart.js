@@ -366,3 +366,74 @@ function pfxCryptDust(x, y, n, big) {
     });
   }
 }
+
+/* ---------- 5. Klänge der Gruft für die Musik lv10 (ab v0.5.37) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.cryptGong = 0.2;
+MIX.cryptToll = 0.07;
+MIX.cryptWhisper = 0.05;
+MIX.cryptRattle = 0.05;
+
+/**
+ * Neue Instrumente der Vorläufergruft (über INSTR_EXT in playStep, je Sechzehntel):
+ * cryptGong     Steingong: auf der Eins ein tiefer, dumpfer Schlag auf eine riesige Steinplatte (Sinus, der
+ *               nach unten sackt, dazu ein trockener Aufprall), darüber unharmonische Teiltöne, die lange im
+ *               Hall nachschwingen; jeden zweiten Takt auf der Drei ein leiserer Nachschlag.
+ * cryptToll     Totenglocke: jeden zweiten Takt schlägt eine schwere Glocke den Grundton, mit den Teiltönen einer
+ *               echten Kirchenglocke (Unterton, kleine Terz, Quinte), die in die Dissonanz hinein verklingen.
+ * cryptWhisper  flüsternder Chor: gefiltertes Rauschen durch zwei wandernde Formantfilter (klingt wie gehauchte
+ *               Vokale), schwillt über den Takt an und ab, als würden die Gebundenen in den Wänden murmeln.
+ * cryptRattle   Knochenrassel: trockene, kurze Rauschstöße im Ritualrhythmus 3-3-2 (Sechzehntel 0, 3, 6),
+ *               die Betonung wandert je Takt.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, bass, MX } = c;
+
+  if (on('cryptGong') && (st == 0 || (st == 8 && barNo % 2 == 1))) {
+    const k = st == 0 ? 1 : 0.45,
+      f = mtof(bass - 12);
+    tone(f * 1.5, t, 1.4 * k, 'sine', MX.cryptGong * k, drumG, f * 0.9, 0.003);
+    noise(t, 0.06, MX.cryptGong * 0.3 * k, 'lowpass', 420, drumG); // Stein auf Stein
+    // Teiltöne einer schweren Platte: gestreckt, verklingen im Hall (bellG)
+    for (const [r, v] of [[2.0, 0.09], [2.92, 0.06], [4.15, 0.035], [5.43, 0.02]])
+      tone(f * r, t, barLen * 0.9 * k, 'sine', MX.cryptGong * v * k, bellG, f * r * 0.985, 0.004);
+  }
+
+  if (on('cryptToll') && barNo % 2 == 0 && st == 0) {
+    const f = mtof(root + 12);
+    // Teiltöne einer Glocke: Unterton, Grundton, kleine Terz, Quinte, Oktave (der Schlagton klingt kurz)
+    for (const [r, v, d] of [[0.5, 0.7, 1.4], [1, 1, 1], [1.19, 0.6, 0.8], [1.5, 0.35, 0.6], [2, 0.4, 0.4], [2.67, 0.2, 0.15]])
+      tone(f * r, t, barLen * d, 'sine', MX.cryptToll * v, bellG, 0, 0.002);
+  }
+
+  if (on('cryptWhisper') && st == 0) {
+    // Zwei Formanten wie gehauchte Vokale ("o" nach "a"), je Takt eine andere Wanderung
+    for (const [f0, f1] of [[480 + hash(barNo, 3) * 200, 820], [1100, 1300 + hash(barNo, 4) * 500]]) {
+      const s = AC.createBufferSource(),
+        f = AC.createBiquadFilter(),
+        g = AC.createGain();
+      s.buffer = NB;
+      s.loop = true;
+      f.type = 'bandpass';
+      f.Q.value = 9;
+      f.frequency.setValueAtTime(f0, t);
+      f.frequency.linearRampToValueAtTime(f1, t + barLen);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(MX.cryptWhisper, t + barLen * 0.5);
+      g.gain.linearRampToValueAtTime(0.0001, t + barLen * 1.05);
+      s.connect(f);
+      f.connect(g);
+      g.connect(padF);
+      s.start(t);
+      s.stop(t + barLen * 1.1);
+    }
+  }
+
+  if (on('cryptRattle') && (st % 8) % 3 == 0) {
+    // 3-3-2: Sechzehntel 0, 3, 6 je halbem Takt; betont ist der Schlag, auf den die Taktnummer zeigt
+    const acc = (st >> 3) == barNo % 2 && st % 8 == 0 ? 1.5 : 1;
+    noise(t, 0.035, MX.cryptRattle * acc, 'bandpass', 3800 + hash(barNo, st) * 1500, drumG);
+    noise(t + 0.02, 0.025, MX.cryptRattle * 0.5 * acc, 'highpass', 6000, drumG);
+  }
+});

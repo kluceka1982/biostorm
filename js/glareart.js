@@ -1,4 +1,4 @@
-/* Biostorm · Geblendete: Gegner der Sonnenkorona (ab v0.5.36)
+/* Biostorm · Geblendete: Gegner der Sonnenkorona (ab v0.5.39)
    In der Sonnenkorona (sun) sehen die normalen Gegner aus wie die Gemeinde des Heliarchen, des Sonnentrinkers:
    Wesen, die zu lange ins Licht des sterbenden Sterns gestarrt haben. Ihr Panzer ist zu Knochen ausgebleicht,
    rissig und porös, darüber Blattgold wie auf einem Reliquiar. Die Augen sind ausgebrannt, aus den schwarzen
@@ -20,7 +20,7 @@
    3. Bewegte Zusätze (glareFx): Goldtränen tropfen, Strahlenkränze flimmern, Funken steigen auf
    4. Abschuss: Verglühen (pfxAsh): weißer Lichtblitz, ein goldener Ring, Knochensplitter, Blattgold steigt mit
       der Hitze nach oben, eine helle Aschewolke bleibt kurz stehen
-   5. Klänge der Sonnenmesse für die Musik lv8 (ab v0.5.36): Kathedralenorgel, Chor-Brummen, Totenglocke,
+   5. Klänge der Sonnenmesse für die Musik lv8 (ab v0.5.39): Kathedralenorgel, Chor-Brummen, Totenglocke,
       Prozessionspauke und das Brausen des Sterns (glareOrgan, glareChoir, glareKnell, glareDrum, glareRoar über
       INSTR_EXT; das Stück selbst steht in SONGS.lv8 in js/audio.js)
 
@@ -393,7 +393,7 @@ function buildGlareSprites() {
 }
 buildGlareSprites();
 
-/* ---------- 2b. Hindernisse der Sonnenkorona (ab v0.5.36, vorher in js/sectorart.js) ---------- */
+/* ---------- 2b. Hindernisse der Sonnenkorona (ab v0.5.39, vorher in js/sectorart.js) ---------- */
 
 /**
  * Schildfelsen: dunkles Gestein, die Unterseite glüht im Licht des Sterns (Umriss wie bisher, damit Schatten und
@@ -515,7 +515,7 @@ function glareFx(e, x, y) {
 /* ---------- 4. Abschuss: Verglühen ---------- */
 
 /**
- * Ein Geblendeter verglüht (ab v0.5.36): weißer Lichtblitz und ein goldener Ring wie ein kurzer Heiligenschein,
+ * Ein Geblendeter verglüht (ab v0.5.39): weißer Lichtblitz und ein goldener Ring wie ein kurzer Heiligenschein,
  * dann fliegen Knochensplitter davon, Blattgold steigt flackernd mit der Hitze nach oben (vom Stern weg) und eine
  * helle Aschewolke bleibt kurz stehen. n = Stärke wie bei pfxExplosion, big = großer Gegner.
  */
@@ -546,7 +546,7 @@ function pfxAsh(x, y, n, big) {
   }
 }
 
-/* ---------- 5. Klänge der Sonnenmesse (Musik lv8 in js/audio.js, ab v0.5.36) ---------- */
+/* ---------- 5. Klänge der Sonnenmesse (Musik lv8 in js/audio.js, ab v0.5.39) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.glareOrgan = 0.035;

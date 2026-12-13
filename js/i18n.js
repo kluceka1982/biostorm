@@ -817,6 +817,10 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Das Uhrwerk hinter der Maske': 'The Clockwork Behind the Mask',
+  'Die Trugbild-Bastion singt jetzt mit einem Chor aus kalten Maschinenstimmen, die mitten im Ton hängenbleiben und stottern. Darunter tickt ein Uhrwerk, und der Beat zerreißt in Bildfehlern.':
+    'The Mirage Bastion now sings with a choir of cold machine voices that freeze mid-note and stutter. Beneath it a clockwork ticks, and the beat tears apart in glitches.',
+  'Für einen Moment klingt sie fast schön, dann fällt die Maske wieder.': 'For a moment it sounds almost beautiful, then the mask falls again.',
   'Die Gesichtslosen': 'The Faceless',
   'In der Trugbild-Bastion tragen die Gegner jetzt gestohlene Gesichter: blasse Masken mit bösem Blick, aus denen das Bild in Zeilen reißt. Getroffen zerfallen sie in Licht und Porzellansplitter.':
     'In the Mirage Bastion the enemies now wear stolen faces: pale masks with a vicious stare, the image tearing apart at the seams. When hit, they crumble into light and porcelain shards.',
@@ -1008,6 +1012,11 @@ const I18N = {
     'Black drain veins tap the star, sunspots turn into maws ringed with pale teeth, and pointed windows glow in the cathedral walls. The shield rocks hold the bones of those who sought shade here before us.',
   'Die Glutmotte breitet goldene Flügel mit starrenden Augen aus, und der Heliarch weint flüssiges Gold. Dazu erklingt eine Sonnenmesse aus Orgel, Chor und Totenglocke.':
     'The Ember Moth spreads golden wings full of staring eyes, and the Heliarch weeps molten gold. A solar mass of organ, choir and funeral bell sounds over it all.',
+  'Das Ritual der Gebundenen': 'Ritual of the Bound',
+  'Tief in der Vorläufergruft dröhnen Steingongs, eine Totenglocke ruft, und aus den Wänden flüstern die Gebundenen.':
+    'Deep in the Precursor Crypt stone gongs drone, a death knell calls, and the bound whisper from the walls.',
+  'Eine Knochenrassel schlägt den alten Rhythmus, bis die Klage der Toten zum Schlachtgesang wird.':
+    'A bone rattle beats the ancient rhythm until the lament of the dead becomes a war chant.',
   'Die Gebundenen erwachen': 'The Bound Awaken',
   'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.':
     'In the Precursor Crypt the dead rise again: bodies of cracked obsidian wrapped in yellowed burial linen, their eyes thin glowing slits. Whatever falls crumbles to dust, and its soul drifts upward.',
@@ -1015,6 +1024,13 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Die Grotte hat Zähne': 'The Grotto Has Teeth',
+  'In der Echogrotte öffnen sich Schlünde im Gestein, Kränze aus Glaszähnen um eine glühende Kehle. Vom Rand ragen Fangzähne herein, und der Fels trägt Narben vergangener Schreie.':
+    'Maws open in the rock of the Echo Grotto, rings of glass teeth around a glowing throat. Fangs reach in from the edges, and the stone bears the scars of old screams.',
+  'Die Bewohner sind blind: bleiche Leiber ohne Augen, fast nur Maul, aus der Haut brechen Amethystnadeln. Ihre Kehlen glühen im Takt, und wer getroffen wird, stirbt mit einem letzten Schrei.':
+    'Its dwellers are blind: pale, eyeless bodies that are almost all mouth, amethyst needles breaking through their skin. Their throats glow to the beat, and whatever you hit dies with one last scream.',
+  'Der Kristallweber krabbelt jetzt auf borstigen Beinen heran und schnappt mit gezahnten Klauen, und auch der Glockenwurm hat seine Augen verloren.':
+    'The Crystal Weaver now creeps in on bristling legs and snaps with serrated fangs, and even the Bell Wyrm has lost its eyes.',
   'Der Kern atmet': 'The Core Breathes',
   'Der Befallene Kern ist fast ganz zugewuchert: verquollene, violette Haut mit Pusteln, Eitertaschen und Augen, die zurückstarren. Fangarme mit Saugnäpfen tasten vom Rand herein.':
     'The Infested Core is almost completely overgrown: swollen violet skin with pustules, pus pockets and eyes that stare back. Tentacles with suckers grope in from the edges.',

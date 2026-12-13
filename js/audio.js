@@ -646,79 +646,104 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Trugbild-Bastion: kalter Synthwave, C-Moll. Treibendes Sechzehntel-Arpeggio und Galoppbass,
-     dazu Bildfehler im Klang: Töne stottern (glitch) und brechen kurz ab. Der Mittelteil holt Chor und
-     Glocken dazu, als zeige die Maschine ein schöneres Gesicht, als sie hat. */
+  /* Sektor · Trugbild-Bastion (ab v0.5.36 bedrohlicher, passend zu den Maskenträgern): C-Moll mit hartem H und
+     phrygischem Des, 104 BPM, ein Loop von gut einer Minute. Ein Chor aus kalten, synthetischen Stimmen singt
+     Vokale, die sich langsam verformen, und bricht immer wieder stotternd ab; darunter tickt ein Uhrwerk als
+     Herzschlag der Maschine, und die Beats zerreißen in Bildfehlern (Wiederholer, Bandstopp). Der Mittelteil zeigt
+     kurz ein schöneres Gesicht in As-Dur, bevor die Maske wieder fällt.
+     Instrumente masqVox/masqTick/masqStutter in js/masqart.js. */
   lv11: {
-    bpm: 118,
+    bpm: 104,
     lead: 'square',
-    cut: 1700,
+    cut: 1500,
+    order: [0, 1, 2, 1, 3],
     parts: [
-      { ch: 'Cm Cm Ab Bb', play: 'drone arp16 hatSoft glitch wind' },
+      { ch: 'Cm Cm Ab G', play: 'masqTick masqVox drone wind' },
       {
-        ch: 'Cm Ab Eb Bb Cm Ab Fm G',
-        play: 'kick snare hat16 bass16 arp16 pad glitch lead',
+        ch: 'Cm Ab Cm G Cm Fm Db G',
+        play: 'kick snare masqStutter masqTick bass16 masqVox arp16 lead',
         mel:
-          'G5 - - - Eb5 - C5 - | Ab5 - - - - - . . | G5 - - - Bb5 - G5 - | F5 - - - - - . . |' +
-          'Eb5 - - - G5 - C6 - | Ab5 - - - - - G5 - | F5 - - - Ab5 - F5 - | G5 - - - - - - -'
+          'G5 - - - Ab5 - G5 - | Eb5 - - - - - . . | C5 - D5 - Eb5 - G5 - | B4 - - - - - . . |' +
+          'G5 - - - C6 - B5 - | Ab5 - - - F5 - - - | G5 - Ab5 - G5 - F5 - | Eb5 - D5 - B4 - - -'
       },
-      { ch: 'Ab Bb Cm Cm', play: 'drone pad choir bell glitch kickHalf riser' }
+      {
+        ch: 'Ab Eb Fm G',
+        play: 'masqVox choir bell masqTick glitch kickHalf lead',
+        mel: 'C6 - - - Bb5 - Ab5 - | G5 - - - - - Eb5 - | F5 - Ab5 - C6 - Db6 - | B5 - - - - - - -'
+      },
+      { ch: 'Cm Db Cm G', play: 'kick8 masqStutter masqTick dist masqVox riser' }
     ]
   },
 
-  /* Sektor · Vorläufergruft (ab v0.4.42): uralt und feierlich, D-Phrygisch-Dominant (mit Fis über Es).
-     Tiefe Trommeln wie in einer Grabkammer, ein Chor aus dem Stein, kalte Glocken für die Runen und
-     ein heller, singender Lead über allem; ~100 BPM, der Schlussteil nur Trommeln und Chor. */
+  /* Sektor · Vorläufergruft (ab v0.5.37 neu): Ritual der Gebundenen. Langsam und feierlich, D-Phrygisch (Es über
+     D), der Schlussteil mit A-Dur als dunkle Dominante. Steingongs auf der Eins, eine Totenglocke jeden zweiten
+     Takt, ein flüsternder Chor aus den Wänden, eine Knochenrassel im Ritualrhythmus 3-3-2 und darüber eine
+     klagende Melodie, die im letzten Teil zum Schlachtgesang wird. 76 BPM, 4 Teile 4+8+4+4 Takte, Schleife ~63 s.
+     Instrumente cryptGong/cryptToll/cryptWhisper/cryptRattle in js/cryptart.js. */
   lv10: {
-    bpm: 100,
-    lead: 'triangle',
-    cut: 1600,
-    parts: [
-      { ch: 'D Eb D Cm', play: 'drone tom choir wind' },
-      {
-        ch: 'D Eb Gm D Cm Eb D D',
-        play: 'kickHalf tom bass choir bell pad lead',
-        mel:
-          'A5 - - - Bb5 - A5 - | F#5 - - - - - . . | G5 - - - Bb5 - A5 - | F#5 - Eb5 - D5 - . . |' +
-          'C6 - - - Bb5 - A5 - | Bb5 - - - G5 - - - | A5 - Bb5 - A5 - G5 - | F#5 - - - - - - -'
-      },
-      { ch: 'Gm Eb D D', play: 'drone tom choir glass bell riser' }
-    ]
-  },
-
-  /* Sektor · Sonnenkorona (ab v0.5.36 bedrohlicher, passend zu den Geblendeten): die Sonnenmesse. D-Phrygisch
-     (das Es gibt die Klage, das A-Dur am Ende jeder Strophe die Spannung), 76 BPM, ein Loop von gut einer Minute.
-     Eine Kathedralenorgel, ein brummender Chor auf "ah", jeden zweiten Takt die Totenglocke und eine schwere
-     Prozessionspauke, darunter atmet der Stern mit tiefem Brausen. Die Melodie singt wie ein Choral, im dritten
-     Teil hoch über Orgel und Chor.
-     Instrumente glareOrgan/glareChoir/glareKnell/glareDrum/glareRoar in js/glareart.js. */
-  lv8: {
     bpm: 76,
     lead: 'triangle',
-    leadK: 1.6, // der Choral trägt das Stück
+    leadK: 1.6, // die Melodie trägt das Stück
     cut: 1500,
     parts: [
+      // Erwachen: nur Gong, Flüstern und Wind, die Glocke ruft
+      { ch: 'Dm Eb Dm Dm', play: 'drone cryptGong cryptToll cryptWhisper wind' },
+      // Prozession: Rassel und Trommeln setzen ein, Klage über dem Chor
       {
-        ch: 'Dm Eb Dm Dm',
+        ch: 'Dm Eb Dm Cm Bb Eb Dm Dm',
+        play: 'drone cryptGong cryptRattle cryptWhisper tom choir lead',
+        mel:
+          'D5 - - - Eb5 - D5 - | C5 - - - - - . . | F5 - - - Eb5 - D5 - | Eb5 - - - C5 - . . |' +
+          'D5 - - - F5 - Bb5 - | A5 - - - G5 - Eb5 - | F5 - Eb5 - D5 - C5 - | D5 - - - - - - -'
+      },
+      // Die Gruft: Glocke und gläserne Runen, die Melodie steigt in die Höhe
+      {
+        ch: 'Gm Eb Cm A',
+        play: 'cryptToll cryptWhisper glass bell choir pad lead',
+        mel: 'Bb5 - - - A5 - G5 - | Eb5 - - - - - G5 - | C6 - - - Bb5 - A5 - | C#5 - - - E5 - A5 -'
+      },
+      // Schlachtgesang: Gong auf jedem Schlag doppelt, Kick, Rassel, die Melodie wird hart und kurz
+      {
+        ch: 'Dm Eb Dm A',
+        play: 'cryptGong cryptToll cryptRattle kickHalf tom bass choir riser lead',
+        mel: 'D5 - D5 - F5 - Eb5 - | D5 - Bb4 - C5 - D5 - | F5 - A5 - G5 - F5 - | E5 - C#5 - A4 - - -'
+      }
+    ]
+  },
+
+  /* Sektor · Sonnenkorona (ab v0.5.39 bedrohlicher, passend zu den Geblendeten): die Sonnenmesse. E-Phrygisch mit
+     großer Terz (E-Dur über F: gleißend und fremd zugleich, klar anders als das dunkle D-Phrygisch der Gruft),
+     84 BPM, ein Loop von knapp einer Minute. Eine Kathedralenorgel in vollen Registern, ein brummender Chor auf
+     "ah", jeden zweiten Takt die Totenglocke und eine schwere Prozessionspauke, darunter atmet der Stern mit tiefem
+     Brausen. Die Melodie singt wie ein Choral, im dritten Teil hoch über Orgel und Chor.
+     Instrumente glareOrgan/glareChoir/glareKnell/glareDrum/glareRoar in js/glareart.js. */
+  lv8: {
+    bpm: 84,
+    lead: 'triangle',
+    leadK: 1.6, // der Choral trägt das Stück
+    cut: 1600,
+    parts: [
+      {
+        ch: 'E F E Dm',
         play: 'glareRoar glareChoir glareKnell drone lead',
-        mel: 'D5 - - - Eb5 - D5 - | C5 - - - D5 - - - | F5 - - - Eb5 - D5 - | D5 - - - - - . .'
+        mel: 'E5 - - - F5 - E5 - | D5 - - - E5 - - - | G#5 - - - F5 - E5 - | D5 - - - - - . .'
       },
       {
-        ch: 'Dm Eb Bb A Dm Gm Eb A',
+        ch: 'E F Dm E E Am G#dim E',
         play: 'glareOrgan glareDrum glareKnell glareChoir bass lead',
         mel:
-          'A5 - - - G5 - F5 - | G5 - - - Eb5 - - - | F5 - - - D5 - Bb4 - | C#5 - - - - - . . |' +
-          'D5 - F5 - A5 - - - | Bb5 - - - G5 - D5 - | Eb5 - - - G5 - Bb5 - | A5 - - - - - - -'
+          'B5 - - - A5 - G#5 - | A5 - - - F5 - - - | F5 - - - D5 - A4 - | G#4 - - - - - . . |' +
+          'E5 - G#5 - B5 - - - | C6 - - - A5 - E5 - | D5 - - - F5 - G#5 - | E5 - - - - - - -'
       },
       {
-        ch: 'Bb Eb Gm A',
+        ch: 'C F Dm E',
         play: 'glareOrgan glareRoar glareChoir glareDrum glareKnell dist riser lead',
-        mel: 'D6 - - - C6 - Bb5 - | Bb5 - - - G5 - - - | Bb5 - - - A5 - G5 - | A5 - - - - - . .'
+        mel: 'E6 - - - D6 - C6 - | C6 - - - A5 - - - | D6 - - - C6 - B5 - | G#5 - - - - - . .'
       },
       {
-        ch: 'Dm Eb Dm Dm',
+        ch: 'E F E E',
         play: 'glareOrgan glareKnell glareChoir glareRoar drone lead',
-        mel: 'D5 - F5 - Eb5 - D5 - | Eb5 - - - C5 - - - | D5 - - - A4 - C5 - | D5 - - - - - - -'
+        mel: 'E5 - G#5 - F5 - E5 - | F5 - - - D5 - - - | E5 - - - B4 - D5 - | E5 - - - - - - -'
       }
     ]
   },

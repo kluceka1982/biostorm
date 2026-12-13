@@ -1464,7 +1464,7 @@ function wallHolo(u, v, x, y) {
 /* ---------- Sonnenkorona (Oberfläche eines sterbenden Sterns) ---------- */
 
 /**
- * Saugader des Heliarchen (ab v0.5.36): Der Sonnentrinker zapft den Stern über schwarze Adern an, die längs der
+ * Saugader des Heliarchen (ab v0.5.39): Der Sonnentrinker zapft den Stern über schwarze Adern an, die längs der
  * Flugrichtung nach oben laufen, zu ihm hin. Je Spalte (96 Spielpixel) höchstens ein Stamm, der sanft pendelt
  * (Sinus mit ganzer Periodenzahl über die Ebenenhöhe, darum nahtlos), dazu feine Seitenwurzeln aus Grat-Rauschen
  * nahe am Stamm. Liefert 0 (keine Ader), 1 (glühender Rand), 2 (schwarzer Kern) oder 3 (pochender Knoten).
@@ -1492,7 +1492,7 @@ function sunDrain(u, v, W, H) {
 
 /**
  * Boden der Sonnenkorona: Granulation der Photosphäre (gewölbte Plasmazellen, innen heller, die Fugen dazwischen
- * dunkelrot), lange dunkle Filamente und Sonnenflecken. Ab v0.5.36 bedrohlicher, aber nicht dunkler: Die Flecken
+ * dunkelrot), lange dunkle Filamente und Sonnenflecken. Ab v0.5.39 bedrohlicher: Die Flecken
  * sind Schlünde mit einem Kranz bleicher Zähne, und durch das Plasma ziehen die schwarzen Saugadern des
  * Heliarchen mit glühendem Rand und hellen Knoten, in denen das abgezapfte Licht pocht. Das Plasma ist dunkler
  * (tiefes Rot statt Orange), damit die hellen Gegner aus Knochen und Gold davor klar zu sehen sind; das Licht von
@@ -1534,7 +1534,7 @@ function sunFar(u, v, x, y, W, H) {
 
 /**
  * Schwebende Ebene der Sonnenkorona: Protuberanzen als leuchtende Bögen (halbdurchsichtig), dunkle Gesteinsbrocken
- * mit glühender Unterkante und ihrem Schatten nach oben (das Licht kommt vom Stern), dazu helle Funken. Ab v0.5.36
+ * mit glühender Unterkante und ihrem Schatten nach oben (das Licht kommt vom Stern), dazu helle Funken. Ab v0.5.39
  * treiben dazwischen ausgebleichte Gerippe: Wirbelsäule mit Rippenbögen, die Unterseite im Sternlicht, der
  * Schatten fällt nach oben.
  */
@@ -1887,7 +1887,7 @@ function fgVoid(edge, right, u, v, x, y) {
 /**
  * Vordergrund der Sonnenkorona: Knochendornen ragen schräg vom Rand herein und neigen sich nach oben (vom Licht
  * weg), mit Wirbelknoten und vergoldeter Spitze; ihre Unterkante glüht im Licht des Sterns (Licht von unten).
- * Am Rand ein dünner Saum aus erstarrtem Plasma. Ab v0.5.36 Knochen statt dunkler Felsnadeln.
+ * Am Rand ein dünner Saum aus erstarrtem Plasma. Ab v0.5.39 Knochen statt dunkler Felsnadeln.
  */
 function fgSun(edge, right, u, v, x, y) {
   const k = Math.floor(v / 28),
@@ -2221,7 +2221,7 @@ const BG_FG_EXT = {},
 
 /**
  * Wand in der Sonnenkorona: erstarrte Plasmakruste in großen Schollen, dunkelbraun, die Unterkanten der Schollen
- * glühen im Sternlicht (Licht von unten); durch einzelne Risse scheint das Gold des Sterns. Ab v0.5.36 ist die
+ * glühen im Sternlicht (Licht von unten); durch einzelne Risse scheint das Gold des Sterns. Ab v0.5.39 ist die
  * Kruste zur Mauer der Sonnenkathedrale gewachsen: Strebepfeiler aus Knochen und schmale Spitzbogenfenster, hinter
  * denen das abgezapfte Licht glüht.
  */

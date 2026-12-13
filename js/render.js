@@ -297,12 +297,14 @@ function drawEnemy(e) {
       else if (spagOn()) spagFx(e, lx(e.x), lx(e.y)); // Gezeitenfäden und glimmendes Auge (js/spagart.js)
       else if (kerbOn()) kerbFx(e, lx(e.x), lx(e.y)); // pulsierendes Linsentrio der Rotordrohne
       else if (masqOn()) masqFx(e, lx(e.x), lx(e.y)); // Augenglimmen und Bildfehler der Maskenträger
+      else if (howlOn()) howlFx(e, lx(e.x), lx(e.y)); // Kehle der Schreispore glüht im Takt (js/howlart.js)
       else gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
     case 'mini':
       spr(nestSpr('mini', sk), e.x, e.y, { sh: 4, fl });
       spagFx(e, lx(e.x), lx(e.y));
       cryptFx(e, lx(e.x), lx(e.y)); // Bindenrest der kleinen Gebundenen nur in der Vorläufergruft (js/cryptart.js)
+      howlFx(e, lx(e.x), lx(e.y));
       break;
     case 'jelly': {
       if (sk == 'B' && !rimeOn()) {
@@ -317,9 +319,11 @@ function drawEnemy(e) {
               ? SPAG_COL.tent
               : masqOn()
                 ? MASQ_COL.tent // Kabelschleier der Maskenträger
-                : glareOn()
-                  ? GLARE_COL.tent // Knochenfäden der Geblendeten
-                  : ['#55367d', '#342052', '#1d1030'];
+                : howlOn()
+                  ? HOWL_COL.tent // Echogrotte: bleiche Fangfäden der Schreiqualle (js/howlart.js)
+                  : glareOn()
+                    ? GLARE_COL.tent // Knochenfäden der Geblendeten
+                    : ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
@@ -327,7 +331,7 @@ function drawEnemy(e) {
               y = lx(e.y) + 1 + jj;
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
-        if (!abyssOn() && !smeltOn() && !spagOn() && !glareOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
+        if (!abyssOn() && !smeltOn() && !spagOn() && !howlOn() && !glareOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
       } else if (sk != 'B') {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
@@ -342,6 +346,7 @@ function drawEnemy(e) {
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
       masqFx(e, lx(e.x), lx(e.y));
+      howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
       glareFx(e, lx(e.x), lx(e.y)); // Goldtränen und Heiligenschein der Geblendeten nur in der Sonnenkorona (js/glareart.js)
       break;
     }
@@ -357,6 +362,7 @@ function drawEnemy(e) {
       smeltFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
       cryptFx(e, lx(e.x), lx(e.y));
+      howlFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'barn': {
@@ -390,6 +396,7 @@ function drawEnemy(e) {
       kerbFx(e, lx(e.x), lx(e.y));
       cryptFx(e, lx(e.x), lx(e.y)); // Bindenenden und Seelenfunken der Gebundenen (js/cryptart.js)
       masqFx(e, lx(e.x), lx(e.y));
+      howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
       glareFx(e, lx(e.x), lx(e.y));
       break;
     default:

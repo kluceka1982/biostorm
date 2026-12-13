@@ -70,7 +70,8 @@ function nestSpr(key, sk = '') {
     (typeof kerbOn == 'function' && kerbOn() && SP[key + 'Z']) || // Kettenhunde der Station Kerberos (js/kerbart.js, ab v0.5.29)
     (typeof cryptOn == 'function' && cryptOn() && SP[key + 'U']) || // Gebundene der Vorläufergruft (js/cryptart.js, ab v0.5.35)
     (typeof masqOn == 'function' && masqOn() && SP[key + 'T']) || // Maskenträger der Trugbild-Bastion (js/masqart.js, ab v0.5.34)
-    (typeof glareOn == 'function' && glareOn() && SP[key + 'L']) || // Geblendete der Sonnenkorona (js/glareart.js, ab v0.5.36)
+    (typeof howlOn == 'function' && howlOn() && SP[key + 'Y']) || // Blinde Schreier der Echogrotte (js/howlart.js, ab v0.5.38)
+    (typeof glareOn == 'function' && glareOn() && SP[key + 'L']) || // Geblendete der Sonnenkorona (js/glareart.js, ab v0.5.39)
     SP[key + sk]
   );
 }
