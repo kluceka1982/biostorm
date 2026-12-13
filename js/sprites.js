@@ -650,10 +650,16 @@ const LEVI_SPINES = [
 ];
 /** Seepocken-Nester an den Flanken (X, Y in Spielpixeln, Radius). */
 const LEVI_BARNACLES = [
-  [-40, 8, 7],
-  [44, -2, 6],
   [-22, -34, 5],
   [30, 22, 4]
+];
+/**
+ * Waben-Elektroorgane an den Schläfen (ab v0.5.18, wie beim Leitrochen): Mitte X, Y und Halbachsen in
+ * Spielpixeln. drawLeviGore (js/render.js) lässt sie im Takt aufglühen.
+ */
+const LEVI_ORGANS = [
+  [-38, -6, 10, 8],
+  [38, -6, 10, 8]
 ];
 
 /** Leib des Leviathans, 132 × 106 Spielpixel. */
@@ -683,20 +689,37 @@ function leviBodyPx(u, v) {
     let reach = 1.1;
     for (const [a] of LEVI_SPINES) reach = Math.max(reach, 1.32 - Math.abs(ang - a) * 1.6);
     if (rim < reach) {
+      // ab v0.5.18 fast schwarze Haut, nur die Strahlen schimmern türkis
       const ray = Math.abs(Math.sin(ang * 26)) < 0.18;
-      return Pt(3 + (reach - rim) * 6, RAMP.teal, { t: ray ? 0 : -2 });
+      return ray ? Pt(3 + (reach - rim) * 6, RAMP.teal, { t: -1 }) : Pt(3 + (reach - rim) * 6, RAMP.storm, { t: -2 });
     }
   }
   if (!head) {
     // Seitenflossen wie bisher (vorne an den Schultern)
     const fin = Math.max(ell(uo, vo, -0.72, -0.5, 0.32, 0.42, 14), ell(uo, vo, 0.72, -0.5, 0.32, 0.42, 14));
-    return fin ? Pt(fin, RAMP.teal, { t: Math.abs(Math.sin(Math.atan2(vo + 0.5, Math.abs(uo) - 0.72) * 9)) < 0.2 ? 0 : -1 }) : null;
+    const finRay = Math.abs(Math.sin(Math.atan2(vo + 0.5, Math.abs(uo) - 0.72) * 9)) < 0.2;
+    return fin ? (finRay ? Pt(fin, RAMP.teal, { t: -1 }) : Pt(fin, RAMP.storm, { t: -1 })) : null;
   }
   // Stacheln, die vor dem Kopfrand stehen, ragen über ihn
   if (spine > head * 0.3 + 3 && rim > 0.86) return Pt(head + spine * 0.4, RAMP.bone, { t: 1 });
   // Leuchtflecken in zwei Bögen über den Augen (feste Verteilung, wie bisher)
   const arcD = Math.abs(Math.hypot(Math.abs(uo) - 0.1, vo - 0.55) - 0.62);
-  if (head > 8 && arcD < 0.04 && hash(Math.floor((uo + 1) * 20), 3) > 0.5) return { h: head, c: '#7ff0e0' };
+  // (ab v0.5.18 als Reihe einzelner Photophoren statt durchgehender Striche)
+  if (head > 8 && arcD < 0.035 && ((uo + 1) * 28) % 1 < 0.45 && hash(Math.floor((uo + 1) * 7), 3) > 0.25)
+    return { h: head, c: '#7ff0e0' };
+  // Waben-Elektroorgane: dunkle Stege, die Zellen glimmen türkis, einzelne sind geladen (hell)
+  for (const [ox, oy, rx, ry] of LEVI_ORGANS) {
+    const q = ((X - ox) / rx) ** 2 + ((Y - oy) / ry) ** 2;
+    if (q > 1) continue;
+    const comb = deepComb((X + 80) / 2.6, (Y + 60) / 2.6);
+    if (comb.wall || q > 0.86) return Pt(head + 0.4, RAMP.storm, { t: -3 });
+    if (hash(comb.id, 41) > 0.84) return { h: head + 1, c: comb.d < 0.2 ? '#e6fbff' : '#7fe6d2' };
+    return Pt(head + 1, RAMP.teal, { t: -1 - comb.d * 2 });
+  }
+  // Photophoren: eine Reihe kleiner Lichter entlang der unteren Flanken (wie Leuchtpunkte eines Tiefseefischs)
+  const flank = Math.abs(ang - Math.PI / 2); // 0 = genau unten
+  if (flank > 0.75 && flank < 1.75)
+    if (Math.abs(rim - 0.88) < 0.024 && (flank / 0.085) % 1 < 0.4) return { h: head + 0.5, c: '#7fe6d2' };
   // Seepocken: kleine Kegel mit dunklem Loch, in Nestern
   for (const [bx, by, br] of LEVI_BARNACLES) {
     if (Math.hypot(X - bx, Y - by) > br + 2) continue;
@@ -737,17 +760,22 @@ function leviBodyPx(u, v) {
     sd = Math.hypot((sx % 1) - 0.5, (sy % 1) * 1.1);
   const scaleEdge = Math.abs(sd - 0.62) < 0.08,
     shade = vo > 0.5 ? -1 : Math.abs(Math.sin(vo * 22 + uo * uo * 6)) < 0.08 ? -1 : 0;
-  return Pt(head, RAMP.storm, { t: scaleEdge ? shade - 1.6 : sd < 0.25 ? shade + 0.8 : shade });
+  // ab v0.5.18 eine Stufe dunkler: fast schwarze Haut wie beim Leitrochen, die Schuppen nur angedeutet
+  return Pt(head, RAMP.storm, { t: scaleEdge ? shade - 3 : sd < 0.25 ? shade - 1 : shade - 2 });
 }
 
-/** Schwanzglied 20 × 14: runder Wirbel mit hellem Rückenstreif und je einem Knochendorn nach außen. */
+/**
+ * Schwanzglied 20 × 14: runder, fast schwarzer Wirbel mit einem Photophor auf dem Rücken (ab v0.5.18 statt des
+ * hellen Streifs) und je einem Knochendorn nach außen.
+ */
 function leviSegPx(u, v) {
   const X = u * 10,
     Y = v * 7;
   const body = ell(X, Y, 0, 0, 6.6, 6.6, 5);
   const sp = Math.max(sprSpike(X, Y, -5, 0, -10, -5, 2, 3), sprSpike(X, Y, 5, 0, 10, -5, 2, 3));
   return Un(
-    body ? Pt(body, Math.abs(X) < 1 ? RAMP.teal : RAMP.storm, { t: Math.abs(Y) < 0.8 ? -1 : 0 }) : null,
+    body && Math.hypot(X, Y) < 1.3 ? { h: body + 0.5, c: Math.hypot(X, Y) < 0.6 ? '#e6fbff' : '#7fe6d2' } : null,
+    body ? Pt(body, RAMP.storm, { t: Math.abs(Y) < 0.8 ? -3 : -2 }) : null,
     sp ? Pt(sp + 1, RAMP.bone, { t: 1 }) : null
   );
 }

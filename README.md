@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.18
+- Leviathan (boss of The Abyss) in the Storm Ray's deep-sea look: skin one step darker (nearly black scales, fin membranes dark with teal rays only), the glow arcs above the eyes as rows of single photophores, a photophore row along the lower flanks, honeycomb electric organs on the temples (`LEVI_ORGANS`, built with `deepComb`; the two flank barnacle nests made room for them), tail vertebrae dark with one photophore each. In `drawLeviGore` the organs breathe slowly and flare fast and bright while lightning is charging (`b.bolts`), with sparks jumping across. Purely visual: hit zones, gills and maw unchanged.
+
 ### 0.5.17
 - Explosion debris in The Abyss (e.g. a gas bladder bursting in its fire cloud) is now dark jelly shreds with the odd fading photophore (`SP.debrisA` in `js/abyssart.js`, file `sprites/fx_debris_abyss.png`, `PFX_MAT.deep.debris`) instead of the green flesh chunks. Purely visual.
 

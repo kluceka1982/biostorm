@@ -821,6 +821,11 @@ const I18N = {
     'Embryos with glowing eyes twitch inside the spawn clusters, and stinging threads drift beneath the gas bladders.',
   'Wer getroffen wird, zerfließt in einer dunklen Tintenwolke, in der die letzten Lichter verlöschen.':
     'Whatever you hit dissolves into a dark cloud of ink as its last lights die out.',
+  'Der Leviathan im Dunkel': 'The Leviathan in the Dark',
+  'Der Leviathan trägt jetzt die Haut des Abgrunds: fast schwarz, gesäumt von Reihen kalter Leuchtpunkte.':
+    'The Leviathan now wears the skin of the abyss: nearly black, lined with rows of cold, glowing points.',
+  'An seinen Schläfen sitzen Wabenorgane, die langsam atmen und grell aufglühen, sobald er seine Blitze lädt. Wer das sieht, hat einen Herzschlag Zeit.':
+    'Honeycomb organs at his temples breathe slowly and flare bright the moment he charges his lightning. Whoever sees it has a heartbeat to react.',
   'Wo kein Licht hinreicht': 'Where No Light Reaches',
   'Der Tiefenschlund ist finster geworden. Unter euch klaffen lichtlose Schlünde, und was dort lebt, verrät sich nur durch Reihen kalter Leuchtpunkte.':
     'The Abyss has gone dark. Lightless chasms yawn beneath you, and whatever lives down there betrays itself only by rows of cold, glowing points.',

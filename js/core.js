@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.17';
+const VERSION = '0.5.18';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.17';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.18',
+    date: '2026-12-13',
+    title: 'Der Leviathan im Dunkel',
+    notes: [
+      'Der Leviathan trägt jetzt die Haut des Abgrunds: fast schwarz, gesäumt von Reihen kalter Leuchtpunkte.',
+      'An seinen Schläfen sitzen Wabenorgane, die langsam atmen und grell aufglühen, sobald er seine Blitze lädt. Wer das sieht, hat einen Herzschlag Zeit.'
+    ]
+  },
   {
     v: '0.5.17',
     date: '2026-12-13',

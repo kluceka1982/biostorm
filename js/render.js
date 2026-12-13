@@ -722,6 +722,19 @@ function drawLeviGore(b, X, Y) {
       gxCircle(x, y, 0.9 + wave * 0.5, lite, (0.35 + wave * 0.6) * gone);
       if (wave > 0.6) gxGlow(x, y, 6, lite, 0.4 * wave * gone);
     }
+  // Waben-Elektroorgane an den Schläfen (LEVI_ORGANS, js/sprites.js): glühen langsam auf und ab, beim
+  // Aufladen der Blitze (b.bolts) schneller und heller, ein Funke springt über die Zellen
+  const charge = b.bolts.length ? 1 : 0;
+  for (const [ox, oy, rx, ry] of LEVI_ORGANS) {
+    const pulse = 0.5 + 0.5 * Math.sin(tt * (charge ? 9 : 2.2) + ox * 0.05);
+    gxGlow(X + ox, Y + oy, rx + 4, lite, (0.18 + pulse * (0.25 + charge * 0.3)) * gone);
+    if (charge && ((tt * 14) | 0) % 3 == 0) {
+      const a = tt * 5 + ox,
+        sx = X + ox + Math.cos(a) * rx * 0.6,
+        sy = Y + oy + Math.sin(a * 1.3) * ry * 0.6;
+      gxLine(sx, sy, X + ox, Y + oy, 0.6, '#e6fbff', 0.7 * gone);
+    }
+  }
   // Augen: drei je Seite, gelb mit senkrechter Schlitzpupille, blicken zum nächsten Piloten
   const tgt = target(b.x, b.y + 60),
     look = tgt ? Math.atan2(tgt.y - b.y, tgt.x - b.x) : Math.PI / 2;
