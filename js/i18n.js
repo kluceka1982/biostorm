@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Der Kern starrt zurück': 'The Core Stares Back',
+  'Im Kern wuchert jetzt alles: Rostbrocken der Station, von violettem Fleisch verschluckt, pochen und tropfen, und aus den größten starrt ein gelbes Auge, das jedem Schiff nachblickt.':
+    'In the Core everything festers now: rusted chunks of the station, swallowed by violet flesh, throb and drip, and from the largest a yellow eye stares, following every ship.',
+  'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
+    'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Die Schmiede erwacht': 'The Forge Awakens',
   'Die Glutschmiede ist erwacht: Obsidian, aus dessen Fugen die Glut sickert, Ströme flüssigen Eisens und Dornenfelder, über denen Asche regnet. Am Rand ragen geschmiedete Hörner ins Bild, Schranken aus glühenden Ketten versperren den Weg.':
     'The Forge has awoken: obsidian with embers seeping from every seam, rivers of molten iron and fields of thorns beneath a rain of ash. Forged horns reach in from the edges, and barriers of glowing chain bar the way.',

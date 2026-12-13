@@ -11,8 +11,12 @@
    2b. Eigene Gegner des Befallenen Kerns (ab v0.5.21): en_hostN, en_huskN, en_hybridN, en_parasiteN,
       en_nerveN, en_cellN (Zecke mit Eiterfenster, Wrack mit aufgeplatzten Fleischfugen, überwucherter Turm,
       Blutegel, Ganglion mit Hirnwindungen, Fresszelle)
+   2c. Hindernisse des Befallenen Kerns (ab v0.5.23): Trümmerklumpen rockK/rockXLK über ROCK_KEY.hive,
+      Wucherung cratehiveN, Schranken-Glied gatehiveN mit Nervenkern gateCoreN, Wrack wreckN
    3. Bewegte Zusätze (nestFx): Sabber, Tropfen, wimmelnde Larven, pochende Furunkel; dazu die Ranke (nestVine),
       im Kern Beinchen und Saugrüssel (nestUnder), Nervenbahnen (nestSynapses) und das Turmgewebe (nestHiveTissue)
+   3b. Bewegtes an den Kern-Hindernissen: pochende Pusteln, Schleim und das Auge (nestRockFx, aus drawObstacle),
+      Pusteln, Klammern und Tropfen an den Schranken (nestGateFx, aus drawGate)
 
    Haken: drawEnemy (js/render.js) wählt die Sprites über nestSpr(), drawSectorEnemy/drawVine (js/sector.js)
    ebenso; beide rufen danach nestFx(). Alle anderen Sektoren behalten ihre Gegner (Variante B/M).
@@ -25,7 +29,7 @@
 RAMP.nestBruise = ['#0e0509', '#24091a', '#3d1028', '#5a1a36', '#7a2a48', '#a04a62'];
 RAMP.nestPus = ['#141208', '#2e2a10', '#54501e', '#7a7a3a', '#a8a050', '#d8d080'];
 RAMP.nestSick = ['#120a0c', '#2a171b', '#4a2a30', '#74464a', '#a07070', '#d0a8a0'];
-// Gedämpftes Kern-Violett für die Kern-Hindernisse (ab v0.5.22): dunkler und matter als RAMP.purple,
+// Gedämpftes Kern-Violett für die Kern-Hindernisse (ab v0.5.23): dunkler und matter als RAMP.purple,
 // damit die Klumpen nicht heller leuchten als die Gegner
 RAMP.nestHive = ['#0a0510', '#1a0b22', '#2e1438', '#46214f', '#643468', '#8c5488'];
 for (const k of ['nestBruise', 'nestPus', 'nestSick', 'nestHive']) RGB[k] = RAMP[k].map(rgbOf);
@@ -480,7 +484,7 @@ function buildNestHiveSprites() {
 }
 buildNestHiveSprites();
 
-/* ---------- 2c. Hindernisse des Befallenen Kerns (ab v0.5.22) ---------- */
+/* ---------- 2c. Hindernisse des Befallenen Kerns (ab v0.5.23) ---------- */
 
 /**
  * Trümmerklumpen und Wucherung im Kern, passend zu den Kern-Gegnern: Rostbleche der Station, die ein Tumor
@@ -850,7 +854,7 @@ function nestVineRoot(x, y, fl) {
   gxCircle(x - 2, y - 2.5, 0.8, NEST_COL.wet, 0.7);
 }
 
-/* ---------- 3b. Bewegtes an den Kern-Hindernissen (ab v0.5.22, aus drawObstacle) ---------- */
+/* ---------- 3b. Bewegtes an den Kern-Hindernissen (ab v0.5.23, aus drawObstacle) ---------- */
 
 /**
  * Kern-Klumpen leben: die Pusteln pochen im Doppelschlag, unten tropft Schleim, und der große Klumpen
