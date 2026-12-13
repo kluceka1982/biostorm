@@ -110,8 +110,8 @@ BOSS_CFG.mirage = {
 /* Farben und Material des Themas in den gemeinsamen Tabellen (Abschuss, Kapseln, Felsen, Partikel) */
 KILL_COL.holo = '#ff5ad8';
 CRATE_COL.holo = '#78fff0';
-ROCK_KEY.holo = 'Q';
-PFX_MAT.holo = { debris: SP.debrisQ ? 'debrisQ' : 'debrisM', smoke: '#3a2448', spark: '#78fff0', drop: null };
+ROCK_KEY.holo = 'T'; // zerbrochene Statuenköpfe der Maskenträger (js/masqart.js, ab v0.5.33)
+PFX_MAT.holo = { debris: SP.debrisT ? 'debrisT' : 'debrisM', smoke: '#3a2448', spark: '#78fff0', drop: null };
 
 /* ---------- Kleine Helfer ---------- */
 
@@ -552,15 +552,20 @@ function holoDrawKind(e, k, fake) {
   const fl = e.flash > 0,
     x = lx(e.x),
     y = lx(e.y),
-    put = (s, sh) => (fake ? holoSpr(s, e.x, e.y, 0.82, fl) : spr(s, e.x, e.y, { sh, fl }));
+    // Sprite der Maskenträger (Variante T, js/masqart.js) über nestSpr; Trugbilder flimmern ohne Schatten
+    put = (s, sh) => {
+      if (fake) holoSpr(s, e.x, e.y, 0.82, fl);
+      else spr(s, e.x, e.y, { sh, fl });
+      if (!fake) masqFx(e, x, y); // Bildfehler-Streifen nur am Echten
+    };
   switch (k) {
     case 'mimic':
-      put(e.open ? SP.en_mimicOpen : SP.en_mimic, 5);
+      put(nestSpr(e.open ? 'en_mimicOpen' : 'en_mimic'), 5);
       if (e.open) gxGlow(x, y + 3, 9, '#ff5ad8', 0.5);
       if (e.ex > 0) gxRing(x, y, 10, 10, '#ffffff', 0.4 + 0.3 * Math.sin(tt * 20));
       return;
     case 'blink':
-      put(SP.en_blink, 4);
+      put(nestSpr('en_blink'), 4);
       gxGlow(x, y, 7, '#78fff0', 0.3);
       if (e.nx !== undefined && e.hops < HOLO_BLINK.hops) {
         // Vorwarnung: flackernde Pixel am Zielort
@@ -571,7 +576,7 @@ function holoDrawKind(e, k, fake) {
       }
       return;
     case 'projector':
-      put(SP.en_projector, 4);
+      put(nestSpr('en_projector'), 4);
       gxGlow(x, y - 3, 8, '#78fff0', 0.4 + 0.2 * Math.sin(tt * 5));
       return;
     case 'scan': {
@@ -589,7 +594,7 @@ function holoDrawKind(e, k, fake) {
         a0 = (e.sa || Math.PI / 2) - C.half,
         a1 = (e.sa || Math.PI / 2) + C.half;
       gxLine(x + Math.cos(a0) * L * k, y + Math.sin(a0) * L * k, x + Math.cos(a1) * L * k, y + Math.sin(a1) * L * k, 0.5, col, 0.3 * (1 - k));
-      put(SP.en_scan, 5);
+      put(nestSpr('en_scan'), 5);
       return;
     }
   }
@@ -796,7 +801,7 @@ function holoDrawPrism(e) {
     fl = e.flash > 0,
     x = lx(e.x),
     y = lx(e.y);
-  spr(SP.en_prism, e.x, e.y, { sh: 8, fl });
+  spr(nestSpr('en_prism'), e.x, e.y, { sh: 8, fl }); // Maskenträger-Variante T (js/masqart.js)
   // Augenkranz: glüht stärker, wenn der Schild offen ist
   gxGlow(x, y - 2, 14, '#ff5ad8', e.crack > 0 ? 0.7 + 0.2 * Math.sin(tt * 12) : 0.3);
   const [sx, sy] = prismShield(e),

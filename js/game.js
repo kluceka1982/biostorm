@@ -739,7 +739,9 @@ function killE(e, by) {
               ? 'rust'
               : kerbOn()
                 ? 'short'
-                : undefined;
+                : masqOn()
+                  ? 'derez'
+                  : undefined;
   explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, mat);
   sfx('boom', big);
   comboHit(e.x, e.y);
