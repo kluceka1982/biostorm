@@ -12,6 +12,8 @@
    2. Sprites der Variante "X" für Grundgegner (sporeX, jellyX, dartX, splitX, miniX) und Sektor-Gegner
       (en_orbiterX, en_lensX, en_riftX, en_collapsarX), alle als austauschbare PNGs in assets/manifest.js
    3. Bewegte Zusätze (spagFx): Gezeitenfäden, die nach oben flattern, glimmende Augen
+   4. Klänge des Lochs für die Musik lv7 (ab v0.5.27): saugender Drone, verzerrter Herzschlag, Gezeitenrauschen,
+      Rotverschiebung (spagSuck, spagHeart, spagRush, spagShift über INSTR_EXT)
    Den Abschuss als Implosion mit Gezeitenfäden zeichnet pfxCrush (js/particles.js, Material 'crush' in explode).
 
    Haken: nestSpr() (js/nestart.js) wählt in der Singularität die Variante X; drawEnemy (js/render.js) und die
@@ -268,3 +270,96 @@ function spagFx(e, x, y) {
       break;
   }
 }
+
+/* ---------- 4. Klänge des Lochs (Musik lv7 in js/audio.js, ab v0.5.27) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.spagHeart = 0.42;
+MIX.spagSuck = 0.05;
+MIX.spagRush = 0.09;
+MIX.spagShift = 0.018;
+
+/** Verzerrer für den Herzschlag: weiche Sättigung, je Audio-Kontext einmal angelegt (der Export baut eigene). */
+let spagDistNode = null;
+
+/** Gibt den Verzerrer des aktuellen Audio-Kontexts zurück, hängt ihn bei Bedarf neu an drumG. */
+function spagDist() {
+  if (spagDistNode && spagDistNode.context === AC) return spagDistNode;
+  const ws = AC.createWaveShaper(),
+    n = 1024,
+    curve = new Float32Array(n);
+  // tanh-Kurve mit starkem Antrieb: der dumpfe Schlag wird rau und knurrend, die Spitzen bleiben begrenzt
+  for (let i = 0; i < n; i++) curve[i] = Math.tanh(((i / (n - 1)) * 2 - 1) * 6);
+  ws.curve = curve;
+  ws.oversample = '2x';
+  ws.connect(drumG);
+  return (spagDistNode = ws);
+}
+
+/**
+ * Neue Instrumente der Singularität (über INSTR_EXT in playStep, je Sechzehntel):
+ * spagHeart  verzerrter Herzschlag: zwei Schläge je Takt (Lub auf 1 und 3, das schwächere Dub ein Achtel
+ *            später), tiefer Sinus, der nach unten gezogen wird, durch den Verzerrer. In manchen Takten
+ *            stolpert das Herz: das zweite Lub kommt ein Sechzehntel zu spät (die Zeit dehnt sich am Loch)
+ *            oder ein schwacher Extraschlag folgt.
+ * spagSuck   saugender Drone über zwei Takte: zwei verstimmte Sägezähne auf Grundton und Quinte, deren Filter
+ *            sich langsam öffnet, während die Lautstärke anschwillt und der Ton um einen Halbton nach unten
+ *            rutscht; am Ende reißt er abrupt ab, als würde der Klang ins Loch gesogen.
+ * spagRush   Gezeitenrauschen: jeden vierten Takt ein langer Rauschschwall, der von hell nach dunkel fällt
+ *            (alles stürzt nach innen) und an der Eins abreißt.
+ * spagShift  Rotverschiebung: ein hoher, dünner Ton zu Beginn jedes vierten Takts, der über drei Takte langsam
+ *            nach unten gleitet wie Licht, das dem Horizont nicht mehr entkommt.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, bass, MX } = c;
+
+  if (on('spagHeart')) {
+    // Stolpern: in etwa jedem dritten Takt ist der zweite Schlag verschoben oder es folgt ein Extraschlag
+    const trip = hash(barNo * 11 + 3, 7),
+      late = trip > 0.66,
+      extra = trip < 0.22,
+      lub = st == 0 || st == (late ? 9 : 8),
+      dub = st == 2 || st == (late ? 11 : 10);
+    if (lub) {
+      tone(72, t, 0.32, 'sine', MX.spagHeart, spagDist(), 30);
+      noise(t, 0.06, MX.spagHeart * 0.25, 'lowpass', 400, drumG); // dumpfer Anschlag
+    }
+    if (dub) tone(58, t, 0.24, 'sine', MX.spagHeart * 0.6, spagDist(), 26);
+    if (extra && st == 13) tone(50, t, 0.2, 'sine', MX.spagHeart * 0.35, spagDist(), 24);
+  }
+
+  if (on('spagSuck') && barNo % 2 == 0 && st == 0) {
+    const len = barLen * 2,
+      f = AC.createBiquadFilter(),
+      g = AC.createGain();
+    f.type = 'lowpass';
+    f.Q.value = 6;
+    f.frequency.setValueAtTime(110, t);
+    f.frequency.exponentialRampToValueAtTime(1100, t + len * 0.95); // öffnet sich langsam
+    // Rückwärts-Hüllkurve: anschwellen, ganz am Ende abreißen
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(MX.spagSuck, t + len * 0.94);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    f.connect(g);
+    g.connect(bassF);
+    for (const [n, det] of [
+      [0, 1],
+      [0, 1.011],
+      [7, 0.994]
+    ]) {
+      const o = AC.createOscillator(),
+        fr = mtof(bass + 12 + n) * det;
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(fr, t);
+      o.frequency.exponentialRampToValueAtTime(fr * 0.944, t + len); // einen Halbton nach unten gezogen
+      o.connect(f);
+      o.start(t);
+      o.stop(t + len + 0.03);
+    }
+  }
+
+  if (on('spagRush') && barNo % 4 == 3 && st == 0) sweep(t, barLen, MX.spagRush, 4200, 160, padF);
+
+  if (on('spagShift') && barNo % 4 == 0 && st == 0)
+    tone(mtof(root + 43), t, barLen * 3, 'sine', MX.spagShift, bellG, mtof(root + 31), barLen * 0.5);
+});

@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.27
+- New, menacing music for The Maelstrom (`lv7` in `js/audio.js`, 72 BPM, G Phrygian, four parts, loop about 67 s): a deep drone sucked into the hole every two bars (filter opens, pitch slides down a semitone, abrupt cut-off), a distorted, stumbling heartbeat (second beat late or an extra beat in some bars), tidal noise falling inward, a high redshift tone gliding down over three bars, low dark sawtooth lead. New instruments `spagHeart`, `spagSuck`, `spagRush`, `spagShift` via `INSTR_EXT` in `js/spagart.js` (levels in `MIX`). `assets/music/lv7.wav` re-exported.
+
 ### 0.5.26
 - The Maelstrom in the style of the Horizon Eater. Environment (`js/backgrounds.js`): near-black floor lit only by narrow accretion streams, stars torn into threads pointing up toward the hole, small maws with an orange photon ring; floating lens rings partly orange, debris stretched upward; foreground tentacles with suckers and glowing claws; darker glass wall with slit eyes. Obstacles (`js/sectorart.js`): black glass chunks pulled upward with a glowing underside, stasis pod as a claw cage holding a tiny maw, claw-post gate. Enemies "Devoured" as variant `X` in the new `js/spagart.js` (`sporeX`, `jellyX`, `dartX`, `splitX`, `miniX`, `en_orbiterX`, `en_lensX`, `en_riftX`, `en_collapsarX`, chosen by `nestSpr()` via `spagOn()`, tidal threads in `spagFx`), kill effect `pfxCrush` (material `'crush'`: implosion, photon ring, threads torn upward). Event Warden in black glass with glowing seams, claws and a half-open slit eye (open core stays bright); Horizon Eater armor one step darker. Visuals only, same sprite sizes and hitboxes.
 

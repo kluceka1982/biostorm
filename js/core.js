@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.26';
+const VERSION = '0.5.27';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.26';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.27',
+    date: '2026-12-13',
+    title: 'Das Loch atmet ein',
+    notes: [
+      'In der Singularität hört ihr jetzt, wie das Loch saugt: Ein tiefes Dröhnen schwillt an, rutscht nach unten und reißt plötzlich ab, als hätte die Dunkelheit es verschluckt.',
+      'Darunter schlägt ein rauer Herzschlag, der immer wieder stolpert, wo sich die Zeit dehnt. Rauschen stürzt nach innen, und ein ferner, hoher Ton sinkt langsam ins Nichts.'
+    ]
+  },
   {
     v: '0.5.26',
     date: '2026-12-13',
