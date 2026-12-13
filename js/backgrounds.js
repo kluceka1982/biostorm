@@ -1234,10 +1234,10 @@ function holoFar(u, v, x, y, W, H) {
     tr = Math.floor(v / T),
     lu = u - tc * T,
     lv = v - tr * T;
-  // Gesichtsrelief (ab v0.5.33): ab und zu ist ein gestohlenes Gesicht in den Boden geprägt, groß, blass und mit
+  // Gesichtsrelief (ab v0.5.33): selten (etwa jede fünfte Zelle) ist ein gestohlenes Gesicht in den Boden geprägt, groß, blass und mit
   // glimmenden Augenschlitzen, als würde die Festung von unten zusehen
   const fc = bgCell(u, v, 160, W, H, 261);
-  if (hash(fc.id, 262) > 0.5) {
+  if (hash(fc.id, 262) > 0.8) {
     const sz = 0.8 + hash(fc.id, 263) * 0.5,
       f = bgMaskFace(fc.dx, fc.dy, 15 * sz, 19 * sz);
     if (f) {

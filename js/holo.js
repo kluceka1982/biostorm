@@ -1313,7 +1313,7 @@ function drawMirageExtras(b, x, y, open) {
 function drawMirageMask(mx, my, sz, a, mood, open, fx, fy) {
   const w = 5 * sz,
     h = 6.5 * sz,
-    face = open ? '#e8d0f8' : '#c8a0e0';
+    face = open ? '#f3ecfa' : '#cdc2de'; // Porzellan wie die Masken der Maskenträger (js/masqart.js)
   // Gesicht aus Kreisen (oval), mit dunkler Fuge und cyanfarbenem Saum
   gxCircle(mx, my, h + 0.8, '#2e1a48', a);
   gxCircle(mx, my - h * 0.2, w, face, a);

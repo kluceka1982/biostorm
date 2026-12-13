@@ -128,7 +128,7 @@ const CRED_PARADE_KINDS = [
 ];
 // Trugbild-Bastion (LV 11, läuft auf der Karte von Station Kerberos mit: beide sind Maschinenfestungen).
 // Eigene Zeile statt Literal-Eintrag, weil LV 8–10 dazwischen liegen (Lücken überspringt forEach).
-CRED_PARADE_KINDS[11] = [{ k: 'en_mimic' }, { k: 'en_blink' }, { k: 'en_projector' }, { k: 'en_scan' }, { k: 'en_prism' }];
+CRED_PARADE_KINDS[11] = [{ k: 'en_mimicT' }, { k: 'en_blinkT' }, { k: 'en_projectorT' }, { k: 'en_scanT' }, { k: 'en_prismT' }]; // Maskenträger (js/masqart.js)
 /** Biome ohne eigene Karte ziehen während der Karten eines anderen Bioms vorbei (Index in LV → Index in LV). */
 const CRED_PARADE_ON = { 4: 5, 6: 5, 7: 5, 8: 5, 11: 2 };
 // Vorläufergruft (LV 10, Gegner aus js/relicart.js) läuft ebenfalls am langen Text mit
