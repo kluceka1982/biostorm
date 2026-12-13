@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.32
+- Graveyard Fleet music (`lv5`): a melody in all four parts instead of only the middle one, lead louder via the new per-song factor `leadK` in `SONGS` (`js/audio.js`), chains quieter (`MIX.hulkChain`). `assets/music/lv5.wav` re-exported.
+
 ### 0.5.31
 - New, menacing music for Station Kerberos (`lv1` in `js/audio.js`, 132 BPM, E minor against B flat, four parts in the order 0-1-2-1-3, loop about 58 s): chains dragged across steel (many short bandpass clicks with their own pitch, slowing down), groaning hull (two detuned low sawtooths sliding down plus stuttering noise bands), hydraulic press on 2 and 4 (thud, inharmonic steel partials, steam hiss), tritone klaxon in the middle part, double kick and 16th bass. New instruments `kerbChain`, `kerbCreak`, `kerbPress`, `kerbKlaxon` via `INSTR_EXT` in `js/kerbart.js` (levels in `MIX`). `assets/music/lv1.wav` re-exported, loudness matched to `lv6`/`lv7`.
 

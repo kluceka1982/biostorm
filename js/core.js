@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.31';
+const VERSION = '0.5.32';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,14 @@ const VERSION = '0.5.31';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.32',
+    date: '2026-12-13',
+    title: 'Klagelied der Wracks',
+    notes: [
+      'Über dem Totenmarsch des Schiffsfriedhofs singt jetzt eine hohle, klagende Melodie durch das ganze Stück. Die Ketten treten dafür ein Stück zurück ins Dunkel.'
+    ]
+  },
   {
     v: '0.5.31',
     date: '2026-12-13',

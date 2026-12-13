@@ -580,7 +580,7 @@ function pfxRustBlast(x, y, n, c, big) {
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.hulkHull = 0.24;
-MIX.hulkChain = 0.22;
+MIX.hulkChain = 0.15;
 MIX.hulkCreak = 0.45;
 MIX.hulkSignal = 0.1;
 

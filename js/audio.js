@@ -543,30 +543,40 @@ const SONGS = {
   /* Sektor · Schiffsfriedhof (ab v0.5.30 bedrohlicher, passend zu den Wiedergängern): B-Phrygisch (das Ces klingt
      als H), 84 BPM, ein Loop von knapp einer Minute. Ein Totenmarsch aus Rumpfschlägen gegen riesigen Stahl,
      Ketten werden über Metall gezogen und fallen schwer, der Rumpf ächzt und knarzt, irgendwo piept ein
-     Peilsender noch sein SOS. Der Lead bleibt sparsam und hohl, der Mittelteil gehört Chor, Sonar und Notruf.
+     Peilsender noch sein SOS. Über allem trägt eine hohle, klagende Melodie durch alle Teile, im Mittelteil
+     hoch über Chor, Sonar und Notruf.
      Instrumente hulkHull/hulkChain/hulkCreak/hulkSignal in js/hulkart.js. */
   lv5: {
     bpm: 84,
     lead: 'triangle',
+    leadK: 1.8, // die Melodie trägt das Stück, darum lauter als in den übrigen Sektoren
     cut: 1000,
     parts: [
-      { ch: 'Bbm Bbm B Bbm', play: 'drone hulkCreak hulkSignal hulkChain wind' },
+      {
+        ch: 'Bbm Bbm B Bbm',
+        play: 'drone hulkCreak hulkSignal hulkChain wind lead',
+        mel: 'Bb4 - - - Db5 - C5 - | Bb4 - - - - - . . | B4 - - - Db5 - Eb5 - | Db5 - - - C5 - - -'
+      },
       {
         ch: 'Bbm B Bbm Gb Ebm B Bbm F',
         play: 'hulkHull hulkChain hulkCreak drone bass dist radio lead',
         mel:
-          'F4 - - - - - Gb4 - | F4 - - - - - . . | Db5 - - - - - B4 - | Bb4 - - - - - . . |' +
-          'Bb4 - - - Db5 - Eb5 - | F5 - - - - - Gb5 - | F5 - - - Eb5 - Db5 - | C5 - - - - - - -'
+          'F5 - - - Db5 - Bb4 - | F#5 - - - Eb5 - B4 - | F5 - - - Db5 - Bb4 - | Db5 - C5 - Bb4 - Ab4 - |' +
+          'Bb4 - - - Eb5 - Gb5 - | F#5 - - - D#5 - B4 - | Db5 - - - F5 - Bb5 - | A5 - - - - - C5 -'
       },
-      { ch: 'Gb B Bbm F', play: 'hulkHull hulkChain hulkCreak hulkSignal choir sonar' },
-      { ch: 'Bbm B Bbm Bbm', play: 'hulkHull hulkChain hulkCreak drone dist riser' }
+      {
+        ch: 'Gb B Bbm F',
+        play: 'hulkHull hulkChain hulkCreak hulkSignal choir sonar lead',
+        mel: 'Bb5 - - - - - Ab5 - | F#5 - - - - - D#5 - | F5 - - - Db5 - - - | C5 - - - - - . .'
+      },
+      {
+        ch: 'Bbm B Bbm Bbm',
+        play: 'hulkHull hulkChain hulkCreak drone dist riser lead',
+        mel: 'Bb4 - Db5 - F5 - Db5 - | B4 - D#5 - F#5 - D#5 - | Bb4 - Db5 - F5 - Bb5 - | F5 - - - - - - -'
+      }
     ]
   },
 
-  /* Sektor · Glutschmiede (ab v0.5.23 härter, passend zum Ambossfürsten): eine Höllenschmiede in E-Phrygisch,
-     126 BPM. Der Blasebalg atmet, schwere Schmiedehämmer schlagen im 3-3-2-Takt (smeltHammer, js/smeltart.js),
-     abgedämpfte, verzerrte Riffs (smeltChug) über dem Doppel-Kick, Ambossschläge auf 2 und 4, knisternde Glut.
-     Der Mittelteil holt Chor und knurrenden Bass-Drone dazu, der Schlussteil schmiedet ohne Lead weiter. */
   lv6: {
     bpm: 126,
     lead: 'sawtooth',
@@ -1093,7 +1103,8 @@ function playStep(name, i, t) {
 
   /* --- Melodie --- */
   const ev = on('lead') && bar.mel && bar.mel[st];
-  if (ev) tone(mtof(ev.n), t, dur * ev.len * 0.95, S.def.lead || 'sawtooth', MX.lead, leadF, 0, 0.012);
+  // leadK im Stück macht dessen Melodie lauter oder leiser (z. B. Schiffsfriedhof, lv5)
+  if (ev) tone(mtof(ev.n), t, dur * ev.len * 0.95, S.def.lead || 'sawtooth', MX.lead * (S.def.leadK || 1), leadF, 0, 0.012);
 }
 
 /* ---------------------------------------------------------------------------

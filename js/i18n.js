@@ -817,6 +817,9 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Klagelied der Wracks': 'Lament of the Wrecks',
+  'Über dem Totenmarsch des Schiffsfriedhofs singt jetzt eine hohle, klagende Melodie durch das ganze Stück. Die Ketten treten dafür ein Stück zurück ins Dunkel.':
+    'Above the funeral march of the Graveyard Fleet, a hollow, mournful melody now sings through the whole piece. The chains step back a little into the dark.',
   'Ketten im Dunkeln': 'Chains in the Dark',
   'Der Schiffsfriedhof hat eine neue Musik: Schwere Schläge hallen durch riesige Rümpfe wie ein Totenmarsch, Ketten schleifen über Stahl und stürzen in die Tiefe, und überall ächzt und knarzt das Metall.':
     'The Graveyard Fleet has new music: heavy blows echo through giant hulls like a funeral march, chains drag across steel and plunge into the deep, and all around the metal groans and creaks.',
