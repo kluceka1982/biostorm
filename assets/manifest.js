@@ -129,7 +129,7 @@ window.BIOSTORM_ASSETS = {
     en_parasiteN: { file: 'sprites/enemy_parasite_hive_nest.png', frames: 1 },
     en_nerveN: { file: 'sprites/enemy_nervenode_hive_nest.png', frames: 1 },
     en_cellN: { file: 'sprites/enemy_guardcell_hive_nest.png', frames: 1 },
-    // Hindernisse des Befallenen Kerns im selben Stil (ab v0.5.23, js/nestart.js 2c)
+    // Hindernisse des Befallenen Kerns im selben Stil (ab v0.5.24, js/nestart.js 2c)
     rockK: { file: 'sprites/obstacle_debris_hive_nest.png', frames: 1 },
     rockXLK: { file: 'sprites/obstacle_debris_big_hive_nest.png', frames: 1 },
     cratehiveN: { file: 'sprites/obstacle_growth_hive_nest.png', frames: 1 },

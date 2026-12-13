@@ -816,6 +816,11 @@ const I18N = {
     'In the Core everything festers now: rusted chunks of the station, swallowed by violet flesh, throb and drip, and from the largest a yellow eye stares, following every ship.',
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
+  'Hämmer in der Esse': 'Hammers in the Furnace',
+  'In der Glutschmiede wird jetzt geschmiedet: Der Blasebalg atmet, schwere Hämmer fallen im stolpernden Takt, und verzerrte Riffs walzen über den Doppelschlag der Trommeln.':
+    'The Forge is working now: the bellows breathe, heavy hammers fall in a stumbling rhythm, and distorted riffs grind over the pounding double kick.',
+  'Wenn der Chor aus der Esse einsetzt, knurrt darunter das Eisen.':
+    'When the choir rises from the furnace, the iron growls beneath it.',
   'Die Schmiede erwacht': 'The Forge Awakens',
   'Die Glutschmiede ist erwacht: Obsidian, aus dessen Fugen die Glut sickert, Ströme flüssigen Eisens und Dornenfelder, über denen Asche regnet. Am Rand ragen geschmiedete Hörner ins Bild, Schranken aus glühenden Ketten versperren den Weg.':
     'The Forge has awoken: obsidian with embers seeping from every seam, rivers of molten iron and fields of thorns beneath a rain of ash. Forged horns reach in from the edges, and barriers of glowing chain bar the way.',

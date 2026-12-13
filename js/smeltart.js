@@ -10,6 +10,7 @@
    2. Sprites der Variante "F" für Grundgegner (segF, headF, jellyF, dartF, splitF, miniF) und Sektor-Gegner
       (en_slagF, en_sparkerF, en_magmaF, en_magmaSegF, en_hammerF), alle als austauschbare PNGs in assets/manifest.js
    3. Bewegte Zusätze (smeltFx): flackernde Mäuler, Glutspur der Pfeile, pochende Schlote im Schlackenei
+   4. Klänge der Höllenschmiede (ab v0.5.23): Instrumente smeltHammer, smeltChug, smeltBellows für die Musik lv6
    Den Abschuss als Schlacke- und Funkenregen zeichnet pfxSlag (js/particles.js, Material 'slag' in explode).
 
    Haken: nestSpr() (js/nestart.js) wählt in der Glutschmiede die Variante F; drawEnemy (js/render.js) und die
@@ -281,3 +282,45 @@ function smeltFx(e, x, y) {
       break;
   }
 }
+
+/* ---------- 4. Klänge der Höllenschmiede (Musik lv6 in js/audio.js, ab v0.5.23) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.smeltHammer = 0.11;
+MIX.smeltChug = 0.05;
+MIX.smeltBellows = 0.07;
+
+/**
+ * Neue Instrumente der Glutschmiede (über INSTR_EXT in playStep, je Sechzehntel):
+ * smeltHammer   schwerer Schmiedehammer im 3-3-2-Takt (Sechzehntel 0, 3, 6, 8, 11, 14): dumpfer Schlag nach
+ *               unten plus metallischer Nachklang mit unharmonischen Obertönen; jeder zweite Schlag nur halb so
+ *               laut (der Hammer federt nach)
+ * smeltChug     abgedämpftes, verzerrtes Riff: Grundton und Quinte tief, sehr kurz, im Muster der Achtel mit
+ *               Doppelschlag vor der Drei; zwei verstimmte Sägezähne geben die Rauheit
+ * smeltBellows  Blasebalg: alle zwei Takte ein langes Einatmen (Rauschen wandert nach oben) und ein kurzes
+ *               Ausstoßen (nach unten)
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, bass, MX } = c;
+  if (on('smeltHammer') && [0, 3, 6, 8, 11, 14].includes(st)) {
+    const k = st == 0 || st == 8 ? 1 : 0.55, // Hauptschläge auf 1 und 3
+      f = mtof(root + 31);
+    tone(95, t, 0.18, 'sine', MX.smeltHammer * 2.2 * k, drumG, 45); // dumpfer Aufprall
+    noise(t, 0.03, MX.smeltHammer * 1.4 * k, 'bandpass', 2400, drumG); // Anschlag
+    tone(f, t, 0.35 * k, 'sine', MX.smeltHammer * 0.5 * k, bellG, 0, 0.002); // Klang des Eisens
+    tone(f * 2.63, t, 0.18 * k, 'sine', MX.smeltHammer * 0.25 * k, bellG, 0, 0.002);
+    tone(f * 4.12, t, 0.08, 'square', MX.smeltHammer * 0.06 * k, bellG);
+  }
+  if (on('smeltChug') && [0, 2, 4, 6, 7, 10, 12, 14].includes(st)) {
+    const f = mtof(bass - 12),
+      acc = st % 4 == 0 ? 1.3 : 1;
+    for (const m of [1, 1.5]) {
+      tone(f * m, t, dur * 0.7, 'sawtooth', MX.smeltChug * acc, bassF);
+      tone(f * m * 1.008, t, dur * 0.7, 'sawtooth', MX.smeltChug * acc * 0.8, bassF);
+    }
+  }
+  if (on('smeltBellows') && barNo % 2 == 0 && st == 0) {
+    sweep(t, barLen * 1.4, MX.smeltBellows, 250, 1400, padF); // einatmen
+    sweep(t + barLen * 1.45, barLen * 0.45, MX.smeltBellows * 1.3, 1600, 300, padF); // ausstoßen
+  }
+});
