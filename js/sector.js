@@ -1548,6 +1548,7 @@ function drawSectorEnemy(e) {
         gxGlow(x, y + 6, 18, '#9cff6a', 0.6);
       }
       spr(e.ph == 'suck' ? SP.en_mawOpen : S, e.x, e.y, { sh: 8, fl });
+      nestMawFx(e, x, y); // pochende Pusteln, blinzelnde Augen, Säurefäden (js/nestart.js)
       return true;
   }
   if (secExt('draw', e)) return true; // weitere Sektoren
@@ -1969,38 +1970,7 @@ function buildSectorSprites() {
   };
   SP.en_train = mkSpr(34, 26, trainCar(0));
   SP.en_trainEnd = mkSpr(36, 26, trainCar(1));
-  // Säurespeier: violetter Schlauchleib mit Rostplatten, Zahnkranz um das Maul (offen: grüne Säure)
-  const mawBody = (u, v, open) => {
-    const mr = open ? 0.42 : 0.2,
-      md = Math.hypot(u / mr, (v - 0.25) / (mr * 0.8));
-    if (md < 1) return { h: 1, c: open ? (v > 0.3 ? '#9cff6a' : '#0c1a06') : '#1a0a1e' };
-    if (md < 1.35 && Math.cos(Math.atan2(v - 0.25, u) * 10) > 0.3) return Pt(6, RAMP.bone);
-    const plates = Math.floor((v + 1) * 3.5) % 2 && Math.abs(u) > 0.45;
-    return Pt(ell(u, v, 0, 0, 0.95, 0.9, 10), plates ? RAMP.rust : RAMP.purple, { t: plates ? 0 : Math.sin(u * 14) > 0.7 ? 1 : 0 });
-  };
-  // Anbauten des Säurespeiers (ab v0.4.36): zwei geschwungene Knochenhörner oben, Rostdornen an den Flanken und
-  // vier Fangarme unter dem Maul, an deren Spitzen Säure tropft
-  const mawExtra = (u, v) => {
-    let best = null;
-    for (const s of [-1, 1]) {
-      const horn = sprLimb(u, v, [[s * 0.42, -0.5], [s * 0.66, -0.78], [s * 0.94, -0.84], [s * 0.99, -0.99]], 0.09, 7, 0.15);
-      if (horn) best = Un(best, Pt(horn.h, RAMP.bone, { t: horn.t > 0.6 ? 1 : 0 }));
-      for (let i = 0; i < 3; i++) best = Un(best, Pt(sprSpike(u, v, s * 0.72, -0.3 + i * 0.3, s * 0.99, -0.42 + i * 0.32, 0.07, 6), RAMP.rust, { t: 1 }));
-    }
-    for (const [fx, ph] of [[-0.5, 0], [-0.22, 2], [0.22, 4], [0.5, 1]]) {
-      if (v < 0.5) continue;
-      const wob = fx + Math.sin(v * 9 + ph) * 0.07 + fx * (v - 0.5) * 0.4,
-        w = 0.07 * (1 - (v - 0.5) / 0.6),
-        d = Math.abs(u - wob);
-      if (d >= w) continue;
-      if (v > 0.9) best = Un(best, { h: 3, c: '#9cff6a' });
-      else best = Un(best, Pt(3.5, Math.sin(v * 40) > 0.6 && d < w * 0.5 ? RAMP.flesh : RAMP.purple, { t: d < w * 0.4 ? 1 : 0 }));
-    }
-    return best;
-  };
-  const mawBig = open => sprGrow((u, v) => mawBody(u, v, open), { kx: 0.76, ky: 0.72 }, mawExtra);
-  SP.en_maw = mkSpr(60, 50, mawBig(0));
-  SP.en_mawOpen = mkSpr(60, 50, mawBig(1));
+  // Säurespeier: Sprites en_maw/en_mawOpen entstehen ab v0.5.33 im Kern-Stil in js/nestart.js (buildNestMaw)
   // Hindernisse und Wracks
   SP.rockB = mkSpr(24, 24, (u, v) => Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 3, v * 4)), RAMP.chitin));
   SP.rockH = mkSpr(24, 24, (u, v) =>

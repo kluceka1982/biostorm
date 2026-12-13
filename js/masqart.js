@@ -1,4 +1,4 @@
-/* Biostorm · Maskenträger: Gegner der Trugbild-Bastion (ab v0.5.33)
+/* Biostorm · Maskenträger: Gegner der Trugbild-Bastion (ab v0.5.34)
    In der Trugbild-Bastion (holo) tragen die normalen Gegner die gestohlenen Gesichter des Vielgesichtigen: blasse
    Porzellanmasken mit leeren Augenschlitzen und stummem Mund, eingefasst in dunkles Festungsviolett mit
    Magenta-Nähten. An den Rändern reißt das Bild in versetzte Zeilen (Bildfehler in Magenta und Cyan), denn

@@ -152,7 +152,7 @@ window.BIOSTORM_ASSETS = {
     rockXLZ: { file: 'sprites/obstacle_scrap_big_kerberos.png', frames: 1 },
     cratemechZ: { file: 'sprites/obstacle_crate_kerberos.png', frames: 1 },
     gatemechZ: { file: 'sprites/obstacle_gate_kerberos.png', frames: 1 },
-    // Maskenträger der Trugbild-Bastion (Variante T, js/masqart.js, ab v0.5.33)
+    // Maskenträger der Trugbild-Bastion (Variante T, js/masqart.js, ab v0.5.34)
     headT: { file: 'sprites/enemy_worm_head_masked.png', frames: 1 },
     segT: { file: 'sprites/enemy_worm_segment_masked.png', frames: 1 },
     sporeT: { file: 'sprites/enemy_spore_masked.png', frames: 1 },

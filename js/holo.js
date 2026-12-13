@@ -110,7 +110,7 @@ BOSS_CFG.mirage = {
 /* Farben und Material des Themas in den gemeinsamen Tabellen (Abschuss, Kapseln, Felsen, Partikel) */
 KILL_COL.holo = '#ff5ad8';
 CRATE_COL.holo = '#78fff0';
-ROCK_KEY.holo = 'T'; // zerbrochene Statuenköpfe der Maskenträger (js/masqart.js, ab v0.5.33)
+ROCK_KEY.holo = 'T'; // zerbrochene Statuenköpfe der Maskenträger (js/masqart.js, ab v0.5.34)
 PFX_MAT.holo = { debris: SP.debrisT ? 'debrisT' : 'debrisM', smoke: '#3a2448', spark: '#78fff0', drop: null };
 
 /* ---------- Kleine Helfer ---------- */

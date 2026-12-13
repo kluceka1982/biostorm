@@ -1001,6 +1001,13 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Der Kern atmet': 'The Core Breathes',
+  'Der Befallene Kern ist fast ganz zugewuchert: verquollene, violette Haut mit Pusteln, Eitertaschen und Augen, die zurückstarren. Fangarme mit Saugnäpfen tasten vom Rand herein.':
+    'The Infested Core is almost completely overgrown: swollen violet skin with pustules, pus pockets and eyes that stare back. Tentacles with suckers grope in from the edges.',
+  'Der Säurespeier hockt jetzt auf Spinnenbeinen, späht mit fünf gelben Augen und reißt ein Maul voller Nadelzähne auf.':
+    'The Acid Maw now crouches on spider legs, watches with five yellow eyes and tears open a mouth full of needle teeth.',
+  'Unter allem schlägt ein nasses Herz, die Station atmet, und eine lauernde Melodie kriecht durch die Gänge.':
+    'Beneath it all a wet heart beats, the station breathes, and a lurking melody creeps through the corridors.',
   'Hinter den Kulissen: Testgelände': 'Behind the Scenes: Proving Ground',
   'Ein geheimes Testgelände für Entwickler. Wer schummelt, landet in keiner Bestenliste.':
     'A hidden proving ground for developers. Cheaters never reach the leaderboard.',
