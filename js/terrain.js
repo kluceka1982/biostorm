@@ -477,7 +477,7 @@ function buildTerrainSprites() {
   SP.rockXLH = mkSpr(48, 48, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.96, 0.94, 14) * (0.7 + 0.45 * vnoise(u * 5 + 7, v * 5)), vnoise(u * 4, v * 4 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
   );
-  // Tiefenschlund: dasselbe Riffgestein wie rockD in feiner (js/sector.js, abyssRock)
-  SP.rockXLD = mkSpr(48, 48, (u, v) => abyssRock(u, v, 14, 11));
+  // Tiefenschlund: dasselbe Riffgestein wie rockD in feiner (js/sector.js, deepRock)
+  SP.rockXLD = mkSpr(48, 48, (u, v) => deepRock(u, v, 14, 11));
 }
 buildTerrainSprites();

@@ -1419,7 +1419,7 @@ function wallDeep(u, v, x, y) {
   // Waben-Elektroorgan: Flecken aus 4-Pixel-Zellen (4 teilt 64 und 96, die Kachel bleibt nahtlos)
   const organ = pn(u / 16, v / 16, 4, 6);
   if (organ > 0.6) {
-    const comb = abyssComb(u / 4, v / 4, W / 4, H / 4);
+    const comb = deepComb(u / 4, v / 4, W / 4, H / 4);
     if (comb.wall) return rampPick(RGB.storm, 0.02, x, y, 0, 1);
     const glow = hash(comb.id, 59) > 0.8 && organ > 0.66; // einzelne Zellen geladen
     if (glow) return comb.d < 0.22 ? BG_LIT.cyanHot : rampPick(RGB.teal, 0.85, x, y, 3, 5);

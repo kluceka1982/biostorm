@@ -231,7 +231,7 @@ const sprLimb = (u, v, pts, wd, hh, taper = 0.4) => {
  * liefert id der Zelle (wiederholt sich mit dem Raster, damit Kacheln nahtlos bleiben), d (Abstand zur
  * Mitte, 0..0.7) und wall (true auf dem Steg zwischen zwei Zellen).
  */
-function abyssComb(cu, cv, gw = 1e6, gh = 1e6) {
+function deepComb(cu, cv, gw = 1e6, gh = 1e6) {
   const row = Math.floor(cv),
     off = (row & 1) * 0.5, // jede zweite Reihe um eine halbe Zelle versetzt
     col = Math.floor(cu + off),

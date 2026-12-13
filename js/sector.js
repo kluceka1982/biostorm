@@ -1633,7 +1633,7 @@ const secBox = (u, v, rx, ry, hh) => {
  * und ein paar dünnen Nadelzähnen, die kaum über die runde Form hinausstehen (die Trefferzone ist ein Kreis).
  * hh = Höhe der Kuppel, seed = Lage des Organs. Gilt für rockD (24 px) und rockXLD (48 px, js/terrain.js).
  */
-function abyssRock(u, v, hh, seed) {
+function deepRock(u, v, hh, seed) {
   const r = Math.hypot(u / 0.96, v / 0.92),
     h = ell(u, v, 0, 0, 0.96, 0.92, hh) * (0.72 + 0.45 * vnoise(u * 5 + seed, v * 5));
   // Nadelzähne: sechs dünne Spitzen vom Rand nach außen
@@ -1648,7 +1648,7 @@ function abyssRock(u, v, hh, seed) {
   // Waben-Organ auf der Oberseite: Rand der Zellen dunkel, einige Zellen geladen
   const organ = vnoise(u * 2.2 + seed, v * 2.2 + 3);
   if (organ > 0.56 && r < 0.8) {
-    const comb = abyssComb((u + 1) * 7, (v + 1) * 7);
+    const comb = deepComb((u + 1) * 7, (v + 1) * 7);
     if (comb.wall) return Pt(h, RAMP.abyss, { t: -3 });
     if (hash(comb.id, seed) > 0.7) return { h: h + 0.3, c: comb.d < 0.2 ? '#e6fbff' : '#7fe6d2' };
     return Pt(h + 0.3, RAMP.teal, { t: 0 });
@@ -1936,8 +1936,8 @@ function buildSectorSprites() {
   SP.rockH = mkSpr(24, 24, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 7, v * 4)), vnoise(u * 3, v * 3 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
   );
-  // Schwebefels im Tiefenschlund (ab v0.5.15): fast schwarzes Riffgestein mit Waben-Elektroorgan (abyssRock)
-  SP.rockD = mkSpr(24, 24, (u, v) => abyssRock(u, v, 9, 11));
+  // Schwebefels im Tiefenschlund (ab v0.5.15): fast schwarzes Riffgestein mit Waben-Elektroorgan (deepRock)
+  SP.rockD = mkSpr(24, 24, (u, v) => deepRock(u, v, 9, 11));
   // Kapsel im Tiefenschlund: Leuchtei mit dunkler, gerippter Schale; durch einen Spalt glimmt der türkise Kern
   SP.cratedeep = mkSpr(16, 16, (u, v) => {
     const h = ell(u, v, 0, 0, 0.82, 0.92, 6);
