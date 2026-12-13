@@ -770,7 +770,7 @@ function graveMid(u, v, x, y, W, H) {
 }
 
 /* ---------- Glutschmiede (Höllenschmiede auf einem Lavamond) ----------
-   Ab v0.5.20 im Stil des Ambossfürsten: fast schwarzer Obsidian in schroffen Platten, deren Fugen von unten
+   Ab v0.5.22 im Stil des Ambossfürsten: fast schwarzer Obsidian in schroffen Platten, deren Fugen von unten
    glühen, breite Lavaströme mit treibender Kruste, Dornenfelder aus Obsidian mit glühenden Spitzen, Ascheregen.
    Grundsatz wie im Tiefenschlund: der Boden bleibt dunkel, Licht kommt nur aus Rissen, Lava und Glut, damit
    Gegner und Kugeln davor lesbar bleiben. */
@@ -1274,7 +1274,7 @@ function fgGrave(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund der Glutschmiede (ab v0.5.20): geschmiedete Hörner wie die des Ambossfürsten ragen vom Rand
+ * Vordergrund der Glutschmiede (ab v0.5.22): geschmiedete Hörner wie die des Ambossfürsten ragen vom Rand
  * herein, gebogen nach unten, aus Ringen geschmiedet (helle Grate), die Spitze weißglühend. Zwischen manchen
  * Hörnern hängt eine Kette mit einem Haken. Abschnitte von 60 Pixeln Höhe, nicht jeder ist besetzt.
  */
@@ -1539,7 +1539,7 @@ function wallGrave(u, v, x, y) {
 }
 
 /**
- * Wand in der Glutschmiede (ab v0.5.20 wie der Leib des Ambossfürsten): schroffe, fast schwarze Felsplatten,
+ * Wand in der Glutschmiede (ab v0.5.22 wie der Leib des Ambossfürsten): schroffe, fast schwarze Felsplatten,
  * deren Fugen an vielen Stellen orange glühen (Glut sickert von innen durch); die Unterkante jeder Platte
  * fängt das Lavalicht von unten, einzelne Platten sind noch rotglühend. Dazwischen geschmiedete Eisenbänder
  * mit Nieten, die quer über die Wand laufen (Reste der alten Schmiede).

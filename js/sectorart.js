@@ -855,8 +855,9 @@ function anvHullPx(u, v) {
   if (pit < 1.15) h += (1.15 - pit) * 18;
   // Schmiedeplatten mit Nieten, Lavaadern zwischen einzelnen Platten, Hitzefärbung zur Mulde hin
   const plate = artCell(u * 1.4, v, 0.32, 11);
+  // Ab v0.5.22 etwas mehr glühende Fugen (wie Boden und Gegner der Glutschmiede)
   if (plate.e < 0.035)
-    return plate.id > 0.55 ? { h, c: artGlow(0.35 + plate.id * 0.3) } : Pt(h - 1, RAMP.basalt, { t: -1 });
+    return plate.id > 0.45 ? { h, c: artGlow(0.35 + plate.id * 0.3) } : Pt(h - 1, RAMP.basalt, { t: -1 });
   // Nieten: einzelne helle Punkte nahe der Plattenkante
   if (plate.e > 0.1 && plate.e < 0.13 && hash(Math.floor(u * 22), Math.floor(v * 22)) > 0.88)
     return Pt(h + 1, RAMP.steel2, { t: 2 });
@@ -865,9 +866,9 @@ function anvHullPx(u, v) {
     const bar = ((v + 1) * 50) % 2 < 0.8;
     return bar ? Pt(h + 1, RAMP.iron, { t: 1 }) : { h: h - 2, c: artGlow(0.75 - Math.abs(u) * 2) };
   }
-  // Horn: helleres, abgewetztes Eisen; Schultern dunkler
+  // Horn: helleres, abgewetztes Eisen; Schultern dunkler. Ab v0.5.22 eine Stufe dunkler (Obsidian der Glutschmiede)
   const worn = v > 0.45 && Math.abs(u) < 0.18 && edge > 0.1;
-  return Pt(h + plate.e * 4, worn ? RAMP.steel2 : RAMP.iron, { t: pit < 1.4 ? 1 : v < -0.45 ? -1 : 0 });
+  return Pt(h + plate.e * 4, worn ? RAMP.steel2 : RAMP.iron, { t: (pit < 1.4 ? 1 : v < -0.45 ? -1 : 0) - 1 });
 }
 
 /**
@@ -1018,27 +1019,38 @@ function buildForgeSprites() {
     }
     // Panzerringe: alle 0.14 in u eine Fuge, Nieten am Rand der Ringe
     const ring = ((((u + 1) / 0.14) % 1) + 1) % 1;
-    if (ring < 0.1) return { h: cyl - 1, c: artGlow(open ? 0.45 : 0.25) };
+    // Ab v0.5.22 dunkler Obsidian wie die Gegner der Glutschmiede, die Ringfugen glühen kräftiger
+    if (ring < 0.1) return { h: cyl - 1, c: artGlow(open ? 0.55 : 0.4) };
     if (Math.abs(v) > 0.55 && Math.abs(ring - 0.5) < 0.08 && Math.abs(Math.abs(v) - 0.72) < 0.06)
-      return Pt(cyl + 1, RAMP.steel2, { t: 2 });
+      return Pt(cyl + 1, RAMP.iron, { t: 2 });
     // Stachelreihe oben und unten (Walze rollt über den Boden)
-    return Pt(cyl, RAMP.iron, { t: Math.abs(v) > 0.8 ? -1 : ring > 0.85 ? -1 : 0 });
+    if (artVein(u, v, 3.4, 0.04, 9) && Math.abs(v) < 0.75) return { h: cyl, c: artGlow(open ? 0.6 : 0.3) }; // Glutrisse (zu nur dunkelrot, die Naht bleibt das Signal)
+    return Pt(cyl, RAMP.basalt, { t: Math.abs(v) > 0.8 ? -1 : ring > 0.85 ? -1 : 0 });
   };
-  // Anbauten der Feuerwalze (ab v0.4.36): Stachelreihen oben und unten auf jedem Panzerring (glühende Spitzen)
-  // und gebogene Sichelklingen an den Achsnaben
+  // Anbauten der Feuerwalze (ab v0.4.36): Stachelreihen oben und unten auf jedem Panzerring (glühende Spitzen);
+  // an den Achsnaben seit v0.5.22 geschmiedete Hörner wie beim Ambossfürsten (Querbänder, Spitze weißglühend)
+  // statt der Sichelklingen
   const rollerExtra = (u, v) => {
     let best = null;
     for (let i = 0; i < 12; i++) {
       const sx = (-0.84 + 0.07 + i * 0.14) * 0.82; // Ringmitte im vergrößerten Bild
       for (const s of [-1, 1]) {
         const sp = sprSpike(u, v, sx, s * 0.6, sx, s * 0.99, 0.035, 6);
-        if (sp) best = Un(best, sp < 1.8 ? { h: sp + 1, c: artGlow(0.7) } : Pt(sp, RAMP.iron, { t: 1 }));
+        if (sp) best = Un(best, sp < 1.8 ? { h: sp + 1, c: artGlow(0.75) } : Pt(sp, RAMP.basalt, { t: 2 }));
       }
     }
     for (const s of [-1, 1])
       for (const t of [-1, 1]) {
-        const blade = sprLimb(u, v, [[s * 0.74, 0], [s * 0.9, t * 0.34], [s * 0.98, t * 0.8]], 0.035, 5, 0.2);
-        if (blade) best = Un(best, Pt(blade.h, RAMP.steel2, { t: blade.t > 0.5 ? 1 : 0 }));
+        const horn = sprLimb(u, v, [[s * 0.74, 0], [s * 0.93, t * 0.32], [s * 0.99, t * 0.92]], 0.1, 6, 0.12);
+        if (horn) {
+          const band = (horn.t * 5) % 1 < 0.18;
+          best = Un(
+            best,
+            horn.t > 0.75
+              ? { h: horn.h, c: artGlow(0.5 + (horn.t - 0.75) * 2) }
+              : Pt(horn.h, band ? RAMP.steel2 : RAMP.iron, { t: band ? 1 : 0 })
+          );
+        }
       }
     return best;
   };
@@ -1108,7 +1120,7 @@ function buildForgeSprites() {
   SP.anvValve = mkSpr(16, 16, valve(0));
   SP.anvValveOpen = mkSpr(16, 16, valve(1));
 
-  // Hindernisse (ab v0.5.20 im Stil des Ambossfürsten): schroffe Obsidianbrocken aus Platten mit glühenden
+  // Hindernisse (ab v0.5.22 im Stil des Ambossfürsten): schroffe Obsidianbrocken aus Platten mit glühenden
   // Fugen und Dornen am Rand, Schmelztiegel als Kapsel, Schranke aus glühenden Kettengliedern mit Dornen.
   // Bildgrößen wie vorher, die Trefferzonen hängen nicht am Bild.
   const slagRock = (seed, hh, nThorn) => (u, v) => {
