@@ -305,7 +305,16 @@ function drawEnemy(e) {
       if (sk == 'B' && !rimeOn()) {
         // Tentakel (im Frostschweif hängen stattdessen Eiszapfen, rimeFx): fein gestufte Pixelreihen, die sich wellen
         // Tiefsee: dunkler; Glutschmiede: Schlackefäden, oben heiß, unten erkaltet; Singularität: violett bis schwarz
-        const tc = abyssOn() ? ABYSS_COL.tent : smeltOn() ? SMELT_COL.tent : spagOn() ? SPAG_COL.tent : ['#55367d', '#342052', '#1d1030'];
+        // Sonnenkorona: Knochenfäden, unten zu Gold geschmolzen
+        const tc = abyssOn()
+          ? ABYSS_COL.tent
+          : smeltOn()
+            ? SMELT_COL.tent
+            : spagOn()
+              ? SPAG_COL.tent
+              : glareOn()
+                ? GLARE_COL.tent
+                : ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
@@ -313,7 +322,7 @@ function drawEnemy(e) {
               y = lx(e.y) + 1 + jj;
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
-        if (!abyssOn() && !smeltOn() && !spagOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
+        if (!abyssOn() && !smeltOn() && !spagOn() && !glareOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
       } else if (sk != 'B') {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
@@ -327,6 +336,7 @@ function drawEnemy(e) {
       hulkFx(e, lx(e.x), lx(e.y)); // Lichter, Lecks und Funken der Wiedergänger nur im Schiffsfriedhof (js/hulkart.js)
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
+      glareFx(e, lx(e.x), lx(e.y)); // Goldtränen und Heiligenschein der Geblendeten nur in der Sonnenkorona (js/glareart.js)
       break;
     }
     case 'dart': {
@@ -371,6 +381,7 @@ function drawEnemy(e) {
       hulkFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
+      glareFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

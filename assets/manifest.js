@@ -377,6 +377,20 @@ window.BIOSTORM_ASSETS = {
     gatesun: { file: 'sprites/obstacle_gate_sun.png', frames: 1 },
     debrisS: { file: 'sprites/fx_debris_sun.png', frames: 4 },
     map_sun: { file: 'sprites/map_sector_sun.png', frames: 1 },
+    // Geblendete: Variante der Gegner in der Sonnenkorona (js/glareart.js, ab v0.5.33)
+    jellyL: { file: 'sprites/enemy_jelly_sunblind.png', frames: 1 },
+    dartL: { file: 'sprites/enemy_dart_sunblind.png', frames: 16 },
+    splitL: { file: 'sprites/enemy_pod_sunblind.png', frames: 1 },
+    miniL: { file: 'sprites/enemy_mini_sunblind.png', frames: 1 },
+    en_pjellyL: { file: 'sprites/enemy_plasmajelly_sunblind.png', frames: 1 },
+    en_pjellySL: { file: 'sprites/enemy_plasmajelly_small_sunblind.png', frames: 1 },
+    en_sailL: { file: 'sprites/enemy_sailmoth_sunblind.png', frames: 1 },
+    en_sailBankL: { file: 'sprites/enemy_sailmoth_bank_sunblind.png', frames: 1 },
+    en_spotL: { file: 'sprites/enemy_spotmine_sunblind.png', frames: 1 },
+    en_spewerL: { file: 'sprites/enemy_cometspewer_sunblind.png', frames: 1 },
+    en_mothL: { file: 'sprites/miniboss_embermoth_sunblind.png', frames: 1 },
+    en_mothFoldL: { file: 'sprites/miniboss_embermoth_folded_sunblind.png', frames: 1 },
+    debrisL: { file: 'sprites/fx_debris_sunblind.png', frames: 4 }, // Knochensplitter der Geblendeten
     // Echogrotte (echo, js/echoart.js)
     en_flutter: { file: 'sprites/enemy_soundflutter_echo.png', frames: 1 },
     en_fork: { file: 'sprites/enemy_tuningfork_echo.png', frames: 1 },

@@ -415,20 +415,23 @@ SEC_EXT.push({
         const big = e.k == 'pjelly',
           pulse = 0.5 + 0.5 * Math.sin((e.t || 0) * 2.4);
         gxGlow(x, y, big ? 16 : 10, '#ffc040', 0.35 + pulse * 0.25);
-        spr(big ? SP.en_pjelly : SP.en_pjellyS, e.x, e.y, { sh: 5, fl });
+        spr(nestSpr(big ? 'en_pjelly' : 'en_pjellyS'), e.x, e.y, { sh: 5, fl });
+        glareFx(e, x, y); // Geblendete (js/glareart.js)
         return true;
       }
       case 'sail':
         // Segel glüht mit jedem geschluckten Schuss heller; gekippt nur der schmale Leib
         if (!e.bank) gxGlow(x, y, 14, '#ffd25a', 0.2 + e.sw * 0.08);
-        spr(e.bank ? SP.en_sailBank : SP.en_sail, e.x, e.y, { sh: 6, fl, flip: Math.cos(e.t * e.f) < 0 });
+        spr(nestSpr(e.bank ? 'en_sailBank' : 'en_sail'), e.x, e.y, { sh: 6, fl, flip: Math.cos(e.t * e.f) < 0 });
+        glareFx(e, x, y);
         return true;
       case 'spot':
         drawSpot(e, x, y, fl);
         return true;
       case 'spewer':
         if (e.ch > 0) gxGlow(x, y + 5, 10 + (1 - e.ch / SUN_SPEW.charge) * 10, '#fff2b0', 0.8);
-        spr(SP.en_spewer, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_spewer'), e.x, e.y, { sh: 6, fl });
+        glareFx(e, x, y);
         return true;
       case 'scomet': {
         // Glutspur gegen die Flugrichtung, Kern blinkt kurz vor dem Zerplatzen
@@ -588,7 +591,7 @@ function drawSpot(e, x, y, fl) {
   const k = clamp(e.bl / SUN_SPOT.bloom, 0, 1);
   if (k > 0.05) gxGlow(x, y, 8 + k * 14, '#ffc040', 0.2 + k * 0.6);
   if (k > 0.7 && ((tt * 12) | 0) % 2) gxRing(x, y, 8 + k * 4, 8 + k * 4, '#fff2b0', 0.8);
-  spr(SP.en_spot, e.x, e.y, { fl });
+  spr(nestSpr('en_spot'), e.x, e.y, { fl });
   if (k > 0.3) gxRing(x, y, 7, 7, '#ff9a3a', k);
 }
 
@@ -741,14 +744,15 @@ function drawMoth(e, x, y, fl) {
   if (fold) {
     gxGlow(x, y, 24, '#fff2b0', 0.5 + 0.2 * Math.sin(tt * 10));
     const shake = e.fold > 0 ? Math.sin(tt * 40) * 0.6 : 0;
-    spr(SP.en_mothFold, e.x + shake * 2, e.y, { sh: 8, fl });
+    spr(nestSpr('en_mothFold'), e.x + shake * 2, e.y, { sh: 8, fl });
     return;
   }
   const flap = Math.sin(e.t * 9) * 0.04;
   gxGlow(x, y, 40, '#ffb040', 0.2 + e.sw * 0.03);
   gxGroup({ x, y, px: x, py: y, scale: 1 + flap });
-  spr(SP.en_moth, e.x, e.y, { sh: 8, fl });
+  spr(nestSpr('en_moth'), e.x, e.y, { sh: 8, fl });
   gxEndGroup();
+  glareFx(e, x, y); // aufsteigende Funken über den Flügeln (js/glareart.js)
   // Fühlerspitzen: glimmen, vor dem Schuss hell
   for (const s of [-1, 1]) {
     const tx = x + s * 11,

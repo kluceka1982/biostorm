@@ -323,6 +323,7 @@ function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'rust' && typeof pfxRustBlast == 'function') return pfxRustBlast(x, y, n, c, big); // Wiedergänger: rostige Explosion (js/hulkart.js)
   if (mat == 'crush') return pfxCrush(x, y, n, big); // Verschlungene werden zum Loch hin zerrissen
   if (mat == 'short' && typeof pfxShort == 'function') return pfxShort(x, y, n, big); // Kettenhunde: Kurzschluss (js/kerbart.js)
+  if (mat == 'ash' && typeof pfxAsh == 'function') return pfxAsh(x, y, n, big); // Geblendete: Verglühen (js/glareart.js)
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);
