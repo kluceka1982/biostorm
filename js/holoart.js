@@ -159,10 +159,13 @@ function buildHoloSprites() {
           r = Math.hypot(du, dv);
         if (r < 1) {
           if (r > 0.8) return { h: 7 + head * 12, c: '#ff5ad8' }; // Leuchtfuge um die Maske
-          const eye = Math.abs(dv + 0.2) < 0.14 && Math.abs(Math.abs(du) - 0.38) < 0.2,
+          // Augen: Mandelschlitze, außen höher als innen (böser Blick wie bei den Maskenträgern, ab v0.5.33)
+          const ex = Math.abs(du) - 0.38,
+            eye = Math.abs(dv + 0.2 + ex * 0.4) < 0.14 - Math.abs(ex) * 0.2 && Math.abs(ex) < 0.24,
             mouth = Math.abs(dv - 0.42) < 0.08 && Math.abs(du) < 0.3;
           if (eye || mouth) return { h: 6 + head * 12, c: '#0a0614' }; // leere Augen, stummer Mund
-          return { h: 9 + head * 12 - r * 2, c: du < -0.3 ? '#c8a0e0' : du < 0.3 ? '#9a6ac0' : '#6a3a90' };
+          // Porzellanton der Maskenträger (RAMP.masq in js/masqart.js), Licht von links
+          return { h: 9 + head * 12 - r * 2, c: du < -0.3 ? '#cdc2de' : du < 0.3 ? '#9686b0' : '#5e4e78' };
         }
       }
       const f = artFacet(u * 1.1, v * 1.1, 10, 1.2, 0.2),

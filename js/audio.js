@@ -392,21 +392,42 @@ const SONGS = {
     ]
   },
 
-  /* Sektor 4 · Befallener Kern: Station und Schwarm verschmolzen. Herzschlag trifft Metall, schwere Halbzeit-Trommeln. */
+  /* Sektor 4 · Befallener Kern (ab v0.5.33 bedrohlicher, passend zur überwucherten Station): F-Phrygisch wie das
+     Finale (das Ges ist die drohende kleine Sekunde), 92 BPM in schwerer Halbzeit, ein Loop von gut einer Minute.
+     Der Schwarm lebt: ein nasser Herzschlag, der jeden vierten Takt stolpert, die Station atmet ein und aus, überall
+     schmatzt und blubbert es. Darüber kriecht eine tiefe, lauernde Melodie in kleinen Sekunden und Tritoni, im
+     dritten Teil hoch und klagend über dem Chor, zuletzt eine Oktave höher und härter.
+     Instrumente nestHeart/nestBreath/nestSquelch in js/nestart.js. */
   lv2: {
-    bpm: 104,
+    bpm: 92,
     lead: 'sawtooth',
-    cut: 1500,
+    leadK: 1.5, // die Melodie soll tragen
+    cut: 1300,
     parts: [
-      { ch: 'Fm Gb Fm Gb', play: 'drone heart clank choir wind' },
       {
-        ch: 'Fm Db Gb C Fm Db Ebm C',
-        play: 'kickHalf snareHalf hat heart bass clank pad lead',
-        mel:
-          'F5 - - - Ab5 - G5 - | F5 - - - C5 - - - | Gb5 - - - F5 - Eb5 - | E5 - - - - - . . |' +
-          'F5 - C6 - - - Ab5 - | F5 - - - Db5 - - - | Eb5 - Gb5 - Bb5 - Gb5 - | E5 - - - G5 - - -'
+        ch: 'Fm Fm Gb Fm',
+        play: 'drone nestBreath nestHeart nestSquelch wind lead',
+        mel: 'F4 - - - - - . . | Gb4 - - - F4 - - - | . . . . Gb4 - Bb4 - | F4 - - - - - . .'
       },
-      { ch: 'Db Db C C', play: 'kickHalf heart pad choir bell riser' }
+      {
+        ch: 'Fm Db Gb C Fm Db Bbm C',
+        play: 'kickHalf nestHeart nestSquelch bass dist pad lead',
+        mel:
+          'F4 - - - Gb4 - F4 - | Ab4 - - - G4 - F4 - | Gb4 - - - Bb4 - Db5 - | C5 - - - - - E4 - |' +
+          'F4 - Ab4 - C5 - F5 - | E5 - - - Db5 - C5 - | Db5 - - - Bb4 - Gb4 - | G4 - - - E4 - . .'
+      },
+      {
+        ch: 'Db Gb Bbm C',
+        play: 'nestHeart nestBreath nestSquelch drone choir bell lead',
+        mel: 'Db5 - - - - - C5 - | Bb4 - - - - - Gb4 - | F4 - - - Ab4 - Db5 - | C5 - - - - - - -'
+      },
+      {
+        ch: 'Fm Db Gb C Fm Db Bbm C',
+        play: 'kickHalf snareHalf hat nestHeart nestSquelch bass dist stab choir riser lead',
+        mel:
+          'F5 - - - Gb5 - F5 - | C5 - - - Db5 - C5 - | Gb5 - - - F5 - Db5 - | E5 - - - - - C5 - |' +
+          'F5 - Gb5 - F5 - C5 - | Db5 - - - C5 - Ab4 - | Bb4 - Db5 - Gb5 - F5 - | E5 - - - - - . .'
+      }
     ]
   },
 

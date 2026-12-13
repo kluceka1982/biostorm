@@ -817,6 +817,11 @@ const I18N = {
   'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
     'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
   'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Die Gesichtslosen': 'The Faceless',
+  'In der Trugbild-Bastion tragen die Gegner jetzt gestohlene Gesichter: blasse Masken mit bösem Blick, aus denen das Bild in Zeilen reißt. Getroffen zerfallen sie in Licht und Porzellansplitter.':
+    'In the Mirage Bastion the enemies now wear stolen faces: pale masks with a vicious stare, the image tearing apart at the seams. When hit, they crumble into light and porcelain shards.',
+  'Aus Boden, Wänden und Holotafeln starren Gesichter herüber, der Spiegelwächter hat Beine, Hörner und einen Kranz aus Scherben bekommen. Was echt ist, wirft weiterhin einen Schatten.':
+    'Faces stare out of the floor, the walls and the holo panels, and the Mirror Warden has grown legs, horns and a halo of shards. Whatever is real still casts a shadow.',
   'Klagelied der Wracks': 'Lament of the Wrecks',
   'Über dem Totenmarsch des Schiffsfriedhofs singt jetzt eine hohle, klagende Melodie durch das ganze Stück. Die Ketten treten dafür ein Stück zurück ins Dunkel.':
     'Above the funeral march of the Graveyard Fleet, a hollow, mournful melody now sings through the whole piece. The chains step back a little into the dark.',
@@ -996,6 +1001,20 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Die Gebundenen erwachen': 'The Bound Awaken',
+  'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.':
+    'In the Precursor Crypt the dead rise again: bodies of cracked obsidian wrapped in yellowed burial linen, their eyes thin glowing slits. Whatever falls crumbles to dust, and its soul drifts upward.',
+  'Durch den Boden ziehen Sprünge voller Runenlicht, in offenen Gräbern liegen Gebundene, in der Wand starren sie aus ihren Nischen.':
+    'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
+  'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
+    'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Der Kern atmet': 'The Core Breathes',
+  'Der Befallene Kern ist fast ganz zugewuchert: verquollene, violette Haut mit Pusteln, Eitertaschen und Augen, die zurückstarren. Fangarme mit Saugnäpfen tasten vom Rand herein.':
+    'The Infested Core is almost completely overgrown: swollen violet skin with pustules, pus pockets and eyes that stare back. Tentacles with suckers grope in from the edges.',
+  'Der Säurespeier hockt jetzt auf Spinnenbeinen, späht mit fünf gelben Augen und reißt ein Maul voller Nadelzähne auf.':
+    'The Acid Maw now crouches on spider legs, watches with five yellow eyes and tears open a mouth full of needle teeth.',
+  'Unter allem schlägt ein nasses Herz, die Station atmet, und eine lauernde Melodie kriecht durch die Gänge.':
+    'Beneath it all a wet heart beats, the station breathes, and a lurking melody creeps through the corridors.',
   'Hinter den Kulissen: Testgelände': 'Behind the Scenes: Proving Ground',
   'Ein geheimes Testgelände für Entwickler. Wer schummelt, landet in keiner Bestenliste.':
     'A hidden proving ground for developers. Cheaters never reach the leaderboard.',
