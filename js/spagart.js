@@ -1,4 +1,4 @@
-/* Biostorm · Verschlungene: Gegner der Singularität (ab v0.5.23)
+/* Biostorm · Verschlungene: Gegner der Singularität (ab v0.5.26)
    In der Singularität (void) sehen die normalen Gegner aus wie Brut des Horizontfressers, halb schon vom Loch
    verschlungen: Panzer aus schwarzviolettem Chitin mit hellem Grat, Schlitzaugen mit glühender Iris wie das Auge
    des Horizontfressers, Krallen mit glühenden Spitzen, Saugnäpfe, und an jedem Leib Fäden, die die Gezeitenkraft

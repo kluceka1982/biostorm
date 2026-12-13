@@ -118,6 +118,29 @@ const CRYO_FROST = {
     [0.38, 0.24]
   ]
 };
+/**
+ * Brocken aus Schwarzeis (ab v0.5.25): facettierter Block mit schartigem Umriss, ein paar kurzen Eisdornen, die
+ * kaum über die runde Trefferzone hinausstehen, kalt leuchtenden Rissen und Reif auf der Oberseite.
+ * seed = Lage der Facetten, hh = Höhe.
+ */
+const rimeRock = (seed, hh) => (u, v) => {
+  const f = artFacet(u, v, 7, 0.94, seed) * (0.75 + 0.4 * vnoise(u * 3 + seed * 5, v * 3)),
+    e = ell(u, v, 0, 0, 0.98, 0.94, 1);
+  // Eisdornen: fünf kurze Spitzen vom Rand nach außen
+  let thorn = 0;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + seed;
+    thorn = Math.max(thorn, sprSpike(u, v, Math.cos(a) * 0.7, Math.sin(a) * 0.68, Math.cos(a) * 0.98, Math.sin(a) * 0.96, 0.08, hh * 0.45));
+  }
+  if (f <= 0 || !e) return thorn ? Pt(thorn, RAMP.frost, { t: 0 }) : null;
+  const h = f * hh,
+    crack = Math.abs(vnoise(u * 5 + seed, v * 5 - seed) - 0.5) < 0.022;
+
+  if (crack) return { h, c: hash(Math.floor(u * 6), Math.floor(v * 6) + seed) > 0.5 ? '#7fe8ff' : '#2a6a9a' };
+  const snow = vnoise(u * 4 + seed, v * 4 + 3) > 0.7 && v < -0.2;
+  return Pt(h, snow ? RAMP.frost : RAMP.rime, { t: snow ? 0 : 1 });
+};
+
 /** Eisnadeln des Kamms: Fuß (u, v), Richtung (Bogenmaß, oben = -π/2), Länge, Fußbreite (Bild 152 × 124). */
 const CRYO_SPIKES = [
   [0, -0.42, -Math.PI / 2, 0.56, 0.1],
@@ -372,37 +395,35 @@ function buildIceSprites() {
     return Pt(artFacet(u, v, 7, 1.05, 0.2) * 10, RAMP.ice, { t: -1 });
   });
 
-  // Hindernisse: Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied aus Eissäulen
-  const iceRock = (seed, hh) => (u, v) => {
-    const f = artFacet(u, v, 7, 0.98, seed) * (0.75 + 0.4 * vnoise(u * 3 + seed * 5, v * 3)),
-      e = ell(u, v, 0, 0, 0.98, 0.94, 1);
-    if (f <= 0 || !e) return null;
-    const snow = vnoise(u * 4 + seed, v * 4 + 3) > 0.6 && v < 0.2;
-    return Pt(f * hh, snow ? RAMP.frost : RAMP.ice, { t: snow ? 1 : 0 });
-  };
-  SP.rockI = mkSpr(24, 24, iceRock(1.3, 11));
+  // Hindernisse (ab v0.5.25 Schwarzeis): Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied
+  SP.rockI = mkSpr(24, 24, rimeRock(1.3, 11));
   SP.rockXLI = mkSpr(48, 48, (u, v) => {
-    // Großer Brocken: zwei verwachsene Kristallblöcke, damit er nicht wie der kleine aussieht
-    const a = iceRock(2.1, 16)(u * 1.15 + 0.12, v * 1.15 + 0.1),
-      b = iceRock(0.4, 13)((u - 0.42) * 1.9, (v - 0.4) * 1.9);
+    // Großer Brocken: zwei verwachsene Blöcke
+    const a = rimeRock(2.1, 16)(u * 1.15 + 0.12, v * 1.15 + 0.1),
+      b = rimeRock(0.4, 13)((u - 0.42) * 1.9, (v - 0.4) * 1.9);
     return Un(a, b);
   });
   SP.crateice = mkSpr(16, 16, (u, v) => {
-    // Eingefrorene Kapsel: gelb-schwarze Fracht schimmert durch das Eis
+    // Eingefrorene Kapsel: gelb-schwarze Fracht schimmert durch dunkles Eis, Reif an den Kanten
     const ice = artBox(u, v, 0.92, 0.92, 6);
     if (!ice) return null;
     if (Math.abs(u) < 0.32 && Math.abs(v) < 0.5) {
       const stripe = Math.floor((u + v + 2) * 4) % 2;
-      return Pt(ice - 1, stripe ? RAMP.hazard : RAMP.metal, { t: -1 });
+      return Pt(ice - 1, stripe ? RAMP.hazard : RAMP.metal, { t: -2 });
     }
-    return Pt(ice, RAMP.ice, { t: Math.abs(u - v) < 0.12 ? 2 : 0 });
+    if (Math.abs(u) > 0.78 || Math.abs(v) > 0.78) return Pt(ice, RAMP.frost, { t: -1 });
+    return Pt(ice, RAMP.rime, { t: Math.abs(u - v) < 0.12 ? 2 : 1 });
   });
-  // Schrankenglied: zwei Eissäulen je Glied, kachelt nahtlos (Periode 1 in u, Feldbreite 2)
+  // Schrankenglied: zwei gezackte Säulen aus Schwarzeis je Glied mit fahler Spitze, kachelt nahtlos (Periode 1 in u)
   SP.gateice = mkSpr(16, 16, (u, v) => {
     const p = (((u + 1) % 1) + 1) % 1,
-      col = 0.5 - Math.abs(p - 0.5); // 0 an der Fuge, 0.5 in der Säulenmitte
-    if (Math.abs(v) > 0.95 - (0.5 - col) * 0.7) return null;
-    return Pt(3 + col * 14 - Math.abs(v) * 3, Math.abs(v) > 0.6 ? RAMP.ice : RAMP.frost, { t: col > 0.42 ? 1 : 0 });
+      col = 0.5 - Math.abs(p - 0.5), // 0 an der Fuge, 0.5 in der Säulenmitte
+      jag = Math.abs(((v * 3 + 3) % 1) - 0.5) * 0.12; // Zacken an den Seiten
+    if (Math.abs(v) > 0.95 - (0.5 - col) * 0.7 || col < 0.08 + jag) return null;
+    if (Math.abs(v) > 0.7) return Pt(3 + col * 12, RAMP.frost, { t: 0 });
+    // kalter Kern: schmaler eisblauer Streifen in der Säulenmitte
+    if (col > 0.45) return { h: 3 + col * 14, c: '#7fe8ff' };
+    return Pt(3 + col * 14 - Math.abs(v) * 3, RAMP.rime, { t: 1 });
   });
   // Trümmer: Eissplitter mit Glanzpunkt
   const four = fn => [0, 1, 2, 3].map(fn);
@@ -1246,7 +1267,7 @@ function buildVoidSprites() {
     return null;
   });
 
-  // Ereigniswächter (Mini-Boss, ab v0.5.23 im Stil des Horizontfressers): Kugel aus sechs Platten schwarzen Glases,
+  // Ereigniswächter (Mini-Boss, ab v0.5.26 im Stil des Horizontfressers): Kugel aus sechs Platten schwarzen Glases,
   // deren Fugen von innen glühen. Zu: Platten geschlossen, in der Mitte ein halb offenes Schlitzauge (das obere
   // Lid hängt darüber), das die gefangenen Schüsse beobachtet. Offen: Platten zurückgeklappt, der Kern liegt
   // weißglühend frei (verwundbar, bleibt das hellste Signal im Bild). Größe und Trefferzone wie vorher.
@@ -1277,7 +1298,7 @@ function buildVoidSprites() {
     if (artVein(u * 1.4, v * 1.4, 3, 0.03, 17) && r > 0.35) return { h, c: artGlow(0.4) };
     return Pt(h, RAMP.abyss, { t: r > 0.85 ? -1 : 0 });
   };
-  // Anbauten (ab v0.5.23): sechs Krallen in den Plattenfugen, gegen den Drehsinn gebogen, Spitzen glühen; dazwischen
+  // Anbauten (ab v0.5.26): sechs Krallen in den Plattenfugen, gegen den Drehsinn gebogen, Spitzen glühen; dazwischen
   // ein zerbrochener Ring aus schwarzen Glasscherben mit orangem Schimmer, der den Leib wie ein Halo umschließt
   const wardenExtra = (u, v) => {
     let best = null;
@@ -1337,7 +1358,7 @@ function buildVoidSprites() {
         sucker = Math.abs(((r * 14) % 1) - 0.5) < 0.18 && arm < armW * 0.35;
       // Saugnäpfe: heller Ring mit dunkler Mitte
       if (sucker) return { h: 6 + k * 6, c: Math.abs(((r * 14) % 1) - 0.5) < 0.07 ? '#2a1a4a' : '#a58ae6' };
-      return Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 0 : -1 }); // ab v0.5.23 eine Stufe dunkler
+      return Pt(4 + k * 8, RAMP.abyss, { t: k > 0.8 ? 0 : -1 }); // ab v0.5.26 eine Stufe dunkler
     }
     // Panzerkranz um das Loch: Platten mit hellen Kanten, nach außen ausfransend
     const crown = 0.62 + 0.06 * Math.sin(a * 8);
@@ -1349,7 +1370,7 @@ function buildVoidSprites() {
       if (r < 0.48 && hash(Math.floor((a / TAU) * 16 + 16), 4) > 0.5) return { h: 8, c: artGlow(0.7 - (r - 0.4) * 4) };
       // Feine Risse im Panzer, aus denen violettes Licht dringt
       if (artVein(u * 1.6, v * 1.6, 3, 0.035, 12)) return { h: 9, c: '#6a4ab0' };
-      return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -2 : -3 }); // ab v0.5.23 eine Stufe dunkler
+      return Pt(10 + (crown - r) * 8, RAMP.aether, { t: r > crown - 0.05 ? -2 : -3 }); // ab v0.5.26 eine Stufe dunkler
     }
     return null;
   };
@@ -1389,7 +1410,7 @@ function buildVoidSprites() {
     return null;
   });
 
-  // Hindernisse (ab v0.5.23 im Stil des Horizontfressers): Brocken aus schwarzem Glas, von der Gezeitenkraft
+  // Hindernisse (ab v0.5.26 im Stil des Horizontfressers): Brocken aus schwarzem Glas, von der Gezeitenkraft
   // nach oben zum Loch gezerrt (oben spitz ausgezogen, gezackt), die Unterseite glüht im Licht der Scheibe,
   // feine violette Bruchlinien laufen hindurch. Umriss und Größe bleiben etwa wie vorher (Trefferzone gleich).
   const voidRock = (seed, hh) => (u, v) => {

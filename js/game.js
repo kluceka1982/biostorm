@@ -720,9 +720,20 @@ function killE(e, by) {
   e.dead = 1;
   const big = e.r > 18;
   // Im Tiefenschlund zerfließen die Tiefsee-Gegner in einer Tintenwolke (pfxInk, js/particles.js), in der
-  // Glutschmiede bersten die Schmiededämonen in Schlacke und Funken (pfxSlag), in der Singularität stürzen die
-  // Verschlungenen in sich zusammen und werden zum Loch hin zerrissen (pfxCrush), sonst Explosion
-  const mat = e.mini ? undefined : abyssOn() ? 'ink' : smeltOn() ? 'slag' : spagOn() ? 'crush' : undefined;
+  // Glutschmiede bersten die Schmiededämonen in Schlacke und Funken (pfxSlag), im Frostschweif zerspringen die
+  // Erfrorenen in Eissplitter und Reifstaub (pfxShatter, js/rimeart.js), in der Singularität stürzen die
+  // Verschlungenen in sich zusammen und werden zum Loch hin zerrissen (pfxCrush, js/spagart.js), sonst Explosion
+  const mat = e.mini
+    ? undefined
+    : abyssOn()
+      ? 'ink'
+      : smeltOn()
+        ? 'slag'
+        : rimeOn()
+          ? 'rime'
+          : spagOn()
+            ? 'crush'
+            : undefined;
   explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, mat);
   sfx('boom', big);
   comboHit(e.x, e.y);

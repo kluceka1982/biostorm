@@ -639,69 +639,143 @@ function hiveMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Frostschweif (Eisschweif eines Kometen) ---------- */
+/* ---------- Frostschweif (Eisschweif eines Kometen), ab v0.5.25 Schwarzeis ----------
+   Der Komet ist kein freundliches Eis mehr: Man fliegt über blauschwarzes Gletschereis, in dem riesige Wesen
+   eingefroren liegen (nur Schemen mit Rippen und blassen Augen), über bodenlose Gletscherspalten, aus denen
+   kaltes Licht steigt, und an Wänden aus scharfkantigem Schwarzeis vorbei. Präfix rime (Raureif), weil frost
+   schon für die Spielwerte in js/frost.js vergeben ist. */
 
 /**
- * Boden des Frostschweifs: der Kometenkern von oben. Weich verwehte Eisflächen (verzerrtes Rauschen wie im
- * Tiefenschlund), große Schollen mit Presseisrücken an den Rändern, feine Risse, in denen Eis von unten
- * leuchtet, Felder aus dunklem Kometenstaub und einzelne Glitzerpunkte. Bewusst dunkel gehalten, damit
- * Gegner und Schüsse davor gut zu sehen sind.
+ * Eingefrorenes Wesen im Boden: großer, dunkler Leib mit Wirbelsäule, gebogenen Rippen, zwei Paar Klauenbeinen
+ * und einem Schädel mit leeren, blass glimmenden Augen. Liegt in etwa jeder dritten großen Zelle, beliebig
+ * gedreht. Liefert null oder { k: 'body' | 'rib' | 'eye', t: 0 Rand bis 1 Mitte }.
+ */
+function rimeCorpse(u, v, W, H) {
+  const c = bgCell(u, v, 160, W, H, 141);
+  if (hash(c.id, 142) < 0.7) return null;
+  const a = hash(c.id, 143) * TAU,
+    lu = c.dx * Math.cos(a) + c.dy * Math.sin(a), // entlang des Leibs (Schädel bei +len)
+    lv = -c.dx * Math.sin(a) + c.dy * Math.cos(a), // quer dazu
+    len = 34 + hash(c.id, 144) * 20,
+    wd = 10 + hash(c.id, 145) * 5;
+  if (Math.abs(lu) > len + wd * 2 || Math.abs(lv) > wd * 3) return null;
+  // Leib leicht geschwungen, zum Schwanz hin schmal
+  const bend = lv - Math.sin((lu / len) * 2 + c.id) * 4,
+    t = clamp((lu + len) / (2 * len), 0, 1),
+    half = wd * Math.sqrt(t) * (1 - 0.2 * t);
+  // Schädel vorn: länglich, mit zwei schrägen Augenhöhlen und einer Reihe Zähne
+  const sx = lu - len,
+    skull = Math.hypot(sx / (wd * 1.1), bend / (wd * 0.7));
+  if (skull < 1) {
+    for (const s of [-1, 1]) if (Math.hypot(sx - wd * 0.15, (bend - s * wd * 0.3) * 1.6) < 2) return { k: 'eye', t: 1 };
+    if (sx > wd * 0.75 && Math.abs(bend) < wd * 0.5 && (bend + 20) % 2 < 0.8) return { k: 'rib', t: 1 };
+    return { k: 'body', t: 1 - skull };
+  }
+  // Klauenbeine: zwei Paar dünne, geknickte Glieder seitlich aus dem vorderen Leib
+  for (const at of [0.35, 0.05]) {
+    const lx0 = len * at;
+    for (const s of [-1, 1]) {
+      const q = s * bend; // Abstand zur Seite, auf der das Bein liegt
+      if (q < half * 0.6 || q > wd * 2.6) continue;
+      const knee = lx0 + (q - wd) * 0.6 - Math.max(0, q - wd * 1.8) * 1.6; // erst schräg nach vorn, dann geknickt
+      if (Math.abs(lu - knee) < 1) return { k: 'rib', t: 0.6 };
+    }
+  }
+  if (lu > len || Math.abs(bend) > half) return null;
+  // Wirbelsäule als Mittellinie, gebogene Rippen im vorderen Teil
+  if (Math.abs(bend) < 0.9) return { k: 'rib', t: 1 };
+  if (t > 0.3 && (lu - bend * bend * 0.05 + 200) % 5 < 1.2) return { k: 'rib', t: 1 - Math.abs(bend) / half };
+  return { k: 'body', t: 1 - Math.abs(bend) / half };
+}
+
+/**
+ * Gletscherspalte: schartiger, fast gerader Riss entlang der Ränder großer Schollen (Zellwände von 160 px),
+ * nur auf manchen Abschnitten offen. Liefert die Tiefe im Riss (> 0) bzw. <= 0 außerhalb; -1.5 bis 0 ist der Hang.
+ */
+function rimeGorge(u, v, W, H) {
+  // Kleines Rauschen verschiebt die Leseposition: die Kanten werden schartig statt glatt
+  const ju = (bgFbm(u, v, 10, 2, W, H, 147) - 0.5) * 4,
+    jv = (bgFbm(u, v, 10, 2, W, H, 148) - 0.5) * 4,
+    c = bgCell(u + ju, v + jv, 160, W, H, 149),
+    open = bgFbm(u, v, 160, 2, W, H, 150); // welche Abschnitte offen sind
+  if (open < 0.48) return -9;
+  const w = (open - 0.48) * 22; // halbe Breite, wächst zur Mitte eines offenen Abschnitts
+  return w - (c.d2 - c.d1) / 2;
+}
+
+/**
+ * Boden des Frostschweifs: dunkles, blaues Gletschereis von oben. Weiche Verwehungen, darunter eingefrorene Wesen
+ * (dunkle Schemen, Rippen in fahlem Reif, blasse Augen), bodenlose Gletscherspalten mit kaltem Licht an der
+ * Kante, feine Risse, in manchen leuchtet das Eis von unten. Bewusst dunkel, damit Gegner und Schüsse davor
+ * gut zu sehen sind.
  */
 function iceFar(u, v, x, y, W, H) {
-  if (hash(Math.floor(u * 2) + 500, Math.floor(v * 2)) > 0.9988) return [...BG_LIT.iceHot];
   // Verwehungen: Rauschen, dessen Leseposition von einem zweiten Rauschen verschoben wird (weich, fließend)
   const wx = (bgFbm(u, v, 160, 2, W, H, 85) - 0.5) * 60,
     wy = (bgFbm(u, v, 160, 2, W, H, 86) - 0.5) * 120,
     drift = (a, b) => bgFbm(a + wx, b + wy, 80, 4, W, H, 87),
     n = drift(u, v),
-    light = (n - drift(u - 1.5, v - 1.5)) * 6;
-  // Große Schollen: an ihren Rändern Presseisrücken (heller Grat, dunkle Furche dahinter)
+    light = (n - drift(u - 1.5, v - 1.5)) * 6,
+    base = rampPick(RGB.rime, 0.22 + n * 0.42 + light * 0.4, x, y, 1, 4);
+  // Gletscherspalten: schwarze Risse ohne Boden, an der Kante steigt kaltes Licht aus der Tiefe
+  const gorge = rimeGorge(u, v, W, H);
+  if (gorge > 1.2) return rampPick(RGB.rime, 0, x, y, 0, 0);
+  if (gorge > 0.5) return bgMix(RGB.ice[3], BG_LIT.ice, 0.4);
+  if (gorge > 0) return rampPick(RGB.ice, 0.85, x, y, 3, 5);
+  if (gorge > -1.5) return bgMix(base, RGB.rime[0], 0.45); // Schatten am Hang vor der Spalte
+  // Eingefrorene Wesen: unter dem Eis gedämpft, die Augen glimmen blass
+  const corpse = rimeCorpse(u, v, W, H);
+  if (corpse) {
+    if (corpse.k == 'eye') return rampPick(RGB.ice, 0.8, x, y, 3, 5);
+    if (corpse.k == 'rib') return bgMix(base, RGB.frost[3], 0.3 + corpse.t * 0.2);
+    return bgMix(base, RGB.rime[0], 0.6 + corpse.t * 0.35);
+  }
+  // Feine Risse: schartige Zellwände (40 px), dunkel; in manchen Schollen leuchtet der Riss eisblau
   const c = bgCell(u, v, 80, W, H, 81),
-    e = c.d2 - c.d1;
-  if (e < 1) return rampPick(RGB.ice, 0.03, x, y, 0, 1);
-  if (e < 2.2) return rampPick(RGB.frost, c.dx + c.dy < 0 ? 0.35 : 0.15, x, y, 0, 2);
-  // Feine Risse: dunkle Linie, in manchen Schollen leuchtet der Riss eisblau
-  const crack = bgRidge(u, v, 40, 2, W, H, 88);
-  if (crack > 0.985 && hash(c.id, 84) > 0.6) return rampPick(RGB.ice, 0.7, x, y, 3, 4);
-  if (crack > 0.978) return rampPick(RGB.ice, 0.02, x, y, 0, 1);
-  const val = 0.06 + n * 0.34 + light * 0.4,
-    zone = bgFbm(u, v, 160, 3, W, H, 82) + (bgFbm(u, v, 10, 1, W, H, 83) - 0.5) * 0.1;
-  // Kometenstaub: dunkle, bläulich-graue Felder
-  if (zone > 0.6) return rampPick(RGB.metal, val, x, y, 0, 3);
-  // Helle Schneewehen auf den Kuppen, sonst blaues Kerneis
-  if (n > 0.62) return rampPick(RGB.frost, val - 0.15, x, y, 0, 3);
-  return rampPick(RGB.ice, val, x, y, 0, 3);
+    jit = (bgFbm(u, v, 10, 2, W, H, 88) - 0.5) * 3,
+    fine = bgCell(u + jit, v - jit, 40, W, H, 89);
+  if (fine.d2 - fine.d1 < 0.7 && bgFbm(u, v, 80, 2, W, H, 90) > 0.5)
+    return hash(c.id, 84) > 0.45 ? rampPick(RGB.ice, 0.7, x, y, 3, 4) : rampPick(RGB.rime, 0, x, y, 0, 0);
+  // Schollenränder: Presseisgrat (heller Saum zum Licht, sonst dunkle Furche)
+  const e = c.d2 - c.d1;
+  if (e < 1.4) return rampPick(c.dx + c.dy < 0 ? RGB.ice : RGB.rime, c.dx + c.dy < 0 ? 0.45 : 0.1, x, y, 0, 3);
+  // Selten ein Glitzerpunkt im Reif
+  if (hash(Math.floor(u * 2) + 500, Math.floor(v * 2)) > 0.9992) return rampPick(RGB.frost, 0.6, x, y, 2, 4);
+  return base;
 }
 
 /**
- * Prüft, ob bei (u, v) ein schwebender Eiskristall liegt (Sechseck-Pyramide, etwa jede fünfte Zelle).
- * Liefert null oder { t: 0 Rand bis 1 Spitze, lit: Licht der Facette von oben links }.
+ * Prüft, ob bei (u, v) ein schwebender Eissplitter liegt: lange, schmale Raute (Nadel) in beliebiger Richtung,
+ * etwa jede vierte Zelle. Liefert null oder { t: 0 Rand bis 1 Grat, lit: Seite zum Licht (oben links) }.
  */
 function iceCrystal(u, v, W, H) {
   const c = bgCell(u, v, 48, W, H, 91);
-  if (hash(c.id, 92) < 0.8) return null;
-  const r = 3 + hash(c.id, 93) * 5,
-    a0 = hash(c.id, 94) * TAU,
-    f = artFacet(c.dx, c.dy * 0.8, 6, r, a0);
+  if (hash(c.id, 92) < 0.75) return null;
+  const a = hash(c.id, 94) * TAU,
+    len = 6 + hash(c.id, 93) * 9,
+    wd = 1.4 + hash(c.id, 95) * 1.4,
+    lu = c.dx * Math.cos(a) + c.dy * Math.sin(a),
+    lv = -c.dx * Math.sin(a) + c.dy * Math.cos(a),
+    f = 1 - Math.abs(lu) / len - Math.abs(lv) / wd; // Raute: > 0 innen
   if (f <= 0) return null;
-  // Facette bestimmen: Winkelsektor um den Mittelpunkt; ihre Normale entscheidet über das Licht
-  const sec = Math.floor((((Math.atan2(c.dy * 0.8, c.dx) - a0) / TAU) * 6 + 60) % 6),
-    na = a0 + (sec + 0.5) * (TAU / 6);
-  return { t: f / r, lit: (-Math.cos(na) - Math.sin(na)) * 0.5 };
+  // Licht von oben links: welche Hälfte der Nadel zeigt dorthin?
+  const nx = -Math.sin(a) * Math.sign(lv || 1),
+    ny = Math.cos(a) * Math.sign(lv || 1);
+  return { t: f, lit: (-nx - ny) * 0.5 };
 }
 
-/** Schwebende Ebene des Frostschweifs: Eiskristalle mit Schatten, Gasstreifen des Schweifs, Schneeflocken. */
+/** Schwebende Ebene des Frostschweifs: Eisnadeln mit Schatten, Gasstreifen des Schweifs, Schneeflocken. */
 function iceMid(u, v, x, y, W, H) {
   const k = iceCrystal(u, v, W, H);
   if (k) {
-    if (k.t > 0.85) return [...BG_LIT.iceHot, 255];
-    return [...rampPick(RGB.frost, 0.3 + k.lit * 0.5 + k.t * 0.15, x, y, 1, 5), 255];
+    if (k.t > 0.82) return [...rampPick(RGB.frost, 0.75, x, y, 3, 5), 255]; // Grat
+    return [...rampPick(RGB.ice, 0.3 + k.lit * 0.5 + k.t * 0.2, x, y, 1, 5), 255];
   }
-  if (iceCrystal(u - 5, v - 7, W, H)) return [0, 0, 0, 110];
-  // Schweifstreifen: lange, dünne, halbdurchsichtige Gasbahnen in Flugrichtung
+  if (iceCrystal(u - 5, v - 7, W, H)) return [0, 0, 0, 120];
+  // Schweifstreifen: lange, dünne, halbdurchsichtige Gasbahnen in Flugrichtung (kälter und dunkler als früher)
   const s = pn(u / 12, v / 80, W / 12, H / 80);
-  if (s > 0.82) return [...rampPick(RGB.frost, 0.3 + (s - 0.82) * 2.5, x, y, 1, 4), 45];
-  if (hash(Math.floor(u), Math.floor(v) + 1200) > 0.9975) return [...RGB.frost[4], 200];
+  if (s > 0.84) return [...rampPick(RGB.ice, 0.3 + (s - 0.84) * 2.5, x, y, 1, 3), 40];
+  if (hash(Math.floor(u), Math.floor(v) + 1200) > 0.998) return [...RGB.frost[3], 170];
   return null;
 }
 
@@ -894,7 +968,7 @@ function forgeMid(u, v, x, y, W, H) {
 /* ---------- Singularität (Schwarzes Loch mit Akkretionsscheibe) ---------- */
 
 /**
- * Boden der Singularität (ab v0.5.23 im Stil des Horizontfressers): fast schwarzer Abgrund, Licht nur aus der
+ * Boden der Singularität (ab v0.5.26 im Stil des Horizontfressers): fast schwarzer Abgrund, Licht nur aus der
  * Akkretionsscheibe. Wenige, schmale Glutströme ziehen schräg durch das Bild, ihr Kern glüht weißorange, der Saum
  * verglimmt violett. Sterne sind von der Gezeitenkraft zu langen Fäden zerrissen, die zum Loch (nach oben) zeigen
  * (Spaghettifizierung: heller Kopf unten, verblassender Schweif oben). Vereinzelt liegen kleine Schlünde im Boden:
@@ -1250,23 +1324,24 @@ function fgLayer(th, u, v, x, y, W, H) {
 }
 
 /**
- * Vordergrund des Frostschweifs: Eisnadeln, die schräg vom Rand hereinwachsen, auf einem dünnen Eissaum.
- * Obere Facette hell, untere dunkel, Kante in Eisblau. edge = Abstand zum Rand in Spielpixeln.
+ * Vordergrund des Frostschweifs: Eiszähne, die vom Rand hereinragen wie die Fänge eines Gebisses. Lang, leicht
+ * nach unten gekrümmt, aus Schwarzeis mit fahler Spitze; dazwischen ein schartiger Eissaum.
+ * edge = Abstand zum Rand in Spielpixeln.
  */
 function fgIce(edge, right, u, v, x, y) {
-  const rim = BG_LIT.ice,
-    k = Math.floor(v / 24), // eine mögliche Nadel je 24 Pixel
-    on = hash(k, right ? 91 : 92) > 0.45,
-    len = 8 + hash(k, right ? 93 : 94) * 18,
-    y0 = k * 24 + 12 + (hash(k, 95) - 0.5) * 8 - edge * 0.35, // Nadel neigt sich leicht nach oben
-    half = 5 * (1 - edge / len),
+  const k = Math.floor(v / 20), // ein möglicher Zahn je 20 Pixel
+    on = hash(k, right ? 91 : 92) > 0.35,
+    len = 12 + hash(k, right ? 93 : 94) ** 0.7 * 14,
+    y0 = k * 20 + 10 + (hash(k, 95) - 0.5) * 6 + (edge * edge) / (len * 1.6), // Zahn krümmt sich nach unten
+    half = 6 * (1 - edge / len) ** 0.8,
     dy = v - y0;
-  if (edge < 2.5 + Math.sin(v * 0.07) * 1.5) return [...rampPick(RGB.ice, 0.25, x, y, 0, 3), 255];
+  // Schartiger Saum am Rand
+  if (edge < 2 + Math.abs(Math.sin(v * 0.21) + Math.sin(v * 0.53)) * 1.4) return [...rampPick(RGB.rime, 0.3, x, y, 0, 3), 255];
   if (!on || edge > len || Math.abs(dy) > half) return null;
-  if (Math.abs(dy) > half - 0.6) return [...rim.map(c => c * 0.8), 255];
-  // Obere Facette zum Licht, untere im Schatten; Grat in der Mitte hell
-  if (Math.abs(dy) < 0.5) return [...rampPick(RGB.frost, 0.75, x, y, 2, 5), 255];
-  return [...rampPick(dy < 0 ? RGB.frost : RGB.ice, dy < 0 ? 0.45 : 0.3, x, y, 0, 4), 255];
+  // Spitze fahl wie Reif, Kante zum Licht eisblau, Rest Schwarzeis
+  if (edge > len * 0.72) return [...rampPick(RGB.frost, 0.55 + (edge / len) * 0.3, x, y, 2, 5), 255];
+  if (dy < 0 && Math.abs(dy) > half - 0.7) return [...rampPick(RGB.ice, 0.75, x, y, 3, 4), 255];
+  return [...rampPick(RGB.rime, dy < 0 ? 0.65 : 0.3, x, y, 1, 5), 255];
 }
 
 /**
@@ -1333,7 +1408,7 @@ function fgForge(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund der Singularität (ab v0.5.23): Fangarme des Horizontfressers greifen vom Rand herein. Jeder Arm
+ * Vordergrund der Singularität (ab v0.5.26): Fangarme des Horizontfressers greifen vom Rand herein. Jeder Arm
  * krümmt sich nach unten (vom Loch weg, als taste er nach den Schiffen), ist fast schwarz-violett mit hellem
  * Grat, trägt auf der Innenseite eine Reihe Saugnäpfe und endet in einer glühenden Klaue. Abschnitte von
  * 200 Pixeln Höhe, nicht in jedem greift ein Arm. Am Rand selbst ein dünner violetter Saum.
@@ -1538,23 +1613,31 @@ function wallDeep(u, v, x, y) {
 }
 
 /**
- * Wand im Frostschweif: Eiskristalle mit flachen Facetten (jede Zelle eine schräge Fläche mit eigenem Ton),
- * dunkle Fugen, helle Kante zum Licht hin, vereinzelt eingeschlossene Leuchtbläschen.
+ * Wand im Frostschweif: Schwarzeis aus scharfkantigen Facetten (jede Zelle eine schräge Fläche mit eigenem Ton),
+ * schwarze Fugen, schmale eisblaue Kante zum Licht. In manchen Fugen glimmt kaltes Licht aus der Tiefe, und
+ * hier und da steckt ein eingefrorener Splitter Knochen im Eis.
  */
 function wallIce(u, v, x, y) {
   const W = WALL_TW,
     H = WALL_TH,
-    c = bgCell(u, v, 16, W, H, 131),
-    cl = bgCell(u - 0.8, v - 0.8, 16, W, H, 131),
+    c = bgCell(u, v, 14, W, H, 131),
+    cl = bgCell(u - 0.8, v - 0.8, 14, W, H, 131),
     e = c.d2 - c.d1;
-  if (e < 0.8) return rampPick(RGB.ice, 0.06, x, y, 0, 2);
+  // Fuge: schwarz, in jeder fünften Zelle leuchtet sie kalt
+  if (e < 0.8) return hash(c.id, 136) > 0.8 ? rampPick(RGB.ice, 0.6, x, y, 2, 4) : rampPick(RGB.rime, 0, x, y, 0, 0);
   // Kante zum Licht: hier wechselt beim Schritt nach oben links die Zelle
-  if (cl.id != c.id && e < 2) return rampPick(RGB.frost, 0.7, x, y, 2, 5);
-  if (hash(c.id, 134) > 0.88 && c.d1 < 0.9) return c.d1 < 0.45 ? BG_LIT.iceHot : BG_LIT.ice;
+  if (cl.id != c.id && e < 1.6) return rampPick(RGB.ice, 0.75, x, y, 3, 5);
+  // Eingefrorener Knochensplitter: kurzer, fahler Strich quer in der Zelle
+  if (hash(c.id, 134) > 0.9) {
+    const a = hash(c.id, 137) * TAU,
+      lu = c.dx * Math.cos(a) + c.dy * Math.sin(a),
+      lv = -c.dx * Math.sin(a) + c.dy * Math.cos(a);
+    if (Math.abs(lu) < 3.5 && Math.abs(lv) < 0.7) return rampPick(RGB.bone, 0.45 - Math.abs(lu) * 0.06, x, y, 1, 3);
+  }
   // Facette: Neigung je Zelle in eine zufällige Richtung, daraus der Helligkeitsverlauf
   const a = hash(c.id, 132) * TAU,
-    g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16;
-  return rampPick(hash(c.id, 135) > 0.78 ? RGB.frost : RGB.ice, 0.18 + hash(c.id, 133) * 0.32 + g * 0.5, x, y, 0, 4);
+    g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 14;
+  return rampPick(hash(c.id, 135) > 0.75 ? RGB.ice : RGB.rime, 0.3 + hash(c.id, 133) * 0.35 + g * 0.5, x, y, 0, 5);
 }
 
 /**
@@ -1597,7 +1680,7 @@ function wallForge(u, v, x, y) {
 }
 
 /**
- * Wand in der Singularität (ab v0.5.23 dunkler): schwarzes, glasiges Gestein mit schrägen Bruchflächen; die
+ * Wand in der Singularität (ab v0.5.26): schwarzes, glasiges Gestein mit schrägen Bruchflächen; die
  * Kanten schimmern nur noch schwach violett, dünne Adern aus Scheibenglut ziehen hindurch, und vereinzelt
  * starrt aus einer Platte ein Schlitzauge wie die Augen auf dem Panzer des Horizontfressers.
  */

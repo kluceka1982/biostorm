@@ -314,7 +314,7 @@ SEC_EXT.push({
 
   /** Zeichnen der Frostschweif-Gegner. */
   draw(e) {
-    const S = SP['en_' + e.k],
+    const S = nestSpr('en_' + e.k), // die Erfrorenen (Variante K, js/rimeart.js)
       fl = e.flash > 0,
       x = lx(e.x),
       y = lx(e.y);
@@ -328,6 +328,7 @@ SEC_EXT.push({
       case 'spinner':
         if (e.tel > 0) gxGlow(x, y, 14, '#bfefff', 0.7);
         spr(S, e.x, e.y, { sh: 6, fl });
+        rimeFx(e, x, y);
         return true;
       case 'mirror':
         // Glänzend: heller Schein und kreisende Lichtpunkte (Schüsse prallen zurück); matt: verwundbar
@@ -345,14 +346,16 @@ SEC_EXT.push({
         for (let j = 1; j <= 6; j++)
           gxCircle(x - e.vx * 0.025 * j, y - e.vy * 0.025 * j, 6 - j * 0.7, '#bfefff', 0.28 - j * 0.04);
         spr(S, e.x, e.y, { sh: 6, fl });
+        rimeFx(e, x, y);
         return true;
       case 'cbit':
-        gxImg(SP.en_comet.img, x - SP.en_comet.w / 4, y - SP.en_comet.h / 4, { w: SP.en_comet.w / 2, h: SP.en_comet.h / 2 });
+        // Splitter: das Bild des Kometenbrockens halb so groß
+        gxImg(nestSpr('en_comet').img, x - SP.en_comet.w / 4, y - SP.en_comet.h / 4, { w: SP.en_comet.w / 2, h: SP.en_comet.h / 2 });
         return true;
       case 'crab':
         if (e.ph == 'raise' && ((tt * 14) | 0) % 2) gxGlow(x, y + 10, 22, '#ffffff', 0.5);
         if (e.open > 0) gxGlow(x, y + 2, 20, '#ff7a4a', 0.55 + 0.2 * Math.sin(tt * 8));
-        spr(e.open > 0 ? SP.en_crabOpen : S, e.x, e.y, { sh: 8, fl });
+        spr(e.open > 0 ? nestSpr('en_crabOpen') : S, e.x, e.y, { sh: 8, fl });
         return true;
     }
     return false;

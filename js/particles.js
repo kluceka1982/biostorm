@@ -317,6 +317,7 @@ const pfxRing = (x, y, r, c, life = 0.45) => pfxAdd(PK.RING, x, y, 0, 0, life, {
  */
 function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
+  if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
   if (mat == 'crush') return pfxCrush(x, y, n, big); // Verschlungene werden zum Loch hin zerrissen
   const M = pfxMat(mat);
@@ -391,7 +392,7 @@ function pfxSlag(x, y, n, big) {
 }
 
 /**
- * Spaghettifizierung (ab v0.5.23, Abschuss der Verschlungenen in der Singularität, js/spagart.js): Statt eines
+ * Spaghettifizierung (ab v0.5.26, Abschuss der Verschlungenen in der Singularität, js/spagart.js): Statt eines
  * Feuerballs stürzt der Leib in sich zusammen. Ein Kranz violetter Funken fällt nach innen auf einen Punkt, dort
  * blitzt ein oranger Photonenring auf, und die Reste werden in langen Fäden zum Loch (nach oben) gerissen: je
  * Faden eine Spalte von Funken mit gestaffeltem Tempo, die nach oben beschleunigt und sich so zu einer Linie zieht.

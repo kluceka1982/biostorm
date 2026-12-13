@@ -811,6 +811,30 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Der Kern starrt zurück': 'The Core Stares Back',
+  'Im Kern wuchert jetzt alles: Rostbrocken der Station, von violettem Fleisch verschluckt, pochen und tropfen, und aus den größten starrt ein gelbes Auge, das jedem Schiff nachblickt.':
+    'In the Core everything festers now: rusted chunks of the station, swallowed by violet flesh, throb and drip, and from the largest a yellow eye stares, following every ship.',
+  'Schranken aus gedrehten Muskelsträngen spannen sich über den Gang, besetzt mit Pusteln, Rostklammern und Schleim. Nur die Nervenkerne darin glühen noch, eingebettet in ein fleischiges Lid.':
+    'Barriers of twisted muscle span the corridor, studded with pustules, rust clamps and slime. Only the nerve cores still glow inside them, sunk into a fleshy lid.',
+  'Hämmer in der Esse': 'Hammers in the Furnace',
+  'Am Rand des Lochs': 'At the Edge of the Hole',
+  'Die Singularität ist dunkel geworden: Sterne sind zu Fäden zerrissen, die zum Loch hinaufzeigen, kleine Schlünde öffnen sich im Boden, und vom Rand tasten Fangarme mit glühenden Klauen nach euch. Aus der Wand starren Schlitzaugen.':
+    'The Maelstrom has gone dark: stars are torn into threads that point up toward the hole, small maws open in the ground, and from the edges tentacles grope for you with glowing claws. Slit eyes stare out of the walls.',
+  'Was euch hier angreift, ist schon halb verschlungen: schwarzes Chitin, Augen wie die des Horizontfressers, Fäden, an denen das Loch zerrt. Wer fällt, stürzt in sich zusammen und wird nach oben gerissen.':
+    'What attacks you here is already half devoured: black chitin, eyes like those of the Horizon Eater, threads the hole keeps pulling at. Whatever falls collapses into itself and is torn upward.',
+  'Der Ereigniswächter trägt jetzt Platten aus schwarzem Glas mit glühenden Fugen und beobachtet euch aus einem halb geschlossenen Auge. Auch der Horizontfresser ist tiefer in die Dunkelheit gesunken.':
+    'The Event Warden now wears plates of black glass with glowing seams and watches you through a half-closed eye. The Horizon Eater has sunk deeper into the dark as well.',
+  'Schwarzes Eis': 'Black Ice',
+  'Der Frostschweif ist kein stilles Eis mehr: Unter euch klaffen Gletscherspalten ohne Boden, aus denen kaltes Licht steigt, und tief im Eis liegen Wesen, die hier erfroren sind. Ihre blassen Augen sehen euch nach.':
+    'The Comet Tail is no longer quiet ice: bottomless crevasses gape beneath you, cold light rising from their depths, and deep in the ice lie creatures that froze here. Their pale eyes follow you.',
+  'Was euch jetzt entgegenfliegt, ist auch erfroren und fliegt trotzdem: schwarzblaues Fleisch, aus dem Eisnadeln wachsen, milchig tote Augen und ein Atem aus Reif. Wer fällt, zerspringt in Splitter und Reifstaub.':
+    'What flies at you now is frozen too, and flies anyway: blue-black flesh sprouting needles of ice, milky dead eyes and breath of hoarfrost. Whatever falls shatters into splinters and frost dust.',
+  'Selbst die Gletscherkrabbe trägt jetzt einen Panzer aus Schwarzeis, und in ihrem Rücken steckt einer der Erfrorenen, den Arm nach euch ausgestreckt.':
+    'Even the Glacier Crab now wears a shell of black ice, and one of the frozen is stuck in its back, arm reaching out for you.',
+  'In der Glutschmiede wird jetzt geschmiedet: Der Blasebalg atmet, schwere Hämmer fallen im stolpernden Takt, und verzerrte Riffs walzen über den Doppelschlag der Trommeln.':
+    'The Forge is working now: the bellows breathe, heavy hammers fall in a stumbling rhythm, and distorted riffs grind over the pounding double kick.',
+  'Wenn der Chor aus der Esse einsetzt, knurrt darunter das Eisen.':
+    'When the choir rises from the furnace, the iron growls beneath it.',
   'Die Schmiede erwacht': 'The Forge Awakens',
   'Die Glutschmiede ist erwacht: Obsidian, aus dessen Fugen die Glut sickert, Ströme flüssigen Eisens und Dornenfelder, über denen Asche regnet. Am Rand ragen geschmiedete Hörner ins Bild, Schranken aus glühenden Ketten versperren den Weg.':
     'The Forge has awoken: obsidian with embers seeping from every seam, rivers of molten iron and fields of thorns beneath a rain of ash. Forged horns reach in from the edges, and barriers of glowing chain bar the way.',

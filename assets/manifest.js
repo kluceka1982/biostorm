@@ -96,6 +96,20 @@ window.BIOSTORM_ASSETS = {
     en_bloatA: { file: 'sprites/enemy_gasbladder_abyss.png', frames: 1 },
     en_arcA: { file: 'sprites/enemy_sparkjelly_abyss.png', frames: 1 },
     en_squidA: { file: 'sprites/enemy_inksquid_abyss.png', frames: 1 },
+    // Erfrorene im Frostschweif (js/rimeart.js)
+    segK: { file: 'sprites/enemy_worm_segment_frozen.png', frames: 1 },
+    headK: { file: 'sprites/enemy_worm_head_frozen.png', frames: 1 },
+    sporeK: { file: 'sprites/enemy_spore_frozen.png', frames: 1 },
+    jellyK: { file: 'sprites/enemy_jelly_frozen.png', frames: 1 },
+    dartK: { file: 'sprites/enemy_dart_frozen.png', frames: 16 },
+    splitK: { file: 'sprites/enemy_pod_frozen.png', frames: 1 },
+    miniK: { file: 'sprites/enemy_mini_frozen.png', frames: 1 },
+    en_shardK: { file: 'sprites/enemy_splinterdrone_frozen.png', frames: 1 },
+    en_spinnerK: { file: 'sprites/enemy_frostspinner_frozen.png', frames: 1 },
+    en_mirrorK: { file: 'sprites/enemy_mirrorcrystal_frozen.png', frames: 1 },
+    en_cometK: { file: 'sprites/enemy_cometchunk_frozen.png', frames: 1 },
+    en_crabK: { file: 'sprites/miniboss_glaciercrab_frozen.png', frames: 1 },
+    en_crabOpenK: { file: 'sprites/miniboss_glaciercrab_open_frozen.png', frames: 1 },
     // Schmiededämonen: Variante der Gegner in der Glutschmiede (js/smeltart.js)
     segF: { file: 'sprites/enemy_worm_segment_forge.png', frames: 1 },
     headF: { file: 'sprites/enemy_worm_head_forge.png', frames: 1 },
@@ -139,6 +153,13 @@ window.BIOSTORM_ASSETS = {
     en_parasiteN: { file: 'sprites/enemy_parasite_hive_nest.png', frames: 1 },
     en_nerveN: { file: 'sprites/enemy_nervenode_hive_nest.png', frames: 1 },
     en_cellN: { file: 'sprites/enemy_guardcell_hive_nest.png', frames: 1 },
+    // Hindernisse des Befallenen Kerns im selben Stil (ab v0.5.24, js/nestart.js 2c)
+    rockK: { file: 'sprites/obstacle_debris_hive_nest.png', frames: 1 },
+    rockXLK: { file: 'sprites/obstacle_debris_big_hive_nest.png', frames: 1 },
+    cratehiveN: { file: 'sprites/obstacle_growth_hive_nest.png', frames: 1 },
+    gatehiveN: { file: 'sprites/obstacle_gate_hive_nest.png', frames: 1 },
+    gateCoreN: { file: 'sprites/obstacle_gate_core_hive_nest.png', frames: 1 },
+    wreckN: { file: 'sprites/wreck_hive_nest.png', frames: 1 },
     en_mother: { file: 'sprites/miniboss_broodmother.png', frames: 1 },
     en_motherOpen: { file: 'sprites/miniboss_broodmother_open.png', frames: 1 },
     en_manta: { file: 'sprites/miniboss_manta_deep.png', frames: 1 },
@@ -182,6 +203,7 @@ window.BIOSTORM_ASSETS = {
     debrisM: { file: 'sprites/fx_debris_mech.png', frames: 4 },
     debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 },
     debrisA: { file: 'sprites/fx_debris_abyss.png', frames: 4 }, // Gallertfetzen im Tiefenschlund (js/abyssart.js)
+    debrisK: { file: 'sprites/fx_debris_frozen.png', frames: 4 }, // erfrorene Brocken im Frostschweif (js/rimeart.js)
     // Frostschweif (js/sectorart.js): Gegner, Gletscherkrabbe, Kryokoloss, Hindernisse, Trümmer
     en_shard: { file: 'sprites/enemy_splinterdrone_ice.png', frames: 1 },
     en_spinner: { file: 'sprites/enemy_frostspinner_ice.png', frames: 1 },
