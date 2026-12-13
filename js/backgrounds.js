@@ -1303,16 +1303,30 @@ function wallHolo(u, v, x, y) {
 /* ---------- Sonnenkorona (Oberfläche eines sterbenden Sterns) ---------- */
 
 /**
- * Saugader des Heliarchen (ab v0.5.33): Der Sonnentrinker zapft den Stern über ein Geflecht schwarzer Adern an,
- * die sich längs der Flugrichtung über die Oberfläche ziehen. Gestrecktes Grat-Rauschen (senkrecht gedehnt,
- * bleibt nahtlos, weil die Periode mitgestreckt wird), nur in Flecken sichtbar. Liefert 0 (keine Ader),
- * 1 (glühender Rand) oder 2 (schwarzer Kern).
+ * Saugader des Heliarchen (ab v0.5.33): Der Sonnentrinker zapft den Stern über schwarze Adern an, die längs der
+ * Flugrichtung nach oben laufen, zu ihm hin. Je Spalte (96 Spielpixel) höchstens ein Stamm, der sanft pendelt
+ * (Sinus mit ganzer Periodenzahl über die Ebenenhöhe, darum nahtlos), dazu feine Seitenwurzeln aus Grat-Rauschen
+ * nahe am Stamm. Liefert 0 (keine Ader), 1 (glühender Rand), 2 (schwarzer Kern) oder 3 (pochender Knoten).
  */
 function sunDrain(u, v, W, H) {
-  if (bgFbm(u, v, 160, 2, W, H, 236) < 0.47) return 0;
-  const warp = (bgFbm(u, v, 80, 2, W, H, 237) - 0.5) * 30,
-    r = bgRidge(u * 2 + warp, v * 0.5, 80, 3, W * 2, H * 0.5, 238);
-  return r > 0.972 ? 2 : r > 0.95 ? 1 : 0;
+  const col = Math.floor(u / 96);
+  if (hash(col, 235) < 0.35) return 0; // nicht jede Spalte hat einen Stamm
+  const ph = hash(col, 236) * TAU,
+    cx = col * 96 + 48 + Math.sin((v / H) * TAU * 2 + ph) * 22 + Math.sin((v / H) * TAU * 5 + ph * 2) * 6,
+    d = Math.abs(u - cx),
+    w = 1.6 + Math.sin((v / H) * TAU * 3 + ph) * 0.6; // Stamm wird dicker und dünner
+  // Knoten: in festen Abständen eine Verdickung, in der Licht pocht
+  const nv = (((v + hash(col, 237) * 80) % 80) + 80) % 80;
+  if (Math.hypot(d * 0.9, nv - 40) < 3.2) return 3;
+  if (d < w) return 2;
+  if (d < w + 1.1) return 1;
+  // Seitenwurzeln: feine Grate, nur nahe am Stamm
+  if (d < 20) {
+    const r = bgRidge(u, v, 40, 2, W, H, 238);
+    if (r > 0.985 - d * 0.0006) return 2;
+    if (r > 0.965 - d * 0.0006) return 1;
+  }
+  return 0;
 }
 
 /**
@@ -1340,11 +1354,8 @@ function sunFar(u, v, x, y, W, H) {
   }
   // Saugadern: schwarzer Kern, glühender Rand, an Knoten pocht das abgezapfte Licht weißgold
   const dr = sunDrain(u, v, W, H);
-  if (dr == 2) {
-    const node = bgCell(u, v, 40, W, H, 239);
-    if (hash(node.id, 240) > 0.7 && node.d1 < 3) return rampPick(RGB.solar, 0.85, x, y, 4, 5);
-    return rampPick(RGB.umbra, 0.08, x, y, 0, 2);
-  }
+  if (dr == 3) return rampPick(RGB.solar, 0.9, x, y, 4, 5);
+  if (dr == 2) return rampPick(RGB.umbra, 0.08, x, y, 0, 2);
   if (dr == 1) return rampPick(RGB.solar, 0.7, x, y, 3, 5);
   // Filamente: lange, dunkle Fäden aus kühlerem Plasma
   const fil = bgRidge(u + v * 0.4, v, 80, 3, W, H, 244);
