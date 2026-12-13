@@ -120,11 +120,10 @@ const CRYO_FROST = {
 };
 /**
  * Brocken aus Schwarzeis (ab v0.5.20): facettierter Block mit schartigem Umriss, ein paar kurzen Eisdornen, die
- * kaum über die runde Trefferzone hinausstehen, kalt leuchtenden Rissen und Reif auf der Oberseite. Mit beast = 1
- * liegt im Inneren ein eingefrorenes Wesen (dunkler Schemen mit zwei blassen Augen).
+ * kaum über die runde Trefferzone hinausstehen, kalt leuchtenden Rissen und Reif auf der Oberseite.
  * seed = Lage der Facetten, hh = Höhe.
  */
-const rimeRock = (seed, hh, beast) => (u, v) => {
+const rimeRock = (seed, hh) => (u, v) => {
   const f = artFacet(u, v, 7, 0.94, seed) * (0.75 + 0.4 * vnoise(u * 3 + seed * 5, v * 3)),
     e = ell(u, v, 0, 0, 0.98, 0.94, 1);
   // Eisdornen: fünf kurze Spitzen vom Rand nach außen
@@ -136,20 +135,10 @@ const rimeRock = (seed, hh, beast) => (u, v) => {
   if (f <= 0 || !e) return thorn ? Pt(thorn, RAMP.frost, { t: 0 }) : null;
   const h = f * hh,
     crack = Math.abs(vnoise(u * 5 + seed, v * 5 - seed) - 0.5) < 0.022;
-  if (beast) {
-    // Eingefrorenes Wesen: nur ein dunkler, verschwommener Schemen im Eis mit zwei winzigen, schrägen Augen
-    const shade = Math.hypot((u + 0.04) / 0.4, (v + 0.02) / 0.34) + (vnoise(u * 6 + 3, v * 6) - 0.5) * 0.5;
-    if (shade < 1) {
-      for (const s of [-1, 1]) {
-        const [p, q] = rot(u - s * 0.11, v + 0.06, -s * 0.5);
-        if (Math.abs(p) < 0.06 && Math.abs(q) < 0.018) return { h, c: '#bfefff' };
-      }
-      return Pt(h, RAMP.rime, { t: shade < 0.75 ? -4 : -3 });
-    }
-  }
+
   if (crack) return { h, c: hash(Math.floor(u * 6), Math.floor(v * 6) + seed) > 0.5 ? '#7fe8ff' : '#2a6a9a' };
   const snow = vnoise(u * 4 + seed, v * 4 + 3) > 0.7 && v < -0.2;
-  return Pt(h, snow ? RAMP.frost : RAMP.rime, { t: snow ? -1 : -1 });
+  return Pt(h, snow ? RAMP.frost : RAMP.rime, { t: snow ? 0 : 1 });
 };
 
 /** Eisnadeln des Kamms: Fuß (u, v), Richtung (Bogenmaß, oben = -π/2), Länge, Fußbreite (Bild 152 × 124). */
@@ -407,11 +396,11 @@ function buildIceSprites() {
   });
 
   // Hindernisse (ab v0.5.20 Schwarzeis): Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied
-  SP.rockI = mkSpr(24, 24, rimeRock(1.3, 11, 0));
+  SP.rockI = mkSpr(24, 24, rimeRock(1.3, 11));
   SP.rockXLI = mkSpr(48, 48, (u, v) => {
-    // Großer Brocken: zwei verwachsene Blöcke, im größeren ist ein Wesen eingefroren
-    const a = rimeRock(2.1, 16, 1)(u * 1.15 + 0.12, v * 1.15 + 0.1),
-      b = rimeRock(0.4, 13, 0)((u - 0.42) * 1.9, (v - 0.4) * 1.9);
+    // Großer Brocken: zwei verwachsene Blöcke
+    const a = rimeRock(2.1, 16)(u * 1.15 + 0.12, v * 1.15 + 0.1),
+      b = rimeRock(0.4, 13)((u - 0.42) * 1.9, (v - 0.4) * 1.9);
     return Un(a, b);
   });
   SP.crateice = mkSpr(16, 16, (u, v) => {

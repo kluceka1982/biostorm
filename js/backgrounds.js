@@ -704,7 +704,7 @@ function rimeGorge(u, v, W, H) {
 }
 
 /**
- * Boden des Frostschweifs: blauschwarzes Gletschereis von oben. Weiche Verwehungen, darunter eingefrorene Wesen
+ * Boden des Frostschweifs: dunkles, blaues Gletschereis von oben. Weiche Verwehungen, darunter eingefrorene Wesen
  * (dunkle Schemen, Rippen in fahlem Reif, blasse Augen), bodenlose Gletscherspalten mit kaltem Licht an der
  * Kante, feine Risse, in manchen leuchtet das Eis von unten. Bewusst dunkel, damit Gegner und Schüsse davor
  * gut zu sehen sind.
@@ -716,13 +716,13 @@ function iceFar(u, v, x, y, W, H) {
     drift = (a, b) => bgFbm(a + wx, b + wy, 80, 4, W, H, 87),
     n = drift(u, v),
     light = (n - drift(u - 1.5, v - 1.5)) * 6,
-    base = rampPick(RGB.rime, 0.08 + n * 0.32 + light * 0.35, x, y, 0, 3);
+    base = rampPick(RGB.rime, 0.22 + n * 0.42 + light * 0.4, x, y, 1, 4);
   // Gletscherspalten: schwarze Risse ohne Boden, an der Kante steigt kaltes Licht aus der Tiefe
   const gorge = rimeGorge(u, v, W, H);
   if (gorge > 1.2) return rampPick(RGB.rime, 0, x, y, 0, 0);
   if (gorge > 0.5) return bgMix(RGB.ice[3], BG_LIT.ice, 0.4);
-  if (gorge > 0) return rampPick(RGB.ice, 0.75, x, y, 3, 4);
-  if (gorge > -1.5) return bgMix(base, RGB.rime[0], 0.6); // Schatten am Hang vor der Spalte
+  if (gorge > 0) return rampPick(RGB.ice, 0.85, x, y, 3, 5);
+  if (gorge > -1.5) return bgMix(base, RGB.rime[0], 0.45); // Schatten am Hang vor der Spalte
   // Eingefrorene Wesen: unter dem Eis gedämpft, die Augen glimmen blass
   const corpse = rimeCorpse(u, v, W, H);
   if (corpse) {
@@ -735,10 +735,10 @@ function iceFar(u, v, x, y, W, H) {
     jit = (bgFbm(u, v, 10, 2, W, H, 88) - 0.5) * 3,
     fine = bgCell(u + jit, v - jit, 40, W, H, 89);
   if (fine.d2 - fine.d1 < 0.7 && bgFbm(u, v, 80, 2, W, H, 90) > 0.5)
-    return hash(c.id, 84) > 0.6 ? rampPick(RGB.ice, 0.6, x, y, 2, 4) : rampPick(RGB.rime, 0, x, y, 0, 0);
+    return hash(c.id, 84) > 0.45 ? rampPick(RGB.ice, 0.7, x, y, 3, 4) : rampPick(RGB.rime, 0, x, y, 0, 0);
   // Schollenränder: Presseisgrat (heller Saum zum Licht, sonst dunkle Furche)
   const e = c.d2 - c.d1;
-  if (e < 1.4) return rampPick(c.dx + c.dy < 0 ? RGB.ice : RGB.rime, c.dx + c.dy < 0 ? 0.28 : 0.02, x, y, 0, 2);
+  if (e < 1.4) return rampPick(c.dx + c.dy < 0 ? RGB.ice : RGB.rime, c.dx + c.dy < 0 ? 0.45 : 0.1, x, y, 0, 3);
   // Selten ein Glitzerpunkt im Reif
   if (hash(Math.floor(u * 2) + 500, Math.floor(v * 2)) > 0.9992) return rampPick(RGB.frost, 0.6, x, y, 2, 4);
   return base;
@@ -769,7 +769,7 @@ function iceMid(u, v, x, y, W, H) {
   const k = iceCrystal(u, v, W, H);
   if (k) {
     if (k.t > 0.82) return [...rampPick(RGB.frost, 0.75, x, y, 3, 5), 255]; // Grat
-    return [...rampPick(RGB.rime, 0.35 + k.lit * 0.5 + k.t * 0.2, x, y, 1, 5), 255];
+    return [...rampPick(RGB.ice, 0.3 + k.lit * 0.5 + k.t * 0.2, x, y, 1, 5), 255];
   }
   if (iceCrystal(u - 5, v - 7, W, H)) return [0, 0, 0, 120];
   // Schweifstreifen: lange, dünne, halbdurchsichtige Gasbahnen in Flugrichtung (kälter und dunkler als früher)
@@ -1267,7 +1267,7 @@ function fgIce(edge, right, u, v, x, y) {
   // Spitze fahl wie Reif, Kante zum Licht eisblau, Rest Schwarzeis
   if (edge > len * 0.72) return [...rampPick(RGB.frost, 0.55 + (edge / len) * 0.3, x, y, 2, 5), 255];
   if (dy < 0 && Math.abs(dy) > half - 0.7) return [...rampPick(RGB.ice, 0.75, x, y, 3, 4), 255];
-  return [...rampPick(RGB.rime, dy < 0 ? 0.45 : 0.15, x, y, 0, 4), 255];
+  return [...rampPick(RGB.rime, dy < 0 ? 0.65 : 0.3, x, y, 1, 5), 255];
 }
 
 /**
@@ -1519,7 +1519,7 @@ function wallIce(u, v, x, y) {
   // Fuge: schwarz, in jeder fünften Zelle leuchtet sie kalt
   if (e < 0.8) return hash(c.id, 136) > 0.8 ? rampPick(RGB.ice, 0.6, x, y, 2, 4) : rampPick(RGB.rime, 0, x, y, 0, 0);
   // Kante zum Licht: hier wechselt beim Schritt nach oben links die Zelle
-  if (cl.id != c.id && e < 1.6) return rampPick(RGB.ice, 0.62, x, y, 2, 4);
+  if (cl.id != c.id && e < 1.6) return rampPick(RGB.ice, 0.75, x, y, 3, 5);
   // Eingefrorener Knochensplitter: kurzer, fahler Strich quer in der Zelle
   if (hash(c.id, 134) > 0.9) {
     const a = hash(c.id, 137) * TAU,
@@ -1530,7 +1530,7 @@ function wallIce(u, v, x, y) {
   // Facette: Neigung je Zelle in eine zufällige Richtung, daraus der Helligkeitsverlauf
   const a = hash(c.id, 132) * TAU,
     g = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 14;
-  return rampPick(RGB.rime, 0.14 + hash(c.id, 133) * 0.3 + g * 0.5, x, y, 0, 4);
+  return rampPick(hash(c.id, 135) > 0.75 ? RGB.ice : RGB.rime, 0.3 + hash(c.id, 133) * 0.35 + g * 0.5, x, y, 0, 5);
 }
 
 /**
