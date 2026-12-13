@@ -18,7 +18,7 @@
    3. Bewegte Zusätze (hulkFx): flackernde Positionslichter, Funken aus abgerissenen Kabeln, entweichende Luft
    2c. Totenadmiral leicht angeglichen: Rostfahnen auf dem Rumpf (SP.admBody), flackernde Bernsteinlichter
    4. Abschuss: rostige Explosion (pfxRustBlast): Explosion des Sektors, dazu Rostplatten, Rostflocken, Rostwolke
-   5. Klänge der toten Flotte für die Musik lv5 (ab v0.5.29): Rumpfschlag, Kettenrasseln, knarzender Stahl, Notruf
+   5. Klänge der toten Flotte für die Musik lv5 (ab v0.5.30): Rumpfschlag, Kettenrasseln, knarzender Stahl, Notruf
       (hulkHull, hulkChain, hulkCreak, hulkSignal über INSTR_EXT)
 
    Haken: nestSpr() (js/nestart.js) wählt im Schiffsfriedhof die Variante W; drawEnemy (js/render.js) und die
@@ -576,7 +576,7 @@ function pfxRustBlast(x, y, n, c, big) {
   }
 }
 
-/* ---------- 5. Klänge der toten Flotte (Musik lv5 in js/audio.js, ab v0.5.29) ---------- */
+/* ---------- 5. Klänge der toten Flotte (Musik lv5 in js/audio.js, ab v0.5.30) ---------- */
 
 // Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
 MIX.hulkHull = 0.24;

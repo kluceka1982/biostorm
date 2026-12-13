@@ -528,7 +528,7 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Schiffsfriedhof (ab v0.5.29 bedrohlicher, passend zu den Wiedergängern): B-Phrygisch (das Ces klingt
+  /* Sektor · Schiffsfriedhof (ab v0.5.30 bedrohlicher, passend zu den Wiedergängern): B-Phrygisch (das Ces klingt
      als H), 84 BPM, ein Loop von knapp einer Minute. Ein Totenmarsch aus Rumpfschlägen gegen riesigen Stahl,
      Ketten werden über Metall gezogen und fallen schwer, der Rumpf ächzt und knarzt, irgendwo piept ein
      Peilsender noch sein SOS. Der Lead bleibt sparsam und hohl, der Mittelteil gehört Chor, Sonar und Notruf.
