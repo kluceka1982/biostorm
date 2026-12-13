@@ -811,6 +811,9 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Fetzen aus Gallerte': 'Shreds of Jelly',
+  'Platzt im Tiefenschlund etwas in Feuer, regnet es keine Fleischbrocken mehr, sondern dunkle Gallertfetzen, in denen hier und da ein letzter Leuchtpunkt verglimmt.':
+    'When something bursts into flame in the Abyss, it no longer rains chunks of flesh but dark shreds of jelly, a last light dying out here and there.',
   'Was im Schlund lauert': 'What Lurks in the Abyss',
   'Die Wesen des Tiefenschlunds haben ihre wahre Gestalt gezeigt: schwarze Haut, Reihen kalter Leuchtpunkte, Nadelzähne und blasse Perlaugen. Aalwürmer locken mit einem Köder vor dem Maul, Vampirkalmare spreizen ihre dornigen Arme.':
     'The creatures of the Abyss have shown their true form: black skin, rows of cold lights, needle teeth and pale pearl eyes. Gulper eels dangle a lure before their jaws, vampire squids spread their thorny arms.',

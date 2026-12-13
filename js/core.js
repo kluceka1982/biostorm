@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.16';
+const VERSION = '0.5.17';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,12 @@ const VERSION = '0.5.16';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.17',
+    date: '2026-12-13',
+    title: 'Fetzen aus Gallerte',
+    notes: ['Platzt im Tiefenschlund etwas in Feuer, regnet es keine Fleischbrocken mehr, sondern dunkle Gallertfetzen, in denen hier und da ein letzter Leuchtpunkt verglimmt.']
+  },
   {
     v: '0.5.16',
     date: '2026-12-13',

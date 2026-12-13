@@ -9,6 +9,7 @@
    2. Sprites der Variante "A" (segA, headA, sporeA, jellyA, dartA, splitA, miniA, en_rayA, en_bloatA, en_arcA,
       en_squidA), alle als austauschbare PNGs in assets/manifest.js
    3. Bewegte Zusätze (abyssFx): Leuchtköder, blinkende Photophoren, Nesselfäden, pochende Embryonen
+   Dazu die Gallertfetzen debrisA als Trümmer des Tiefenschlunds (PFX_MAT.deep.debris).
 
    Haken: nestSpr() (js/nestart.js) wählt im Tiefenschlund die Variante A; drawEnemy (js/render.js) und
    drawSectorEnemy (js/sector.js) rufen danach abyssFx(). Alle anderen Sektoren behalten ihre Gegner.
@@ -264,6 +265,16 @@ function buildAbyssSprites() {
   });
 }
 buildAbyssSprites();
+
+/**
+ * Gallertfetzen (ab v0.5.16): Trümmer im Tiefenschlund, wenn etwas explodiert (z. B. eine Gasblase in ihrer
+ * Feuerwolke). Durchscheinend blauschwarze Gallerte über dunkler Haut, in zwei Formen ein verlöschender
+ * Leuchtpunkt. Ersetzt dort die grünen Fleischbrocken (debrisB); pfxChunk aus js/particles.js.
+ */
+SP.debrisA = [0, 1, 2, 3].map(f =>
+  pfxChunk(f + 24, RAMP.abyssGel, RAMP.abyssSkin, (u, v, k) => (k % 2 == 0 && Math.hypot(u - 0.1, v + 0.1) < 0.15 ? ABYSS_COL.glow : null))
+);
+PFX_MAT.deep.debris = 'debrisA';
 
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy/drawSectorEnemy) ---------- */
 

@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.17
+- Explosion debris in The Abyss (e.g. a gas bladder bursting in its fire cloud) is now dark jelly shreds with the odd fading photophore (`SP.debrisA` in `js/abyssart.js`, file `sprites/fx_debris_abyss.png`, `PFX_MAT.deep.debris`) instead of the green flesh chunks. Purely visual.
+
 ### 0.5.16
 - The Abyss environment reworked to match the Storm Ray: the cloud sea is nearly black with lightless chasms, teal only as thin current threads, rows of distant photophores, marine snow and rare deep violet lightning (`deepFar`). Floating layer: dark translucent jellyfish with a photophore rim and long threads ending in lures, plus single whip filaments with a glowing bulb (`deepMid`). Wall texture: black porous reef rock with honeycomb electric organs and photophores in the seams (`wallDeep`). Foreground: whip filaments with needle teeth, a photophore row and a lure (`fgDeep`). Drifting rocks (`rockD`/`rockXLD`, shared `deepRock`) as dark rock with glowing honeycomb organ, photophore arc and small needle teeth; pods as glowing eggs; crystal gates as needle-tooth barriers. Purely visual: hit zones and collisions unchanged.
 

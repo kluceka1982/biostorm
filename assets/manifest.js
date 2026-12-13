@@ -153,6 +153,7 @@ window.BIOSTORM_ASSETS = {
     debrisB: { file: 'sprites/fx_debris_bio.png', frames: 4 },
     debrisM: { file: 'sprites/fx_debris_mech.png', frames: 4 },
     debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 },
+    debrisA: { file: 'sprites/fx_debris_abyss.png', frames: 4 }, // Gallertfetzen im Tiefenschlund (js/abyssart.js)
     // Frostschweif (js/sectorart.js): Gegner, Gletscherkrabbe, Kryokoloss, Hindernisse, Trümmer
     en_shard: { file: 'sprites/enemy_splinterdrone_ice.png', frames: 1 },
     en_spinner: { file: 'sprites/enemy_frostspinner_ice.png', frames: 1 },
