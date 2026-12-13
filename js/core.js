@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.33';
+const VERSION = '0.5.34';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.33';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.34',
+    date: '2026-12-13',
+    title: 'Die Grotte hat Zähne',
+    notes: [
+      'In der Echogrotte öffnen sich Schlünde im Gestein, Kränze aus Glaszähnen um eine glühende Kehle. Vom Rand ragen Fangzähne herein, und der Fels trägt Narben vergangener Schreie.',
+      'Die Bewohner sind blind: bleiche Leiber ohne Augen, fast nur Maul, aus der Haut brechen Amethystnadeln. Ihre Kehlen glühen im Takt, und wer getroffen wird, stirbt mit einem letzten Schrei.',
+      'Der Kristallweber krabbelt jetzt auf borstigen Beinen heran und schnappt mit gezahnten Klauen, und auch der Glockenwurm hat seine Augen verloren.'
+    ]
+  },
   {
     v: '0.5.33',
     date: '2026-12-13',

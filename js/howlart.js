@@ -1,4 +1,4 @@
-/* Biostorm · Blinde Schreier in der Echogrotte (ab v0.5.33)
+/* Biostorm · Blinde Schreier in der Echogrotte (ab v0.5.34)
    In der Echogrotte sehen die normalen Gegner aus wie Höhlenwesen, die seit Ewigkeiten im Dunkeln jagen: augenlos
    (wo Augen sein sollten, ist bleiche Haut über vernarbten Höhlen zugewachsen), mit riesigen, gerippten
    Lauschhäuten und einem Maul, das fast der ganze Kopf ist: Ringe aus Glaszähnen, dahinter glüht die Kehle im
@@ -427,7 +427,7 @@ function buildHowlWeaver() {
 }
 
 /**
- * Glockenwurm leicht angeglichen (ab v0.5.33): Die Wurmglieder zeigen zwischen Kristallplatte und Rückendorn
+ * Glockenwurm leicht angeglichen (ab v0.5.34): Die Wurmglieder zeigen zwischen Kristallplatte und Rückendorn
  * bleiches, faltiges Fleisch wie die Schreier, der Kopf ist augenlos (zugewachsene Höhle) und sein Maul trägt
  * Glaszähne vor einer glühenden Kehle. Überschreibt SP.bellSeg und SP.bellHead aus js/echoart.js; Größen, Lage und
  * Drehung bleiben gleich (die Trefferzonen des Bosses hängen ohnehin nur an der Glocke).
@@ -539,7 +539,7 @@ function howlFx(e, x, y) {
 /* ---------- 4. Abschuss: der letzte Schrei ---------- */
 
 /**
- * Ein Schreier stirbt mit einem letzten Schrei (ab v0.5.33, statt Feuerball): rosa-weißer Aufblitz, drei
+ * Ein Schreier stirbt mit einem letzten Schrei (ab v0.5.34, statt Feuerball): rosa-weißer Aufblitz, drei
  * Schallringe nacheinander (verschieden groß und lang), ein Schauer aus Amethystsplittern, bleiche Fleischbrocken
  * und ein violetter Staubschleier. n = Stärke wie bei pfxExplosion, big = großer Gegner.
  */

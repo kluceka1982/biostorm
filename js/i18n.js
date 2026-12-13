@@ -996,6 +996,13 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Die Grotte hat Zähne': 'The Grotto Has Teeth',
+  'In der Echogrotte öffnen sich Schlünde im Gestein, Kränze aus Glaszähnen um eine glühende Kehle. Vom Rand ragen Fangzähne herein, und der Fels trägt Narben vergangener Schreie.':
+    'Maws open in the rock of the Echo Grotto, rings of glass teeth around a glowing throat. Fangs reach in from the edges, and the stone bears the scars of old screams.',
+  'Die Bewohner sind blind: bleiche Leiber ohne Augen, fast nur Maul, aus der Haut brechen Amethystnadeln. Ihre Kehlen glühen im Takt, und wer getroffen wird, stirbt mit einem letzten Schrei.':
+    'Its dwellers are blind: pale, eyeless bodies that are almost all mouth, amethyst needles breaking through their skin. Their throats glow to the beat, and whatever you hit dies with one last scream.',
+  'Der Kristallweber krabbelt jetzt auf borstigen Beinen heran und schnappt mit gezahnten Klauen, und auch der Glockenwurm hat seine Augen verloren.':
+    'The Crystal Weaver now creeps in on bristling legs and snaps with serrated fangs, and even the Bell Wyrm has lost its eyes.',
   'Der Kern atmet': 'The Core Breathes',
   'Der Befallene Kern ist fast ganz zugewuchert: verquollene, violette Haut mit Pusteln, Eitertaschen und Augen, die zurückstarren. Fangarme mit Saugnäpfen tasten vom Rand herein.':
     'The Infested Core is almost completely overgrown: swollen violet skin with pustules, pus pockets and eyes that stare back. Tentacles with suckers grope in from the edges.',
