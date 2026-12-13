@@ -287,11 +287,13 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y)); // Tiefsee-Zusätze nur im Tiefenschlund (js/abyssart.js)
       rimeFx(e, lx(e.x), lx(e.y)); // Reifatem der Erfrorenen nur im Frostschweif (js/rimeart.js)
       smeltFx(e, lx(e.x), lx(e.y)); // Glut der Schmiededämonen nur in der Glutschmiede (js/smeltart.js)
+      kerbFx(e, lx(e.x), lx(e.y)); // Linsen der Kettenhunde nur in der Station Kerberos (js/kerbart.js)
       break;
     case 'spore':
       spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
       if (abyssOn()) abyssFx(e, lx(e.x), lx(e.y)); // türkises Glimmen statt des grünen Lichthofs
       else if (rimeOn()) rimeFx(e, lx(e.x), lx(e.y)); // kalter Reifschimmer
+      else if (kerbOn()) kerbFx(e, lx(e.x), lx(e.y)); // pulsierendes Linsentrio der Rotordrohne
       else gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
     case 'mini':
@@ -320,6 +322,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      kerbFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'dart': {
@@ -360,6 +363,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      kerbFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

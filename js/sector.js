@@ -1482,6 +1482,7 @@ function drawSectorEnemy(e) {
       gxCircle(rx, ry, 2, e.open > 0 ? '#ffffff' : '#ff9a3a');
       gxGlow(rx, ry, e.open > 0 ? 12 : 6, '#ff9a3a', e.open > 0 ? 0.9 : 0.4);
       gxRect(snap(x + Math.cos(e.face || 0) * 6), snap(y + Math.sin(e.face || 0) * 6), 1, 1, '#ff3b30');
+      kerbFx(e, x, y); // Linsentrio der Panzerdrohne (js/kerbart.js)
       return true;
     }
     case 'shieldm':
@@ -1551,6 +1552,7 @@ function drawSectorEnemy(e) {
   if (S) {
     spr(S, e.x, e.y, { sh: 5, fl });
     nestFx(e, x, y); // z. B. Schleim der Hülle im Kern
+    kerbFx(e, x, y); // Kühlschlitze des Minenlegers in der Station Kerberos (js/kerbart.js)
     return true;
   }
   return false;

@@ -63,6 +63,7 @@ function nestSpr(key, sk = '') {
     (typeof abyssOn == 'function' && abyssOn() && SP[key + 'A']) ||
     (typeof rimeOn == 'function' && rimeOn() && SP[key + 'K']) || // Erfrorene im Frostschweif (js/rimeart.js)
     (typeof smeltOn == 'function' && smeltOn() && SP[key + 'F']) || // Schmiededämonen (js/smeltart.js, ab v0.5.22)
+    (typeof kerbOn == 'function' && kerbOn() && SP[key + 'Z']) || // Kettenhunde der Station Kerberos (js/kerbart.js, ab v0.5.26)
     SP[key + sk]
   );
 }

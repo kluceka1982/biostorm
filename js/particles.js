@@ -202,6 +202,7 @@ function pfxAdd(k, x, y, vx, vy, life, o) {
   q.f = o.f ?? 0;
   q.a = o.a ?? 1;
   q.drift = o.drift ?? 0;
+  q.hc = o.hc; // eigene Glühfarbe frischer Trümmer (sonst orange)
   q.trail = 0; // Zeit bis zum nächsten Rauchwölkchen (Trümmer)
   PFX.list.push(q);
   return q;
@@ -319,6 +320,7 @@ function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
   if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
+  if (mat == 'short' && typeof pfxShort == 'function') return pfxShort(x, y, n, big); // Kettenhunde: Kurzschluss (js/kerbart.js)
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);
@@ -704,14 +706,14 @@ function pfxDraw(back) {
           s = set[q.f % set.length],
           img = s.img || s,
           size = 8 * q.s,
-          hot = 1 - a < 0.25; // frisch: glüht noch
-        const spr = gxImg(img, x, y, { w: size, h: size, tint: hot ? '#ffb48a' : undefined });
+          hot = 1 - a < 0.25; // frisch: glüht noch (q.hc = eigene Glühfarbe, z. B. kalt-blau beim Kurzschluss)
+        const spr = gxImg(img, x, y, { w: size, h: size, tint: hot ? (q.hc ? '#cfefff' : '#ffb48a') : undefined });
         if (!spr) break;
         spr.anchor.set(0.5);
         spr.position.set(snap(x), snap(y));
         spr.rotation = q.r;
         spr.alpha = Math.min(1, a * 3); // erst am Ende ausblenden
-        if (hot) gxGlow(x, y, 6, '#ff9a3a', 0.35);
+        if (hot) gxGlow(x, y, 6, q.hc || '#ff9a3a', 0.35);
         break;
       }
       case PK.BLAST: {
