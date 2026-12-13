@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.27';
+const VERSION = '0.5.28';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.27';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.28',
+    date: '2026-12-13',
+    title: 'Die Flotte erwacht',
+    notes: [
+      'Im Schiffsfriedhof springen die toten Maschinen wieder an: zerfressen von Rost, voller Brandlöcher, hinter gesprungenen Scheiben sitzt noch der Pilot. Ihre letzten Lichter flackern, wenn sie auf euch zukommen.',
+      'Durch die Löcher im Rumpf blickt ihr auf das Gerippe eines noch größeren Wracks, zwischen den Trümmern treiben verlorene Raumfahrer, und in den Kälteschlafkapseln schläft niemand mehr.',
+      'Auch der Totenadmiral und sein Abschleppkreuzer tragen jetzt die Spuren der Jahre im Dunkeln.'
+    ]
+  },
   {
     v: '0.5.27',
     date: '2026-12-13',
