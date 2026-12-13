@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.20';
+const VERSION = '0.5.21';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.20';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.21',
+    date: '2026-12-13',
+    title: 'Im Kern lebt alles',
+    notes: [
+      'Im Befallenen Kern hat die Seuche auch die Wächter verschlungen: Wirte kriechen als vollgesogene Zecken über den Boden und saugen Wracks mit pulsierenden Rüsseln aus, aus aufgeplatzten Hüllen starrt ein krankes Auge.',
+      'Fleischwurzeln überwuchern die Türme, Blutegel lauern auf euer Schiff, und Nervenbahnen tragen Reizfunken vom Ganglion zu seinen bleichen Fresszellen.'
+    ]
+  },
   {
     v: '0.5.20',
     date: '2026-12-13',

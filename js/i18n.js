@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Im Kern lebt alles': 'Everything in the Core Is Alive',
+  'Im Befallenen Kern hat die Seuche auch die Wächter verschlungen: Wirte kriechen als vollgesogene Zecken über den Boden und saugen Wracks mit pulsierenden Rüsseln aus, aus aufgeplatzten Hüllen starrt ein krankes Auge.':
+    'In the Infested Core the plague has devoured the guardians too: hosts crawl across the floor as bloated ticks, draining wrecks through pulsing feeding tubes, and a sick eye stares out of every burst husk.',
+  'Fleischwurzeln überwuchern die Türme, Blutegel lauern auf euer Schiff, und Nervenbahnen tragen Reizfunken vom Ganglion zu seinen bleichen Fresszellen.':
+    'Flesh roots smother the turrets, leeches lie in wait for your ship, and nerve paths carry sparks from the ganglion to its pale devouring cells.',
   'Zähne im Sturm': 'Teeth in the Storm',
   'Kaum ist der Leitrochen versunken, schließt sich das Riff: Zähne aus schwarzem Gestein ragen abwechselnd von beiden Seiten in den Schlund, mitten hinein in die Sturmfront.':
     'The Storm Ray has barely sunk when the reef closes in: teeth of black rock jut into the chasm from either side, right into the heart of the storm front.',
