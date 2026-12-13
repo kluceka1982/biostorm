@@ -471,6 +471,110 @@ function buildNestHiveSprites() {
 }
 buildNestHiveSprites();
 
+/* ---------- 2c. Hindernisse des Befallenen Kerns (ab v0.5.22) ---------- */
+
+/**
+ * Trümmerklumpen und Wucherung im Kern, passend zu den Kern-Gegnern: Rostbleche der Station, die ein Tumor
+ * aus kranker Haut verschluckt hat. Das Fleisch quillt durch aufgerissene Fugen, verbogene Streben stechen
+ * heraus, Pusteln und nasse Stellen glänzen; der große Klumpen trägt ein halb offenes Auge. Leitfarben des
+ * Kerns bleiben (Rost + violettes Fleisch). Nur Optik: gleiche Bildgrößen wie rockH/rockXLH/cratehive,
+ * die Trefferzone bleibt der Kreis aus G.ob.
+ */
+function buildNestHiveRocks() {
+  /**
+   * Formfunktion eines Klumpens: n = Größe in Spielpixeln, s = Musterversatz, eye = mit Auge (nur groß).
+   * Aufbau von unten nach oben: Fleischbeulen (Grundmasse), darauf zwei verdrehte Rostbleche mit Nieten und
+   * Rissen, durch die das Fleisch quillt; eine Strebe ragt schräg heraus.
+   */
+  const lump = (n, s, eye) => {
+    const H = n * 0.36;
+    // Beulen der Fleischmasse [u, v, rx, ry, Höhe]
+    const lumps = [
+      [0, 0.02, 0.92, 0.9, 0.85],
+      [-0.42, 0.34, 0.46, 0.44, 0.95],
+      [0.44, 0.32, 0.42, 0.42, 0.9],
+      [0.32, -0.45, 0.4, 0.36, 0.8]
+    ];
+    // Rostbleche [Mitte u, v, Halbbreite, Halbhöhe, Drehwinkel]
+    const plates = [
+      [-0.22, -0.25, 0.55, 0.4, 0.3],
+      [0.36, 0.1, 0.34, 0.3, -0.45]
+    ];
+    return (u, v) => {
+      // Strebe: verbogener Metallträger, der oben rechts aus der Masse sticht (bleibt im Bildkreis)
+      const [sd, st] = sprSegT(u, v, 0.05, -0.05, 0.62, -0.62);
+      const strut = sd < 0.065 && st > 0.25 ? Pt(H * 0.9 + st * 2, RAMP.metal, { t: Math.floor(st * 8) % 2 ? 0 : -1 }) : null;
+
+      let hf = 0;
+      for (const [lu, lv, rx, ry, k] of lumps) hf = Math.max(hf, ell(u, v, lu, lv, rx, ry, H * k));
+      hf *= 0.85 + 0.3 * vnoise(u * 4 + s, v * 4);
+      if (!hf) return strut;
+
+      // Auge (nur der große Klumpen): gelbe Iris mit Schlitzpupille unter einem schweren Lid, roter Hof
+      if (eye) {
+        const ex = (u + 0.28) / 0.22,
+          ey = (v - 0.42) / 0.14,
+          eq = ex * ex + ey * ey;
+        if (eq < 1) {
+          if (ey < -0.35) return Pt(hf + 1.5, RAMP.nestBruise, { t: 1 }); // Lid hängt über die obere Hälfte
+          if (Math.abs(ex) < 0.12) return { h: hf + 2, c: NEST_COL.pupil };
+          return { h: hf + 1.8, c: eq < 0.45 ? NEST_COL.eye : '#9aa030' };
+        }
+        if (eq < 1.7) return Pt(hf + 1.2, RAMP.red, { t: -1 });
+      }
+
+      // Rostbleche mit Nieten; ein gezackter Riss lässt Fleisch durchquellen
+      for (let i = 0; i < plates.length; i++) {
+        const [pu, pv, rx, ry, a] = plates[i];
+        const [qu, qv] = rot(u - pu, v - pv, a);
+        const hp = secBox(qu, qv, rx, ry, 2.2);
+        if (!hp) continue;
+        // ein gezackter Riss quer übers Blech, am Rand breiter aufgebogen: dort quillt das Fleisch heraus
+        const zig = Math.abs(((qu * 5 + i) % 1 + 1) % 1 - 0.5) * 0.16;
+        if (Math.abs(qv - 0.05 - zig) < 0.035 + 0.06 * Math.abs(qu / rx) ** 2) {
+          if (Math.abs(qv - 0.05 - zig) < 0.02) return Pt(hf + 1.6, RAMP.nestBruise, { t: -1 }); // dunkle Tiefe im Spalt
+          return nestSkin(u, v, hf + hp + 1, s, { vk: 1.5 });
+        }
+        if (Math.abs(Math.abs(qu) - rx * 0.78) < 0.05 && Math.abs(Math.abs(qv) - ry * 0.7) < 0.05) return Pt(hf + hp + 0.5, RAMP.metal, { t: 1 });
+        const scab = nestVein(u, v, s + i, 1.1); // dunkle Adern kriechen übers Blech
+        return Un(strut, Pt(hf * 0.6 + hp + 1.5, scab ? RAMP.nestBruise : RAMP.rust, { t: vnoise(u * 7 + s, v * 7) > 0.66 ? -2 : -1 }));
+      }
+
+      // Fleisch: Pustelnester, nasse Glanzpunkte, Poren, sonst kranke Haut mit Blutergüssen
+      const p = nestPust(u, v, hf, [[-0.55, 0.5, 0.14], [0.55, 0.48, 0.12], [0.12, 0.55, 0.1], [-0.62, -0.1, 0.1]]);
+      if (p) return Un(strut, p);
+      if (nestWet(u, v, 0.35, 0.22, 0.06) || nestWet(u, v, -0.42, 0.18, 0.05)) return Un(strut, { h: hf + 1, c: NEST_COL.wet });
+      for (const [pu, pv] of [[0.05, 0.3], [0.5, -0.35], [-0.1, 0.72]]) if (Math.hypot(u - pu, v - pv) < 0.05) return Un(strut, { h: hf - 1, c: '#1a0508' });
+      return Un(strut, nestSkin(u, v, hf * 0.8, s, { vk: 1.3 }));
+    };
+  };
+  SP.rockK = mkSpr(24, 24, lump(24, 7, false));
+  SP.rockXLK = mkSpr(48, 48, lump(48, 11, true));
+
+  // Wucherung (zerschießbar, mit Beute): violette Zyste in einem geplatzten Metallring, durch die dünne Haut
+  // leuchtet der grünliche Inhalt (Zeichen für Beute, wie im Brutnest), Adern spannen sich darüber
+  SP.cratehiveN = mkSpr(16, 16, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.88, 0.88, 6);
+    if (!h) return null;
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    // Rostring um die Zyste, an zwei Stellen aufgesprengt
+    if (r > 0.7 && Math.sin(a * 1 + 0.6) > -0.85 && Math.sin(a + 2.6) > -0.9)
+      return Pt(h + 1, RAMP.rust, { t: Math.sin(a * 6) > 0.6 ? 1 : -1 });
+    const p = nestPust(u, v, h, [[-0.5, 0.42, 0.14], [0.48, -0.45, 0.12]]);
+    if (p) return p;
+    if (nestWet(u, v, -0.32, -0.4, 0.1)) return { h: h + 1, c: '#f4e0ff' };
+    if (r < 0.5) {
+      if (nestVein(u, v, 6, 1.4)) return Pt(h, RAMP.purple, { t: -2 });
+      return { h, c: r < 0.2 ? '#eaff9a' : r < 0.36 ? '#c6e060' : '#8aa040' };
+    }
+    return nestSkin(u, v, h, 6, { m: RAMP.purple });
+  });
+}
+buildNestHiveRocks();
+// Kern-Felsen: eigener Buchstabe K statt H, damit die alten Trümmer (rockH) als Datei erhalten bleiben
+ROCK_KEY.hive = 'K';
+
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy/drawSectorEnemy) ---------- */
 
 /**
