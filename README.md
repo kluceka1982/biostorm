@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.19
+- Ink squid clouds in The Abyss now have an effect: inside a cloud a ship moves at half speed (`INK_SLOW_K`) and keeps the ink for 0.6 s after leaving (`INK_STICK`, `p.ink`, drips drawn on the ship), so the squid's follow-up aimed shot is harder to dodge. Clouds get a violet rim with drifting lights so they read against the dark background (also in Classic). Hook via `SEC_EXT` (`post`, `botDanger`) in `js/sector.js`; the balance bot avoids clouds.
+
 ### 0.5.18
 - Leviathan (boss of The Abyss) in the Storm Ray's deep-sea look: skin one step darker (nearly black scales, fin membranes dark with teal rays only), the glow arcs above the eyes as rows of single photophores, a photophore row along the lower flanks, honeycomb electric organs on the temples (`LEVI_ORGANS`, built with `deepComb`; the two flank barnacle nests made room for them), tail vertebrae dark with one photophore each. In `drawLeviGore` the organs breathe slowly and flare fast and bright while lightning is charging (`b.bolts`), with sparks jumping across. Purely visual: hit zones, gills and maw unchanged.
 

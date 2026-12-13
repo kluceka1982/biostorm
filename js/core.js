@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.18';
+const VERSION = '0.5.19';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.18';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.19',
+    date: '2026-12-13',
+    title: 'Klebrige Tinte',
+    notes: [
+      'Die Tinte der Vampirkalmare ist zäh geworden. Wer durch eine Wolke fliegt, kriecht nur noch halb so schnell und schleppt die Schwärze noch einen Moment mit sich, während der Kalmar schon nachzielt.',
+      'Ein violett schimmernder Saum verrät die Wolken jetzt auch im tiefsten Dunkel.'
+    ]
+  },
   {
     v: '0.5.18',
     date: '2026-12-13',

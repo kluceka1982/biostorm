@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Klebrige Tinte': 'Sticky Ink',
+  'Die Tinte der Vampirkalmare ist zäh geworden. Wer durch eine Wolke fliegt, kriecht nur noch halb so schnell und schleppt die Schwärze noch einen Moment mit sich, während der Kalmar schon nachzielt.':
+    'The vampire squids\' ink has turned viscous. Fly through a cloud and you crawl at half speed, dragging the darkness with you for a moment while the squid takes aim.',
+  'Ein violett schimmernder Saum verrät die Wolken jetzt auch im tiefsten Dunkel.':
+    'A shimmering violet rim now betrays the clouds even in the deepest dark.',
   'Fetzen aus Gallerte': 'Shreds of Jelly',
   'Platzt im Tiefenschlund etwas in Feuer, regnet es keine Fleischbrocken mehr, sondern dunkle Gallertfetzen, in denen hier und da ein letzter Leuchtpunkt verglimmt.':
     'When something bursts into flame in the Abyss, it no longer rains chunks of flesh but dark shreds of jelly, a last light dying out here and there.',

@@ -1223,6 +1223,42 @@ function sectorUpdate(dt) {
 /** Lebensdauer einer Tintenwolke in Sekunden und ihr Radius in Logik-Pixeln. */
 const INK_LIFE = 4.5,
   INK_R = 58;
+/**
+ * Klebrige Tinte (ab v0.5.18): Wer durch eine Wolke fliegt, kommt nur mit INK_SLOW_K des Tempos voran und schleppt
+ * die Tinte danach noch INK_STICK Sekunden mit (tropft vom Schiff). So trifft der gezielte Schuss danach leichter.
+ */
+const INK_SLOW_K = 0.5,
+  INK_STICK = 0.6;
+
+/** Aktueller Radius einer Wolke (wächst nach dem Aufplatzen kurz auf, wie in drawInk). 0 = noch im Flug. */
+const inkRadius = k => (k.cloud ? INK_R * (0.6 + 0.4 * Math.min(1, k.t * 3)) : 0); // Logik-Pixel, wie r in drawInk
+
+/** Liegt der Punkt (x, y) in einer Tintenwolke? Radius etwas kleiner als das Bild, damit der Rand verzeiht. */
+const inkAt = (x, y) => (G.ink || []).some(k => k.cloud && Math.hypot(k.x - x, k.y - y) < inkRadius(k) * 0.75);
+
+SEC_EXT.push({
+  /** Nach updPlayers: Tinte bremst die Bewegung dieses Bilds (wie das Frostnetz über p.ox/p.oy). */
+  post(p, dt) {
+    if (inkAt(p.x, p.y)) {
+      if (!(p.ink > 0)) sfx('split'); // klatscht beim Eintauchen
+      p.ink = INK_STICK;
+    } else if (p.ink > 0) p.ink -= dt;
+    if (!(p.ink > 0)) return;
+    p.x = p.ox + (p.x - p.ox) * INK_SLOW_K;
+    p.y = p.oy + (p.y - p.oy) * INK_SLOW_K;
+  },
+  /** Balance-Bot (tools/balance.mjs): Wolken meiden wie ein Hindernis. */
+  botDanger(x, y) {
+    let d = 0;
+    for (const k of G.ink || []) {
+      if (!k.cloud) continue;
+      const r = inkRadius(k) * 0.75 + 16,
+        q = (k.x - x) ** 2 + (k.y - y) ** 2;
+      if (q < r * r) d += (r * r - q) * 2;
+    }
+    return d;
+  }
+});
 
 /** Leere Listen für einen neuen Sektor. */
 function sectorReset() {
@@ -1604,6 +1640,24 @@ function drawInk() {
     }
     gxCircle(x, y, r * 0.7, '#0c0714', 0.75 * fade);
     gxGlow(x, y, r * 1.2, '#55367d', 0.25 * fade);
+    // Rand: violett schimmernder Saum mit wandernden Leuchtpunkten, damit die Wolke vor dem dunklen Abyss
+    // lesbar bleibt (auch bei "Klassisch", feste Pixel)
+    gxRing(x, y, r * 0.8, r * 0.62, '#8461b0', 0.45 * fade);
+    for (let j = 0; j < 8; j++) {
+      const a = (j / 8) * TAU + tt * 0.6 + k.x;
+      gxRect(snap(x + Math.cos(a) * r * 0.8), snap(y + Math.sin(a) * r * 0.62), 1, 1, '#bda2e0', 0.7 * fade);
+    }
+  }
+  // Schiffe, an denen Tinte klebt: dunkler Fleck und Tropfen, die nach unten abreißen
+  for (const p of G.players) {
+    if (!(p.ink > 0) || !alive(p)) continue;
+    const x = lx(p.x),
+      y = lx(p.y);
+    gxCircle(x, y, 7, '#0c0714', 0.45);
+    for (let j = 0; j < 3; j++) {
+      const ph = (tt * 1.6 + j * 0.37) % 1;
+      gxCircle(x - 4 + j * 4, y + 4 + ph * 8, 1, '#1d1030', 0.9 * (1 - ph));
+    }
   }
 }
 
