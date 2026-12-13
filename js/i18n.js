@@ -1005,6 +1005,11 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Das Ritual der Gebundenen': 'Ritual of the Bound',
+  'Tief in der Vorläufergruft dröhnen Steingongs, eine Totenglocke ruft, und aus den Wänden flüstern die Gebundenen.':
+    'Deep in the Precursor Crypt stone gongs drone, a death knell calls, and the bound whisper from the walls.',
+  'Eine Knochenrassel schlägt den alten Rhythmus, bis die Klage der Toten zum Schlachtgesang wird.':
+    'A bone rattle beats the ancient rhythm until the lament of the dead becomes a war chant.',
   'Die Gebundenen erwachen': 'The Bound Awaken',
   'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.':
     'In the Precursor Crypt the dead rise again: bodies of cracked obsidian wrapped in yellowed burial linen, their eyes thin glowing slits. Whatever falls crumbles to dust, and its soul drifts upward.',

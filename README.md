@@ -45,10 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.5.37
+### 0.5.38
 - Echo Grotto made more menacing: regular enemies (base and sector enemies) show the new variant `Y` "Blind Howlers" from `js/howlart.js` (prefix `howl`/`HOWL_`; `V` already belongs to the Singularity's `rockV`/`debrisV`): pale eyeless cave flesh with folds, maws with rings of glass teeth and a throat glowing to the grotto beat (`howlFx`), amethyst needles piercing the skin. Kill effect "last scream" (`pfxHowl`, material `'howl'`): pink flash, three sound rings, amethyst shards, pale chunks with a pink glow.
 - Crystal Weaver (mini-boss) in the same style: dark bristled legs with knee thorns, larger crown, eight eyes above a maw, big serrated chelicerae; same size and hit zones. Bell Wyrm segments and head adjusted (pale flesh between the plates, eyeless head with glass teeth and glowing throat).
 - Environment (`js/echoart.js`): geodes in the floor became maws with glass teeth (`echoMawPx`) and ring-shaped sound scars, rock slightly brighter; small maws in the wall, curved glass fangs as the edge foreground, crystal rocks with a maw. Re-exported `echo_far`, `echo_fg`, `wall_echo`, `obstacle_crystalrock*`, `boss_bellwyrm_*`, new `*_howler.png`.
+
+### 0.5.37
+- New Precursor Crypt music (`lv10`, 76 BPM, D Phrygian with A major as dark dominant, 4 parts 4+8+4+4 bars, loop about 63 s): stone gongs, a tolling death bell, a whispering choir from the walls, a bone rattle in 3-3-2 and a lament that turns into a war chant. New instruments `cryptGong`, `cryptToll`, `cryptWhisper`, `cryptRattle` via `INSTR_EXT` in `js/cryptart.js`. `assets/music/lv10.wav` re-exported.
 
 ### 0.5.36
 - New Mirage Bastion music (`lv11`, 104 BPM, C minor with raised B and Phrygian D flat, order 0-1-2-1-3, loop about 65 s): synthetic machine choir with sliding vowel formants that breaks off and stutters every other bar (`masqVox`, `masqVoice`), clockwork tick-tock with balance-wheel clonk and winding ratchet (`masqTick`), glitch beat with 32nd-note retriggers and tape stop (`masqStutter`); middle part briefly turns to A flat major. Instruments via `INSTR_EXT` in `js/masqart.js`. `assets/music/lv11.wav` re-exported, loudness matched to `lv7`.
