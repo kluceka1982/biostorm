@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Die Schmiede erwacht': 'The Forge Awakens',
+  'Die Glutschmiede ist erwacht: Obsidian, aus dessen Fugen die Glut sickert, Ströme flüssigen Eisens und Dornenfelder, über denen Asche regnet. Am Rand ragen geschmiedete Hörner ins Bild, Schranken aus glühenden Ketten versperren den Weg.':
+    'The Forge has awoken: obsidian with embers seeping from every seam, rivers of molten iron and fields of thorns beneath a rain of ash. Forged horns reach in from the edges, and barriers of glowing chain bar the way.',
+  'Die Brut des Ambossfürsten trägt jetzt Hörner, Glutaugen und Mäuler voller Schmiedeglut, und wer fällt, birst in einem Regen aus Schlacke und Funken. Selbst die Feuerwalze rollt mit glühenden Hörnern heran.':
+    'The Anvil Lord\'s brood now bears horns, ember eyes and maws full of forge fire, and whatever falls bursts in a rain of slag and sparks. Even the Fire Roller comes grinding in with glowing horns.',
   'Im Kern lebt alles': 'Everything in the Core Is Alive',
   'Im Befallenen Kern hat die Seuche auch die Wächter verschlungen: Wirte kriechen als vollgesogene Zecken über den Boden und saugen Wracks mit pulsierenden Rüsseln aus, aus aufgeplatzten Hüllen starrt ein krankes Auge.':
     'In the Infested Core the plague has devoured the guardians too: hosts crawl across the floor as bloated ticks, draining wrecks through pulsing feeding tubes, and a sick eye stares out of every burst husk.',

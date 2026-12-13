@@ -285,6 +285,7 @@ function drawEnemy(e) {
       spr(nestSpr(e.head ? 'head' : 'seg', sk), e.x, e.y, { sh: 5, fl });
       nestFx(e, lx(e.x), lx(e.y)); // eklige Zusätze nur im Brutnest/Kern (js/nestart.js)
       abyssFx(e, lx(e.x), lx(e.y)); // Tiefsee-Zusätze nur im Tiefenschlund (js/abyssart.js)
+      smeltFx(e, lx(e.x), lx(e.y)); // Glut der Schmiededämonen nur in der Glutschmiede (js/smeltart.js)
       break;
     case 'spore':
       spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
@@ -297,7 +298,8 @@ function drawEnemy(e) {
     case 'jelly': {
       if (sk == 'B') {
         // Tentakel: fein gestufte Pixelreihen, die sich wellen
-        const tc = abyssOn() ? ABYSS_COL.tent : ['#55367d', '#342052', '#1d1030']; // Tiefsee: dunkler
+        // Tiefsee: dunkler; Glutschmiede: Schlackefäden, oben heiß, unten erkaltet
+        const tc = abyssOn() ? ABYSS_COL.tent : smeltOn() ? SMELT_COL.tent : ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
@@ -305,7 +307,7 @@ function drawEnemy(e) {
               y = lx(e.y) + 1 + jj;
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
-        if (!abyssOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // im Tiefenschlund leuchtet nur das Innere
+        if (!abyssOn() && !smeltOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
       } else {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
@@ -314,6 +316,7 @@ function drawEnemy(e) {
       spr(nestSpr('jelly', sk), e.x, e.y, { sh: 7, fl });
       nestFx(e, lx(e.x), lx(e.y));
       abyssFx(e, lx(e.x), lx(e.y));
+      smeltFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'dart': {
@@ -325,6 +328,7 @@ function drawEnemy(e) {
         gxGlow(bx + 1, by + 1, 9, '#ff9a3a', 0.6);
       }
       spr(nestSpr('dart', sk)[k], e.x, e.y, { sh: 6, fl });
+      smeltFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'barn': {
@@ -351,6 +355,7 @@ function drawEnemy(e) {
       spr(nestSpr('split', sk), e.x, e.y, { sh: 8, fl });
       nestFx(e, lx(e.x), lx(e.y));
       abyssFx(e, lx(e.x), lx(e.y));
+      smeltFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren
