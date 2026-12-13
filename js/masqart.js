@@ -63,7 +63,7 @@ function masqFace(u, v, cx, cy, rx, ry, h, o = {}) {
   } else
     for (const s of [-1, 1]) {
       const ex = du - s * 0.38,
-        ey = dv + 0.16 - s * ex * 0.4;
+        ey = dv + 0.16 + s * ex * 0.4;
       if (Math.abs(ex) < 0.28 && Math.abs(ey) < 0.13 - Math.abs(ex) * 0.25)
         return { h: hh - 0.5, c: o.glow ? (Math.abs(ey) < 0.035 ? MASQ_COL.hot : MASQ_COL.glow) : MASQ_COL.void };
     }
@@ -402,19 +402,19 @@ function masqFx(e, x, y) {
  * nach oben, und Porzellansplitter der Maske fallen trudelnd zu Boden. n = Stärke, big = großer Gegner.
  */
 function pfxDerez(x, y, n, big) {
-  const w = big ? 30 : 16; // Breite des zerreißenden Bilds (Logik-Einheiten)
+  const w = big ? 40 : 22; // Breite des zerreißenden Bilds (Logik-Einheiten)
   pfxFlash(x, y, big ? 10 : 6, '#ffffff', 0.05);
   // Scanstrich: eine helle Zeile, die kurz quer über das Ziel blitzt
   for (let i = -w * 1.4; i <= w * 1.4; i += 2) pfxAdd(PK.DROP, x + i, y, 0, 0, 0.09, { c: '#ffffff', g: 0, d: 0, s: 1 });
   // Zeilen gleiten auseinander: abwechselnd Magenta nach rechts, Cyan nach links
-  const rows = big ? 7 : 4;
+  const rows = big ? 8 : 5;
   for (let r = 0; r < rows; r++) {
-    const yy = y + (r - (rows - 1) / 2) * 4,
+    const yy = y + (r - (rows - 1) / 2) * 3.5,
       dir = r % 2 ? 1 : -1,
-      sp = R(50, big ? 160 : 110),
+      sp = R(90, big ? 240 : 170),
       col = dir > 0 ? MASQ_COL.glow : MASQ_COL.cyan;
-    for (let i = -w / 2; i <= w / 2; i += 2.5)
-      if (Math.random() < 0.8) pfxAdd(PK.DROP, x + i, yy, dir * sp, 0, R(0.18, 0.32), { c: col, g: 0, d: 4, s: Math.random() < 0.3 ? 2 : 1 });
+    for (let i = -w / 2; i <= w / 2; i += 2)
+      if (Math.random() < 0.85) pfxAdd(PK.DROP, x + i, yy, dir * sp, 0, R(0.3, 0.5), { c: col, g: 0, d: 3, s: 2 });
   }
   // Lichtpixel steigen auf und verlöschen
   for (let i = pfxN(big ? 16 : 8); i-- > 0; )

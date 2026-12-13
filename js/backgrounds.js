@@ -1215,7 +1215,7 @@ function bgMaskFace(dx, dy, rx, ry) {
   if (q > 0.86) return { k: 'rim', l: 0 };
   for (const s of [-1, 1]) {
     const ex = du - s * 0.38,
-      ey = dv + 0.16 - s * ex * 0.4;
+      ey = dv + 0.16 + s * ex * 0.4;
     if (Math.abs(ex) < 0.28 && Math.abs(ey) < 0.12 - Math.abs(ex) * 0.22) return { k: 'eye', l: 1 };
   }
   if (Math.abs(dv - 0.52) < 0.05 && Math.abs(du) < 0.24) return { k: 'mouth', l: 0 };
