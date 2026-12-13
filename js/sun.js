@@ -529,7 +529,7 @@ SEC_EXT.push({
       w = sunCurWave(),
       warn = sunWaveWarn(w);
     // Der Stern leuchtet von unten; vor einer Eruption immer heller
-    gxGradRect('v', 0, LH * 0.4, LW, LH * 0.6, [[0, 'rgba(255,200,80,0)'], [1, '#ffd25a']], 0.2 + warn * 0.45, true);
+    gxGradRect('v', 0, LH * 0.4, LW, LH * 0.6, [[0, 'rgba(255,200,80,0)'], [1, '#ffd25a']], 0.12 + warn * 0.5, true);
     for (const o of sunRocks()) drawSunShadow(o, 0.62);
     if (ev && ev.k == 'noose') drawNooseBelow(ev);
   },

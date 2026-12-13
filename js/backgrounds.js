@@ -1310,7 +1310,7 @@ function wallHolo(u, v, x, y) {
  */
 function sunDrain(u, v, W, H) {
   const col = Math.floor(u / 96);
-  if (hash(col, 235) < 0.35) return 0; // nicht jede Spalte hat einen Stamm
+  if (hash(col, 235) < 0.6) return 0; // nur wenige Spalten haben einen Stamm
   const ph = hash(col, 236) * TAU,
     cx = col * 96 + 48 + Math.sin((v / H) * TAU * 2 + ph) * 22 + Math.sin((v / H) * TAU * 5 + ph * 2) * 6,
     d = Math.abs(u - cx),
@@ -1333,9 +1333,9 @@ function sunDrain(u, v, W, H) {
  * Boden der Sonnenkorona: Granulation der Photosphäre (gewölbte Plasmazellen, innen heller, die Fugen dazwischen
  * dunkelrot), lange dunkle Filamente und Sonnenflecken. Ab v0.5.33 bedrohlicher, aber nicht dunkler: Die Flecken
  * sind Schlünde mit einem Kranz bleicher Zähne, und durch das Plasma ziehen die schwarzen Saugadern des
- * Heliarchen mit glühendem Rand und hellen Knoten, in denen das abgezapfte Licht pocht. Die Zellmitten leuchten
- * etwas gelber als früher, damit der Sektor hell bleibt; das helle Licht von unten legt das Spiel selbst darüber
- * (js/sun.js).
+ * Heliarchen mit glühendem Rand und hellen Knoten, in denen das abgezapfte Licht pocht. Das Plasma ist dunkler
+ * (tiefes Rot statt Orange), damit die hellen Gegner aus Knochen und Gold davor klar zu sehen sind; das Licht von
+ * unten legt das Spiel selbst darüber (js/sun.js).
  */
 function sunFar(u, v, x, y, W, H) {
   // Schlund (Sonnenfleck): schwarzer Rachen, am Rand ein Kranz bleicher Zähne nach innen, darum die Penumbra
@@ -1363,12 +1363,12 @@ function sunFar(u, v, x, y, W, H) {
   // Granulation: Plasmazellen mit heller Mitte, tiefe Fugen dazwischen
   const c = bgCell(u, v, 10, W, H, 245),
     e = c.d2 - c.d1;
-  if (e < 0.7) return rampPick(RGB.umbra, 0.3, x, y, 1, 3);
+  if (e < 0.7) return rampPick(RGB.umbra, 0.15, x, y, 0, 2);
   const glow = bgFbm(u, v, 160, 2, W, H, 246),
-    val = 0.18 + bgBulge(e, 4) * 0.26 + (glow - 0.5) * 0.3 + hash(c.id, 247) * 0.06;
-  // Einzelne Zellen kochen hell auf (Fackeln)
-  if (hash(c.id, 248) > 0.985 && e > 2) return rampPick(RGB.solar, 0.6 + bgBulge(e, 4) * 0.3, x, y, 2, 5);
-  return rampPick(RGB.solar, val, x, y, 0, 4);
+    val = 0.04 + bgBulge(e, 4) * 0.22 + (glow - 0.5) * 0.28 + hash(c.id, 247) * 0.05;
+  // Einzelne Zellen kochen hell auf (Fackeln), selten
+  if (hash(c.id, 248) > 0.992 && e > 2) return rampPick(RGB.solar, 0.5 + bgBulge(e, 4) * 0.25, x, y, 2, 4);
+  return rampPick(RGB.solar, val, x, y, 0, 2);
 }
 
 /**
@@ -1380,7 +1380,7 @@ function sunFar(u, v, x, y, W, H) {
 function sunMid(u, v, x, y, W, H) {
   // Gerippe: senkrechte Wirbelsäule, Rippen biegen sich nach unten (zum Stern hin)
   const bc = bgCell(u, v, 160, W, H, 255);
-  if (hash(bc.id, 256) > 0.55) {
+  if (hash(bc.id, 256) > 0.75) {
     const len = 14 + hash(bc.id, 257) * 10,
       dx = bc.dx,
       dy = bc.dy,
@@ -1389,7 +1389,7 @@ function sunMid(u, v, x, y, W, H) {
       rib = Math.abs(k) <= len / 5 - 1 && Math.abs(dx) < 12 - Math.abs(k) * 1.2 && Math.abs(dy - k * 5 - dx * dx * 0.035) < 0.9;
     if (spine || rib) {
       const lit = rib ? dy - k * 5 - dx * dx * 0.035 > 0.2 : Math.abs(((dy % 3) + 3) % 3 - 1.5) < 0.5;
-      return [...rampPick(RGB.glareBone, lit ? 0.75 : 0.35, x, y, 1, 5), 255];
+      return [...rampPick(RGB.glareBone, lit ? 0.45 : 0.15, x, y, 0, 3), 255]; // gedämpft: keine Verwechslung mit Gegnern
     }
     // Schatten des Gerippes nach oben
     if (Math.abs(dx) < 12 && dy < -len && dy > -len - 16) return [0, 0, 0, 60];
@@ -1409,7 +1409,7 @@ function sunMid(u, v, x, y, W, H) {
   if (hash(Math.floor(u), Math.floor(v) + 2500) > 0.998) return [...BG_LIT.sunHot, 230];
   // Protuberanzen: Bogen-Rauschen (gestreckte Grate), außen rot, innen gold, halbdurchsichtig
   const arc = bgRidge(u * 0.7 + Math.sin(v / 40) * 8, v, 80, 2, W, H, 254);
-  if (arc > 0.95) return [...rampPick(RGB.solar, 0.4 + (arc - 0.95) * 10, x, y, 2, 5), Math.round(70 + (arc - 0.95) * 2400)];
+  if (arc > 0.96) return [...rampPick(RGB.solar, 0.35 + (arc - 0.96) * 10, x, y, 2, 4), Math.round(50 + (arc - 0.96) * 2000)];
   return null;
 }
 

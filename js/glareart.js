@@ -31,11 +31,9 @@
 
 /* ---------- 1. Rampen, Farben und Form-Helfer ---------- */
 
-// Ausgebleichter Knochen: warmes Elfenbein, die dunklen Stufen bräunlich verbrannt, damit Risse und Poren lesbar
-// bleiben; dazu Blattgold, das im Sternlicht fast weiß aufleuchtet
-RAMP.glareBone = ['#1a0f09', '#3c2a1c', '#6a5238', '#a08660', '#d4c092', '#fbf0d0'];
-RAMP.glareGold = ['#2a1404', '#5c3208', '#9c6210', '#d89c22', '#ffd452', '#fff6c4'];
-for (const k of ['glareBone', 'glareGold']) RGB[k] = RAMP[k].map(rgbOf);
+// Rampen RAMP.glareBone (ausgebleichter Knochen: warmes Elfenbein, die dunklen Stufen bräunlich verbrannt) und
+// RAMP.glareGold (Blattgold, im Sternlicht fast weiß) stehen samt RGB-Fassung in js/sprites.js, weil auch der
+// Heliarch (js/sectorart.js) sie braucht.
 
 /** Feste Farben: Augenhöhlen, Goldtränen, Strahlenkranz, Rußflecken, Fangfäden der Schädelglocke. */
 const GLARE_COL = {
