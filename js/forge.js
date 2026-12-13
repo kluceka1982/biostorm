@@ -310,7 +310,7 @@ SEC_EXT.push({
     switch (e.k) {
       case 'slag':
         gxGlow(x, y + 2, 12, '#ff6a2a', 0.3 + 0.15 * Math.sin(tt * 4 + e.x));
-        spr(SP.en_slag, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_slag'), e.x, e.y, { sh: 6, fl }); // Schmiededämonen-Variante (js/smeltart.js)
         return true;
       case 'ember':
         gxGlow(x, y, 6, '#ffb070', 0.6);
@@ -318,19 +318,20 @@ SEC_EXT.push({
         return true;
       case 'sparker':
         if (e.tel > 0) gxGlow(x, y - 4, 14, '#ffc24a', 0.8);
-        spr(SP.en_sparker, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_sparker'), e.x, e.y, { sh: 6, fl });
         return true;
       case 'magma':
       case 'mseg':
         // (Die Vorwarnung zeichnet above(), solange die Schlange noch versteckt ist)
         gxGlow(x, y, e.k == 'magma' ? 12 : 8, '#ff6a2a', 0.45);
-        spr(e.k == 'magma' ? SP.en_magma : SP.en_magmaSeg, e.x, e.y, { sh: 4, fl });
+        spr(nestSpr(e.k == 'magma' ? 'en_magma' : 'en_magmaSeg'), e.x, e.y, { sh: 4, fl });
+        smeltFx(e, x, y);
         return true;
       case 'hammer':
         if (e.st == 1 && ((tt * 14) | 0) % 2) gxGlow(x, y, 16, '#ffffff', 0.7);
         if (e.st == 1) for (let yy = y + 12; yy < LH; yy += 8) gxRect(snap(x), yy, 0.5, 3, '#ffc24a', 0.4);
         if (e.st == 2) gxLine(x, y - 14, x, y - 30, 3, '#ffb070', 0.35);
-        spr(SP.en_hammer, e.x, e.y, { sh: 6, fl });
+        spr(nestSpr('en_hammer'), e.x, e.y, { sh: 6, fl });
         return true;
       case 'roller':
         drawRoller(e, x, y, fl);

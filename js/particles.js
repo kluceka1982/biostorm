@@ -318,6 +318,7 @@ const pfxRing = (x, y, r, c, life = 0.45) => pfxAdd(PK.RING, x, y, 0, 0, life, {
 function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
   if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
+  if (mat == 'slag') return pfxSlag(x, y, n, big); // Schmiededämonen zerbersten in Schlacke und Funken
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);
@@ -362,6 +363,31 @@ function pfxInk(x, y, n, big) {
     const [vx, vy] = pfxDir(R(0, TAU), R(8, big ? 70 : 45));
     pfxAdd(PK.EMBER, x + R(-4, 4), y + R(-4, 4), vx, vy, R(0.6, 1.4), { c: Math.random() < 0.25 ? '#ff6ad5' : '#7ff0e0', d: 2 });
   }
+}
+
+/**
+ * Schlacke- und Funkenregen (ab v0.5.22, Abschuss der Schmiededämonen in der Glutschmiede, js/smeltart.js):
+ * Statt eines runden Feuerballs birst der Panzer: ein kurzer orangefarbener Blitz, Funken spritzen steil nach
+ * oben und regnen schwer zurück, dunkle Schlackebrocken fallen, ein paar Glutkörner steigen auf und nur wenig
+ * schwarzer Rauch. n = Stärke wie bei pfxExplosion, big = großer Gegner.
+ */
+function pfxSlag(x, y, n, big) {
+  pfxFlash(x, y, big ? 11 : 6, '#ffb84a', 0.07);
+  // Funkenregen: nach oben geschleudert, die Schwerkraft holt sie schnell zurück
+  for (let i = pfxN(n * 1.1); i-- > 0; ) {
+    const [vx, vy] = pfxDir(-Math.PI / 2 + R(-1.3, 1.3), R(80, big ? 320 : 220));
+    pfxAdd(PK.SPARK, x + R(-3, 3), y + R(-3, 3), vx, vy, R(0.45, big ? 1.2 : 0.8), {
+      c: Math.random() < 0.25 ? '#fff1c4' : Math.random() < 0.5 ? '#ffb84a' : '#ff7a26',
+      g: PFX_CFG.sparkGrav * 1.8,
+      d: 0.9,
+      s: Math.random() < (big ? 0.5 : 0.3) ? 2 : 1
+    });
+  }
+  // Schlackebrocken: schwer, fallen mit dem Boden zurück (Trümmer-Sprites der Glutschmiede)
+  pfxDebris(x, y, big ? 5 : 3, pfxMat(), 50, big ? 200 : 140, big ? 1.2 : 0.8);
+  pfxDrops(x, y, big ? 6 : 3, '#ff6a2a', Math.PI / 2, 1.2, 40, 150); // flüssige Glut tropft ab
+  pfxEmbers(x, y, n * 0.3, '#ffb070', big ? 16 : 8);
+  pfxSmoke(x, y, big ? 2 : 1, '#2a2220', big ? 12 : 6, big ? 1.1 : 0.7, big ? 1.4 : 0.9);
 }
 
 /** Schuss trifft einen Gegner: Funken (Metall) oder Schleimtropfen (Bio), zurück Richtung Schütze. */

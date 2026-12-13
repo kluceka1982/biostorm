@@ -1,4 +1,4 @@
-/* Biostorm · Erfrorene Gegner im Frostschweif (ab v0.5.22)
+/* Biostorm · Erfrorene Gegner im Frostschweif (ab v0.5.24)
    Im Frostschweif (ice) sehen die normalen Gegner aus wie Wesen, die im Kometeneis erfroren sind und trotzdem
    weiterfliegen: schwarzblaues, erfrorenes Fleisch mit violetten Frostbeulen, Eisnadeln, die aus dem Leib
    herauswachsen, eine Kruste aus Raureif auf der Oberseite, milchig tote Augen und eine Atemfahne aus Reif.
@@ -266,7 +266,7 @@ function buildRimeSprites() {
 }
 buildRimeSprites();
 
-/* ---------- Gletscherkrabbe der Erfrorenen (Mini-Boss, ab v0.5.22) ----------
+/* ---------- Gletscherkrabbe der Erfrorenen (Mini-Boss, ab v0.5.24) ----------
    Gleicher Aufbau und gleiche Lagen wie die alte Krabbe (js/sectorart.js, 68 × 52, alter Leib gestaucht über
    sprGrow), darum passen Trefferradius und Koop-Punkte weiter. Neu: Panzer aus Schwarzeis mit Reif an den Graten,
    Scheren und Stelzbeine aus erfrorenem Fleisch mit Eiskrallen, und ein Erfrorener steckt halb im Rückenpanzer:
@@ -427,7 +427,7 @@ function rimeFx(e, x, y) {
 /* ---------- 4. Abschuss: Eissplitter und Reifstaub ---------- */
 
 /**
- * Ein Erfrorener zerspringt (ab v0.5.22, statt Feuerball): heller, kalter Aufblitz, ein Schauer aus Eissplittern,
+ * Ein Erfrorener zerspringt (ab v0.5.24, statt Feuerball): heller, kalter Aufblitz, ein Schauer aus Eissplittern,
  * die zur Seite und nach unten fallen, erfrorene Brocken und eine Wolke aus Reifstaub, die langsam stehen bleibt.
  * n = Stärke wie bei pfxExplosion, big = großer Gegner.
  */

@@ -30,7 +30,7 @@ const RAMP = {
   // Frostschweif: blaues Kerneis (ice) und fast weißer Raureif (frost)
   ice: ['#08101e', '#142a48', '#24507a', '#3f84b0', '#7cc0e2', '#d4f2ff'],
   frost: ['#1a2436', '#33465f', '#566d8a', '#8aa3bd', '#c0d4e6', '#f2faff'],
-  // ab v0.5.20: blauschwarzes Gletschereis (rime) für Boden, Wände, Hindernisse und Gegner des Frostschweifs
+  // ab v0.5.24: blauschwarzes Gletschereis (rime) für Boden, Wände, Hindernisse und Gegner des Frostschweifs
   rime: ['#020409', '#050c18', '#0a1a2e', '#123050', '#22547c', '#4e8db8'],
   // Schiffsfriedhof: kalter, grünstichiger Rumpfstahl (hull) und verbrannter Lack (scorch)
   hull: ['#05070a', '#0e1317', '#1b2328', '#2d393e', '#4a5a5c', '#7d8c88'],
