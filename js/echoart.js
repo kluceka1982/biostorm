@@ -402,7 +402,15 @@ function buildEchoProps() {
       if (h) best = Un(best, h < 1.5 ? { h: h + hh * 0.5, c: '#f4eaff' } : Pt(h + hh * 0.4, RAMP.amethyst, { t: 1 }));
     }
     const r = Math.hypot(u, v) / artJag(u, v, seed, 8);
-    if (r < 1) best = Un(best, Pt((1 - r * r) * hh, RAMP.cavern, { t: vnoise(u * 5 + seed, v * 5) > 0.6 ? 1 : 0 }));
+    if (r < 1) {
+      // Schlund im Brocken (ab v0.5.33): Zahnkranz aus Glas, glühende Kehle; liegt unter den Kristallen
+      const q = Math.hypot(u + 0.12, v - 0.18) / 0.34;
+      if (q < 1 && !best) {
+        const c = echoMawPx(q, Math.atan2(v - 0.18, u + 0.12), 9, 0, 0);
+        return { h: (1 - r * r) * hh - (q < 0.85 ? 2 : 0), c: '#' + c.map(n => n.toString(16).padStart(2, '0')).join('') };
+      }
+      best = Un(best, Pt((1 - r * r) * hh, RAMP.cavern, { t: vnoise(u * 5 + seed, v * 5) > 0.6 ? 1 : 0 }));
+    }
     return best;
   };
   SP.rockE = mkSpr(24, 24, crystalRock(4, 10, 3));
@@ -519,31 +527,37 @@ function echoMid(u, v, x, y, W, H) {
 }
 
 /**
- * Vordergrund: Kristallbüschel wachsen vom Rand herein (je Büschel drei Nadeln im Fächer, die mittlere am längsten),
- * auf einer schmalen Gesteinskruste; Kante in Flieder, Grat hell. edge = Abstand zum Rand in Spielpixeln.
+ * Vordergrund (ab v0.5.33): Die Grotte hat ein Gebiss. Vom Rand ragen gebogene Fangzähne aus Glas herein, je
+ * Gruppe ein großer und zwei kleine, die Spitzen nach unten (zur Kamera) gekrümmt; sie sitzen auf einem Wulst aus
+ * dunklem Zahnfleisch. Kante in Flieder, Spitze fast weiß. edge = Abstand zum Rand in Spielpixeln.
  */
 function fgEcho(edge, right, u, v, x, y) {
-  if (edge < 2.5 + Math.sin(v * 0.09) * 1.2) return [...rampPick(RGB.cavern, 0.3, x, y, 0, 3), 255];
-  const k = Math.floor(v / 36);
-  if (hash(k, right ? 321 : 322) < 0.35) return null;
-  const len0 = 10 + hash(k, right ? 323 : 324) * 14;
+  const gum = 3 + Math.sin(v * 0.09) * 1.2;
+  if (edge < gum) return [...rampPick(edge < gum - 1.2 ? RGB.cavern : RGB.echoGum, 0.45, x, y, 0, 4), 255];
+  const k = Math.floor(v / 30);
+  if (hash(k, right ? 321 : 322) < 0.3) return null;
+  const len0 = 12 + hash(k, right ? 323 : 324) * 14;
   for (let j = -1; j <= 1; j++) {
-    const tilt = j * 0.42,
-      len = len0 * (j ? 0.7 : 1),
-      y0 = k * 36 + 18 + j * 4 + edge * Math.tan(tilt),
-      half = 3.2 * (1 - edge / len),
+    const len = len0 * (j ? 0.55 : 1),
+      t = (edge - gum) / len; // 0 am Zahnfleisch, 1 an der Spitze
+    if (t < 0 || t > 1) continue;
+    // Zahnmitte wandert zur Spitze hin nach unten (Krümmung), Breite nimmt zur Spitze ab
+    const y0 = k * 30 + 15 + j * 7 + t * t * len * 0.45,
+      half = (j ? 2.2 : 3.4) * (1 - t * 0.92),
       dy = v - y0;
-    if (edge > len || Math.abs(dy) > half) continue;
-    if (Math.abs(dy) > half - 0.6) return [...BG_LIT.lilac.map(c => c * 0.8), 255];
-    if (Math.abs(dy) < 0.5) return [...rampPick(RGB.amethyst, 0.85, x, y, 3, 5), 255];
-    return [...rampPick(dy < 0 ? RGB.amethyst : RGB.cavern, dy < 0 ? 0.5 : 0.35, x, y, 0, 4), 255];
+    if (Math.abs(dy) > half) continue;
+    if (t > 0.82) return [...BG_LIT.lilacHot, 255];
+    if (Math.abs(dy) > half - 0.6) return [...BG_LIT.lilac.map(c => c * 0.75), 255];
+    if (dy < -half * 0.2) return [...rampPick(RGB.amethyst, 0.8, x, y, 3, 5), 255];
+    return [...rampPick(RGB.amethyst, 0.4 + t * 0.2, x, y, 1, 4), 255];
   }
   return null;
 }
 
 /**
  * Wand: Amethyst-Kristalle mit schrägen Facetten und heller Lichtkante (wie beim Frostschweif), dazwischen einzelne
- * dunkle Gesteinsbrocken und eisblaue Glaszellen; hier und da ein klingendes Glimmen in den Kristallen.
+ * dunkle Gesteinsbrocken und eisblaue Glaszellen; hier und da ein klingendes Glimmen in den Kristallen. In manchen
+ * Gesteinszellen sitzt ein kleiner Schlund mit Glaszähnen (ab v0.5.33).
  */
 function wallEcho(u, v, x, y) {
   const W = WALL_TW,
@@ -554,6 +568,8 @@ function wallEcho(u, v, x, y) {
     kind = hash(c.id, 335), // Art der Zelle: Gestein, Glas oder Amethyst
     ramp = kind < 0.18 ? RGB.cavern : kind > 0.84 ? RGB.echoGlass : RGB.amethyst;
   if (e < 0.75) return rampPick(RGB.cavern, 0.05, x, y, 0, 1);
+  // Schlund in der Wand (ab v0.5.33): manche Gesteinszellen tragen ein kleines Maul mit Glaszähnen
+  if (kind < 0.3 && hash(c.id, 337) > 0.45 && c.d1 < 6) return echoMawPx(c.d1 / 6, Math.atan2(c.dy, c.dx), 9, x, y);
   // Lichtkante: hier wechselt beim Schritt nach oben links die Zelle
   if (cl.id != c.id && e < 2) return rampPick(ramp, 0.85, x, y, 2, 5);
   if (kind > 0.3 && hash(c.id, 333) > 0.9 && c.d1 < 1) return c.d1 < 0.5 ? BG_LIT.lilacHot : BG_LIT.lilac;

@@ -11,15 +11,15 @@
    Aufbau:
    1. Rampen, Farben und Form-Helfer (Schlund mit Zahnkranz, zugewachsenes Auge, Kristallnadel aus der Haut,
       Lauschhaut, bleiche Haut)
-   2. Sprites der Variante "V" (Verstummte Schreier): sporeV, jellyV, dartV, splitV, miniV und die
-      Grotten-Gegner en_flutterV, en_forkV, en_snailV/en_snailSoftV, en_geodeV, der Kristallweber
-      en_weaverV/en_weaverOpenV (Mini-Boss) und die Trümmer debrisV, alle als PNG in assets/manifest.js
+   2. Sprites der Variante "Y" (Blinde Schreier; V gehört der Singularität: rockV, debrisV): sporeY, jellyY, dartY, splitY, miniY und die
+      Grotten-Gegner en_flutterY, en_forkY, en_snailY/en_snailSoftY, en_geodeY, der Kristallweber
+      en_weaverY/en_weaverOpenY (Mini-Boss) und die Trümmer debrisY, alle als PNG in assets/manifest.js
    3. Bewegte Zusätze (howlFx): die Kehlen glühen im Takt der Grotte, auf jeden Schlag läuft ein dünner Schallring
       aus dem Maul
    4. Abschuss: der letzte Schrei (pfxHowl): Aufblitz in Rosa, drei Schallringe, Amethystsplitter, bleiche
       Fleischbrocken und violetter Staub
 
-   Haken: nestSpr() (js/nestart.js) wählt in der Echogrotte die Variante V; drawEnemy (js/render.js) und die
+   Haken: nestSpr() (js/nestart.js) wählt in der Echogrotte die Variante Y; drawEnemy (js/render.js) und die
    Zeichnung der Grotten-Gegner (js/echo.js) rufen danach howlFx(); killE (js/game.js) wählt das Material 'howl'
    für pfxExplosion (js/particles.js). Alle anderen Sektoren behalten ihre Gegner.
    Geladen nach js/echoart.js (braucht RAMP.amethyst/echoGlass/cavern und echoArtPx) und vor js/echo.js.
@@ -129,12 +129,12 @@ function howlSkin(u, v, h, s, t = 0) {
   return Pt(h, RAMP.howlSkin, { t });
 }
 
-/* ---------- 2. Sprites der Variante V ---------- */
+/* ---------- 2. Sprites der Variante Y ---------- */
 
 /** Erzeugt die Sprites der Schreier. Gleiche Bildgrößen wie Variante B bzw. die alten Grotten-Sprites. */
 function buildHowlSprites() {
   // Schreispore: bleicher Fleischball, dessen ganze Vorderseite ein runder Schlund ist; rundum brechen Nadeln heraus
-  SP.sporeV = mkSpr(12, 12, (u, v) => {
+  SP.sporeY = mkSpr(12, 12, (u, v) => {
     const maw = howlMaw(u, v, 0, 0.05, 0.42, 0.42, 4.5, 7);
     if (maw) return maw;
     for (let k = 0; k < 6; k++) {
@@ -148,7 +148,7 @@ function buildHowlSprites() {
 
   // Schreiqualle: bleiche, faltige Glocke ohne Augen (zwei zugewachsene Höhlen), unten ein breiter Schlund mit
   // Glaszähnen, aus der Kuppel brechen drei Nadeln. Die Fangfäden zeichnet drawEnemy in bleich bis dunkel.
-  SP.jellyV = mkSpr(18, 14, (u, v) => {
+  SP.jellyY = mkSpr(18, 14, (u, v) => {
     if (v > 0.45) return null;
     for (const [x0, x1, y1] of [[0, 0, -0.98], [-0.35, -0.62, -0.86], [0.35, 0.62, -0.86]]) {
       const n = howlNeedle(u, v, x0, -0.55, x1, y1, 0.1, 8);
@@ -169,7 +169,7 @@ function buildHowlSprites() {
 
   // Schreipfeil (16 Drehungen, Kopf bei +u): bleicher Aal, vorn ein aufgerissenes Maul (Keil mit Zahnreihen und
   // glühendem Rachen), zwei gerippte Lauschhäute als Flossen, eine Nadel auf dem Rücken
-  SP.dartV = Array.from({ length: 16 }, (_, k) =>
+  SP.dartY = Array.from({ length: 16 }, (_, k) =>
     mkSpr(12, 12, (u0, v0) => {
       const [u, v] = rot(u0, v0, (k / 16) * TAU);
       // Maul: Keil nach vorn, der Spalt öffnet sich bis zur Schnauze
@@ -188,7 +188,7 @@ function buildHowlSprites() {
 
   // Schreisack (Spalter): aufgedunsener, bleicher Sack; an den sechs Brutstellen sitzen kleine, schreiende Mäuler,
   // dazwischen brechen Nadeln heraus, in der Mitte eine große, zugewachsene Narbe
-  SP.splitV = mkSpr(22, 22, (u, v) => {
+  SP.splitY = mkSpr(22, 22, (u, v) => {
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + 0.4,
         m = howlMaw(u, v, Math.cos(a) * 0.55, Math.sin(a) * 0.55, 0.2, 0.2, 9, 6, a);
@@ -205,7 +205,7 @@ function buildHowlSprites() {
   });
 
   // Brut (aus dem Schreisack): kleiner bleicher Klumpen, fast nur Maul, drei Nadeln
-  SP.miniV = mkSpr(8, 8, (u, v) => {
+  SP.miniY = mkSpr(8, 8, (u, v) => {
     const maw = howlMaw(u, v, 0, 0.1, 0.5, 0.45, 4, 5);
     if (maw) return maw;
     for (const a of [-Math.PI / 2, -Math.PI / 2 - 2.1, -Math.PI / 2 + 2.1]) {
@@ -226,7 +226,7 @@ function buildHowlSprites() {
 function buildHowlGrotto() {
   // Schallflatterer: blinde Fledermaus, riesige gerippte Ohren nach oben, statt Augen ein Nasenblatt, darunter das
   // Maul mit Glaszähnen; Flügel aus dunkler Haut, Rippen bleich, Saum zerrissen
-  SP.en_flutterV = echoArtPx(16, 12, (x, y) => {
+  SP.en_flutterY = echoArtPx(16, 12, (x, y) => {
     const ax = Math.abs(x);
     // Ohren: spitze Fächer schräg nach oben außen
     const ear = sprSpike(ax, y, 1.2, -1.5, 3.4, -6, 1.6, 4);
@@ -250,7 +250,7 @@ function buildHowlGrotto() {
 
   // Schreisäule (Stimmgabelturm): Sockel aus bleichem Fleisch mit großem Schlund nach vorn, Stiel aus Knorpel,
   // statt der Glaszinken zwei lange, gekrümmte Fangzähne aus Amethyst; die Leuchtspitzen sitzen wie bisher oben
-  SP.en_forkV = echoArtPx(16, 20, (x, y) => {
+  SP.en_forkY = echoArtPx(16, 20, (x, y) => {
     const ax = Math.abs(x);
     // Zinken: leicht nach innen gebogen, mit Kerben an der Innenseite
     if (y <= -1.5 && y > -9.5) {
@@ -305,12 +305,12 @@ function buildHowlGrotto() {
     }
     return null;
   };
-  SP.en_snailV = echoArtPx(20, 20, snail(0));
-  SP.en_snailSoftV = echoArtPx(20, 20, snail(1));
+  SP.en_snailY = echoArtPx(20, 20, snail(0));
+  SP.en_snailSoftY = echoArtPx(20, 20, snail(1));
 
   // Schreiknolle (Drusenauge): bleiche Fleischbeule an der linken Wand (rechts gespiegelt), rechts der Schlund mit
   // einem Kranz aus Glaszähnen; das glühende "Auge" zeichnet js/echo.js weiter darüber (jetzt die Kehle)
-  SP.en_geodeV = echoArtPx(20, 20, (x, y) => {
+  SP.en_geodeY = echoArtPx(20, 20, (x, y) => {
     const lump = ell(x, y, -3, 0, 10, 9.5, 9);
     if (!lump) return null;
     const maw = howlMaw(x, y, 3, 0, 5.2, 6.2, lump, 11);
@@ -324,7 +324,7 @@ function buildHowlGrotto() {
   });
 
   // Trümmer: bleiche Fleischbrocken mit einer Kante aus Amethyst
-  SP.debrisV = [0, 1, 2, 3].map(f =>
+  SP.debrisY = [0, 1, 2, 3].map(f =>
     pfxChunk(f + 81, RAMP.howlSkin, RAMP.amethyst, (u, v, k) => (k % 2 == 0 && Math.hypot(u + 0.2, v + 0.2) < 0.16 ? HOWL_COL.tooth : null))
   );
 }
@@ -420,8 +420,8 @@ function buildHowlWeaver() {
     }
     return best;
   };
-  SP.en_weaverV = echoArtPx(88, 64, weaver(0));
-  SP.en_weaverOpenV = echoArtPx(88, 64, weaver(1));
+  SP.en_weaverY = echoArtPx(88, 64, weaver(0));
+  SP.en_weaverOpenY = echoArtPx(88, 64, weaver(1));
 }
 
 buildHowlSprites();
@@ -503,8 +503,19 @@ function pfxHowl(x, y, n, big) {
       s: Math.random() < (big ? 0.45 : 0.2) ? 2 : 1
     });
   }
-  // Bleiche Fleischbrocken
-  pfxDebris(x, y, big ? 4 + n / 8 : 2, { debris: 'debrisV' }, 50, big ? 200 : 130, big ? 1.3 : 0.9);
+  // Bleiche Fleischbrocken; frisch glühen sie rosa statt orange (hc)
+  for (let i = pfxN(big ? 4 + n / 8 : 2); i-- > 0; ) {
+    const [vx, vy] = pfxDir(R(0, TAU), R(50, big ? 200 : 130));
+    pfxAdd(PK.DEBRIS, x, y, vx, vy, R(0.6, 1) * (big ? 1.3 : 0.9), {
+      c: 'debrisY',
+      f: (Math.random() * 4) | 0,
+      s: R(0.6, 1.1),
+      d: 1.4,
+      w: R(-9, 9),
+      hc: HOWL_COL.throat,
+      drift: PFX_CFG.scroll
+    });
+  }
   // Violetter Staub, der langsam stehen bleibt
   for (let i = pfxN(big ? 5 : 3); i-- > 0; ) {
     const [vx, vy] = pfxDir(R(0, TAU), R(10, big ? 50 : 28));
