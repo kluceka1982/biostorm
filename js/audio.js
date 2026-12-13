@@ -547,22 +547,32 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Glutschmiede: schwer und heiß, E-Phrygisch. Ambossschläge auf 2 und 4, galoppierender Bass,
-     knisternde Glut, ein Chor wie aus der Esse und ein rauer Sägezahn-Lead. */
+  /* Sektor · Glutschmiede (ab v0.5.23 härter, passend zum Ambossfürsten): eine Höllenschmiede in E-Phrygisch,
+     126 BPM. Der Blasebalg atmet, schwere Schmiedehämmer schlagen im 3-3-2-Takt (smeltHammer, js/smeltart.js),
+     abgedämpfte, verzerrte Riffs (smeltChug) über dem Doppel-Kick, Ambossschläge auf 2 und 4, knisternde Glut.
+     Der Mittelteil holt Chor und knurrenden Bass-Drone dazu, der Schlussteil schmiedet ohne Lead weiter. */
   lv6: {
-    bpm: 108,
+    bpm: 126,
     lead: 'sawtooth',
-    cut: 1500,
+    cut: 1700,
+    order: [0, 1, 2, 1, 3],
     parts: [
-      { ch: 'Em F Em D', play: 'drone kickHalf anvil ember wind' },
+      { ch: 'Em Em F Em', play: 'drone smeltBellows smeltHammer ember kickHalf' },
       {
         ch: 'Em F Em D Em F G F',
-        play: 'kick snare bass16 anvil ember choir lead',
+        play: 'kick8 snare smeltChug smeltHammer anvil ember lead',
         mel:
           'E5 - - - F5 - E5 - | D5 - - - - - . . | B4 - - - E5 - G5 - | F#5 - - - - - . . |' +
           'G5 - - - F5 - E5 - | F5 - - - A5 - - - | B5 - A5 - G5 - F5 - | E5 - - - - - - -'
       },
-      { ch: 'C D Em Em', play: 'drone pad choir anvil tom riser' }
+      {
+        ch: 'C D Em Em C D F Em',
+        play: 'kick snare dist choir smeltChug smeltHammer anvil stab lead',
+        mel:
+          'G5 - - - - - E5 - | A5 - - - F#5 - - - | B5 - - - - - . . | B5 - C6 - B5 - G5 - |' +
+          'G5 - - - - - E5 - | A5 - - - F#5 - D5 - | F5 - - - - - E5 - | E5 - - - - - - -'
+      },
+      { ch: 'Em F Em F', play: 'kick8 tom dist smeltBellows smeltHammer smeltChug anvil riser' }
     ]
   },
 

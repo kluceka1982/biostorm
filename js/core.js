@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.22';
+const VERSION = '0.5.23';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.22';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.23',
+    date: '2026-12-13',
+    title: 'Hämmer in der Esse',
+    notes: [
+      'In der Glutschmiede wird jetzt geschmiedet: Der Blasebalg atmet, schwere Hämmer fallen im stolpernden Takt, und verzerrte Riffs walzen über den Doppelschlag der Trommeln.',
+      'Wenn der Chor aus der Esse einsetzt, knurrt darunter das Eisen.'
+    ]
+  },
   {
     v: '0.5.22',
     date: '2026-12-13',
