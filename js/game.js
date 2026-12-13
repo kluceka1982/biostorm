@@ -724,7 +724,8 @@ function killE(e, by) {
   // Erfrorenen in Eissplitter und Reifstaub (pfxShatter, js/rimeart.js), in der Singularität stürzen die
   // Verschlungenen in sich zusammen und werden zum Loch hin zerrissen (pfxCrush, js/spagart.js), im Schiffsfriedhof
   // explodieren die Wiedergänger mit Rostplatten und Rostwolke (pfxRustBlast, js/hulkart.js), in der Station
-  // Kerberos sterben die Kettenhunde im Kurzschluss (pfxShort, js/kerbart.js), sonst Explosion
+  // Kerberos sterben die Kettenhunde im Kurzschluss (pfxShort, js/kerbart.js), in der Vorläufergruft zerfallen die
+  // Gebundenen zu Staub, ihre Seele steigt auf (pfxCryptDust, js/cryptart.js), sonst Explosion
   const mat = e.mini
     ? undefined
     : abyssOn()
@@ -739,7 +740,9 @@ function killE(e, by) {
               ? 'rust'
               : kerbOn()
                 ? 'short'
-                : undefined;
+                : cryptOn()
+                  ? 'dust'
+                  : undefined;
   explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, mat);
   sfx('boom', big);
   comboHit(e.x, e.y);

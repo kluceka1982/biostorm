@@ -14,8 +14,11 @@
 /** Obsidian (fast schwarz mit kaltem Glanz) und Runenlicht (Türkis bis Weiß). */
 RAMP.obsid = ['#030405', '#090d11', '#121a20', '#1e2b33', '#33505a', '#6a96a0'];
 RAMP.rune = ['#021412', '#06302a', '#0d5a4c', '#18a58a', '#2af0c8', '#c8fff0'];
+/** Grabbinden (ab v0.5.33): vergilbtes Leinen von fast schwarz (Falten) bis knochenhell (Licht auf der Wicklung). */
+RAMP.relicLinen = ['#120e0a', '#2c2218', '#4d3f2e', '#76644b', '#a08b6a', '#cdbb95'];
 RGB.obsid = RAMP.obsid.map(rgbOf);
 RGB.rune = RAMP.rune.map(rgbOf);
+RGB.relicLinen = RAMP.relicLinen.map(rgbOf);
 /** Leuchtfarben: Runen, heller Kern, Fluch (rot) und das kalte Mondlicht. */
 const RELIC_GLOW = '#2af0c8',
   RELIC_HOT = '#c8fff0',
@@ -444,12 +447,35 @@ function buildRelicMapSprite() {
 /* ---------- Hintergründe (über BG_GEN, BG_WALL_EXT, BG_FG_EXT in js/backgrounds.js) ---------- */
 
 /**
- * Boden der Gruft: große Obsidianplatten (48 × 48 Spielpixel) mit gebrochenen Kanten, Licht von oben links,
- * dazwischen Fugen, in denen Runenkanäle leise türkis glimmen. Manche Platten tragen ein eingraviertes Zeichen,
- * Staubfelder (Mondstaub, kalt grau) dämpfen das Bild.
+ * Gewickelter Toter von oben (ab v0.5.33), Mitte bei (0, 0) in Spielpixeln, Kopf oben bei -L * 0.42, Länge L:
+ * Kopf, Schultern, nach unten schmaler werdender Leib, die Wicklung als schräge Streifen. Liefert 0 (außerhalb),
+ * 1 (Binde hell), 2 (Bindenkante dunkel), 3 (glimmender Augenschlitz). Für Grabnischen im Boden und in der Wand.
+ */
+function relicMummy(px, py, L) {
+  const hy = -L * 0.38, // Mitte des Kopfs
+    hr = L * 0.13;
+  if (Math.hypot(px / (hr * 0.85), (py - hy) / hr) < 1) {
+    if (Math.abs(py - hy + hr * 0.1) < 0.7 && Math.abs(Math.abs(px) - hr * 0.38) < hr * 0.26) return 3;
+    return ((py - hy + 9) % 2.2) < 0.7 ? 2 : 1;
+  }
+  const t = (py - hy - hr) / (L * 0.82); // 0 an den Schultern, 1 an den Füßen
+  if (t < 0 || t > 1) return 0;
+  const half = L * (0.17 - t * 0.1) + (t < 0.12 ? L * 0.03 : 0);
+  if (Math.abs(px) > half) return 0;
+  // Arme vor der Brust gekreuzt, sonst schräge Wicklung
+  if (t > 0.18 && t < 0.42 && Math.abs(py - hy - hr - L * 0.24 - Math.abs(px) * 0.6) < 0.8) return 2;
+  return (((py + px * 0.45 + 40) % 2.6) + 2.6) % 2.6 < 0.8 ? 2 : 1;
+}
+
+/**
+ * Boden der Gruft: große Obsidianplatten (40 × 40 Spielpixel, nahtlos über 480 × 640) mit gebrochenen Kanten,
+ * Licht von oben links, dazwischen Fugen, in denen Runenkanäle leise türkis glimmen. Manche Platten tragen ein
+ * eingraviertes Zeichen. Ab v0.5.33 bedrohlicher (Stil des Obsidiankolosses): lange Lichtrisse ziehen quer über
+ * die Platten, manche Platten sind offene Gräber, in denen ein Gebundener liegt (helle Binden, glimmende Augen),
+ * im Mondstaub liegen Langschädel der Vorläufer. Staubfelder (Mondstaub, kalt grau) halten das Bild hell genug.
  */
 function relicFar(u, v, x, y, W, H) {
-  const S = 48,
+  const S = 40,
     cx = Math.floor(u / S),
     cy = Math.floor(v / S),
     lu = u - cx * S,
@@ -459,6 +485,15 @@ function relicFar(u, v, x, y, W, H) {
     id = (((cx % gw) + gw) % gw) + (((cy % gh) + gh) % gh) * gw,
     dust = bgFbm(u, v, 160, 3, W, H, 301),
     edge = Math.min(lu, lv, S - lu, S - lv);
+  // Lichtriss: schmale, verzweigte Spalte quer über die Platten, aus der Tiefe dringt Runenlicht
+  // (nur in einem Teil der Fläche, damit nicht der ganze Boden zerrissen wirkt)
+  if (bgFbm(u, v, 200, 2, W, H, 313) > 0.56) {
+    // Sprungnetz wie in Glas: Kanten eines Zellrauschens, leicht verwackelt, damit sie gezackt wirken
+    const c = bgCell(u + (pn(u / 5, v / 5, W / 5, H / 5) - 0.5) * 4, v, 52, W, H, 309),
+      e = c.d2 - c.d1;
+    if (e < 0.55) return rampPick(RGB.rune, 0.9, x, y, 3, 5);
+    if (e < 1.4) return rampPick(RGB.rune, 0.1, x, y, 0, 2);
+  }
   // Fuge mit Runenkanal (nur entlang mancher Kanten leuchtend)
   if (edge < 1.6) {
     const lit = bgRidge(u, v, 80, 2, W, H, 302) > 0.8;
@@ -467,19 +502,45 @@ function relicFar(u, v, x, y, W, H) {
       : rampPick(RGB.obsid, 0, x, y, 0, 0);
   }
   // Fase: oben/links hell (Licht), unten/rechts dunkel
-  if (edge < 3.2) return rampPick(RGB.obsid, lu < 3.2 || lv < 3.2 ? 0.55 : 0.1, x, y, 0, 4);
+  if (edge < 3.2) return rampPick(RGB.obsid, lu < 3.2 || lv < 3.2 ? 0.6 : 0.12, x, y, 0, 4);
+  // Offenes Grab: dunkle Grube mit hellem Rand, darin ein Gebundener
+  if (hash(id, 310) > 0.93) {
+    const pu = lu - S / 2,
+      pv = lv - S / 2;
+    if (Math.abs(pu) < 10 && Math.abs(pv) < 16) {
+      if (Math.abs(pu) > 8.8 || Math.abs(pv) > 14.8) return rampPick(RGB.obsid, pu < -8.8 || pv < -14.8 ? 0.15 : 0.7, x, y, 0, 5);
+      const m = relicMummy(pu, pv + 1, 26);
+      if (m == 3) return BG_LIT.rune;
+      if (m) return rampPick(RGB.relicLinen, m == 2 ? 0.25 : 0.62 - pv * 0.008, x, y, 1, 5);
+      return rampPick(RGB.obsid, 0, x, y, 0, 1);
+    }
+  }
   // Eingraviertes Zeichen in der Plattenmitte
-  if (hash(id, 303) > 0.72 && relicGlyph((lu - S / 2) / 11, (lv - S / 2) / 11, Math.floor(hash(id, 304) * 8), 0.14))
-    return rampPick(RGB.rune, hash(id, 305) > 0.5 ? 0.35 : 0.15, x, y, 0, 3);
+  if (hash(id, 303) > 0.7 && relicGlyph((lu - S / 2) / 10, (lv - S / 2) / 10, Math.floor(hash(id, 304) * 8), 0.14))
+    return rampPick(RGB.rune, hash(id, 305) > 0.5 ? 0.4 : 0.18, x, y, 0, 3);
+  // Langschädel der Vorläufer im Staub
+  if (dust > 0.55) {
+    const c = bgCell(u, v, 56, W, H, 308);
+    if (hash(c.id, 311) > 0.72) {
+      const [p, q] = rot(c.dx, c.dy, hash(c.id, 312) * TAU),
+        sk = (p / 3.2) ** 2 + ((q + 1.5) / 5.5) ** 2; // nach hinten lang gezogener Hinterkopf
+      if (sk < 1) {
+        if (Math.hypot(Math.abs(p) - 1.3, q - 2) < 0.95) return rampPick(RGB.obsid, 0, x, y, 0, 0); // Augenhöhlen
+        return rampPick(RGB.relicLinen, 0.85 - sk * 0.3 - (p > 0 ? 0.15 : 0), x, y, 2, 5);
+      }
+      if (Math.abs(p) < 1.6 && q > 3 && q < 4.6) return rampPick(RGB.relicLinen, 0.4, x, y, 1, 4); // Kiefer
+    }
+  }
   // Glasiger Glanz: schräge Streifen, je Platte anders geneigt
   const gl = Math.sin((lu * 0.7 + lv) * 0.25 + hash(id, 306) * 6) * 0.5 + 0.5,
-    val = 0.14 + hash(id, 307) * 0.12 + gl * 0.1 - (lv / S) * 0.06;
-  return rampPick(dust > 0.62 ? RGB.frost : RGB.obsid, dust > 0.62 ? 0.02 + (dust - 0.62) * 0.4 : val, x, y, 0, dust > 0.62 ? 1 : 4);
+    val = 0.18 + hash(id, 307) * 0.12 + gl * 0.12 - (lv / S) * 0.06;
+  return rampPick(dust > 0.6 ? RGB.frost : RGB.obsid, dust > 0.6 ? 0.06 + (dust - 0.6) * 0.6 : val, x, y, 0, dust > 0.6 ? 2 : 4);
 }
 
 /**
  * Schwebende Ebene: zerbrochene Monolithen und Säulenstümpfe, die über dem Boden treiben (mit Schatten),
- * dazu feiner Mondstaub. Manche Bruchstücke tragen eine leuchtende Rune.
+ * dazu feiner Mondstaub. Manche Bruchstücke tragen eine leuchtende Rune. Ab v0.5.33 sind ein Teil davon
+ * Obsidiansplitter wie aus der Krone des Kolosses: spitz, mit glimmender Spitze.
  */
 function relicMid(u, v, x, y, W, H) {
   const piece = (uu, vv) => {
@@ -488,16 +549,19 @@ function relicMid(u, v, x, y, W, H) {
     const a = (hash(c.id, 313) - 0.5) * 1.2,
       [p, q] = rot(c.dx, c.dy, a),
       w = 3 + hash(c.id, 314) * 3,
-      h = 8 + hash(c.id, 315) * 10;
-    if (Math.abs(p) > w || Math.abs(q) > h) return null;
-    // Bruchkante oben gezackt
-    if (q < -h + 3 * hash(Math.floor(p * 2) + c.id, 316)) return null;
-    return { p, q, w, h, id: c.id };
+      h = 8 + hash(c.id, 315) * 10,
+      spike = hash(c.id, 319) > 0.5; // Splitter statt Säulenstumpf
+    if (Math.abs(q) > h) return null;
+    if (spike) {
+      if (Math.abs(p) > w * Math.min(1, (q + h) / (h * 1.2))) return null; // läuft nach oben spitz zu
+    } else if (Math.abs(p) > w || q < -h + 3 * hash(Math.floor(p * 2) + c.id, 316)) return null; // Bruchkante oben gezackt
+    return { p, q, w, h, id: c.id, spike };
   };
   const k = piece(u, v);
   if (k) {
+    if (k.spike && k.q < -k.h * 0.75) return [...BG_LIT.rune, 255]; // glimmende Spitze
     if (Math.abs(k.p) < 0.7 && hash(k.id, 317) > 0.5 && Math.abs(k.q) < k.h * 0.6) return [...BG_LIT.rune, 255];
-    return [...rampPick(RGB.obsid, k.p < -k.w + 1.2 ? 0.6 : 0.2 - k.q * 0.01, x, y, 0, 5), 255];
+    return [...rampPick(RGB.obsid, k.p < -k.w * 0.4 ? 0.65 : 0.22 - k.q * 0.01, x, y, 0, 5), 255];
   }
   if (piece(u - 5, v - 7)) return [0, 0, 0, 110];
   const st = bgFbm(u + v * 0.15, v, 80, 3, W, H, 318);
@@ -520,6 +584,13 @@ function wallRelic(u, v, x, y) {
   if (lu < 0.7 || lv < 0.7) return rampPick(RGB.obsid, 0, x, y, 0, 0);
   if (lu < 1.6 || lv < 1.6) return rampPick(RGB.obsid, 0.6, x, y, 2, 5);
   if (lu > 15 || lv > 11) return rampPick(RGB.obsid, 0.05, x, y, 0, 2);
+  // Grabnische (ab v0.5.33): ein Stein fehlt, darin liegt quer ein Gebundener mit glimmenden Augen
+  if (hash(id, 324) > 0.86) {
+    const m = relicMummy(lv - 6, 8 - lu, 15); // quer liegend, Kopf rechts
+    if (m == 3) return BG_LIT.rune;
+    if (m) return rampPick(RGB.relicLinen, m == 2 ? 0.2 : 0.55, x, y, 1, 5);
+    return rampPick(RGB.obsid, 0, x, y, 0, 1);
+  }
   if (hash(id, 321) > 0.85 && relicGlyph((lu - 8) / 4.5, (lv - 6) / 4.5, id, 0.18))
     return hash(id, 322) > 0.4 ? BG_LIT.rune : rampPick(RGB.rune, 0.4, x, y, 1, 3);
   return rampPick(RGB.obsid, 0.18 + hash(id, 323) * 0.18 + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.12 - lv * 0.008, x, y, 0, 4);
@@ -527,14 +598,29 @@ function wallRelic(u, v, x, y) {
 
 /**
  * Vordergrund der Gruft: Pfeiler am Rand (wie im Mockup), dunkel mit einer gestrichelten Runenlinie, die
- * zur Feldmitte hin leuchtet; zwischen den Pfeilern ragen nur kurze Mauerkanten herein.
+ * zur Feldmitte hin leuchtet; zwischen den Pfeilern ragen nur kurze Mauerkanten herein. Ab v0.5.33 wachsen aus
+ * den Pfeilern Obsidiansplitter zur Feldmitte (glimmende Spitzen), dazwischen hängen zerfetzte Grabbinden.
  */
 function fgRelic(edge, right, u, v, x, y) {
   const k = Math.floor(v / 160),
     yy = v - k * 160,
     on = hash(k, right ? 331 : 332) > 0.35,
     len = on && yy > 30 && yy < 130 ? 16 : 4 + (hash(Math.floor(v / 12), right ? 333 : 334) > 0.6 ? 3 : 0);
-  if (edge > len) return null;
+  if (edge > len) {
+    // Splitterzähne an der Innenkante der Pfeiler: Dreiecke, die schräg nach unten zur Mitte zeigen
+    if (on && yy > 40 && yy < 124) {
+      const ty = (yy - 40) % 28,
+        tl = 9 * (1 - ty / 14);
+      if (ty < 14 && edge - len < tl) return edge - len > tl - 2 ? [...BG_LIT.rune, 255] : [...rampPick(RGB.obsid, ty < 3 ? 0.65 : 0.18, x, y, 0, 5), 255];
+    }
+    // Grabbinden: hängen an den kurzen Mauerkanten, wellen sich leicht
+    const r = Math.floor(v / 40),
+      rv = v - r * 40;
+    if (!on || yy < 24 || yy > 136)
+      if (hash(r, right ? 335 : 336) > 0.55 && Math.abs(edge - len - 3 - Math.sin(rv * 0.25 + r) * 1.5) < 1 && rv < 10 + hash(r, 337) * 26)
+        return [...rampPick(RGB.relicLinen, 0.6, x, y, 2, 5), 255];
+    return null;
+  }
   // Runenlinie: gestrichelt an der Innenkante des Pfeilers
   if (len > 10 && edge > len - 2.5 && edge < len - 1 && yy % 12 < 7) return [...BG_LIT.rune, 255];
   if (edge > len - 0.6) return [...rampPick(RGB.obsid, 0.7, x, y, 3, 5), 255];

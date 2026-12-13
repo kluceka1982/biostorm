@@ -300,6 +300,7 @@ function drawEnemy(e) {
     case 'mini':
       spr(nestSpr('mini', sk), e.x, e.y, { sh: 4, fl });
       spagFx(e, lx(e.x), lx(e.y));
+      cryptFx(e, lx(e.x), lx(e.y)); // Bindenrest der kleinen Gebundenen nur in der Vorläufergruft (js/cryptart.js)
       break;
     case 'jelly': {
       if (sk == 'B' && !rimeOn()) {
@@ -340,6 +341,7 @@ function drawEnemy(e) {
       spr(nestSpr('dart', sk)[k], e.x, e.y, { sh: 6, fl });
       smeltFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
+      cryptFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'barn': {
@@ -371,6 +373,7 @@ function drawEnemy(e) {
       hulkFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
+      cryptFx(e, lx(e.x), lx(e.y)); // Bindenenden und Seelenfunken der Gebundenen (js/cryptart.js)
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren
