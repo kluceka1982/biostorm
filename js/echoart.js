@@ -27,13 +27,13 @@ BG_LIT.lilac = rgbOf('#c89aff');
 BG_LIT.lilacHot = rgbOf('#f4eaff');
 BG_LIT.sonar = rgbOf('#9fe8ff');
 BG_LIT.sonarHot = rgbOf('#effcff');
-// Schlünde der Grotte (ab v0.5.34): glühende Kehle und dunkles Zahnfleisch um die Glaszähne
+// Schlünde der Grotte (ab v0.5.35): glühende Kehle und dunkles Zahnfleisch um die Glaszähne
 BG_LIT.throat = rgbOf('#ff8af0');
 RAMP.echoGum = ['#0a040c', '#1e0a1e', '#361232', '#52204a', '#74326a', '#9a4c8c'];
 RGB.echoGum = RAMP.echoGum.map(rgbOf);
 
 /**
- * Schlund im Boden oder in der Wand (ab v0.5.34): q = Abstand zur Mitte im Verhältnis zum Radius (0 bis 1),
+ * Schlund im Boden oder in der Wand (ab v0.5.35): q = Abstand zur Mitte im Verhältnis zum Radius (0 bis 1),
  * a = Winkel, n = Zahl der Glaszähne. Außen ein Kranz aus Glaszähnen, die nach innen zeigen, dahinter dunkles
  * Zahnfleisch, in der Mitte die glühende Kehle. x/y = Pixel (Raster). Liefert eine RGB-Farbe.
  */
@@ -403,7 +403,7 @@ function buildEchoProps() {
     }
     const r = Math.hypot(u, v) / artJag(u, v, seed, 8);
     if (r < 1) {
-      // Schlund im Brocken (ab v0.5.34): Zahnkranz aus Glas, glühende Kehle; liegt unter den Kristallen
+      // Schlund im Brocken (ab v0.5.35): Zahnkranz aus Glas, glühende Kehle; liegt unter den Kristallen
       const q = Math.hypot(u + 0.12, v - 0.18) / 0.34;
       if (q < 1 && !best) {
         const c = echoMawPx(q, Math.atan2(v - 0.18, u + 0.12), 9, 0, 0);
@@ -474,7 +474,7 @@ buildEchoSprites();
 function echoFar(u, v, x, y, W, H) {
   const c = bgCell(u, v, 40, W, H, 301),
     e = c.d2 - c.d1;
-  // Schlund (ab v0.5.34, vorher Druse): ein Maul im Gestein, Kranz aus Glaszähnen, glühende Kehle. Um manche
+  // Schlund (ab v0.5.35, vorher Druse): ein Maul im Gestein, Kranz aus Glaszähnen, glühende Kehle. Um manche
   // Schlünde laufen Schallnarben: feine, ringförmige Risse, die der Schrei ins Gestein gesprengt hat.
   if (hash(c.id, 302) > 0.8) {
     const rr = 9 + hash(c.id, 303) * 7;
@@ -527,7 +527,7 @@ function echoMid(u, v, x, y, W, H) {
 }
 
 /**
- * Vordergrund (ab v0.5.34): Die Grotte hat ein Gebiss. Vom Rand ragen gebogene Fangzähne aus Glas herein, je
+ * Vordergrund (ab v0.5.35): Die Grotte hat ein Gebiss. Vom Rand ragen gebogene Fangzähne aus Glas herein, je
  * Gruppe ein großer und zwei kleine, die Spitzen nach unten (zur Kamera) gekrümmt; sie sitzen auf einem Wulst aus
  * dunklem Zahnfleisch. Kante in Flieder, Spitze fast weiß. edge = Abstand zum Rand in Spielpixeln.
  */
@@ -557,7 +557,7 @@ function fgEcho(edge, right, u, v, x, y) {
 /**
  * Wand: Amethyst-Kristalle mit schrägen Facetten und heller Lichtkante (wie beim Frostschweif), dazwischen einzelne
  * dunkle Gesteinsbrocken und eisblaue Glaszellen; hier und da ein klingendes Glimmen in den Kristallen. In manchen
- * Gesteinszellen sitzt ein kleiner Schlund mit Glaszähnen (ab v0.5.34).
+ * Gesteinszellen sitzt ein kleiner Schlund mit Glaszähnen (ab v0.5.35).
  */
 function wallEcho(u, v, x, y) {
   const W = WALL_TW,
@@ -568,7 +568,7 @@ function wallEcho(u, v, x, y) {
     kind = hash(c.id, 335), // Art der Zelle: Gestein, Glas oder Amethyst
     ramp = kind < 0.18 ? RGB.cavern : kind > 0.84 ? RGB.echoGlass : RGB.amethyst;
   if (e < 0.75) return rampPick(RGB.cavern, 0.05, x, y, 0, 1);
-  // Schlund in der Wand (ab v0.5.34): manche Gesteinszellen tragen ein kleines Maul mit Glaszähnen
+  // Schlund in der Wand (ab v0.5.35): manche Gesteinszellen tragen ein kleines Maul mit Glaszähnen
   if (kind < 0.3 && hash(c.id, 337) > 0.45 && c.d1 < 6) return echoMawPx(c.d1 / 6, Math.atan2(c.dy, c.dx), 9, x, y);
   // Lichtkante: hier wechselt beim Schritt nach oben links die Zelle
   if (cl.id != c.id && e < 2) return rampPick(ramp, 0.85, x, y, 2, 5);

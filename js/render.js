@@ -288,6 +288,7 @@ function drawEnemy(e) {
       rimeFx(e, lx(e.x), lx(e.y)); // Reifatem der Erfrorenen nur im Frostschweif (js/rimeart.js)
       smeltFx(e, lx(e.x), lx(e.y)); // Glut der Schmiededämonen nur in der Glutschmiede (js/smeltart.js)
       kerbFx(e, lx(e.x), lx(e.y)); // Linsen der Kettenhunde nur in der Station Kerberos (js/kerbart.js)
+      masqFx(e, lx(e.x), lx(e.y)); // glühende Augenschlitze der Maskenträger nur in der Trugbild-Bastion (js/masqart.js)
       break;
     case 'spore':
       spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
@@ -295,6 +296,7 @@ function drawEnemy(e) {
       else if (rimeOn()) rimeFx(e, lx(e.x), lx(e.y)); // kalter Reifschimmer
       else if (spagOn()) spagFx(e, lx(e.x), lx(e.y)); // Gezeitenfäden und glimmendes Auge (js/spagart.js)
       else if (kerbOn()) kerbFx(e, lx(e.x), lx(e.y)); // pulsierendes Linsentrio der Rotordrohne
+      else if (masqOn()) masqFx(e, lx(e.x), lx(e.y)); // Augenglimmen und Bildfehler der Maskenträger
       else if (howlOn()) howlFx(e, lx(e.x), lx(e.y)); // Kehle der Schreispore glüht im Takt (js/howlart.js)
       else gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
@@ -313,6 +315,8 @@ function drawEnemy(e) {
             ? SMELT_COL.tent
             : spagOn()
               ? SPAG_COL.tent
+              : masqOn()
+                ? MASQ_COL.tent // Kabelschleier der Maskenträger
               : howlOn()
                 ? HOWL_COL.tent // Echogrotte: bleiche Fangfäden der Schreiqualle (js/howlart.js)
                 : ['#55367d', '#342052', '#1d1030'];
@@ -337,6 +341,7 @@ function drawEnemy(e) {
       hulkFx(e, lx(e.x), lx(e.y)); // Lichter, Lecks und Funken der Wiedergänger nur im Schiffsfriedhof (js/hulkart.js)
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
+      masqFx(e, lx(e.x), lx(e.y));
       howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
       break;
     }
@@ -383,6 +388,7 @@ function drawEnemy(e) {
       hulkFx(e, lx(e.x), lx(e.y));
       spagFx(e, lx(e.x), lx(e.y));
       kerbFx(e, lx(e.x), lx(e.y));
+      masqFx(e, lx(e.x), lx(e.y));
       howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
       break;
     default:

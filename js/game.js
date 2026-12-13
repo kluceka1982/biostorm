@@ -740,6 +740,8 @@ function killE(e, by) {
               ? 'rust'
               : kerbOn()
                 ? 'short'
+                : masqOn()
+                  ? 'derez'
                 : howlOn()
                   ? 'howl'
                   : undefined;

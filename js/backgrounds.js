@@ -1303,7 +1303,29 @@ function voidMid(u, v, x, y, W, H) {
 
 /* Rampen RGB.neon (Festungsmetall) und RGB.holo (Cyan-Licht) stehen in js/holoart.js; die Ebenen entstehen erst
    beim ersten Zeichnen, dann sind sie da. */
-const BG_HOLO = { tile: 40, neon: rgbOf('#ff5ad8'), neonHot: rgbOf('#ffd0f4'), cyan: rgbOf('#78fff0') };
+const BG_HOLO = { tile: 40, neon: rgbOf('#ff5ad8'), neonHot: rgbOf('#ffd0f4'), cyan: rgbOf('#78fff0'), void: rgbOf('#0a0614') };
+
+/**
+ * Gesicht der Maskenträger als Relief oder Zeichnung (ab v0.5.34): (dx, dy) = Lage zur Mitte, rx/ry = Radien.
+ * Liefert null außerhalb, sonst { k, l }: k = 'rim' (Fuge um die Maske), 'eye' (Augenschlitz), 'mouth' (Mund),
+ * 'skin' (Fläche), l = Licht 0 … 1 aus der Wölbung (Licht von oben links).
+ */
+function bgMaskFace(dx, dy, rx, ry) {
+  const du = dx / rx,
+    dv = dy / ry,
+    w = 1 - Math.max(0, dv) * 0.28,
+    q = (du / w) ** 2 + dv ** 2;
+  if (q > 1) return null;
+  if (q > 0.86) return { k: 'rim', l: 0 };
+  for (const s of [-1, 1]) {
+    const ex = du - s * 0.38,
+      ey = dv + 0.16 + s * ex * 0.4;
+    if (Math.abs(ex) < 0.28 && Math.abs(ey) < 0.12 - Math.abs(ex) * 0.22) return { k: 'eye', l: 1 };
+  }
+  if (Math.abs(dv - 0.52) < 0.05 && Math.abs(du) < 0.24) return { k: 'mouth', l: 0 };
+  const z = Math.sqrt(1 - q);
+  return { k: 'skin', l: clamp(0.35 + (-du * 0.45 - dv * 0.55) * (1 - z) + z * 0.25, 0, 1) };
+}
 
 /**
  * Boden der Trugbild-Bastion: dunkle Bodenplatten im 40er-Raster mit Fase (Licht von oben links). In den Fugen
@@ -1316,6 +1338,19 @@ function holoFar(u, v, x, y, W, H) {
     tr = Math.floor(v / T),
     lu = u - tc * T,
     lv = v - tr * T;
+  // Gesichtsrelief (ab v0.5.34): selten (etwa jede fünfte Zelle) ist ein gestohlenes Gesicht in den Boden geprägt, groß, blass und mit
+  // glimmenden Augenschlitzen, als würde die Festung von unten zusehen
+  const fc = bgCell(u, v, 160, W, H, 261);
+  if (hash(fc.id, 262) > 0.8) {
+    const sz = 0.8 + hash(fc.id, 263) * 0.5,
+      f = bgMaskFace(fc.dx, fc.dy, 15 * sz, 19 * sz);
+    if (f) {
+      if (f.k == 'rim') return rampPick(RGB.neon, 0.02, x, y, 0, 1);
+      if (f.k == 'eye') return hash(fc.id, 264) > 0.3 ? (f.l > 0.5 && (x + y) % 3 == 0 ? BG_HOLO.neonHot : BG_HOLO.neon) : BG_HOLO.void;
+      if (f.k == 'mouth') return BG_HOLO.void;
+      return rampPick(RGB.masq, 0.18 + f.l * 0.55, x, y, 1, 4);
+    }
+  }
   // Projektionsring: Kreis aus Cyan mit Strichen nach innen
   const c = bgCell(u, v, 80, W, H, 231);
   if (hash(c.id, 232) > 0.75) {
@@ -1366,6 +1401,13 @@ function holoMid(u, v, x, y, W, H) {
   if (Math.abs(c.dx) > w || Math.abs(c.dy) > h) return null;
   const col = hash(c.id, 246) > 0.5 ? BG_HOLO.cyan : BG_HOLO.neon;
   if (Math.abs(c.dx) > w - 0.6 || Math.abs(c.dy) > h - 0.6) return [...col, 170];
+  // Jede zweite Tafel zeigt statt Zeichen ein Gesicht, das herüberstarrt (ab v0.5.34)
+  if (hash(c.id, 247) > 0.5) {
+    const f = bgMaskFace(c.dx, c.dy + 0.5, h * 0.7, h * 0.85);
+    if (f && f.k != 'skin') return [...col, f.k == 'eye' ? 230 : 150];
+    if (f) return [...col, 30 + f.l * 50];
+    return [...col, (y & 3) < 1 ? 34 : 14];
+  }
   const row = Math.floor((c.dy + h) / 2.5),
     glyph = Math.abs((c.dy + h) % 2.5) < 1 && hash(Math.floor((c.dx + w) / 1.5), row + c.id) > 0.45 && c.dx < w * (0.2 + hash(row, c.id) * 0.7);
   if (glyph) return [...col, 140];
@@ -1384,6 +1426,9 @@ function fgHolo(edge, right, u, v, x, y) {
     dy = v - y0;
   if (edge < 2) return [...rampPick(RGB.neon, 0.3, x, y, 0, 3), 255];
   if (!on || Math.abs(dy) > 3) return null;
+  // Kameraauge am Ende der echten Strebe (ab v0.5.34): Magenta-Linse in dunkler Fassung
+  const cam = Math.hypot(edge - len + 1, dy);
+  if (cam < 3) return cam < 1.2 ? [...BG_HOLO.neonHot, 255] : cam < 2 ? [...BG_HOLO.neon, 255] : [...BG_HOLO.void, 255];
   if (edge < len) {
     if (dy > 2.2) return [...BG_HOLO.neon, 255];
     return [...rampPick(RGB.neon, dy < -1.5 ? 0.6 : 0.25, x, y, 0, 4), 255];
@@ -1400,6 +1445,18 @@ function fgHolo(edge, right, u, v, x, y) {
 function wallHolo(u, v, x, y) {
   const lu = u % 16,
     lv = v % 24;
+  // Maskengalerie (ab v0.5.34): in manchen Platten hängt ein gestohlenes Gesicht, die Augen glimmen
+  const pc = Math.floor(u / 16),
+    pr = Math.floor(v / 24);
+  if (hash(pc + 31, pr + 7) > 0.55) {
+    const f = bgMaskFace(lu - 8, lv - 12, 5.5, 7.5);
+    if (f) {
+      if (f.k == 'rim') return RGB.neon[0];
+      if (f.k == 'eye') return BG_HOLO.neon;
+      if (f.k == 'mouth') return BG_HOLO.void;
+      return rampPick(RGB.masq, 0.15 + f.l * 0.6, x, y, 1, 5);
+    }
+  }
   if ((lu < 0.5 || lv < 0.5) && pn(u / 8, v / 8, WALL_TW / 8, WALL_TH / 8) > 0.55) return BG_HOLO.neon;
   return wallMech(u, v, x, y, RGB.neon);
 }
