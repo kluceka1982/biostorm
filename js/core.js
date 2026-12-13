@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.15';
+const VERSION = '0.5.16';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.15';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.16',
+    date: '2026-12-13',
+    title: 'Wo kein Licht hinreicht',
+    notes: [
+      'Der Tiefenschlund ist finster geworden. Unter euch klaffen lichtlose Schlünde, und was dort lebt, verrät sich nur durch Reihen kalter Leuchtpunkte.',
+      'Quallen ziehen Fäden mit glimmenden Ködern hinter sich her, an den Rändern tasten Peitschenfäden voller Nadelzähne nach euch.',
+      'Die treibenden Felsen tragen glimmende Wabenorgane, und Riegel aus Nadelzähnen versperren den Weg.'
+    ]
+  },
   {
     v: '0.5.15',
     date: '2026-12-13',

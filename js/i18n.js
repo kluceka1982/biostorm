@@ -818,6 +818,13 @@ const I18N = {
     'Embryos with glowing eyes twitch inside the spawn clusters, and stinging threads drift beneath the gas bladders.',
   'Wer getroffen wird, zerfließt in einer dunklen Tintenwolke, in der die letzten Lichter verlöschen.':
     'Whatever you hit dissolves into a dark cloud of ink as its last lights die out.',
+  'Wo kein Licht hinreicht': 'Where No Light Reaches',
+  'Der Tiefenschlund ist finster geworden. Unter euch klaffen lichtlose Schlünde, und was dort lebt, verrät sich nur durch Reihen kalter Leuchtpunkte.':
+    'The Abyss has gone dark. Lightless chasms yawn beneath you, and whatever lives down there betrays itself only by rows of cold, glowing points.',
+  'Quallen ziehen Fäden mit glimmenden Ködern hinter sich her, an den Rändern tasten Peitschenfäden voller Nadelzähne nach euch.':
+    'Jellyfish trail threads tipped with glowing lures, and from the edges, whip filaments bristling with needle teeth reach out for you.',
+  'Die treibenden Felsen tragen glimmende Wabenorgane, und Riegel aus Nadelzähnen versperren den Weg.':
+    'The drifting rocks bear glowing honeycomb organs, and barriers of needle teeth block the way.',
   'Der Leitrochen erwacht': 'The Storm Ray Awakens',
   'Aus dem Abgrund steigt ein Zitterrochen mit Nadelzähnen, Perlaugen und gekrümmten Hörnern, zwischen denen Funken springen. Seine Elektroorgane glühen auf, während er Ladung sammelt.':
     'A torpedo ray rises from the abyss, all needle teeth, pearl eyes and curved horns with sparks leaping between them. Its electric organs flare as it gathers charge.',

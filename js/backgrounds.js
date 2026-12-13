@@ -292,7 +292,7 @@ function bioMid(u, v, x, y, W, H) {
 /* ---------- Sektor 2: Tiefenschlund (Gasriese) ---------- */
 
 /**
- * Abgrund eines Gasriesen von oben (ab v0.5.15 düsterer, passend zum Leitrochen): Die Wolkenbänder sind kaum
+ * Abgrund eines Gasriesen von oben (ab v0.5.16 düsterer, passend zum Leitrochen): Die Wolkenbänder sind kaum
  * noch zu sehen, fast schwarzes Sturm-Violett, dazwischen tiefe Schlünde, in denen gar kein Licht mehr ist.
  * Türkis bleibt nur als dünne Strömungsfäden. Leben verrät sich allein über Licht: Reihen von Photophoren
  * ferner Tiefseewesen, selten ein Blitz tief unten, dazu fahler Tiefseeschnee.
@@ -1276,7 +1276,7 @@ function fgSun(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund im Tiefenschlund (ab v0.5.15): Peitschenfäden eines riesigen Tiefseewesens ragen vom Rand
+ * Vordergrund im Tiefenschlund (ab v0.5.16): Peitschenfäden eines riesigen Tiefseewesens ragen vom Rand
  * herein, fast schwarz mit feiner türkiser Kante. Auf der Mitte des Fadens läuft eine Reihe Photophoren,
  * nach außen stehen dünne Nadelzähne ab, am unteren Ende hängt ein Leuchtköder.
  * edge = Abstand zum Rand, Abschnitte von 240 Pixeln Höhe wie bei den anderen Themen.
@@ -1399,7 +1399,7 @@ function wallHive(u, v, x, y) {
 }
 
 /**
- * Wand im Tiefenschlund (ab v0.5.15): fast schwarzes, poröses Riffgestein aus großen gewölbten Platten.
+ * Wand im Tiefenschlund (ab v0.5.16): fast schwarzes, poröses Riffgestein aus großen gewölbten Platten.
  * Stellenweise wachsen Waben-Elektroorgane darauf (kleine Sechseck-Zellen mit dunklen Stegen, einzelne
  * Zellen glimmen türkis wie das Organ des Leitrochens), entlang mancher Plattenfugen laufen Photophoren-Reihen.
  */

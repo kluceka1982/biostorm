@@ -446,7 +446,7 @@ function buildTerrainSprites() {
     return Pt(h, vein(u * 0.5, v) ? RAMP.red : RAMP.flesh, { t: Math.abs(v) > edge * 0.7 ? -1 : 0 });
   });
   SP.gatedeep = mkSpr(16, 16, (u, v) => {
-    // Nadelzahn-Riegel (ab v0.5.15): dunkles Band aus Riffgestein, darauf je Glied ein Photophor,
+    // Nadelzahn-Riegel (ab v0.5.16): dunkles Band aus Riffgestein, darauf je Glied ein Photophor,
     // oben und unten ragen helle Nadelzähne heraus (oben mittig, unten versetzt, damit sie wie ein Gebiss greifen)
     const au = Math.abs(u);
     if (Math.abs(v) < 0.1 && au < 0.14) return { h: 7, c: au < 0.07 ? '#e6fbff' : '#7fe6d2' };

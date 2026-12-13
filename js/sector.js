@@ -1628,7 +1628,7 @@ const secBox = (u, v, rx, ry, hh) => {
 };
 
 /**
- * Schwebefels des Tiefenschlunds (ab v0.5.15, passend zum Leitrochen): fast schwarzes, poröses Gestein mit
+ * Schwebefels des Tiefenschlunds (ab v0.5.16, passend zum Leitrochen): fast schwarzes, poröses Gestein mit
  * einem Flecken Waben-Elektroorgan, dessen einzelne Zellen türkis glimmen, einer Reihe Photophoren am Rand
  * und ein paar dünnen Nadelzähnen, die kaum über die runde Form hinausstehen (die Trefferzone ist ein Kreis).
  * hh = Höhe der Kuppel, seed = Lage des Organs. Gilt für rockD (24 px) und rockXLD (48 px, js/terrain.js).
@@ -1936,7 +1936,7 @@ function buildSectorSprites() {
   SP.rockH = mkSpr(24, 24, (u, v) =>
     Pt(ell(u, v, 0, 0, 0.95, 0.95, 9) * (0.8 + 0.4 * vnoise(u * 4 + 7, v * 4)), vnoise(u * 3, v * 3 + 5) > 0.6 ? RAMP.flesh : RAMP.rust)
   );
-  // Schwebefels im Tiefenschlund (ab v0.5.15): fast schwarzes Riffgestein mit Waben-Elektroorgan (deepRock)
+  // Schwebefels im Tiefenschlund (ab v0.5.16): fast schwarzes Riffgestein mit Waben-Elektroorgan (deepRock)
   SP.rockD = mkSpr(24, 24, (u, v) => deepRock(u, v, 9, 11));
   // Kapsel im Tiefenschlund: Leuchtei mit dunkler, gerippter Schale; durch einen Spalt glimmt der türkise Kern
   SP.cratedeep = mkSpr(16, 16, (u, v) => {
