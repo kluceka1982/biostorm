@@ -600,49 +600,134 @@ function mechMid(u, v, x, y, W, H) {
   return null;
 }
 
-/* ---------- Sektor 4: Befallener Kern (Hive) ---------- */
+/* ---------- Sektor 4: Befallener Kern (Hive), ab v0.5.33 im Stil der Kern-Gegner ----------
+   Die Station ist zum größten Teil von kranker Biomasse überwuchert, passend zu den Kern-Gegnern und
+   -Hindernissen (js/nestart.js): verquollene Haut in Kern-Violett mit Blutergüssen (RGB.nestHive, nestBruise),
+   dunkle Adern, gelbe Pusteln mit schwachem Hof, Eitertaschen mit Larven und hier und da ein gelbes Schlitzauge
+   im Fleisch. Am Rand der Wucherung kriechen dicke Adern mit Knoten über die Rumpfplatten, und ein nasser
+   Schleimfilm liegt auf dem Metall. Die Rampen stehen in js/nestart.js (die Ebenen entstehen erst beim ersten
+   Gebrauch, dann ist sie geladen). Präfix hive. */
 
-/** Wie stark die Station bei (u, v) überwuchert ist (0 frei, > 0.55 ganz von Biomasse bedeckt). */
+/** Ab diesem Befallswert (bgInfest) liegt Biomasse statt Metall (vor v0.5.33: 0.56, jetzt mehr Fleisch). */
+const HIVE_FLESH = 0.52;
+
+/** Feste Farben des Kern-Bodens (RGB): Pustel (Rand, Eiter, Glanz), Larve, Auge (Lederhaut, Iris, Pupille). */
+const HIVE_COL = {
+  pustRim: rgbOf('#5a1a22'),
+  pus: rgbOf('#c8b84a'),
+  pusHot: rgbOf('#fff2a0'),
+  larva: rgbOf('#2a1a08'),
+  sclera: rgbOf('#cfc8a0'),
+  iris: rgbOf('#d8e05a'),
+  pupil: rgbOf('#140806'),
+  wet: rgbOf('#f0c8d8')
+};
+
+/** Wie stark die Station bei (u, v) überwuchert ist (0 frei, > HIVE_FLESH ganz von Biomasse bedeckt). */
 const bgInfest = (u, v, W, H) => bgFbm(u, v, 160, 3, W, H, 31) + (bgFbm(u, v, 40, 2, W, H, 32) - 0.5) * 0.3;
 
 /**
- * Befallener Kern: Rumpfplatten der Station, rostig und rot beleuchtet, über die eine
- * Biomasse aus Fleischzellen wächst. Am Rand der Wucherung kriechen Adern über das Metall.
+ * Gelbes Schlitzauge in einer Fleischzelle: (dx, dy) Versatz zur Zellmitte, r Radius. Dunkles Lid außen,
+ * gelbliche Lederhaut, gelbe Iris mit senkrechtem Schlitz, ein Glanzpunkt oben links. Liefert RGB oder null.
+ */
+function hiveEye(dx, dy, r, under) {
+  const q = Math.hypot(dx / r, dy / (r * 0.62)); // mandelförmig: breiter als hoch
+  if (q > 1.15) return null;
+  if (q > 0.92) return bgMix(under, HIVE_COL.pupil, 0.6); // geschwollenes Lid
+  const d = Math.hypot(dx, dy);
+  if (Math.hypot(dx + r * 0.22, dy + r * 0.2) < r * 0.12) return HIVE_COL.pusHot; // Glanz
+  if (Math.abs(dx) < r * 0.09 && Math.abs(dy) < r * 0.5) return HIVE_COL.pupil; // Schlitzpupille
+  if (d < r * 0.5) return bgMix(HIVE_COL.iris, HIVE_COL.pupil, d / r); // Iris, zum Rand dunkler
+  return bgMix(HIVE_COL.sclera, under, 0.25 + q * 0.35); // trübe Lederhaut mit roten Rändern
+}
+
+/**
+ * Biomasse des Kern-Bodens: gewölbte Wülste aus violetter und rosa Haut, Furchen mit Adern, in manchen
+ * Wülsten eine Pustel, eine Eitertasche mit Larven oder ein Auge. m = Befallswert (am Rand der Wucherung flacher).
+ */
+function hiveFlesh(u, v, x, y, W, H, m) {
+  const c = bgCell(u, v, 20, W, H, 33),
+    cl = bgCell(u - 0.75, v - 0.75, 20, W, H, 33),
+    e = c.d2 - c.d1,
+    h = bgBulge(e, 8),
+    light = (h - bgBulge(cl.d2 - cl.d1, 8)) * 2.4, // > 0: Fläche zeigt zum Licht (oben links)
+    flat = clamp((m - HIVE_FLESH) / 0.06, 0, 1), // am Rand der Wucherung flach auslaufen
+    kind = hash(c.id, 34);
+  // Furche zwischen den Wülsten: tiefes Blutergussrot
+  if (e < 1.1) return rampPick(RGB.nestBruise, 0.08, x, y, 0, 1);
+  // Haut des Wulstes: violett oder rosa, fleckig mit Blutergüssen
+  const bruise = bgFbm(u, v, 16, 2, W, H, 36) > 0.6,
+    ramp = bruise ? RGB.nestBruise : hash(c.id, 37) < 0.55 ? RGB.nestHive : RGB.flesh,
+    val = 0.16 + h * 0.36 * flat + light * 0.5 * flat,
+    skin = rampPick(ramp, val, x, y, 0, 5);
+  if (flat > 0.5) {
+    // Auge (selten): etwa jede vierzigste Zelle
+    if (kind > 0.965) {
+      const eye = hiveEye(c.dx, c.dy, 7, skin);
+      if (eye) return eye;
+    }
+    // Eitertasche mit Larven: dunkler Rand, trüber Eiter, darin gekrümmte Larvenschatten
+    if (kind > 0.9 && c.d1 < 5.6) {
+      if (c.d1 > 4.6) return HIVE_COL.pustRim;
+      for (let i = 0; i < 3; i++) {
+        const a = hash(c.id, 40 + i) * TAU,
+          lx = Math.cos(a) * 2.4,
+          ly = Math.sin(a) * 2.4;
+        if (Math.abs(Math.hypot(c.dx - lx, c.dy - ly) - 1.1) < 0.45) return HIVE_COL.larva;
+      }
+      if (Math.hypot(c.dx + 1.8, c.dy + 1.8) < 0.9) return HIVE_COL.pusHot; // nasser Glanz
+      return rampPick(RGB.nestPus, 0.45 + light * 0.3 - c.d1 * 0.05, x, y, 1, 5);
+    }
+    // Pustel mit schwachem gelbem Hof (die "Lichter" des Bodens)
+    if (kind > 0.72) {
+      const p = bgLamp(c.d1, 2.4, HIVE_COL.pus, HIVE_COL.pusHot, skin, x, y);
+      if (p) return c.d1 > 2.0 && c.d1 < 2.4 ? HIVE_COL.pustRim : p;
+    }
+  }
+  // Feine Adern quer über die Haut
+  if (bgRidge(u, v, 10, 2, W, H, 38) > 0.965) return rampPick(RGB.nestBruise, 0.12, x, y, 0, 2);
+  // Nasser Glanz auf den Kuppen zum Licht
+  if (light > 0.45 && h > 0.6 && hash(Math.floor(u), Math.floor(v) + 39) > 0.9) return HIVE_COL.wet;
+  return skin;
+}
+
+/**
+ * Befallener Kern: Rumpfplatten der Station, rostig und rot beleuchtet, fast überall überwuchert von
+ * Biomasse (hiveFlesh). Am Rand der Wucherung kriechen dicke Adern mit Knoten über das Metall, darunter
+ * liegt ein nasser violetter Schleimfilm.
  */
 function hiveFar(u, v, x, y, W, H) {
   const m = bgInfest(u, v, W, H);
-  if (m > 0.56) {
-    // Biomasse: Zellen wie im Brutnest, aber rötlich, mit korallenfarbenen Kernen
-    const c = bgCell(u, v, 20, W, H, 33),
-      cl = bgCell(u - 0.75, v - 0.75, 20, W, H, 33),
-      h = bgBulge(c.d2 - c.d1, 8),
-      light = (h - bgBulge(cl.d2 - cl.d1, 8)) * 2.4,
-      edge = clamp((m - 0.56) / 0.06, 0, 1); // am Rand der Wucherung flacher
-    let val = 0.12 + h * 0.34 * edge + light * 0.5 * edge;
-    if (c.d2 - c.d1 < 1) val *= 0.3;
-    if (hash(c.id, 34) > 0.78) {
-      const lit = bgLamp(c.d1, 1.8, BG_LIT.coral, BG_LIT.coralHot, rampPick(RGB.flesh, val, x, y), x, y);
-      if (lit) return lit;
-    }
-    return rampPick(RGB.flesh, val, x, y, 0, 4);
+  if (m > HIVE_FLESH) return hiveFlesh(u, v, x, y, W, H, m);
+  // Dicke, kriechende Adern auf dem Metall: je näher an der Wucherung, desto breiter
+  const vr = bgRidge(u, v, 40, 2, W, H, 35),
+    vw = 0.975 - (m - 0.38) * 0.55;
+  if (m > 0.38 && vr > vw) {
+    const t = (vr - vw) / (1 - vw); // 0 am Rand der Ader, 1 in der Mitte
+    // Knoten in der Ader: alle paar Pixel eine Pustel
+    if (t > 0.6 && hash(Math.floor(u / 8), Math.floor(v / 8) + 44) > 0.96) return t > 0.8 ? HIVE_COL.pusHot : HIVE_COL.pus;
+    return rampPick(RGB.nestHive, 0.15 + t * 0.55, x, y, 0, 5);
   }
-  // Kriechende Adern auf dem Metall in der Nähe der Wucherung
-  if (m > 0.44 && bgRidge(u, v, 40, 2, W, H, 35) > 0.97 - (m - 0.44) * 0.4)
-    return rampPick(RGB.flesh, 0.42, x, y, 1, 4);
-  // Metall: je näher an der Wucherung, desto rostiger
-  // Rost je ganze Platte: je näher die Plattenmitte an der Wucherung, desto wahrscheinlicher
+  if (m > 0.38 && vr > vw - 0.012) return rampPick(RGB.nestBruise, 0, x, y, 0, 0); // Schatten neben der Ader
+  // Metall: Rost je ganze Platte, je näher die Plattenmitte an der Wucherung, desto wahrscheinlicher
   const pc = Math.floor(u / BG_PLATE_W),
     pr = Math.floor(v / BG_PLATE_H),
     mc = bgInfest((pc + 0.5) * BG_PLATE_W, (pr + 0.5) * BG_PLATE_H, W, H),
     rusty = hash(pc, pr + 36) < 0.25 + (mc - 0.3) * 2.5,
-    ramp = rusty ? RGB.rust : RGB.metal;
-  return bgPlate(u, v, x, y, W, H, ramp, [BG_LIT.red, BG_LIT.redHot]);
+    plate = bgPlate(u, v, x, y, W, H, rusty ? RGB.rust : RGB.metal, [BG_LIT.red, BG_LIT.redHot]);
+  // Schleimfilm nahe der Wucherung: violett getönt und fleckig
+  const film = m - 0.4 + (bgFbm(u, v, 10, 1, W, H, 45) - 0.5) * 0.12;
+  if (film > 0) {
+    return bgMix(plate, RGB.nestHive[3], clamp(film * 5, 0, 0.55));
+  }
+  return plate;
 }
 
 /**
  * Rippenbögen des Kerns (ab v0.4.10, Finale bedrohlicher): Knochenrippen wachsen aus beiden Rändern zur Mitte und
  * enden spitz, die Mitte bleibt frei. Eine Rippe je 320 Pixel Strecke und Seite, links und rechts versetzt, damit
- * es wie das Innere eines riesigen Brustkorbs wirkt. Liefert eine Farbe, Schatten oder null.
+ * es wie das Innere eines riesigen Brustkorbs wirkt. Ab v0.5.33 steckt der Ansatz in einer violetten
+ * Fleischmanschette mit Adern. Liefert eine Farbe, Schatten oder null.
  */
 function hiveRib(u, v, W, H, x, y) {
   const P = 320, // Abstand der Rippen (640 / 2, damit die Ebene nahtlos kachelt)
@@ -657,6 +742,15 @@ function hiveRib(u, v, W, H, x, y) {
   // Abstand zur Mittellinie, periodisch über die Strecke
   let dv = (((v - yc) % P) + P) % P;
   if (dv > P / 2) dv -= P;
+  // Fleischmanschette am Ansatz: etwas dicker als der Knochen, wulstig, mit Adern und einer Pustel
+  const sleeve = 52 + Math.sin(dv * 0.7) * 5; // Länge der Manschette, ihr Ende franst aus
+  if (d < sleeve && Math.abs(dv) < th + 3) {
+    const s = dv / (th + 3),
+      ring = Math.sin(d * 0.5) * 0.08; // Querwülste
+    if (Math.hypot(d - 30, dv + 2) < 2.2) return [...(Math.hypot(d - 29.4, dv + 2.6) < 0.8 ? HIVE_COL.pusHot : HIVE_COL.pus), 255];
+    if (Math.abs(Math.sin(d * 0.21 + dv * 0.6)) < 0.08) return [...rampPick(RGB.nestBruise, 0.1, x, y, 0, 2), 255];
+    return [...rampPick(RGB.nestHive, 0.2 + (1 - s * s) * 0.4 - s * 0.15 + ring, x, y, 0, 5), 255];
+  }
   if (Math.abs(dv) < th) {
     const s = dv / th; // -1 oben bis 1 unten
     // Gelenk-Wulst alle paar Pixel, Licht von oben
@@ -667,23 +761,29 @@ function hiveRib(u, v, W, H, x, y) {
   return null;
 }
 
-/** Schwebende Ebene des befallenen Kerns: Rippenbögen, rostige Träger, umschlungen von Ranken. */
+/**
+ * Schwebende Ebene des befallenen Kerns: Rippenbögen, rostige Träger und darüber dicke violette Ranken mit
+ * Blutergüssen und gelben Pustelknoten; dazwischen ein fauliger violetter Dunst.
+ */
 function hiveMid(u, v, x, y, W, H) {
   const rib = hiveRib(u, v, W, H, x, y);
   if (rib && rib[3] == 255) return rib;
   const r = bgTendril(u, v, W, H, 41);
   if (r) {
-    const scale = bgFbm(u, v, 5, 1, W, H, 42) > 0.68 ? -0.12 : 0;
-    if (r.t > 0.5 && hash(Math.floor(u / 3), Math.floor(v / 3) + 700) > 0.99) return BG_LIT.coral;
-    return [...rampPick(RGB.flesh, 0.12 + r.t * 0.3 + r.lit * 0.35 + scale, x, y, 0, 4), 255];
+    // Pustelknoten auf dem Rücken der Ranke
+    if (r.t > 0.55 && hash(Math.floor(u / 6), Math.floor(v / 6) + 700) > 0.985)
+      return [...(r.lit > 0.05 ? HIVE_COL.pusHot : HIVE_COL.pus), 255];
+    const bruise = bgFbm(u, v, 8, 1, W, H, 42) > 0.62,
+      ring = Math.abs(Math.sin((u + v) * 0.45)) < 0.12 ? -0.1 : 0; // Querfalten
+    return [...rampPick(bruise ? RGB.nestBruise : RGB.nestHive, 0.14 + r.t * 0.3 + r.lit * 0.4 + ring, x, y, 0, 5), 255];
   }
   const g = bgGirder(u, v);
   if (g) return g.lamp ? [...BG_LIT.red, 255] : [...rampPick(RGB.rust, g.val * 0.9, x, y, 0, 5), 255];
   if (bgTendril(u - 4, v - 6, W, H, 41) || bgGirder(u - 5, v - 7)) return [0, 0, 0, 125];
   if (rib) return rib; // Schatten einer Rippe
-  // Rötlicher Dunst statt violetter Schleier
+  // Fauliger violetter Dunst
   const m = bgFbm(u, v, 160, 3, W, H, 43);
-  if (m > 0.67) return [...rampPick(RGB.red, (m - 0.67) * 2, x, y, 0, 2), 130];
+  if (m > 0.67) return [...rampPick(RGB.nestHive, 0.3 + (m - 0.67) * 2, x, y, 1, 4), 110];
   return null;
 }
 
@@ -1422,6 +1522,7 @@ function fgLayer(th, u, v, x, y, W, H) {
   if (BG_FG_EXT[th]) return BG_FG_EXT[th](edge, right, u, v, x, y); // Sektoren mit eigener Grafikdatei (z. B. js/relicart.js)
   if (th == 'deep') return fgDeep(edge, right, u, v, x, y);
   if (th == 'mech') return fgKerb(edge, right, u, v, x, y);
+  if (th == 'hive') return fgHive(edge, right, u, v, x, y);
   // Abschnitte von 240 Pixeln Höhe; in manchen ragt etwas herein
   const band = Math.floor(v / 240),
     yy = v % 240,
@@ -1457,6 +1558,52 @@ function fgLayer(th, u, v, x, y, W, H) {
   // Längsrillen
   const groove = Math.abs(edge - 9.5) < 0.5 ? -0.08 : 0;
   return [...rampPick(ramp, 0.1 + groove + (yy % 40 < 1 ? 0.15 : 0), x, y, 0, 2), 255];
+}
+
+/**
+ * Vordergrund des Kerns (ab v0.5.33): meist ein violetter Fangarm mit Blutergüssen, an der Innenkante eine Reihe
+ * Saugnäpfe, auf dem Rücken gelbe Pusteln; seltener eine rostige Haltestrebe, um die sich Fleischbänder
+ * schnüren. Sehr dunkle Silhouette mit blassvioletter Lichtkante. edge = Abstand zum Rand in Spielpixeln.
+ */
+function fgHive(edge, right, u, v, x, y) {
+  const band = Math.floor(v / 240),
+    yy = v % 240,
+    on = hash(band * 2 + (right ? 1 : 0), 3) > 0.35;
+  if (!on || yy < 60 || yy > 210) return null;
+  const rim = rgbOf('#b878c0');
+  if (hash(band, 61) > 0.3) {
+    // Fangarm: dicker in der Mitte des Abschnitts, leicht gewellt
+    const swell = Math.sin(((yy - 60) / 150) * Math.PI),
+      p = 4 + swell * (11 + Math.sin(yy * 0.08 + band) * 5) + (pn(yy / 6, band, 40, 99) - 0.5) * 3;
+    if (edge > p) return null;
+    if (edge > p - 0.5) return [...rim.map(c => c * 0.8), 255];
+    // Saugnäpfe an der Innenkante: dunkler Ring mit hellerem Rand
+    const sy = (yy + band * 5) % 9;
+    if (swell > 0.3 && edge > p - 3.2) {
+      const d = Math.hypot(edge - (p - 1.8), sy - 4.5);
+      if (d < 1) return [...RGB.nestBruise[0], 255];
+      if (d < 1.8) return [...rampPick(RGB.nestHive, 0.6, x, y, 2, 5), 255];
+    }
+    if (edge > p - 1.5) return [...rampPick(RGB.nestHive, 0.35, x, y), 255];
+    // Pusteln auf dem Rücken
+    if (swell > 0.4 && Math.hypot(edge - p * 0.45, ((yy + band * 11) % 31) - 15) < 1.6)
+      return [...(edge < p * 0.45 && ((yy + band * 11) % 31) < 15 ? HIVE_COL.pusHot : HIVE_COL.pus), 255];
+    const base = pn(u / 4, v / 4, 120, 240) > 0.6 ? RGB.nestBruise : RGB.nestHive;
+    return [...rampPick(base, 0.06 + (pn(u / 4, v / 4, 120, 240) - 0.5) * 0.2, x, y, 0, 2), 255];
+  }
+  // Rostige Haltestrebe mit breiterem Fuß, um die sich Fleischbänder schnüren
+  const prof = yy < 82 || yy > 188 ? 20 : 13,
+    wrap = yy > 90 && yy < 180 && (yy + band * 13) % 34 < 7; // Fleischband
+  if (edge > prof + (wrap ? 2 : 0)) return null;
+  if (wrap) {
+    const k = ((yy + band * 13) % 34) / 7; // 0 oben bis 1 unten im Band
+    if (edge > prof + 1.5) return [...rim.map(c => c * 0.7), 255];
+    return [...rampPick(RGB.nestHive, 0.15 + Math.sin(k * Math.PI) * 0.35 - k * 0.1, x, y, 0, 4), 255];
+  }
+  if (edge > prof - 0.5) return [...rim.map(c => c * 0.6), 255];
+  if (Math.abs(edge - 6) < 1 && yy % 14 < 1.6) return [...rampPick(RGB.rust, 0.6, x, y), 255]; // Bolzen
+  const groove = Math.abs(edge - 9.5) < 0.5 ? -0.08 : 0;
+  return [...rampPick(RGB.rust, 0.1 + groove + (yy % 40 < 1 ? 0.15 : 0), x, y, 0, 2), 255];
 }
 
 /**
@@ -1771,17 +1918,38 @@ function wallKerb(u, v, x, y) {
   return wallMech(u, v, x, y, RGB.kerbHull);
 }
 
-/** Wand im befallenen Kern: rostiges Metall, über das an manchen Stellen Biomasse wächst. */
+/**
+ * Wand des Kerns (ab v0.5.33 im Stil der Kern-Gegner): überwiegend wulstige Haut in Kern-Violett und Rosa mit
+ * Blutergüssen und Adern, in den Wülsten gelbe Pusteln und selten ein Schlitzauge. Dazwischen schauen noch
+ * rostige Wandplatten der Station heraus, gesäumt von einem dunklen Fleischrand.
+ */
 function wallHive(u, v, x, y) {
-  const m = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.25;
-  if (m > 0.56) {
-    const c = bgCell(u, v, 8, WALL_TW, WALL_TH, 55),
-      e = c.d2 - c.d1;
-    if (hash(c.id, 56) > 0.85 && c.d1 < 1) return BG_LIT.coral;
-    return rampPick(RGB.flesh, 0.12 + bgBulge(e, 3) * 0.4 - (c.dx + c.dy) * 0.03, x, y, 0, 5);
+  const W = WALL_TW,
+    H = WALL_TH,
+    m = pn(u / 16, v / 16, 4, 6) + (pn(u / 4, v / 4, 16, 24) - 0.5) * 0.25;
+  if (m > 0.44) {
+    const c = bgCell(u, v, 8, W, H, 55),
+      cl = bgCell(u - 0.6, v - 0.6, 8, W, H, 55),
+      e = c.d2 - c.d1,
+      h = bgBulge(e, 3.5),
+      light = (h - bgBulge(cl.d2 - cl.d1, 3.5)) * 2.4,
+      kind = hash(c.id, 56);
+    if (e < 0.7) return rampPick(RGB.nestBruise, 0.05, x, y, 0, 1); // Furche
+    const ramp = pn(u / 8, v / 8, 8, 12) > 0.62 ? RGB.nestBruise : hash(c.id, 59) < 0.6 ? RGB.nestHive : RGB.flesh,
+      skin = rampPick(ramp, 0.16 + h * 0.34 + light * 0.45, x, y, 0, 5);
+    if (kind > 0.95) {
+      const eye = hiveEye(c.dx, c.dy, 3.6, skin);
+      if (eye) return eye;
+    }
+    if (kind > 0.78) {
+      const p = bgLamp(c.d1, 1.5, HIVE_COL.pus, HIVE_COL.pusHot, skin, x, y);
+      if (p) return p;
+    }
+    if (bgRidge(u, v, 16, 1, W, H, 58) > 0.95) return rampPick(RGB.nestBruise, 0.15, x, y, 0, 2); // Ader
+    return skin;
   }
-  if (m > 0.5) return rampPick(RGB.flesh, 0.18, x, y, 0, 2); // dunkler Saum um die Wucherung
-  return wallMech(u, v, x, y, m > 0.4 ? RGB.rust : RGB.metal);
+  if (m > 0.39) return rampPick(RGB.nestBruise, 0.12, x, y, 0, 2); // dunkler Saum um die Wucherung
+  return wallMech(u, v, x, y, RGB.rust);
 }
 
 /**
