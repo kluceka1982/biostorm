@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.35
+- New Mirage Bastion music (`lv11`, 104 BPM, C minor with raised B and Phrygian D flat, order 0-1-2-1-3, loop about 65 s): synthetic machine choir with sliding vowel formants that breaks off and stutters every other bar (`masqVox`, `masqVoice`), clockwork tick-tock with balance-wheel clonk and winding ratchet (`masqTick`), glitch beat with 32nd-note retriggers and tape stop (`masqStutter`); middle part briefly turns to A flat major. Instruments via `INSTR_EXT` in `js/masqart.js`. `assets/music/lv11.wav` re-exported, loudness matched to `lv7`.
+
 ### 0.5.34
 - Mirage Bastion looks more menacing: regular and sector enemies get the "masqueraders" variant `T` (`js/masqart.js`, prefix `masq`): porcelain masks with slanted eye slits, violet facets with magenta seams, glitch-torn rows (`masqTorn`), moving details via `masqFx`. Kill effect "derez" (`pfxDerez`, material `'derez'`): scanline flash, rows sliding apart in magenta/cyan, rising light pixels, porcelain shards (`debrisT`). Broken statue heads `rockT`/`rockXLT` (`ROCK_KEY.holo = 'T'`), Mirror Warden `en_prismT` (96×88, same hit radius, six legs, horns, mirror-shard halo).
 - Environment (`js/backgrounds.js`): rare face reliefs in the floor, faces on holo panels, mask gallery in the wall, camera eyes on the edge struts (`bgMaskFace`). The Many-Faced's side faces now in porcelain with the same slanted stare. New PNGs `sprites/*_masked.png`, re-exported holo backgrounds/wall and boss body.

@@ -646,23 +646,32 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Trugbild-Bastion: kalter Synthwave, C-Moll. Treibendes Sechzehntel-Arpeggio und Galoppbass,
-     dazu Bildfehler im Klang: Töne stottern (glitch) und brechen kurz ab. Der Mittelteil holt Chor und
-     Glocken dazu, als zeige die Maschine ein schöneres Gesicht, als sie hat. */
+  /* Sektor · Trugbild-Bastion (ab v0.5.35 bedrohlicher, passend zu den Maskenträgern): C-Moll mit hartem H und
+     phrygischem Des, 104 BPM, ein Loop von gut einer Minute. Ein Chor aus kalten, synthetischen Stimmen singt
+     Vokale, die sich langsam verformen, und bricht immer wieder stotternd ab; darunter tickt ein Uhrwerk als
+     Herzschlag der Maschine, und die Beats zerreißen in Bildfehlern (Wiederholer, Bandstopp). Der Mittelteil zeigt
+     kurz ein schöneres Gesicht in As-Dur, bevor die Maske wieder fällt.
+     Instrumente masqVox/masqTick/masqStutter in js/masqart.js. */
   lv11: {
-    bpm: 118,
+    bpm: 104,
     lead: 'square',
-    cut: 1700,
+    cut: 1500,
+    order: [0, 1, 2, 1, 3],
     parts: [
-      { ch: 'Cm Cm Ab Bb', play: 'drone arp16 hatSoft glitch wind' },
+      { ch: 'Cm Cm Ab G', play: 'masqTick masqVox drone wind' },
       {
-        ch: 'Cm Ab Eb Bb Cm Ab Fm G',
-        play: 'kick snare hat16 bass16 arp16 pad glitch lead',
+        ch: 'Cm Ab Cm G Cm Fm Db G',
+        play: 'kick snare masqStutter masqTick bass16 masqVox arp16 lead',
         mel:
-          'G5 - - - Eb5 - C5 - | Ab5 - - - - - . . | G5 - - - Bb5 - G5 - | F5 - - - - - . . |' +
-          'Eb5 - - - G5 - C6 - | Ab5 - - - - - G5 - | F5 - - - Ab5 - F5 - | G5 - - - - - - -'
+          'G5 - - - Ab5 - G5 - | Eb5 - - - - - . . | C5 - D5 - Eb5 - G5 - | B4 - - - - - . . |' +
+          'G5 - - - C6 - B5 - | Ab5 - - - F5 - - - | G5 - Ab5 - G5 - F5 - | Eb5 - D5 - B4 - - -'
       },
-      { ch: 'Ab Bb Cm Cm', play: 'drone pad choir bell glitch kickHalf riser' }
+      {
+        ch: 'Ab Eb Fm G',
+        play: 'masqVox choir bell masqTick glitch kickHalf lead',
+        mel: 'C6 - - - Bb5 - Ab5 - | G5 - - - - - Eb5 - | F5 - Ab5 - C6 - Db6 - | B5 - - - - - - -'
+      },
+      { ch: 'Cm Db Cm G', play: 'kick8 masqStutter masqTick dist masqVox riser' }
     ]
   },
 

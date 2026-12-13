@@ -491,3 +491,119 @@ function buildMasqPrism() {
   SP.en_prismT = mkSpr(96, 88, sprGrow(body, { kx: 0.57, ky: 0.6, oy: 0.06 }, extra));
 }
 buildMasqPrism();
+
+/* ---------- 7. Klänge der Maskerade (Musik lv11 in js/audio.js, ab v0.5.35) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.masqVox = 0.035;
+MIX.masqTick = 0.06;
+MIX.masqStutter = 0.12;
+
+/** Vokale des Maschinenchors als zwei Formanten (Hz): a, o, u, e, i. Wechseln je Takt. */
+const MASQ_VOWELS = [
+  [730, 1090],
+  [570, 840],
+  [300, 870],
+  [530, 1840],
+  [390, 1990]
+];
+
+/**
+ * Eine synthetische Stimme: zwei verstimmte Sägezähne durch zwei Formantfilter, die während des Tons vom Vokal
+ * v0 zum Vokal v1 gleiten (der Mund verformt sich). Geht in den Musikbus und in den Hall. f = Tonhöhe,
+ * t/d = Beginn/Dauer, vol = Lautstärke, att = Einschwingzeit.
+ */
+function masqVoice(f, t, d, vol, v0, v1, att) {
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + att);
+  g.gain.setValueAtTime(vol, t + Math.max(att, d - 0.12));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  g.connect(musG);
+  g.connect(musRev);
+  for (let k = 0; k < 2; k++) {
+    const bp = AC.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 6;
+    bp.frequency.setValueAtTime(v0[k], t);
+    bp.frequency.linearRampToValueAtTime(v1[k], t + d);
+    bp.connect(g);
+    for (const dt of [0.996, 1.005]) {
+      const o = AC.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f * dt, t);
+      // leichtes, mechanisch gleichmäßiges Vibrato: Stimmen ohne Atem
+      const lfo = AC.createOscillator(),
+        lg = AC.createGain();
+      lfo.frequency.value = 5.2;
+      lg.gain.value = f * 0.006;
+      lfo.connect(lg);
+      lg.connect(o.frequency);
+      o.connect(bp);
+      o.start(t);
+      lfo.start(t);
+      o.stop(t + d + 0.05);
+      lfo.stop(t + d + 0.05);
+    }
+  }
+}
+
+/**
+ * Neue Instrumente der Trugbild-Bastion (über INSTR_EXT in playStep, je Sechzehntel):
+ * masqVox      Maschinenchor: auf jeder Eins singen drei Stimmen den Akkord, der Vokal gleitet über den Takt
+ *              (a → o, e → u …). In jedem zweiten Takt bricht der Chor in der zweiten Hälfte ab und stottert:
+ *              derselbe Akkord in sechs kurzen Fetzen, wie ein hängendes Bild
+ * masqTick     Uhrwerk: Tick und Tack auf jeder Achtel (hell/dunkel, trocken), auf jeder Eins schlägt die Unruh
+ *              mit einem tiefen Klonk und einem kurzen Metallklang; alle vier Takte wird das Werk aufgezogen
+ *              (schnelles Ratschen)
+ * masqStutter  Bildfehler-Beat: an wenigen, je Takt anderen Stellen reißt der Beat in Zweiunddreißigstel-
+ *              Wiederholer aus Kick und Rauschen, die nach unten fallen; am Ende jedes zweiten Takts ein Bandstopp
+ *              (ein Ton sackt durch, als würde die Maschine kurz stehenbleiben)
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, iv, MX } = c;
+
+  if (on('masqVox') && st == 0) {
+    const a = MASQ_VOWELS[barNo % 5],
+      b = MASQ_VOWELS[(barNo * 3 + 2) % 5],
+      broken = barNo % 2 == 1,
+      len = broken ? barLen * 0.5 : barLen * 1.02;
+    for (let k = 0; k < 3; k++) masqVoice(mtof(root + 12 + iv[k]), t, len, MX.masqVox, a, b, barLen * 0.18);
+    // Stottern: sechs kurze Fetzen desselben Akkords in der zweiten Takthälfte
+    if (broken)
+      for (let j = 0; j < 6; j++) {
+        const at = t + barLen * 0.5 + j * dur * 0.75 * (j < 4 ? 1 : 1.6);
+        for (let k = 0; k < 3; k++) masqVoice(mtof(root + 12 + iv[k]), at, dur * 0.5, MX.masqVox * (1 - j * 0.1), b, b, 0.004);
+      }
+  }
+
+  if (on('masqTick') && st % 2 == 0) {
+    const tick = (st / 2) % 2 == 0;
+    noise(t, 0.012, MX.masqTick, 'bandpass', tick ? 4800 : 2600, drumG);
+    tone(tick ? 2400 : 1500, t, 0.03, 'sine', MX.masqTick * 0.35, drumG, 0, 0.001);
+    if (st == 0) {
+      tone(95, t, 0.22, 'sine', MX.masqTick * 2.2, drumG, 60, 0.002); // Klonk der Unruh
+      bell(mtof(root + 31), t, 0.4, MX.masqTick * 0.25, bellG); // kurzer Metallklang
+    }
+  }
+  // Aufziehen: alle vier Takte am Taktende ein schnelles Ratschen
+  if (on('masqTick') && barNo % 4 == 3 && st == 12)
+    for (let j = 0; j < 9; j++) noise(t + j * dur * 0.42, 0.008, MX.masqTick * 0.8, 'bandpass', 3400 + j * 120, drumG);
+
+  if (on('masqStutter')) {
+    // Wiederholer: an ein bis zwei Stellen je Takt (nie auf der Eins) acht Zweiunddreißigstel, die abfallen
+    if (st > 2 && st % 2 == 1 && hash(barNo * 7, st) > 0.82)
+      for (let j = 0; j < 8; j++) {
+        const at = t + j * dur * 0.5,
+          k = 1 - j * 0.09;
+        tone(150 - j * 9, at, dur * 0.4, 'sine', MX.masqStutter * k, drumG, 50, 0.001);
+        noise(at, dur * 0.25, MX.masqStutter * 0.3 * k, 'bandpass', 2200 - j * 160, drumG);
+      }
+    // Bandstopp: am Ende jedes zweiten Takts sackt ein Ton durch
+    if (barNo % 2 == 1 && st == 14) {
+      const f = mtof(root + 24);
+      tone(f, t, dur * 2, 'square', MX.masqStutter * 0.18, padF, f * 0.25, 0.004);
+      noise(t, dur * 2, MX.masqStutter * 0.12, 'lowpass', 900, drumG);
+    }
+  }
+});
