@@ -221,6 +221,28 @@ function echoBellHalfW(y) {
   return 21 + ((y - 14) / 16) ** 2 * 13; // Schlagring
 }
 
+/**
+ * Kristallwucherungen auf der Glocke in Entwurfsmaßen: [x, y, Winkel, Länge, halbe Breite]. Drusen an Haube und
+ * Schlagring, nach unten hängende Zapfen am Rand. Abseits der drei Risse (BOSS_CFG.bell.cracks), damit die Ziele frei bleiben.
+ */
+const ECHO_BELL_GROWTH = [
+  [-9, -25, -2.3, 14, 3.4],
+  [-13, -23, -2.75, 10, 2.6],
+  [-6, -28, -1.85, 8, 2],
+  [-16, -19, -3.0, 6, 1.8],
+  [11, -8, -0.35, 9, 2.4],
+  [13, -5, 0.25, 6, 1.8],
+  [-30, 25, 2.3, 10, 2.8],
+  [-33, 24, 2.85, 7, 2],
+  [30, 26, 0.7, 9, 2.6],
+  [33, 24, 0.2, 6, 1.8],
+  [-24, 30, 1.65, 8, 1.6],
+  [-17, 31, 1.55, 7, 1.4],
+  [-10, 31, 1.6, 5, 1.1],
+  [15, 31, 1.6, 6, 1.3],
+  [22, 31, 1.5, 8, 1.5]
+];
+
 function buildEchoBell() {
   // (in 72er-Maßen entworfen, auf 86 x 92 vergrößert, damit der Boss neben den anderen nicht klein wirkt)
   SP.bellBody = echoArtPx(86, 92, (x0, y0) => {
@@ -233,6 +255,11 @@ function buildEchoBell() {
       if (sp) best = Un(best, sp < 3 ? { h: sp + 6, c: '#e8f6ff' } : Pt(sp + 5, RAMP.echoGlass, { t: 1 }));
       const sp2 = sprSpike(x, y, s * 22, 0, s * 35, -8, 3.5, 7);
       if (sp2) best = Un(best, Pt(sp2 + 4, RAMP.amethyst, { t: 1 }));
+    }
+    // Kristallwucherungen (ab v0.5.9): Drusen wachsen schief aus Haube und Schlagring, am Rand hängen Zapfen
+    for (const [cx, cy, a, len, wd] of ECHO_BELL_GROWTH) {
+      const g = artShard(x, y, cx, cy, a, len, wd, 7);
+      if (g) return g < 1.6 ? { h: g + 18, c: '#f4eaff' } : Pt(g + 17, len > 7 ? RAMP.echoGlass : RAMP.amethyst, { t: 1 }); // liegt auf allem
     }
     // Krone (Aufhängung)
     const knob = ell(x, y, 0, -31, 7, 5, 10);
@@ -294,7 +321,9 @@ function buildEchoBell() {
     let best = null;
     for (const [ax, ay, bx, by] of [
       [-3, -5, -11, -11],
-      [1, -6, -4, -12]
+      [1, -6, -4, -12],
+      [-6, -3, -12, -5],
+      [-2, 5, -9, 10]
     ]) {
       const hr = sprSpike(x, y, ax, ay, bx, by, 2.4, 5);
       if (hr) best = Un(best, hr < 1.6 ? { h: hr + 6, c: '#e8f6ff' } : Pt(hr + 5, RAMP.echoGlass, { t: 1 }));

@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.11';
+const VERSION = '0.5.12';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.11';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.12',
+    date: '2026-12-13',
+    title: 'Aus der Tiefe starrt es zurück',
+    notes: [
+      'Der Leviathan steigt als uraltes Raubtier aus dem Schlund: Stachelkamm, vernarbte Schuppen, Seepocken, Fangzähne über dem Maul, gelbe Schlitzaugen, die euch folgen, und vor seinem Rachen pendelt ein Leuchtköder.',
+      'Den Glockenwurm überwuchern Kristalle, er hängt an einer Kette aus der Grottendecke, Splitter kreisen um ihn, und im dunklen Mund der Glocke lauern Augen.',
+      'Das Schwarmherz hat euch längst gesehen: Augen der Brut öffnen sich in Reaktor und Herz, Adern pumpen, Knochendornen brechen durchs Fleisch, Larven winden sich unter der Haut, und aus jeder Wunde tropft es.'
+    ]
+  },
   {
     v: '0.5.11',
     date: '2026-12-13',

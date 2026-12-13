@@ -700,6 +700,185 @@ function heartHit3(b, bl) {
 
 /* ---------- Zeichnen ---------- */
 
+/* ---------- Ekel-Teile (ab v0.5.9, nur Optik, ändern keinen Zustand) ----------
+   Wie beim Mutterkern: Was sich bewegt, liegt über dem Sprite und wird aus tt und dem Bosszustand abgeleitet,
+   damit Schatten und Leuchtüberzüge (js/bossshow.js) den Boss gefahrlos ein zweites Mal zeichnen können.
+   Lagen in HEART_GORE (js/heartart.js), Koordinaten dort in Spielpixeln um die Spritemitte. */
+
+/**
+ * Ein Auge der Brut im Fleisch: dunkler Wulst, gelbgrüne Iris mit Schlitzpupille, die zum nächsten Piloten
+ * blickt; blinzelt in eigenem Takt (ph). a = Deckkraft (beim Zünden und Sterben schwächer). k = Maßstab.
+ */
+function heartEye(x, y, r, ph, a, k = 1) {
+  if (a <= 0.05) return;
+  const tg = target(x * 2, y * 2), // Logik-Koordinaten des nächsten Piloten
+    look = tg ? Math.atan2(tg.y / 2 - y, tg.x / 2 - x) : Math.PI / 2,
+    lid = (tt * 0.28 + ph) % 1,
+    open = lid < 0.06 ? Math.abs(lid - 0.03) / 0.03 : 1; // kurz zu, dann wieder auf
+  r *= k;
+  gxCircle(x, y, r + 1, '#2c0e18', a);
+  if (open < 0.3) return gxLine(x - r, y, x + r, y, 0.8, '#12070b', a);
+  gxRing(x, y, r + 0.5, (r + 0.5) * open, '#83304a', a);
+  gxCircle(x, y, r * 0.85, '#d8e060', a);
+  const px = x + Math.cos(look) * r * 0.35,
+    py = y + Math.sin(look) * r * 0.35;
+  gxLine(px, py - r * 0.7 * open, px, py + r * 0.7 * open, Math.max(0.5, r * 0.3), '#120008', a);
+  gxCircle(x - r * 0.35, y - r * 0.4, Math.max(0.35, r * 0.18), '#ffffff', 0.7 * a);
+  gxGlow(x, y, r * 3, '#c6ff5e', 0.18 * a);
+}
+
+/**
+ * Fleischranken über die Kugel des Reaktors (nach dem Sprite gezeichnet): hängen, schwingen träge, an der Spitze bildet sich
+ * ein Tropfen, der abreißt. side 0 = ganzer Reaktor, -1/1 = nur die linke/rechte Hälfte (Phase 2).
+ */
+function heartReactorDrips(b, X, Y, side) {
+  HEART_GORE.reactorDrip.forEach(([u, v, len], i) => {
+    if (side && Math.sign(u) != side) return;
+    let x = X + u,
+      y = Y + v;
+    const n = Math.round(len / 2);
+    for (let j = 0; j < n; j++) {
+      const q = j / n,
+        nx = x + Math.sin(tt * 1.4 + i * 2 + j * 0.5) * (0.3 + q * 0.8),
+        ny = y + 2.2,
+        w = 3 * (1 - q * 0.6);
+      gxLine(x, y, nx, ny, w + 1, '#12070b', 1);
+      gxLine(x, y, nx, ny, w, j % 3 == 1 ? '#521a2b' : '#83304a', 1);
+      x = nx;
+      y = ny;
+    }
+    const cyc = (tt * 0.5 + i * 0.29) % 1;
+    if (cyc < 0.7) gxCircle(x, y + 0.5 + cyc * 2, 0.8 + cyc, '#b8203a', 0.9);
+    else gxCircle(x, y + 3 + ((cyc - 0.7) / 0.3) * 30, 1.3, '#b8203a', 1 - (cyc - 0.7) / 0.3);
+  });
+}
+
+/**
+ * Über dem Reaktor: Augen der Brut öffnen sich im Fleisch (erst wenn der Kern zündet), Adern pumpen im Takt der
+ * Schläge zur Kugel, aus den Kühlrippen zischt Dampf, sobald er heiß wird. ig = Zündung 0..1 (Auftritt).
+ */
+function heartReactorGore(b, X, Y, side, ig) {
+  const pulse = b.pulse || 0,
+    heat = b.heat || 0;
+  // Pumpende Adern vom Fleisch zum Kernfenster
+  for (let j = 0; j < 6; j++) {
+    const a = -2.6 + j * 0.42,
+      sx = Math.cos(a) * 64,
+      sy = 6 + Math.sin(a) * 60;
+    if (side && Math.sign(sx) != side) continue;
+    const mx = Math.cos(a) * 40 + Math.sin(j * 2.1) * 4,
+      my = 6 + Math.sin(a) * 38,
+      col = pulse > 0.4 ? '#c43a2a' : '#4e1020',
+      w = 1 + pulse * 0.9;
+    gxLine(X + sx, Y + sy, X + mx, Y + my, w, col, 0.9);
+    if (pulse > 0.3) gxGlowLine(X + sx, Y + sy, X + mx, Y + my, 4, '#ff3b30', pulse * 0.35 * ig);
+  }
+  HEART_GORE.reactorEyes.forEach(([u, v, r], i) => {
+    if (side && Math.sign(u) != side) return;
+    heartEye(X + u, Y + v, r, i * 0.17, clamp(ig * 2 - i * 0.15, 0, 1));
+  });
+  // Dampfstöße aus den Kühlrippen (heißer = öfter und dichter)
+  if (heat > 0.2)
+    for (let j = 0; j < 4; j++) {
+      const cyc = (tt * (0.8 + heat) + j * 0.25) % 1,
+        s = j % 2 ? 1 : -1;
+      if (side && s != side) continue;
+      const x = X + s * (46 + cyc * 16),
+        y = Y + 22 - cyc * 6 + j * 4;
+      gxCircle(x, y, 2 + cyc * 5, '#e8d8d8', (1 - cyc) * 0.35 * heat);
+    }
+}
+
+/**
+ * Phase 2: an der Bruchkante jeder Hälfte hängen zerrissene Fleischfetzen und Kabel, die im Lichtbogen zucken;
+ * glühende Tropfen fallen aus der Wunde. X, Y Mitte des ganzen Reaktors, side -1 links, 1 rechts.
+ */
+function heartTornEdge(b, X, Y, side) {
+  const ex = X + side * 2; // Bruchkante (die Naht liegt in der Spritemitte)
+  for (let j = 0; j < 5; j++) {
+    let x = ex,
+      y = Y - 30 + j * 15;
+    const len = 4 + (j % 3) * 2,
+      cable = j % 2 == 0;
+    for (let k = 0; k < len; k++) {
+      const nx = x - side * (1.4 - k * 0.1) + Math.sin(tt * 6 + j + k) * (cable ? 0.8 : 0.4),
+        ny = y + 1.6;
+      gxLine(x, y, nx, ny, cable ? 1.4 : 2.4 - k * 0.2, cable ? '#141921' : '#521a2b', 1);
+      if (!cable) gxLine(x, y, nx, ny, 1, '#b85a6f', 0.8);
+      x = nx;
+      y = ny;
+    }
+    if (cable && ((tt * 12 + j * 3) | 0) % 5 == 0) gxGlow(x, y, 6, '#ffe0a0', 0.8); // Funke am Kabelende
+  }
+  const cyc = (tt * 0.9 + (side > 0 ? 0.5 : 0)) % 1;
+  gxCircle(ex - side * 2, Y + 10 + cyc * 40, 1.2, '#ff6a3d', 1 - cyc);
+}
+
+/**
+ * Phase 3 über dem Herzen: Blutstöße steigen nach jedem Schlag die Schlagadern hinauf, Larven winden sich unter
+ * durchscheinenden Stellen, Eiterbeulen schwellen, ein Dutzend Augen der Brut verfolgt die Piloten, unter dem
+ * Herzen hängen Fleischfäden mit Tropfen. X, Y Herzmitte in Spielpixeln, k Maßstab (Pulsschlag), dieK 1 → 0
+ * im Todeskampf (alles erlischt).
+ */
+function heartGore3(b, X, Y, k, dieK) {
+  const pulse = b.pulse || 0,
+    P = (u, v) => [X + u * k, Y + v * k];
+  // Blutstöße in den drei Schlagadern (vom Herzen nach oben aus dem Bild)
+  const rise = 1 - pulse;
+  for (const ax of [-58, 0, 58]) {
+    const v = -32 - rise * 44,
+      u = ax + Math.sin(v * 0.06 + ax) * 4,
+      [x, y] = P(u, v);
+    gxCircle(x, y, (ax ? 6 : 8) * (0.6 + pulse * 0.5), '#d42a1a', 0.35 * pulse * dieK);
+    gxGlow(x, y, 16, '#ff3b30', 0.4 * pulse * dieK);
+  }
+  // Larven unter durchscheinender Haut
+  HEART_GORE.heartLarva.forEach(([u, v, rr], i) => {
+    const [cx, cy] = P(u, v);
+    gxCircle(cx, cy, rr * k, '#8a8a3a', 0.28);
+    for (let j = 0; j < 4; j++) {
+      const a = tt * (0.8 + j * 0.3) + i * 2 + j * 1.6,
+        x = cx + Math.cos(a) * rr * 0.5 * k,
+        y = cy + Math.sin(a * 1.2) * rr * 0.4 * k,
+        bend = Math.sin(tt * 7 + j + i);
+      gxCircle(x, y, 1.4, '#1a0a08', 0.8);
+      gxCircle(x + 1.3, y + bend * 0.7, 1.1, '#1a0a08', 0.8);
+      gxCircle(x + 2.4, y + bend * 1.4, 0.7, '#1a0a08', 0.8);
+    }
+    gxCircle(cx - rr * 0.4 * k, cy - rr * 0.45 * k, 1, '#fff4d0', 0.6);
+  });
+  // Eiterbeulen: schwellen nacheinander an
+  HEART_GORE.heartPus.forEach(([u, v, pr], i) => {
+    const [x, y] = P(u, v),
+      r = pr * (1 + Math.max(0, Math.sin(tt * 1.3 + i * 2.1)) * 0.5);
+    gxCircle(x, y, r + 0.8, '#3a0e1c', 1);
+    gxCircle(x, y, r, '#c8b84a', 1);
+    gxCircle(x - r * 0.35, y - r * 0.35, Math.max(0.4, r * 0.35), '#fffbe0', 0.8);
+  });
+  // Augen der Brut
+  HEART_GORE.heartEyes.forEach(([u, v, r], i) => {
+    const [x, y] = P(u, v);
+    heartEye(x, y, r, i * 0.13, b.emerge > 0 ? clamp(1 - b.emerge / 2, 0, 1) : dieK, k);
+  });
+  // Fleischfäden unter dem Herzen, zwischen den Dornen; im Todeskampf erschlaffen sie
+  for (let j = 0; j < 6; j++) {
+    const u = -66 + j * 26 + (j > 2 ? 2 : -2);
+    if (Math.abs(u) < 28) continue; // die Kammer bleibt frei
+    let [x, y] = P(u, 40 + Math.abs(Math.cos(u / 60)) * 10);
+    const n = 6 + (j % 3) * 2;
+    for (let q = 0; q < n; q++) {
+      const nx = x + Math.sin(tt * 1.8 + j * 1.3 + q * 0.6) * (0.3 + q * 0.12) * dieK,
+        ny = y + 2.2;
+      gxLine(x, y, nx, ny, 2.4 - q * 0.2, '#12070b', 1);
+      gxLine(x, y, nx, ny, 1.6 - q * 0.15, '#83304a', 1);
+      x = nx;
+      y = ny;
+    }
+    const cyc = (tt * 0.6 + j * 0.31) % 1;
+    gxCircle(x, y + cyc * 24, 1.1, '#b8203a', 1 - cyc);
+  }
+}
+
 /** Phase 1: Schläuche von der Decke, Reaktor mit glühendem Kernfenster, Ventile. */
 function heartDraw1(b) {
   for (const h of b.parts) {
@@ -710,6 +889,8 @@ function heartDraw1(b) {
   const j = b.split > 0 ? R(-4, 4) : 0, // Zittern beim Überhitzen
     fl = b.flash > 0;
   spr(SP.reactor, b.x + j, b.y, { sh: 14, fl });
+  heartReactorDrips(b, lx(b.x + j), lx(b.y), 0);
+  heartReactorGore(b, lx(b.x + j), lx(b.y), 0, b.ignite ?? 1);
   const o = heartBall(b),
     hc = b.heat,
     cx = lx(o.x + j),
@@ -757,8 +938,16 @@ function heartDraw2(b) {
       dx = lx(h.x) - (hw >> 1),
       dy = lx(h.y) - (im.h >> 1),
       frame = [sx, 0, hw, im.h];
+    const fcx = h.i ? dx : dx + hw, // Mitte des ganzen Reaktors, zu dem diese Hälfte gehört
+      fcy = lx(h.y),
+      side = h.i ? 1 : -1;
     gxImg(im.sh, dx + 12, dy + 15, { frame });
     gxImg(h.flash > 0 && ((tt * 30) | 0) % 2 ? im.wh : im.img, dx, dy, { frame });
+    if (h.alive) {
+      heartReactorDrips(b, fcx, fcy, side);
+      heartReactorGore(b, fcx, fcy, side, 1);
+      heartTornEdge(b, fcx, fcy, side);
+    }
     const ex = lx(h.x) + (h.i ? -hw / 2 + 3 : hw / 2 - 4), // offene Bruchkante am Kernfenster
       ey = lx(h.y + C.ballDy);
     if (h.alive) {
@@ -790,6 +979,7 @@ function heartDraw3(b) {
   gxImg(im.sh, X + 14, Y + 16, { w, h });
   gxImg(im.img, X, Y, { w, h, tint });
   if (b.flash > 0 && ((tt * 30) | 0) % 2) gxImg(im.wh, X, Y, { w, h, a: 0.5 });
+  heartGore3(b, X + w / 2, Y + h / 2, k, dieK);
   const o = heartCore(b),
     cx = lx(o.x),
     cy = lx(o.y);

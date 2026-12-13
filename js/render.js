@@ -634,6 +634,8 @@ function drawMotherBeam(b, ey) {
 /**
  * Leviathan: Schwanz aus den Wolken oben, Kopf mit Kiemen links und rechts, Maul unten, Sog und Blitze.
  * Offene Kieme: leuchtet und pulsiert (verwundbar). Geschlossen: dunkle Hautfalten. Zerstört: abgedunkelt.
+ * Ab v0.5.9 bedrohlicher: Flossenstrahlen wogen (drawLeviFins), Leuchtorgane, Angel mit Köder, Barteln,
+ * Fangzähne über der Maulnaht und Augen mit Schlitzpupillen (drawLeviGore). Alles zustandslos aus tt und b.
  */
 function drawLevi(b) {
   const C = BOSS_CFG.levi,
@@ -650,17 +652,9 @@ function drawLevi(b) {
     0,
     '#7ff0e0'
   );
+  drawLeviFins(b, lx(b.x), lx(b.y));
   spr(SP.leviBody, b.x, b.y, { sh: 12, fl });
-  // Augen: zwei Reihen Leuchtpunkte seitlich über dem Maul, sie blinzeln gemeinsam
-  const blink = (tt * 0.4) % 1 < 0.04;
-  if (!blink)
-    for (const s of [-1, 1])
-      for (let j = 0; j < 3; j++) {
-        const ex = lx(b.x + s * (44 + j * 14)),
-          ey = lx(b.y + 34 - j * 8);
-        gxRect(ex - 0.5, ey - 0.5, 1.5, 1.5, '#ffe14a');
-        gxGlow(ex, ey, 5, '#ffe14a', 0.45);
-      }
+  drawLeviGore(b, lx(b.x), lx(b.y));
   for (const g of b.parts) {
     const open = g.alive && !g.shut;
     spr(open ? SP.leviGillOpen : SP.leviGill, g.x, g.y, { flip: g.i == 1, fl: g.flash > 0 });
@@ -686,6 +680,136 @@ function drawLevi(b) {
     }
   for (const bo of b.bolts) drawBolt(bo, b.y + 60);
   if (b.bolts.some(bo => bo.t < BOLT_WARN) && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#bfefff' : '#ffe14a');
+}
+
+/** Flossenstrahlen hinter dem Kopf: zwei Fächer an den Schultern, die langsam wogen (vor dem Körper gezeichnet). */
+function drawLeviFins(b, X, Y) {
+  for (const s of [-1, 1])
+    for (let j = 0; j < 6; j++) {
+      const a = -Math.PI / 2 + s * (0.55 + j * 0.2) + Math.sin(tt * 1.6 + j * 0.5) * 0.08,
+        x0 = X + s * 36,
+        y0 = Y - 22,
+        len = 22 + Math.sin(j * 1.9) * 4,
+        x1 = x0 + Math.cos(a) * len,
+        y1 = y0 + Math.sin(a) * len * 0.8;
+      gxLine(x0, y0, x1, y1, 2.2, '#0b3a40', 0.85);
+      gxLine(x0, y0, x1, y1, 0.8, '#7fe6d2', 0.55);
+      gxCircle(x1, y1, 0.9, '#7ff0e0', 0.6 + 0.3 * Math.sin(tt * 3 + j));
+    }
+}
+
+/**
+ * Bedrohliche Teile des Leviathans über dem Körper (ändert keinen Zustand): Leuchtorgane, über die eine Welle
+ * läuft (wütend rot und schneller), Augen mit Schlitzpupillen, die den nächsten Piloten verfolgen und einzeln
+ * blinzeln, Barteln an den Maulwinkeln, die Angel mit Leuchtköder vor dem Maul und Fangzähne über der Naht,
+ * solange das Maul zu ist. X, Y Körpermitte in Spielpixeln.
+ */
+function drawLeviGore(b, X, Y) {
+  const rage = b.rage,
+    lite = rage ? '#ff5a6a' : '#7ff0e0',
+    gone = b.dying ? 0.4 : 1;
+  // Leuchtorgane: zwei Bögen über den Augen, eine Lichtwelle läuft von der Mitte nach außen
+  for (const s of [-1, 1])
+    for (let j = 0; j < 9; j++) {
+      const a = 0.25 + j * 0.2, // Winkel auf dem Bogen, von oben nach außen
+        x = X + s * (6 + Math.sin(a) * 37),
+        y = Y + 26 - Math.cos(a) * 30,
+        wave = Math.max(0, Math.sin(tt * (rage ? 7 : 3.5) - j * 0.7));
+      gxCircle(x, y, 0.9 + wave * 0.5, lite, (0.35 + wave * 0.6) * gone);
+      if (wave > 0.6) gxGlow(x, y, 6, lite, 0.4 * wave * gone);
+    }
+  // Augen: drei je Seite, gelb mit senkrechter Schlitzpupille, blicken zum nächsten Piloten
+  const tgt = target(b.x, b.y + 60),
+    look = tgt ? Math.atan2(tgt.y - b.y, tgt.x - b.x) : Math.PI / 2;
+  for (const s of [-1, 1])
+    for (let j = 0; j < 3; j++) {
+      const ex = X + s * (22 + j * 7),
+        ey = Y + 17 - j * 4,
+        r = 2.4 - j * 0.4,
+        blink = (tt * 0.35 + j * 0.13 + (s > 0 ? 0.5 : 0)) % 1 < 0.05;
+      gxCircle(ex, ey, r + 0.8, '#07060f', 1);
+      if (blink || b.dying) {
+        gxLine(ex - r, ey, ex + r, ey, 0.8, '#3d3468', 1);
+        continue;
+      }
+      gxCircle(ex, ey, r, rage ? '#ff8a3a' : '#ffe14a', 1);
+      const px = ex + Math.cos(look) * r * 0.35,
+        py = ey + Math.sin(look) * r * 0.35;
+      gxLine(px, py - r * 0.8, px, py + r * 0.8, 0.7, '#120008', 1);
+      gxGlow(ex, ey, 6, '#ffe14a', 0.35);
+    }
+  // Barteln: vier lange Fühler an den Maulwinkeln, schlängeln sich, Spitzen glimmen
+  for (const [s, ox, oy, len, ph] of [
+    [-1, 16, 32, 13, 0],
+    [1, 16, 32, 13, 1.3],
+    [-1, 11, 37, 10, 2.1],
+    [1, 11, 37, 10, 3.4]
+  ]) {
+    let x = X + s * ox,
+      y = Y + oy;
+    for (let j = 0; j < len; j++) {
+      const k = j / len,
+        nx = x + s * (1.6 - k * 0.6) + Math.sin(tt * 2.4 + ph + j * 0.5) * (0.4 + k * 1.2),
+        ny = y + 1.8;
+      gxLine(x, y, nx, ny, 1.6 * (1 - k * 0.7), '#15112a', 1);
+      gxLine(x, y, nx, ny, 0.7 * (1 - k * 0.6), '#61559a', 0.9);
+      x = nx;
+      y = ny;
+    }
+    gxCircle(x, y, 0.8, lite, 0.8 * gone);
+  }
+  // Angel: ein Stiel wächst aus der Stirn, biegt sich vor das Maul, am Ende pendelt der Leuchtköder
+  const sw = Math.sin(tt * 1.3) * 6,
+    pts = [];
+  for (let j = 0; j <= 14; j++) {
+    const t = j / 14,
+      // quadratische Kurve: Stirn → Bogen seitlich über den Kopf → vor das Maul
+      p0 = [X - 4, Y - 18],
+      p1 = [X - 34 + sw * 0.5, Y + 4],
+      p2 = [X - 10 + sw, Y + 58];
+    pts.push([(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]]);
+  }
+  for (let j = 0; j < pts.length - 1; j++) {
+    const [x0, y0] = pts[j],
+      [x1, y1] = pts[j + 1],
+      w = 2.2 - j * 0.1;
+    gxLine(x0, y0, x1, y1, w + 0.8, '#07060f', 1);
+    gxLine(x0, y0, x1, y1, w, j % 4 == 0 ? '#9c90d0' : '#3d3468', 1);
+  }
+  const [lx0, ly0] = pts[pts.length - 1],
+    lp = 0.75 + 0.25 * Math.sin(tt * 4);
+  gxCircle(lx0, ly0 + 1.5, 3.2, '#07060f', 1);
+  gxCircle(lx0, ly0 + 1.5, 2.6, lite, 1);
+  gxCircle(lx0 - 0.6, ly0 + 0.9, 1.1, '#ffffff', 0.9);
+  gxGlow(lx0, ly0 + 1.5, 18 * lp, lite, 0.55 * gone);
+  // Geschlossenes Maul: Fangzähne ragen über die Naht, an den Winkeln zwei lange Hauer, ein Speichelfaden
+  if (b.open <= 0 && !b.dying) {
+    const seam = x => Y + 48 * (0.7 + (x / 60) ** 2 * 0.8);
+    for (let x = -15; x <= 15; x += 3.75) {
+      const len = 2.2 + (Math.abs(x) % 7.5 < 1 ? 1.4 : 0),
+        y = seam(x);
+      gxLine(X + x, y - 0.5, X + x, y + len, 1.3, '#14120e', 1);
+      gxLine(X + x, y - 0.5, X + x, y + len - 0.4, 0.7, '#ddd0b0', 1);
+    }
+    for (const s of [-1, 1]) {
+      const x = X + s * 18,
+        y = seam(s * 18);
+      gxLine(x, y - 1, x - s * 1.5, y + 7, 1.8, '#14120e', 1);
+      gxLine(x, y - 1, x - s * 1.5, y + 6.4, 1, '#ddd0b0', 1);
+    }
+    const cyc = (tt * 0.4) % 1;
+    gxLine(X + 6, seam(6) + 1, X + 6 + Math.sin(tt * 2) * 0.8, seam(6) + 2 + cyc * 10, 0.6, '#9cf0ff', 0.6 * (1 - cyc));
+  }
+  // Offene Kieme: Bläschen quellen heraus und treiben seitlich weg
+  for (const g of b.parts)
+    if (g.alive && !g.shut)
+      for (let j = 0; j < 5; j++) {
+        const k = (tt * 0.8 + j / 5) % 1,
+          s = g.i ? 1 : -1,
+          x = lx(g.x) + s * (4 + k * 22) + Math.sin(tt * 3 + j * 2) * 2,
+          y = lx(g.y) - 6 + j * 3 - k * 8;
+        gxRing(x, y, 0.8 + k * 1.4, 0.8 + k * 1.4, '#ffd0f0', 0.6 * (1 - k));
+      }
 }
 
 /** Bastion-7: Schienen, Pylone mit Energiestrahl, Rumpf, Linse, Schildring, Zielmarkierung. */

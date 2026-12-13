@@ -616,6 +616,126 @@ function motherEyePx(u, v) {
   return Pt(dome, r > 0.75 ? MK_PUS : RAMP.bone, { t: r > 0.75 ? 1 : 1 - r });
 }
 
+/* ---------- Leviathan (Endboss Tiefenschlund), ab v0.5.9: Ungeheuer der Tiefe ----------
+   Ein uralter Tiefseeräuber: Kamm aus Knochenstacheln mit Flossenhaut, Schuppenpanzer mit hellen Narben,
+   Seepocken an den Flanken, Leuchtorgane in Bögen. Rechnung in Spielpixeln um die Mitte (X, Y), der alte
+   Kopf (120 × 96) liegt unverändert darin, damit Maul und Kiemen an ihren Stellen bleiben. */
+
+/** Stachelkamm am Hinterkopf: Winkel der Stacheln (Bogenmaß, nach oben = -π/2) und ihre Länge. */
+const LEVI_SPINES = [
+  [-2.75, 13],
+  [-2.45, 17],
+  [-2.15, 20],
+  [-1.85, 16],
+  [-1.29, 16],
+  [-0.99, 20],
+  [-0.69, 17],
+  [-0.39, 13]
+];
+/** Seepocken-Nester an den Flanken (X, Y in Spielpixeln, Radius). */
+const LEVI_BARNACLES = [
+  [-40, 8, 7],
+  [44, -2, 6],
+  [-22, -34, 5],
+  [30, 22, 4]
+];
+
+/** Leib des Leviathans, 132 × 106 Spielpixel. */
+function leviBodyPx(u, v) {
+  const X = u * 66,
+    Y = v * 53,
+    uo = X / 60, // Koordinaten des alten Kopfes (120 × 96)
+    vo = Y / 48;
+  const head = Math.abs(uo) <= 1 && Math.abs(vo) <= 1 ? ell(uo, vo, 0, 0.05, 0.92, 0.9, 30) : 0;
+  // Naht des geschlossenen Mauls (wie bisher)
+  if (head && Math.abs(vo - (0.7 + uo * uo * 0.8)) < 0.025 && Math.abs(uo) < 0.3) return { h: 2, m: RAMP.storm, t: -6 };
+  // Stachelkamm hinter dem Kopf: Knochenstacheln, dazwischen gespannte, dunkle Flossenhaut
+  let spine = 0;
+  const cy = 2.4; // Kopfmitte in Spielpixeln
+  for (const [a, len] of LEVI_SPINES) {
+    const bx = Math.cos(a) * 44,
+      by = cy + Math.sin(a) * 34,
+      tx = Math.cos(a) * (50 + len),
+      ty = cy + Math.sin(a) * (38 + len);
+    spine = Math.max(spine, sprSpike(X, Y, bx, by, tx, ty, 3.6, 7));
+  }
+  const ang = Math.atan2(Y - cy, X),
+    rim = Math.hypot(X / 55, (Y - cy) / 43); // 1 = Kopfrand
+  if (!head && spine) return Pt(spine + 4, RAMP.bone, { t: spine > 5 ? 1 : 0 });
+  if (!head && ang < -0.3 && ang > -2.85) {
+    // Flossenhaut: reicht zwischen den Stacheln nach außen, Rand gewellt, feine Strahlen
+    let reach = 1.1;
+    for (const [a] of LEVI_SPINES) reach = Math.max(reach, 1.32 - Math.abs(ang - a) * 1.6);
+    if (rim < reach) {
+      const ray = Math.abs(Math.sin(ang * 26)) < 0.18;
+      return Pt(3 + (reach - rim) * 6, RAMP.teal, { t: ray ? 0 : -2 });
+    }
+  }
+  if (!head) {
+    // Seitenflossen wie bisher (vorne an den Schultern)
+    const fin = Math.max(ell(uo, vo, -0.72, -0.5, 0.32, 0.42, 14), ell(uo, vo, 0.72, -0.5, 0.32, 0.42, 14));
+    return fin ? Pt(fin, RAMP.teal, { t: Math.abs(Math.sin(Math.atan2(vo + 0.5, Math.abs(uo) - 0.72) * 9)) < 0.2 ? 0 : -1 }) : null;
+  }
+  // Stacheln, die vor dem Kopfrand stehen, ragen über ihn
+  if (spine > head * 0.3 + 3 && rim > 0.86) return Pt(head + spine * 0.4, RAMP.bone, { t: 1 });
+  // Leuchtflecken in zwei Bögen über den Augen (feste Verteilung, wie bisher)
+  const arcD = Math.abs(Math.hypot(Math.abs(uo) - 0.1, vo - 0.55) - 0.62);
+  if (head > 8 && arcD < 0.04 && hash(Math.floor((uo + 1) * 20), 3) > 0.5) return { h: head, c: '#7ff0e0' };
+  // Seepocken: kleine Kegel mit dunklem Loch, in Nestern
+  for (const [bx, by, br] of LEVI_BARNACLES) {
+    if (Math.hypot(X - bx, Y - by) > br + 2) continue;
+    const gx = Math.floor((X - bx + 20) / 3.2),
+      gy = Math.floor((Y - by + 20) / 3.2),
+      ox = bx - 20 + (gx + 0.5) * 3.2 + (hash(gx, gy + 9) - 0.5) * 1.2,
+      oy = by - 20 + (gy + 0.5) * 3.2 + (hash(gx + 4, gy) - 0.5) * 1.2,
+      d = Math.hypot(X - ox, Y - oy);
+    if (hash(gx, gy + 31) > 0.35 && d < 1.5 && Math.hypot(ox - bx, oy - by) < br) {
+      if (d < 0.6) return { h: head + 1, m: RAMP.bone, t: -5 };
+      return Pt(head + 2.5 - d, RAMP.bone, { t: -0.5 });
+    }
+  }
+  // Narben: drei helle, gezackte Krallenspuren über die linke Stirn, eine über die rechte Wange
+  for (const [x0, y0, x1, y1] of [
+    [-34, -22, -12, -2],
+    [-30, -26, -8, -6],
+    [-26, -30, -4, -10],
+    [20, 6, 38, 20]
+  ]) {
+    const [d] = sprSegT(X, Y, x0, y0, x1, y1);
+    if (d < 0.9 + Math.sin(X * 1.7) * 0.3) return Pt(head - 1, RAMP.flesh, { t: 1 });
+    if (d < 1.6) return Pt(head + 0.6, RAMP.storm, { t: 1 });
+  }
+  // Brauenwülste: knochige Grate über den Augenreihen, darunter tiefe Schatten (finsterer Blick)
+  for (const sg of [-1, 1]) {
+    const [d, t] = sprSegT(X, Y, sg * 17, 11, sg * 41, 3);
+    if (d < 2.4 - t) return Pt(head + 3 - d, RAMP.bone, { t: d < 0.8 ? 1 : 0 });
+    if (d < 4.5 && Y > 11 - (Math.abs(X) - 17) / 3) return Pt(head - 1, RAMP.storm, { t: -2 });
+  }
+  // Rückenhöcker: kleine Knochenbuckel in einer Reihe auf der Stirn (wie bisher)
+  const nub = Math.abs(uo) < 0.09 && vo < 0.2 ? ell(uo, ((vo + 1) * 7) % 1 - 0.5, 0, 0, 0.09, 0.3, 4) : 0;
+  if (nub) return Pt(head + nub, RAMP.bone);
+  // Schuppenpanzer: versetzte Reihen runder Schuppen, Unterseite zur Schnauze hin dunkler
+  const sy = (Y + 60) / 5,
+    row = Math.floor(sy),
+    sx = (X + 80) / 6 + (row % 2) * 0.5,
+    sd = Math.hypot((sx % 1) - 0.5, (sy % 1) * 1.1);
+  const scaleEdge = Math.abs(sd - 0.62) < 0.08,
+    shade = vo > 0.5 ? -1 : Math.abs(Math.sin(vo * 22 + uo * uo * 6)) < 0.08 ? -1 : 0;
+  return Pt(head, RAMP.storm, { t: scaleEdge ? shade - 1.6 : sd < 0.25 ? shade + 0.8 : shade });
+}
+
+/** Schwanzglied 20 × 14: runder Wirbel mit hellem Rückenstreif und je einem Knochendorn nach außen. */
+function leviSegPx(u, v) {
+  const X = u * 10,
+    Y = v * 7;
+  const body = ell(X, Y, 0, 0, 6.6, 6.6, 5);
+  const sp = Math.max(sprSpike(X, Y, -5, 0, -10, -5, 2, 3), sprSpike(X, Y, 5, 0, 10, -5, 2, 3));
+  return Un(
+    body ? Pt(body, Math.abs(X) < 1 ? RAMP.teal : RAMP.storm, { t: Math.abs(Y) < 0.8 ? -1 : 0 }) : null,
+    sp ? Pt(sp + 1, RAMP.bone, { t: 1 }) : null
+  );
+}
+
 /** Erzeugt alle eingebauten Sprites. */
 function buildSprites() {
   for (const i of [0, 1]) SP['ship' + i] = [-1, -0.5, 0, 0.5, 1].map(t => shipSpr(i, t));
@@ -809,24 +929,11 @@ function buildSprites() {
       t: r > 0.6 && (((Math.atan2(v, u) * 4) / Math.PI + 8) | 0) % 2 ? -2 : 0
     });
   });
-  // Leviathan (Tiefenschlund): Kopf von oben, Maul unten. Naht des geschlossenen Mauls bei v ≈ 0.7 (mouthDy)
-  SP.leviBody = mkSpr(120, 96, (u, v) => {
-    const head = ell(u, v, 0, 0.05, 0.92, 0.9, 30);
-    if (head && Math.abs(v - (0.7 + u * u * 0.8)) < 0.025 && Math.abs(u) < 0.3) return { h: 2, m: RAMP.storm, t: -6 };
-    // Wenige Leuchtflecken in zwei Bögen über den Augen (feste Verteilung)
-    const arcD = Math.abs(Math.hypot(Math.abs(u) - 0.1, v - 0.55) - 0.62);
-    if (head > 8 && arcD < 0.04 && hash(Math.floor((u + 1) * 20), 3) > 0.5) return { h: head, c: '#7ff0e0' };
-    // Rückenhöcker: kleine Knochenbuckel in einer Reihe auf der Stirn
-    const nub = Math.abs(u) < 0.09 && v < 0.2 ? ell(u, ((v + 1) * 7) % 1 - 0.5, 0, 0, 0.09, 0.3, 4) : 0,
-      fin = Math.max(ell(u, v, -0.72, -0.5, 0.32, 0.42, 14), ell(u, v, 0.72, -0.5, 0.32, 0.42, 14)),
-      // Unterseite zur Schnauze hin dunkler, Hautfalten quer
-      shade = v > 0.5 ? -1 : Math.abs(Math.sin(v * 22 + u * u * 6)) < 0.08 ? -1 : 0;
-    return Un(
-      nub ? Pt(head + nub, RAMP.bone) : null,
-      Pt(head, RAMP.storm, { t: shade }),
-      Pt(fin, RAMP.teal, { t: -1 })
-    );
-  });
+  // Leviathan (Tiefenschlund), ab v0.5.9 bedrohlicher: Tiefsee-Ungeheuer von oben, Maul unten. Der Kopf ist
+  // derselbe wie vorher (Naht des geschlossenen Mauls bei v ≈ 0.7 des alten 120 × 96-Kopfes, mouthDy), dazu
+  // ein Stachelkamm mit Haut dazwischen, Schuppen, Narben und Seepocken. Was sich bewegt (Leuchtorgane, Angel,
+  // Barteln, Flossenstrahlen, Fangzähne), zeichnet drawLeviGore in js/render.js.
+  SP.leviBody = mkSpr(132, 106, leviBodyPx);
   // Kieme (linke Seite, rechts gespiegelt): geschlossen dunkle Hautfalten, offen glühende Schlitze
   const leviGill = open => (u, v) => {
     const base = ell(u, v, 0, 0, 0.9, 0.95, 6);
@@ -837,18 +944,24 @@ function buildSprites() {
   };
   SP.leviGill = mkSpr(18, 22, leviGill(0));
   SP.leviGillOpen = mkSpr(18, 22, leviGill(1));
-  // Offenes Maul: Zahnkranz, dunkler Schlund, glühender Kern
+  // Offenes Maul: zwei Reihen nadelspitzer Zähne nach innen, wulstiger Schlund mit Ringfalten, glühender Kern
   SP.leviMaw = mkSpr(40, 26, (u, v) => {
-    const r = Math.hypot(u / 0.95, v / 0.9);
+    const r = Math.hypot(u / 0.95, v / 0.9),
+      a = Math.atan2(v, u);
     if (r > 1) return null;
-    if (r > 0.8) return Math.cos(Math.atan2(v, u) * 12) > 0.2 ? Pt(5, RAMP.bone) : Pt(3, RAMP.flesh);
-    if (r < 0.3) return { h: 2, c: r < 0.15 ? '#fff4c8' : '#ffe14a' };
-    return { h: 1, c: r < 0.55 ? '#3a0a20' : '#1a0510' };
+    // Äußere Zahnreihe: lange Nadeln (spitz nach innen), dazwischen Zahnfleisch
+    const t1 = 0.5 + 0.5 * Math.cos(a * 14);
+    if (r > 0.97 - t1 * 0.3) return r > 0.86 && t1 < 0.3 ? Pt(3, RAMP.flesh, { t: 1 }) : Pt(4 + t1 * 2, RAMP.bone, { t: t1 > 0.8 ? 1 : 0 });
+    // Innere, versetzte Reihe kürzerer Zähne
+    const t2 = 0.5 + 0.5 * Math.cos(a * 14 + Math.PI);
+    if (r > 0.7 - t2 * 0.16 && r < 0.72) return Pt(3 + t2, RAMP.bone, { t: 0 });
+    if (r < 0.26) return { h: 2, c: r < 0.13 ? '#fff4c8' : '#ffe14a' };
+    // Schlund: dunkle Ringfalten, die zum glühenden Kern hin heller werden
+    const fold = Math.abs(Math.sin(r * 26)) < 0.3;
+    return { h: 1, c: fold ? (r < 0.45 ? '#7a1a30' : '#2a0814') : r < 0.45 ? '#4a0c22' : '#16040c' };
   });
-  // Schwanzglied (für chain in js/render.js)
-  SP.leviSeg = mkSpr(14, 14, (u, v) =>
-    Pt(ell(u, v, 0, 0, 0.95, 0.95, 5), Math.abs(u) < 0.15 ? RAMP.teal : RAMP.storm, { t: Math.abs(v) < 0.12 ? -1 : 0 })
-  );
+  // Schwanzglied (für chain in js/render.js): Wirbel mit Knochendorn zu jeder Seite
+  SP.leviSeg = mkSpr(20, 14, leviSegPx);
   SP.armB = mkSpr(10, 10, motherVeinPx);
   SP.armM = mkSpr(10, 10, (u, v) =>
     Pt(box(u, v, 0.9, 0.9, 4), Math.abs(u) < 0.25 ? RAMP.hazard : RAMP.metal)

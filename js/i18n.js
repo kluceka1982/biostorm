@@ -829,6 +829,13 @@ const I18N = {
   'Ist eine Seite gepackt, rastet sie kreischend ein und glüht weiß, bis der Takt vorbei ist. Ein Schuss, der kurz vor dem Erlöschen losflog, zählt noch.':
     'Once a side is done, it locks in with a screech and glows white until the beat is over. A shot fired just before the glow fades still counts.',
   'Der Kern verrottet': 'The Core Rots',
+  'Aus der Tiefe starrt es zurück': 'The Deep Stares Back',
+  'Der Leviathan steigt als uraltes Raubtier aus dem Schlund: Stachelkamm, vernarbte Schuppen, Seepocken, Fangzähne über dem Maul, gelbe Schlitzaugen, die euch folgen, und vor seinem Rachen pendelt ein Leuchtköder.':
+    'The Leviathan rises from the abyss as an ancient predator: a crest of spines, scarred scales, barnacles, fangs over its jaws, yellow slit eyes that follow you, and a glowing lure swaying before its maw.',
+  'Den Glockenwurm überwuchern Kristalle, er hängt an einer Kette aus der Grottendecke, Splitter kreisen um ihn, und im dunklen Mund der Glocke lauern Augen.':
+    'Crystals overgrow the Bell Wyrm, it hangs from the cave ceiling on a chain, shards circle around it, and eyes lurk in the dark mouth of the bell.',
+  'Das Schwarmherz hat euch längst gesehen: Augen der Brut öffnen sich in Reaktor und Herz, Adern pumpen, Knochendornen brechen durchs Fleisch, Larven winden sich unter der Haut, und aus jeder Wunde tropft es.':
+    'The Swarm Heart saw you long ago: brood eyes open in reactor and heart, veins pump, bone thorns break through the flesh, larvae squirm beneath the skin, and every wound drips.',
   'Der Mutterkern ist kein glatter Ball mehr: ein unförmiger, pochender Klumpen voller Blutergüsse, Adern und Eiterpusteln, gekrönt von Chitinstacheln.':
     'The Mother Core is no smooth orb anymore: a misshapen, throbbing mass of bruises, veins and pus blisters, crowned with chitin spikes.',
   'Unter seiner Haut winden sich Larven, Schleim tropft von ihm herab, Ranken tasten nach euch.':

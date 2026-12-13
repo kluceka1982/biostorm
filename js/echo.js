@@ -1320,26 +1320,175 @@ BOSS_EXT.bell = {
       gxImg(S.img, sx - (S.w * k) / 2, sy - (S.h * k) / 2, { w: S.w * k, h: S.h * k });
       if (fl) gxImg(S.wh, sx - (S.w * k) / 2, sy - (S.h * k) / 2, { w: S.w * k, h: S.h * k, a: 0.5 });
     };
-    for (const s of coil) if (!s.front) seg(s);
     // Glocke: schwingt beim Ton kurz nach, leuchtet von innen
     const sw = Math.sin(b.toll * 40) * b.toll * 3;
+    drawBellChain(b, x + lx(sw), y);
+    drawBellShards(b, x, y, false);
+    drawBellSinew(coil, false);
+    for (const s of coil) if (!s.front) seg(s);
     gxGlow(x, y + 10, 52, '#c89aff', 0.1 + b.toll * 0.5);
     spr(SP.bellBody, b.x + sw, b.y, { sh: 12, fl });
+    drawBellRunes(b, x + lx(sw), y);
     if (b.ph == 'rest' || b.dying) for (let j = 0; j < 3; j++) drawBellCrack(b, j);
     if (b.gl > 0) echoArc(x, y + 10, 40 + (0.35 - b.gl) * 120, '#ffffff', b.gl * 2.5, 2);
+    drawBellSinew(coil, true);
     for (const s of coil) if (s.front) seg(s);
+    drawBellShards(b, x, y, true);
     // Kopf am Ende der Windungen, zum markierten Piloten gedreht, Maul glüht beim Laden
     const H2 = SP.bellHead,
       hx = lx(head.x),
       hy = lx(head.y),
       charging = b.sb && b.sb.t < C.beamWarn;
     if (charging) gxGlow(hx, hy + 6, 16, '#ff8af0', 0.5 + 0.5 * (b.sb.t / C.beamWarn));
+    drawBellJaws(b, hx, hy, Math.cos(head.a) < 0 ? -1 : 1, charging);
     gxImg(H2.img, hx - H2.w / 2, hy - H2.h / 2, { flip: Math.cos(head.a) < 0 });
     if (fl) gxImg(H2.wh, hx - H2.w / 2, hy - H2.h / 2, { a: 0.5, flip: Math.cos(head.a) < 0 });
     drawBellBeam(b);
     if (b.sb && b.sb.t < C.beamWarn && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#ff8af0' : '#c89aff');
   }
 };
+
+/* ---------- Glockenwurm: bewegte Zierde (ab v0.5.9, nur Optik, ändert keinen Zustand) ---------- */
+
+/** Schlag im Takt der Grotte (0..1, 1 genau auf dem Schlag, klingt schnell ab), aus der Spielzeit tt abgeleitet. */
+const bellPulse = () => Math.max(0, 1 - ((tt / ECHO_BEAT) % 1) * 3);
+
+/**
+ * Aufhängung: eine Kette aus Kristallgliedern hängt von der Grottendecke an der Krone und schwingt beim Glockenton
+ * mit. Abwechselnd liegende und stehende Glieder, an jedem dritten ein funkelnder Splitter.
+ */
+function drawBellChain(b, x, y) {
+  const top = y - 37 * ECHO_BELL_K; // Oberkante der Krone
+  for (let k = 0, yy = top; yy > -12; k++, yy -= 5) {
+    const sx = x + Math.sin(b.toll * 40 + k * 0.4) * b.toll * (1 + k * 0.4),
+      flat = k % 2 == 0;
+    gxRing(sx, yy, flat ? 2.6 : 1.3, flat ? 1.3 : 2.6, '#1e1036', 1);
+    gxRing(sx, yy, flat ? 2 : 0.8, flat ? 0.8 : 2, '#9070c8', 0.9);
+    if (k % 3 == 1) gxCircle(sx + 2, yy, 0.7, '#e8f6ff', 0.4 + bellPulse() * 0.6);
+  }
+}
+
+/**
+ * Splitter, die langsam um die Glocke kreisen (hinten dunkler, vorn hell). front = nur die vorderen zeichnen.
+ * Auf jedem Schlag blitzen sie auf; im Lied kreisen sie schneller.
+ */
+function drawBellShards(b, x, y, front) {
+  const sp = b.ph == 'sing' ? 0.7 : 0.3,
+    pul = bellPulse();
+  for (let j = 0; j < 7; j++) {
+    const a = tt * sp + (j / 7) * TAU,
+      s = Math.sin(a);
+    if (s > 0 != front) continue;
+    const px = x + Math.cos(a) * 62,
+      py = y + 14 + s * 16 + Math.sin(j * 2.3) * 4,
+      tilt = a * 2 + j,
+      len = 3 + (j % 3),
+      dx = Math.cos(tilt) * len,
+      dy = Math.sin(tilt) * len,
+      k = front ? 1 : 0.45;
+    gxLine(px - dx, py - dy, px + dx, py + dy, 2, '#1e1036', k);
+    gxLine(px - dx, py - dy, px + dx, py + dy, 1, j % 2 ? '#9fc8f0' : '#d8c4ff', k);
+    if (front && pul > 0.3) gxGlow(px, py, 8, '#e8f6ff', pul * 0.6);
+  }
+}
+
+/**
+ * Sehnen zwischen den Wurmgliedern: ein dunkler Strang mit violettem Kern, über den auf jedem Schlag ein Lichtpuls
+ * vom Schwanz zum Kopf läuft. front = Abschnitte vor der Glocke (sonst die dahinter).
+ */
+function drawBellSinew(coil, front) {
+  const pos = ((tt / ECHO_BEAT) % 1) * coil.length;
+  for (let j = 0; j < coil.length - 1; j++) {
+    const a = coil[j],
+      c = coil[j + 1];
+    if (a.front != front) continue;
+    const x0 = lx(a.x),
+      y0 = lx(a.y),
+      x1 = lx(c.x),
+      y1 = lx(c.y);
+    gxLine(x0, y0, x1, y1, 5, '#0c0618', 1);
+    gxLine(x0, y0, x1, y1, 2, '#3a1f5e', 1);
+    const hit = Math.max(0, 1 - Math.abs(pos - j) * 1.2);
+    if (hit > 0) gxGlowLine(x0, y0, x1, y1, 6, '#ff8af0', hit * 0.7);
+  }
+}
+
+/**
+ * Runen in den Zierbändern der Glocke: die eingelassenen Lichter leuchten im Takt der Reihe nach auf, im Lied
+ * kräftig rosa, in der Pause (Risse frei) nur noch schwach. Wird ein Ton geschlagen, glühen alle auf.
+ */
+function drawBellRunes(b, x, y) {
+  const K = ECHO_BELL_K,
+    step = Math.floor(tt / ECHO_BEAT),
+    sing = b.ph == 'sing' && !b.dying;
+  for (const by of [-14, 8])
+    for (let i = -4; i <= 4; i++) {
+      const dx = i * 8 * K,
+        w = echoBellHalfW(by) * K;
+      if (Math.abs(dx) > w - 2) continue;
+      const lit = (((i + step) % 4) + 4) % 4 == 0 || b.toll > 0.15,
+        a = lit ? (sing ? 0.9 : 0.4) : 0.15;
+      gxRect(x + dx - 1, y + by * K - 1, 2, 2, lit ? '#ffd8f8' : '#ff8af0', a);
+      if (lit && sing) gxGlow(x + dx, y + by * K, 6, '#ff8af0', 0.5);
+    }
+  // Im dunklen Mund der Glocke lauern Augen (die Brut des Wurms): sie blinzeln einzeln und folgen dem Ziel
+  const tg = target(b.x, b.y + 200),
+    lk = tg ? clamp((tg.x - b.x) / 300, -1, 1) : 0,
+    my = y + 29 * K;
+  for (const [ex, ey, r, ph] of [
+    [-14, 0.6, 1.3, 0],
+    [-8, -0.8, 1, 0.37],
+    [8, -0.6, 1.1, 0.71],
+    [15, 0.8, 1.4, 0.18],
+    [-19, 1.6, 0.8, 0.55]
+  ]) {
+    if ((tt * 0.3 + ph) % 1 < 0.06 || b.dying) continue; // Lidschlag
+    const px = x + ex * K,
+      py = my + ey;
+    gxCircle(px, py, r + 0.5, '#12061e', 1);
+    gxCircle(px, py, r, sing ? '#ff8af0' : '#c89aff', 1);
+    gxRect(px + lk * r * 0.4 - 0.25, py - r * 0.8, 0.5, r * 1.6, '#12061e', 1);
+    gxGlow(px, py, 5, '#ff8af0', 0.35);
+  }
+  // Nachschwingen: der Umriss der Glocke flirrt beim Ton seitlich nach (zwei blasse Abbilder)
+  if (b.toll > 0.05) {
+    const S = SP.bellBody,
+      o = b.toll * 5;
+    for (const s of [-1, 1]) gxImg(S.img, x - S.w / 2 + s * o, y - S.h / 2, { a: b.toll * 0.35 });
+  }
+}
+
+/**
+ * Kiefer des Wurmkopfs: zwei Kristallzangen vor dem Maul, die im Lied schnappen und beim Laden des Schallstrahls
+ * weit aufklaffen; dazu Fühlerfäden, die nach hinten wehen. dir = Blickrichtung (1 rechts, -1 links).
+ */
+function drawBellJaws(b, hx, hy, dir, charging) {
+  const open = charging ? 0.9 : 0.25 + Math.max(0, Math.sin(tt * 9)) * 0.35;
+  for (const s of [-1, 1]) {
+    const bx = hx + dir * 9,
+      by = hy + 1 + s * 2,
+      a = s * open,
+      mx = bx + dir * Math.cos(a) * 6,
+      my = by + Math.sin(a) * 6,
+      ex = mx + dir * 4,
+      ey = my - s * 2.5;
+    gxLine(bx, by, mx, my, 2.4, '#0c0618', 1);
+    gxLine(mx, my, ex, ey, 1.8, '#0c0618', 1);
+    gxLine(bx, by, mx, my, 1.2, '#9fc8f0', 1);
+    gxLine(mx, my, ex, ey, 0.9, '#e8f6ff', 1);
+  }
+  for (let j = 0; j < 3; j++) {
+    let x = hx - dir * 6,
+      y = hy - 4 + j * 2;
+    for (let k = 0; k < 6; k++) {
+      const nx = x - dir * 2,
+        ny = y + Math.sin(tt * 5 + j * 1.7 + k * 0.8) * 0.9;
+      gxLine(x, y, nx, ny, 0.6, '#d8c4ff', 0.7 - k * 0.1);
+      x = nx;
+      y = ny;
+    }
+  }
+}
 
 /** Risstreffer: Schulterrisse doppelt; trifft der andere Pilot binnen gleichWin, ist es Gleichklang (noch einmal doppelt). */
 function bellCrackHit(b, bl, j) {

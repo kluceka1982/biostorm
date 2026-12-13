@@ -127,6 +127,70 @@ function hartReactor(u, v) {
 
 /* ---------- Phase 3: das nackte Herz ---------- */
 
+/** Knochendornen am Herz (Spielpixel um die Mitte): Fuß x0, y0, Spitze x1, y1, halbe Breite am Fuß. */
+const HEART_THORNS = [
+  [-112, 22, -126, 44, 5],
+  [-96, 36, -110, 60, 5],
+  [-80, 46, -88, 68, 4],
+  [112, 22, 126, 44, 5],
+  [96, 36, 110, 60, 5],
+  [80, 46, 88, 68, 4],
+  [-120, -14, -127, -34, 4],
+  [120, -14, 127, -34, 4]
+];
+
+/**
+ * Lage der bewegten Teile auf Reaktor und Herz (Spielpixel um die Spritemitte), gezeichnet in js/heart.js:
+ * reactorEyes / heartEyes  Augen der Brut, die aus dem Fleisch blicken [x, y, Größe]
+ * reactorDrip              Stellen, an denen Fleischranken unter dem Reaktor hängen [x, y, Länge]
+ * heartLarva               durchscheinende Stellen, unter denen sich Larven winden [x, y, Radius]
+ * heartPus                 Eiterbeulen [x, y, Größe]
+ */
+const HEART_GORE = {
+  reactorEyes: [
+    [-46, -18, 3.4],
+    [-52, 10, 2.6],
+    [-40, 30, 2.2],
+    [42, -30, 3.2],
+    [50, -6, 2.6],
+    [-32, -40, 2.4],
+    [30, -46, 2]
+  ],
+  reactorDrip: [
+    [-52, 30, 18],
+    [-36, 46, 14],
+    [40, 42, 16],
+    [56, 24, 12],
+    [-14, 58, 10]
+  ],
+  heartEyes: [
+    [-92, -26, 4],
+    [-106, -4, 3],
+    [-40, -44, 3.2],
+    [-74, 20, 3.4],
+    [88, -34, 4],
+    [106, -4, 3.2],
+    [42, -46, 3],
+    [72, 22, 3.6],
+    [-34, 8, 2.6],
+    [34, 4, 2.8],
+    [-62, -36, 2.4],
+    [64, -30, 2.2]
+  ],
+  heartLarva: [
+    [-56, -8, 11],
+    [60, -12, 10]
+  ],
+  heartPus: [
+    [-86, 4, 2.2],
+    [-20, -22, 1.8],
+    [26, -26, 2],
+    [96, 14, 2.4],
+    [-60, 34, 1.6],
+    [54, 38, 1.8]
+  ]
+};
+
 /** Lage der vier Rankenlöcher im Herz-Sprite (Spielpixel relativ zur Mitte); js/boss.js nutzt dieselben Werte ×2. */
 const HEART_SOCKETS = [
   [-104, 4],
@@ -193,6 +257,11 @@ function hartHeart(u, v, open) {
     }
   }
 
+  // Knochendornen (ab v0.5.9): brechen am unteren Rand der Lappen durch das Fleisch, Spitzen nach außen unten
+  let thorn = 0;
+  for (const [x0, y0, x1, y1, wd] of HEART_THORNS) thorn = Math.max(thorn, sprSpike(X, Y, x0, y0, x1, y1, wd, 9));
+  if (thorn && (body <= 0 || thorn > 4)) return Pt(body + thorn + 2, RAMP.bone, { t: thorn > 6 ? 1 : 0 });
+
   if (body <= 0) {
     // Fangranken-Ansätze ragen leicht über den Rand
     for (const [sx, sy] of HEART_SOCKETS) if (Math.hypot(X - sx, Y - sy) < 10) return Pt(8, RAMP.flesh, { t: -1 });
@@ -227,6 +296,9 @@ function hartHeart(u, v, open) {
     pd = Math.hypot(X - ox, Y - oy);
   if (hash(px, py + 40) > 0.86 && pd < 2.8) return { h: body + 2, c: pd < 1.3 ? '#ffe0c8' : '#ff7a5a' };
 
+  // Blutergüsse: kranke, violett-gelbe Flecken auf dem Muskel (Rauschen, nur wo es dick wird)
+  const bruise = hartLump(X * 0.7 + 40, Y * 0.7, 29);
+  if (bruise > 0.66) return Pt(body, MK_BRUISE, { t: bruise > 0.72 ? 0.5 : -0.5 });
   // Adern als erhabene violette Linien, Muskelfasern als feine Rillen schräg zur Spitze
   if (hartVein(X, Y, 5) || hartVein(X * 1.3, Y * 0.8, 17)) return Pt(body + 1.5, RAMP.purple, { t: 1 });
   const fiber = Math.abs(Math.sin((X * 0.8 + Y * (X < 0 ? 0.6 : -0.6)) * 0.45)) < 0.12;
