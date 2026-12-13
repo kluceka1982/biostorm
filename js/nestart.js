@@ -67,6 +67,7 @@ function nestSpr(key, sk = '') {
     (typeof hulkOn == 'function' && hulkOn() && SP[key + 'W']) || // Wiedergänger im Schiffsfriedhof (js/hulkart.js)
     (typeof spagOn == 'function' && spagOn() && SP[key + 'X']) || // Verschlungene der Singularität (js/spagart.js, ab v0.5.26)
     (typeof kerbOn == 'function' && kerbOn() && SP[key + 'Z']) || // Kettenhunde der Station Kerberos (js/kerbart.js, ab v0.5.29)
+    (typeof howlOn == 'function' && howlOn() && SP[key + 'V']) || // Blinde Schreier der Echogrotte (js/howlart.js, ab v0.5.33)
     SP[key + sk]
   );
 }

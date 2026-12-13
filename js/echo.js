@@ -619,17 +619,19 @@ SEC_EXT.push({
         return true;
       case 'fork':
         if (e.tel > 0) for (const s of [-1, 1]) gxGlow(x + s * 4, y - 7, 8, '#ff8af0', 0.8 * (1 - e.tel / FORK.warn) + 0.2);
-        spr(SP.en_fork, e.x + (e.tel > 0 ? Math.sin(tt * 90) * 0.6 : 0), e.y, { sh: 6, fl });
+        spr(nestSpr('en_fork'), e.x + (e.tel > 0 ? Math.sin(tt * 90) * 0.6 : 0), e.y, { sh: 6, fl }); // Schreier: js/howlart.js
+        howlFx(e, x, y);
         return true;
       case 'snail':
         if (e.soft > 0) {
           gxGlow(x, y, 16, '#ff8af0', 0.5 + 0.3 * Math.sin(tt * 30));
           gxRing(x, y, 10 + (1 - e.soft / SNAIL.soft) * 6, 10 + (1 - e.soft / SNAIL.soft) * 6, '#ffd8f8', 0.5 * (e.soft / SNAIL.soft));
         }
-        spr(e.soft > 0 ? SP.en_snailSoft : SP.en_snail, e.x, e.y, { sh: 5, fl });
+        spr(nestSpr(e.soft > 0 ? 'en_snailSoft' : 'en_snail'), e.x, e.y, { sh: 5, fl });
+        howlFx(e, x, y);
         return true;
       case 'geode': {
-        const S = SP.en_geode;
+        const S = nestSpr('en_geode');
         gxImg(S.img, x - S.w / 2, y - S.h / 2, { flip: e.side == 1 });
         if (fl) gxImg(S.wh, x - S.w / 2, y - S.h / 2, { a: 0.6, flip: e.side == 1 });
         const ex = x + (e.side ? -3 : 3);
@@ -737,13 +739,14 @@ const echoGeodeX = (side, y) => (side ? W - Math.max(10, wallR(y)) + 4 : Math.ma
 
 /** Schallflatterer zeichnen: sichtbar nach dem Sonar, sonst nur ein Flimmern und zwei Augenpunkte. */
 function drawFlutter(e, x, y, fl) {
-  const S = SP.en_flutter,
+  const S = nestSpr('en_flutter'),
     flap = Math.sin(e.t * 18) > 0,
     k = clamp((e.vis || 0) / 0.4, 0, 1),
     a = 0.08 + 0.92 * k;
   gxImg(S.img, x - S.w / 2, y - S.h / 2, { a, h: flap ? S.h : S.h * 0.75 });
   if (fl && k > 0.2) gxImg(S.wh, x - S.w / 2, y - S.h / 2, { a: 0.6 * k });
   if (k > 0) gxGlow(x, y, 10, '#9fe8ff', 0.35 * k);
+  if (k > 0.5) howlFx(e, x, y); // Kehle des blinden Flatterers glüht, solange er sichtbar ist (js/howlart.js)
   else if (((tt * 3 + e.ph) | 0) % 3) {
     gxRect(x - 2, y + 1, 1, 1, '#9fe8ff', 0.6);
     gxRect(x + 1, y + 1, 1, 1, '#9fe8ff', 0.6);
@@ -907,7 +910,7 @@ function drawWeaver(e, x, y, fl) {
   const open = e.open > 0;
   if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y + 4, 26, '#ff8af0', 0.7);
   if (open) gxGlow(x, y, 34, e.resDuo ? '#ffffff' : '#ff8af0', 0.5 + 0.2 * Math.sin(tt * 9));
-  spr(open ? SP.en_weaverOpen : SP.en_weaver, e.x, e.y, { sh: 8, fl });
+  spr(nestSpr(open ? 'en_weaverOpen' : 'en_weaver'), e.x, e.y, { sh: 8, fl }); // Schreier-Variante: js/howlart.js
   // Stimmgabel: Stiel und zwei Zinken; die leuchtende Zinke schwingt sichtbar
   const C = COOP_MINI.weaver;
   for (const s of [0, 1]) {

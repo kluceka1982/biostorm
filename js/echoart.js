@@ -27,6 +27,30 @@ BG_LIT.lilac = rgbOf('#c89aff');
 BG_LIT.lilacHot = rgbOf('#f4eaff');
 BG_LIT.sonar = rgbOf('#9fe8ff');
 BG_LIT.sonarHot = rgbOf('#effcff');
+// Schlünde der Grotte (ab v0.5.33): glühende Kehle und dunkles Zahnfleisch um die Glaszähne
+BG_LIT.throat = rgbOf('#ff8af0');
+RAMP.echoGum = ['#0a040c', '#1e0a1e', '#361232', '#52204a', '#74326a', '#9a4c8c'];
+RGB.echoGum = RAMP.echoGum.map(rgbOf);
+
+/**
+ * Schlund im Boden oder in der Wand (ab v0.5.33): q = Abstand zur Mitte im Verhältnis zum Radius (0 bis 1),
+ * a = Winkel, n = Zahl der Glaszähne. Außen ein Kranz aus Glaszähnen, die nach innen zeigen, dahinter dunkles
+ * Zahnfleisch, in der Mitte die glühende Kehle. x/y = Pixel (Raster). Liefert eine RGB-Farbe.
+ */
+function echoMawPx(q, a, n, x, y) {
+  if (q < 0.1) return [...BG_LIT.lilacHot];
+  if (q < 0.24) return [...BG_LIT.throat];
+  const saw = Math.abs((((a / TAU) * n) % 1 + 1) % 1 - 0.5) * 2, // 0 in der Zahnmitte, 1 in der Lücke
+    tip = 1 - 0.55 * (1 - saw);
+  if (q > tip && saw < 0.8) {
+    if (q < tip + 0.08) return [...BG_LIT.lilacHot]; // Zahnspitze
+    // Zahnflanke: Licht von oben links (Seite des Zahns zur Lichtquelle heller)
+    const lit = Math.cos(a + Math.PI * 0.25) < 0;
+    return rampPick(RGB.amethyst, lit ? 0.75 : 0.45, x, y, 2, 5);
+  }
+  if (q > 0.9) return rampPick(RGB.echoGum, 0.55, x, y, 2, 4); // Lippe
+  return rampPick(RGB.echoGum, 0.05 + (q - 0.24) * 0.6, x, y, 0, 3); // Rachen: zur Mitte hin schwarz, dann die Glut
+}
 
 /**
  * Sprite in Pixel-Koordinaten zeichnen: fn(x, y) bekommt die Lage in Spielpixeln relativ zur Bildmitte
@@ -442,18 +466,17 @@ buildEchoSprites();
 function echoFar(u, v, x, y, W, H) {
   const c = bgCell(u, v, 40, W, H, 301),
     e = c.d2 - c.d1;
-  // Druse: Zelle mit Kristallfeld; Rand aus dunklem Gestein, innen schräge Facetten, Mitte glüht
+  // Schlund (ab v0.5.33, vorher Druse): ein Maul im Gestein, Kranz aus Glaszähnen, glühende Kehle. Um manche
+  // Schlünde laufen Schallnarben: feine, ringförmige Risse, die der Schrei ins Gestein gesprengt hat.
   if (hash(c.id, 302) > 0.8) {
     const rr = 9 + hash(c.id, 303) * 7;
-    if (c.d1 < rr) {
-      if (c.d1 < 2.2) return c.d1 < 1 ? [...BG_LIT.lilacHot] : [...BG_LIT.lilac];
-      const s = bgCell(u, v, 5, W, H, 304),
-        a = hash(s.id, 305) * TAU,
-        g = (s.dx * Math.cos(a) + s.dy * Math.sin(a)) / 5;
-      if (s.d2 - s.d1 < 0.5) return rampPick(RGB.amethyst, 0.08, x, y, 0, 2);
-      return rampPick(RGB.amethyst, 0.75 - (c.d1 / rr) * 0.5 + g * 0.35, x, y, 1, 5);
-    }
+    if (c.d1 < rr) return echoMawPx(c.d1 / rr, Math.atan2(c.dy, c.dx), 11 + Math.floor(hash(c.id, 309) * 6), x, y);
     if (c.d1 < rr + 1.4) return rampPick(RGB.cavern, 0.05, x, y, 0, 1);
+    if (hash(c.id, 308) > 0.35) {
+      const ring = (c.d1 - rr) % 6;
+      if (ring > 4.6 && ring < 5.4 && c.d1 < rr + 26 && vnoise(Math.atan2(c.dy, c.dx) * 3 + c.id, c.d1 * 0.1) > 0.35)
+        return ring < 5 ? rampPick(RGB.cavern, 0.02, x, y, 0, 1) : rampPick(RGB.amethyst, 0.35, x, y, 1, 3);
+    }
   }
   // Klangadern: dünne Grate im Rauschen, dunkles Violett mit seltenen hellen Stellen
   const vein = bgRidge(u, v, 80, 3, W, H, 306);
@@ -463,7 +486,7 @@ function echoFar(u, v, x, y, W, H) {
     light = bgBulge(e, 14) - bgBulge(cl.d2 - cl.d1, 14),
     n = bgFbm(u, v, 40, 3, W, H, 307);
   if (hash(Math.floor(u * 2) + 13, Math.floor(v * 2)) > 0.9975) return [...BG_LIT.sonar];
-  return rampPick(RGB.cavern, 0.12 + bgBulge(e, 14) * 0.22 + light * 1.4 + (n - 0.5) * 0.25, x, y, 0, 4);
+  return rampPick(RGB.cavern, 0.16 + bgBulge(e, 14) * 0.24 + light * 1.4 + (n - 0.5) * 0.25, x, y, 0, 4);
 }
 
 /**
