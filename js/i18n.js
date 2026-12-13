@@ -1024,6 +1024,11 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Bevor der Schwarm erwacht': 'Before the Swarm Awakens',
+  'Ein Ladebildschirm hält die Staffel in Bereitschaft, bis jede Kreatur gezüchtet und jede Höhle geformt ist. Danach laufen Intro, Titel und Einflug ohne Ruckeln.':
+    'A loading screen keeps the squadron on standby until every creature is bred and every cavern has taken shape. After that, intro, title and launch run without a stutter.',
+  'Während der Balken wächst, gibt die Flottenleitung Tipps für den Einsatz, und die Höhlen des nächsten Sektors stehen schon bereit, während ihr noch beim Händler seid.':
+    'While the bar fills, fleet command passes on tips for the mission, and the caverns of the next sector are already waiting while you are still at the trader.',
   'Meilenstein: Die Finsternis hat Gesichter': 'Milestone: The Darkness Has Faces',
   'Kein Sektor ist mehr, was er war: Jede der zwölf Welten hat ihre eigenen Bewohner bekommen, vom Brutnest über die Wiedergänger der toten Flotte bis zu den Blinden Schreiern der Echogrotte.':
     'No sector is what it used to be: each of the twelve worlds has its own dwellers now, from the Brood Nest to the revenants of the dead fleet to the Blind Howlers of the Echo Grotto.',

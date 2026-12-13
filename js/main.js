@@ -741,6 +741,7 @@ function frame(now) {
       bossShowTick(dt); // Schlussblitz, Druckwellen, Nachglühen altern lassen (js/bossshow.js)
     }
     fbTick(dt); // Treffer-Feedback und Rumble aus dem Spielzustand ableiten (js/feedback.js)
+    if (typeof loadAheadTick == 'function') loadAheadTick(); // Kulisse des gewählten Sektors vorladen (js/loader.js)
   } catch (err) {
     console.error(err);
   }

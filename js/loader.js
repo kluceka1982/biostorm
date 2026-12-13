@@ -290,6 +290,7 @@ function loadGpuList() {
   for (const k in SP) walk(SP[k], 0);
   for (const n of ['far', 'mid', 'fg']) out.add(layer(LV[0].th, n));
   out.add(wallTex(LV[0].th));
+  LOAD_AHEAD.add(LV[0].th); // muss im Spiel nicht noch einmal vorgeladen werden (loadAheadTick)
   for (const n of ['far', 'mid']) if (LFILE['map_' + n] || BG_GEN.map[n]) out.add(layer('map', n));
   return [...out];
 }
@@ -330,6 +331,29 @@ function loadFinish() {
   // Eingaben während des Ladens nicht ins Intro mitnehmen (der Klick-Bildschirm soll erscheinen)
   if (typeof pressed != 'undefined') pressed.clear();
   if (LOAD.onDone) LOAD.onDone();
+}
+
+/* ---------- Während des Spiels: Kulisse des nächsten Sektors vorladen ---------- */
+
+/** Themen, deren Kulisse schon auf die Grafikkarte geschickt wurde, und Warteschlange (je Eintrag eine Bildquelle). */
+const LOAD_AHEAD = new Set(),
+  loadAheadQ = [];
+
+/**
+ * Jedes Bild aus frame() (js/main.js): Sobald auf der Sternenkarte ein Sektor gewählt ist (G.route), wandern seine
+ * Hintergründe und seine Wand nach und nach auf die Grafikkarte, eine Bildquelle je Bild, meist noch im Händler.
+ * So hakt der Sektorstart nicht mehr. Läuft bei Gastgeber und Gast gleich, weil G.route im Snapshot steckt.
+ */
+function loadAheadTick() {
+  if (!LOAD.done || !GX.ready || !G || !G.route) return;
+  for (const s in G.route) {
+    const L = LV[G.route[s]];
+    if (!L || LOAD_AHEAD.has(L.th)) continue;
+    LOAD_AHEAD.add(L.th);
+    for (const n of ['far', 'mid', 'fg']) loadAheadQ.push(() => layer(L.th, n));
+    loadAheadQ.push(() => wallTex(L.th));
+  }
+  if (loadAheadQ.length) loadUpload(loadAheadQ.shift()());
 }
 
 /* ---------- Zeichnen ---------- */

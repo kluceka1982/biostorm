@@ -45,6 +45,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.1
+- Loading screen (`js/loader.js`): the game scripts now sit in a `<template id="gameScripts">` in `index.html` and are inserted one after another as classic scripts, with a frame drawn in between, so the page no longer stays blank while ~2.5 s of sprites are generated. Then it waits for all image files and (at most 6 s) for sounds, generates any missing background, uploads all sprites plus the Brood Nest backdrop to the GPU and renders the title scene once behind the overlay so the shaders are compiled. Segmented progress bar weighted by the measured time per file (remembered in `localStorage`), status lines and rotating tips (EN/DE), then it fades into the click screen.
+- `assets/packed.js` is only loaded for double-click (`file://`); online it is skipped (saves a 12 MB download and parse on GitHub Pages).
+- While the trader is open, the backgrounds and wall of the sector chosen on the star map are uploaded to the GPU one per frame (`loadAheadTick`), so sector starts no longer stall. Pixi texture GC idle time raised to ~5 minutes.
+- Tools (`starttest`, `balance`, `icons`) wait for the loading screen to finish.
+
 ### 0.6.0
 - Milestone: the dark visual rework of all twelve sectors is complete. Every sector has its own enemy variant with its own kill effect (Brood Nest and Infested Core `N`, Abyss `A`, Frost Trail `K`, Ember Forge `F`, Graveyard Fleet `W`, Singularity `X`, Station Kerberos `Z`, Mirage Bastion `T`, Precursor Crypt `U`, Echo Grotto `Y`, Solar Corona `L`), reworked floors, walls, obstacles and mini-bosses, all twelve end bosses made more menacing, and new music for many sectors.
 
