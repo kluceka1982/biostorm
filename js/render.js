@@ -310,6 +310,7 @@ function drawEnemy(e) {
       if (sk == 'B' && !rimeOn()) {
         // Tentakel (im Frostschweif hängen stattdessen Eiszapfen, rimeFx): fein gestufte Pixelreihen, die sich wellen
         // Tiefsee: dunkler; Glutschmiede: Schlackefäden, oben heiß, unten erkaltet; Singularität: violett bis schwarz
+        // Sonnenkorona: Knochenfäden, unten zu Gold geschmolzen
         const tc = abyssOn()
           ? ABYSS_COL.tent
           : smeltOn()
@@ -318,9 +319,11 @@ function drawEnemy(e) {
               ? SPAG_COL.tent
               : masqOn()
                 ? MASQ_COL.tent // Kabelschleier der Maskenträger
-              : howlOn()
-                ? HOWL_COL.tent // Echogrotte: bleiche Fangfäden der Schreiqualle (js/howlart.js)
-                : ['#55367d', '#342052', '#1d1030'];
+                : howlOn()
+                  ? HOWL_COL.tent // Echogrotte: bleiche Fangfäden der Schreiqualle (js/howlart.js)
+                  : glareOn()
+                    ? GLARE_COL.tent // Knochenfäden der Geblendeten
+                    : ['#55367d', '#342052', '#1d1030'];
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
             const jj = j / 2,
@@ -328,7 +331,7 @@ function drawEnemy(e) {
               y = lx(e.y) + 1 + jj;
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
-        if (!abyssOn() && !smeltOn() && !spagOn() && !howlOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
+        if (!abyssOn() && !smeltOn() && !spagOn() && !howlOn() && !glareOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // dort leuchtet nur das Innere
       } else if (sk != 'B') {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
@@ -344,6 +347,7 @@ function drawEnemy(e) {
       kerbFx(e, lx(e.x), lx(e.y));
       masqFx(e, lx(e.x), lx(e.y));
       howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
+      glareFx(e, lx(e.x), lx(e.y)); // Goldtränen und Heiligenschein der Geblendeten nur in der Sonnenkorona (js/glareart.js)
       break;
     }
     case 'dart': {
@@ -393,6 +397,7 @@ function drawEnemy(e) {
       cryptFx(e, lx(e.x), lx(e.y)); // Bindenenden und Seelenfunken der Gebundenen (js/cryptart.js)
       masqFx(e, lx(e.x), lx(e.y));
       howlFx(e, lx(e.x), lx(e.y)); // Kehlen und Schallringe der Schreier nur in der Echogrotte (js/howlart.js)
+      glareFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

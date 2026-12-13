@@ -726,7 +726,8 @@ function killE(e, by) {
   // explodieren die Wiedergänger mit Rostplatten und Rostwolke (pfxRustBlast, js/hulkart.js), in der Station
   // Kerberos sterben die Kettenhunde im Kurzschluss (pfxShort, js/kerbart.js), in der Vorläufergruft zerfallen die
   // Gebundenen zu Staub, ihre Seele steigt auf (pfxCryptDust, js/cryptart.js), in der Echogrotte stoßen die
-  // Schreier einen letzten Schrei aus (pfxHowl, js/howlart.js), sonst Explosion
+  // Schreier einen letzten Schrei aus (pfxHowl, js/howlart.js), in der Sonnenkorona verglühen die Geblendeten zu
+  // Asche und Blattgold (pfxAsh, js/glareart.js), sonst Explosion
   const mat = e.mini
     ? undefined
     : abyssOn()
@@ -747,7 +748,9 @@ function killE(e, by) {
                     ? 'derez'
                     : howlOn()
                       ? 'howl'
-                      : undefined;
+                      : glareOn()
+                        ? 'ash'
+                        : undefined;
   explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, mat);
   sfx('boom', big);
   comboHit(e.x, e.y);

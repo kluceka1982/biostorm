@@ -44,7 +44,11 @@ const RAMP = {
   disk: ['#160812', '#3c1426', '#7a2636', '#c8543a', '#ffa858', '#fff0cc'],
   // Sonnenkorona: Plasma vom Rot zum Weißgold (solar) und dunkles, von unten angeglühtes Gestein (umbra)
   solar: ['#3a0a04', '#7a1a06', '#c4400c', '#f07a18', '#ffc040', '#fff2b0'],
-  umbra: ['#070302', '#160a06', '#2a140c', '#442212', '#6e3818', '#b06028']
+  umbra: ['#070302', '#160a06', '#2a140c', '#442212', '#6e3818', '#b06028'],
+  // Geblendete der Sonnenkorona (js/glareart.js, ab v0.5.39): ausgebleichter Knochen und Blattgold; hier statt
+  // dort, weil auch der Heliarch (js/sectorart.js, früher geladen) die Knochenrampe braucht
+  glareBone: ['#1a0f09', '#3c2a1c', '#6a5238', '#a08660', '#d4c092', '#fbf0d0'],
+  glareGold: ['#2a1404', '#5c3208', '#9c6210', '#d89c22', '#ffd452', '#fff6c4']
 };
 /** Rampen als RGB-Werte (vorberechnet). */
 const RGB = {};

@@ -1464,42 +1464,97 @@ function wallHolo(u, v, x, y) {
 /* ---------- Sonnenkorona (Oberfläche eines sterbenden Sterns) ---------- */
 
 /**
+ * Saugader des Heliarchen (ab v0.5.39): Der Sonnentrinker zapft den Stern über schwarze Adern an, die längs der
+ * Flugrichtung nach oben laufen, zu ihm hin. Je Spalte (96 Spielpixel) höchstens ein Stamm, der sanft pendelt
+ * (Sinus mit ganzer Periodenzahl über die Ebenenhöhe, darum nahtlos), dazu feine Seitenwurzeln aus Grat-Rauschen
+ * nahe am Stamm. Liefert 0 (keine Ader), 1 (glühender Rand), 2 (schwarzer Kern) oder 3 (pochender Knoten).
+ */
+function sunDrain(u, v, W, H) {
+  const col = Math.floor(u / 96);
+  if (hash(col, 235) < 0.6) return 0; // nur wenige Spalten haben einen Stamm
+  const ph = hash(col, 236) * TAU,
+    cx = col * 96 + 48 + Math.sin((v / H) * TAU * 2 + ph) * 22 + Math.sin((v / H) * TAU * 5 + ph * 2) * 6,
+    d = Math.abs(u - cx),
+    w = 1.6 + Math.sin((v / H) * TAU * 3 + ph) * 0.6; // Stamm wird dicker und dünner
+  // Knoten: in festen Abständen eine Verdickung, in der Licht pocht
+  const nv = (((v + hash(col, 237) * 80) % 80) + 80) % 80;
+  if (Math.hypot(d * 0.9, nv - 40) < 3.2) return 3;
+  if (d < w) return 2;
+  if (d < w + 1.1) return 1;
+  // Seitenwurzeln: feine Grate, nur nahe am Stamm
+  if (d < 20) {
+    const r = bgRidge(u, v, 40, 2, W, H, 238);
+    if (r > 0.985 - d * 0.0006) return 2;
+    if (r > 0.965 - d * 0.0006) return 1;
+  }
+  return 0;
+}
+
+/**
  * Boden der Sonnenkorona: Granulation der Photosphäre (gewölbte Plasmazellen, innen heller, die Fugen dazwischen
- * dunkelrot), darüber dunkle Sonnenflecken mit faserigem Hof und lange, dunkle Filamente. Bewusst gedämpft
- * (Rot bis Orange), damit Kugeln und Schiffe davor gut zu sehen bleiben; das helle Licht von unten legt das
- * Spiel selbst darüber (js/sun.js).
+ * dunkelrot), lange dunkle Filamente und Sonnenflecken. Ab v0.5.39 bedrohlicher: Die Flecken
+ * sind Schlünde mit einem Kranz bleicher Zähne, und durch das Plasma ziehen die schwarzen Saugadern des
+ * Heliarchen mit glühendem Rand und hellen Knoten, in denen das abgezapfte Licht pocht. Das Plasma ist dunkler
+ * (tiefes Rot statt Orange), damit die hellen Gegner aus Knochen und Gold davor klar zu sehen sind; das Licht von
+ * unten legt das Spiel selbst darüber (js/sun.js).
  */
 function sunFar(u, v, x, y, W, H) {
-  // Sonnenfleck: schwarze Umbra, darum Penumbra aus radialen Fasern
+  // Schlund (Sonnenfleck): schwarzer Rachen, am Rand ein Kranz bleicher Zähne nach innen, darum die Penumbra
   const spot = bgCell(u, v, 160, W, H, 241);
   if (hash(spot.id, 242) > 0.45) {
     const r = 6 + hash(spot.id, 243) * 10,
-      d = Math.hypot(spot.dx, spot.dy) / r;
-    if (d < 0.45) return rampPick(RGB.umbra, 0.1 + d * 0.3, x, y, 0, 2);
+      d = Math.hypot(spot.dx, spot.dy) / r,
+      a = Math.atan2(spot.dy, spot.dx),
+      tri = Math.abs(((((a / TAU) * 13 + hash(spot.id, 244)) % 1) + 1) % 1 - 0.5) * 2; // 0 an der Zahnspitze
+    if (d < 0.5 && d > 0.5 - 0.22 * (1 - tri)) return rampPick(RGB.glareBone, 0.55 + (d - 0.3), x, y, 2, 5);
+    if (d < 0.5) return rampPick(RGB.umbra, 0.02 + d * 0.15, x, y, 0, 1);
     if (d < 1) {
-      const fib = Math.abs(Math.sin(Math.atan2(spot.dy, spot.dx) * 18 + d * 3)) < 0.4;
-      return rampPick(fib ? RGB.solar : RGB.umbra, fib ? 0.15 + d * 0.15 : 0.35, x, y, 0, 3);
+      const fib = Math.abs(Math.sin(a * 18 + d * 3)) < 0.4;
+      return rampPick(fib ? RGB.solar : RGB.umbra, fib ? 0.15 + d * 0.2 : 0.35, x, y, 0, 3);
     }
   }
+  // Saugadern: schwarzer Kern, glühender Rand, an Knoten pocht das abgezapfte Licht weißgold
+  const dr = sunDrain(u, v, W, H);
+  if (dr == 3) return rampPick(RGB.solar, 0.9, x, y, 4, 5);
+  if (dr == 2) return rampPick(RGB.umbra, 0.08, x, y, 0, 2);
+  if (dr == 1) return rampPick(RGB.solar, 0.7, x, y, 3, 5);
   // Filamente: lange, dunkle Fäden aus kühlerem Plasma
   const fil = bgRidge(u + v * 0.4, v, 80, 3, W, H, 244);
   if (fil > 0.975) return rampPick(RGB.umbra, 0.45, x, y, 1, 4);
-  // Granulation: Plasmazellen mit heller Mitte, Licht von oben links nur schwach (der Stern leuchtet selbst)
+  // Granulation: Plasmazellen mit heller Mitte, tiefe Fugen dazwischen
   const c = bgCell(u, v, 10, W, H, 245),
     e = c.d2 - c.d1;
-  if (e < 0.7) return rampPick(RGB.solar, 0.05, x, y, 0, 1);
+  if (e < 0.7) return rampPick(RGB.umbra, 0.15, x, y, 0, 2);
   const glow = bgFbm(u, v, 160, 2, W, H, 246),
-    val = 0.12 + bgBulge(e, 4) * 0.22 + (glow - 0.5) * 0.3 + hash(c.id, 247) * 0.06;
-  // Einzelne Zellen kochen hell auf (Fackeln)
-  if (hash(c.id, 248) > 0.985 && e > 2) return rampPick(RGB.solar, 0.55 + bgBulge(e, 4) * 0.3, x, y, 2, 5);
-  return rampPick(RGB.solar, val, x, y, 0, 3);
+    val = 0.04 + bgBulge(e, 4) * 0.22 + (glow - 0.5) * 0.28 + hash(c.id, 247) * 0.05;
+  // Einzelne Zellen kochen hell auf (Fackeln), selten
+  if (hash(c.id, 248) > 0.992 && e > 2) return rampPick(RGB.solar, 0.5 + bgBulge(e, 4) * 0.25, x, y, 2, 4);
+  return rampPick(RGB.solar, val, x, y, 0, 2);
 }
 
 /**
  * Schwebende Ebene der Sonnenkorona: Protuberanzen als leuchtende Bögen (halbdurchsichtig), dunkle Gesteinsbrocken
- * mit glühender Unterkante und ihrem Schatten nach oben (das Licht kommt vom Stern), dazu helle Funken.
+ * mit glühender Unterkante und ihrem Schatten nach oben (das Licht kommt vom Stern), dazu helle Funken. Ab v0.5.39
+ * treiben dazwischen ausgebleichte Gerippe: Wirbelsäule mit Rippenbögen, die Unterseite im Sternlicht, der
+ * Schatten fällt nach oben.
  */
 function sunMid(u, v, x, y, W, H) {
+  // Gerippe: senkrechte Wirbelsäule, Rippen biegen sich nach unten (zum Stern hin)
+  const bc = bgCell(u, v, 160, W, H, 255);
+  if (hash(bc.id, 256) > 0.75) {
+    const len = 14 + hash(bc.id, 257) * 10,
+      dx = bc.dx,
+      dy = bc.dy,
+      spine = Math.abs(dx) < 1.3 && Math.abs(dy) < len,
+      k = Math.round(dy / 5),
+      rib = Math.abs(k) <= len / 5 - 1 && Math.abs(dx) < 12 - Math.abs(k) * 1.2 && Math.abs(dy - k * 5 - dx * dx * 0.035) < 0.9;
+    if (spine || rib) {
+      const lit = rib ? dy - k * 5 - dx * dx * 0.035 > 0.2 : Math.abs(((dy % 3) + 3) % 3 - 1.5) < 0.5;
+      return [...rampPick(RGB.glareBone, lit ? 0.45 : 0.15, x, y, 0, 3), 255]; // gedämpft: keine Verwechslung mit Gegnern
+    }
+    // Schatten des Gerippes nach oben
+    if (Math.abs(dx) < 12 && dy < -len && dy > -len - 16) return [0, 0, 0, 60];
+  }
   // Gesteinsbrocken: Unterseite glüht, Schatten fällt nach oben (Versatz nach unten prüfen)
   const c = bgCell(u, v, 64, W, H, 251);
   if (hash(c.id, 252) > 0.74) {
@@ -1515,7 +1570,7 @@ function sunMid(u, v, x, y, W, H) {
   if (hash(Math.floor(u), Math.floor(v) + 2500) > 0.998) return [...BG_LIT.sunHot, 230];
   // Protuberanzen: Bogen-Rauschen (gestreckte Grate), außen rot, innen gold, halbdurchsichtig
   const arc = bgRidge(u * 0.7 + Math.sin(v / 40) * 8, v, 80, 2, W, H, 254);
-  if (arc > 0.95) return [...rampPick(RGB.solar, 0.4 + (arc - 0.95) * 10, x, y, 2, 5), Math.round(70 + (arc - 0.95) * 2400)];
+  if (arc > 0.96) return [...rampPick(RGB.solar, 0.35 + (arc - 0.96) * 10, x, y, 2, 4), Math.round(50 + (arc - 0.96) * 2000)];
   return null;
 }
 
@@ -1830,21 +1885,24 @@ function fgVoid(edge, right, u, v, x, y) {
 }
 
 /**
- * Vordergrund der Sonnenkorona: dunkle Felsnadeln ragen schräg vom Rand herein; ihre Unterkante glüht im Licht
- * des Sterns (Licht von unten), oben bleiben sie schwarz. Am Rand ein dünner Saum aus erstarrtem Plasma.
+ * Vordergrund der Sonnenkorona: Knochendornen ragen schräg vom Rand herein und neigen sich nach oben (vom Licht
+ * weg), mit Wirbelknoten und vergoldeter Spitze; ihre Unterkante glüht im Licht des Sterns (Licht von unten).
+ * Am Rand ein dünner Saum aus erstarrtem Plasma. Ab v0.5.39 Knochen statt dunkler Felsnadeln.
  */
 function fgSun(edge, right, u, v, x, y) {
   const k = Math.floor(v / 28),
     on = hash(k, right ? 261 : 262) > 0.35,
     len = 8 + hash(k, right ? 263 : 264) * 18,
-    // Nadel neigt sich nach oben (vom Licht weg)
+    // Dorn neigt sich nach oben (vom Licht weg)
     y0 = k * 28 + 14 - edge * 0.45,
     half = 4.5 * (1 - edge / len),
     dy = v - y0;
   if (edge < 2 + Math.sin(v * 0.05) * 1) return [...rampPick(RGB.umbra, 0.25, x, y, 0, 3), 255];
   if (!on || edge > len || Math.abs(dy) > half) return null;
+  if (edge > len * 0.72) return [...rampPick(RGB.glareGold, dy > 0 ? 0.85 : 0.55, x, y, 2, 5), 255]; // Goldspitze
   if (dy > half - 0.9) return [...BG_LIT.sun, 255]; // Unterkante im Sternlicht
-  return [...rampPick(RGB.umbra, dy > 0 ? 0.35 : 0.08, x, y, 0, 3), 255];
+  const knot = Math.abs((edge % 5) - 2.5) < 0.6; // Wirbelknoten: dunkle Fuge
+  return [...rampPick(RGB.glareBone, knot ? 0.05 : dy > 0 ? 0.5 : 0.25, x, y, 0, 4), 255];
 }
 
 /**
@@ -2163,12 +2221,30 @@ const BG_FG_EXT = {},
 
 /**
  * Wand in der Sonnenkorona: erstarrte Plasmakruste in großen Schollen, dunkelbraun, die Unterkanten der Schollen
- * glühen im Sternlicht (Licht von unten); durch einzelne Risse scheint das Gold des Sterns.
+ * glühen im Sternlicht (Licht von unten); durch einzelne Risse scheint das Gold des Sterns. Ab v0.5.39 ist die
+ * Kruste zur Mauer der Sonnenkathedrale gewachsen: Strebepfeiler aus Knochen und schmale Spitzbogenfenster, hinter
+ * denen das abgezapfte Licht glüht.
  */
 function wallSun(u, v, x, y) {
   const W = WALL_TW,
-    H = WALL_TH,
-    c = bgCell(u, v, 16, W, H, 271),
+    H = WALL_TH;
+  // Spitzbogenfenster: je Kachel zwei, versetzt; innen Gold, ein dunkles Maßwerk-Kreuz, Knochenrahmen
+  const lu = u % 32,
+    lv = (v + (u < 32 ? 0 : 48)) % 96,
+    du = Math.abs(lu - 16),
+    arch = lv < 22 ? 3.2 * Math.sqrt(Math.max(0, (lv - 10) / 12)) : 3.2;
+  if (lv > 10 && lv < 50 && du < arch + 1.1) {
+    if (du > arch) return rampPick(RGB.glareBone, lv > 44 ? 0.7 : 0.4, x, y, 1, 4); // Rahmen
+    if (du < 0.5 || Math.abs(lv - 30) < 0.5) return rampPick(RGB.umbra, 0.05, x, y, 0, 1); // Maßwerk
+    return rampPick(RGB.solar, 0.55 + (lv - 10) / 80, x, y, 3, 5);
+  }
+  // Strebepfeiler: senkrechte Knochenrippe zwischen den Fenstern, Querwülste, Unterseite angeglüht
+  const pu = Math.abs((u % 32) - 0);
+  if (pu < 2.2 || pu > 29.8) {
+    const ring = Math.abs((v % 8) - 4) < 0.7;
+    return rampPick(RGB.glareBone, ring ? 0.12 : 0.35 + (u % 32 < 2.2 ? 0.1 : 0), x, y, 0, 4);
+  }
+  const c = bgCell(u, v, 16, W, H, 271),
     cb = bgCell(u, v + 1.2, 16, W, H, 271),
     e = c.d2 - c.d1;
   if (bgRidge(u, v, 32, 2, W, H, 272) > 0.97) return rampPick(RGB.solar, 0.7, x, y, 3, 5);

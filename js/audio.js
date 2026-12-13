@@ -711,23 +711,40 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Sonnenkorona: hell und treibend, D-Lydisch (die erhöhte Quarte G# gibt das Gleißen). Synthesizer-
-     Fanfaren über pochendem Sechzehntel-Bass, ein funkelnder Schimmer (shine) wie Licht auf Goldfolie und ein
-     strahlender Rechteck-Lead. */
+  /* Sektor · Sonnenkorona (ab v0.5.39 bedrohlicher, passend zu den Geblendeten): die Sonnenmesse. E-Phrygisch mit
+     großer Terz (E-Dur über F: gleißend und fremd zugleich, klar anders als das dunkle D-Phrygisch der Gruft),
+     84 BPM, ein Loop von knapp einer Minute. Eine Kathedralenorgel in vollen Registern, ein brummender Chor auf
+     "ah", jeden zweiten Takt die Totenglocke und eine schwere Prozessionspauke, darunter atmet der Stern mit tiefem
+     Brausen. Die Melodie singt wie ein Choral, im dritten Teil hoch über Orgel und Chor.
+     Instrumente glareOrgan/glareChoir/glareKnell/glareDrum/glareRoar in js/glareart.js. */
   lv8: {
-    bpm: 124,
-    lead: 'square',
-    cut: 2600,
+    bpm: 84,
+    lead: 'triangle',
+    leadK: 1.6, // der Choral trägt das Stück
+    cut: 1600,
     parts: [
-      { ch: 'D E D E', play: 'drone pad shine hatSoft kickHalf' },
       {
-        ch: 'D E Bm A D E F#m E',
-        play: 'kick hat16 bass16 arp16 stab shine lead',
-        mel:
-          'A5 - - - F#5 - A5 - | G#5 - - - - - . . | F#5 - - - D5 - F#5 - | E5 - - - - - . . |' +
-          'A5 - - - B5 - A5 - | G#5 - - - E5 - B5 - | C#6 - - - B5 - A5 - | G#5 - - - - - - -'
+        ch: 'E F E Dm',
+        play: 'glareRoar glareChoir glareKnell drone lead',
+        mel: 'E5 - - - F5 - E5 - | D5 - - - E5 - - - | G#5 - - - F5 - E5 - | D5 - - - - - . .'
       },
-      { ch: 'Bm E D E', play: 'drone choir shine tom riser pad' }
+      {
+        ch: 'E F Dm E E Am G#dim E',
+        play: 'glareOrgan glareDrum glareKnell glareChoir bass lead',
+        mel:
+          'B5 - - - A5 - G#5 - | A5 - - - F5 - - - | F5 - - - D5 - A4 - | G#4 - - - - - . . |' +
+          'E5 - G#5 - B5 - - - | C6 - - - A5 - E5 - | D5 - - - F5 - G#5 - | E5 - - - - - - -'
+      },
+      {
+        ch: 'C F Dm E',
+        play: 'glareOrgan glareRoar glareChoir glareDrum glareKnell dist riser lead',
+        mel: 'E6 - - - D6 - C6 - | C6 - - - A5 - - - | D6 - - - C6 - B5 - | G#5 - - - - - . .'
+      },
+      {
+        ch: 'E F E E',
+        play: 'glareOrgan glareKnell glareChoir glareRoar drone lead',
+        mel: 'E5 - G#5 - F5 - E5 - | F5 - - - D5 - - - | E5 - - - B4 - D5 - | E5 - - - - - - -'
+      }
     ]
   },
 

@@ -1616,6 +1616,10 @@ function buildSunSprites() {
         dv = v + 0.38 + s * du * 0.9;
       if (Math.abs(du) < 0.1 && Math.abs(dv) < 0.04) return { h: h + 1, c: Math.abs(du) < 0.05 ? '#ffffff' : artSolar(0.95) };
       if (Math.abs(du) < 0.12 && Math.abs(dv) < 0.07) return Pt(h + 3, RAMP.umbra, { t: 1 }); // Fensterrahmen
+      // Ab v0.5.39 wie bei seinen Geblendeten (js/glareart.js): aus jedem Augenfenster läuft eine Träne aus Gold
+      const tu = du + s * 0.02;
+      if (Math.abs(tu + Math.sin(dv * 18) * 0.008) < 0.018 && dv > 0.06 && dv < 0.3)
+        return { h: h + 1, c: dv > 0.24 ? '#fff6c4' : '#ffc83a' };
     }
     // Rosenfenster: Kreis mit acht Speichen, hier sitzt Herz bzw. Blende (eigene Sprites darüber)
     const rose = Math.hypot(u / 0.62, (v - 0.04) / 0.6) * 0.27;
@@ -1634,8 +1638,12 @@ function buildSunSprites() {
     // Schmelzadern: feine Risse, in denen das getrunkene Licht glüht, unten (zum Stern) dichter und heller
     if (v > -0.1 && artVein(u * 1.5, v * 1.5, 3, 0.02 + Math.max(0, v) * 0.03, 21)) return { h: h - 1, c: artSolar(0.5 + v * 0.45) };
     // Strebebögen: helle Rippen schräg nach außen
+    // Ab v0.5.39 aus ausgebleichtem Knochen mit Wirbelfugen, wie die Gebeine seiner Gemeinde (RAMP.glareBone)
     for (const s of [-1, 1])
-      if (artSegD(u, v, s * 0.2, -0.4, s * 0.85, 0.35) < 0.025) return Pt(h + 3, RAMP.umbra, { t: 2 });
+      if (artSegD(u, v, s * 0.2, -0.4, s * 0.85, 0.35) < 0.03) {
+        const joint = Math.abs((((u * s + v) * 7) % 1 + 1) % 1 - 0.5) < 0.1;
+        return Pt(h + 3, RAMP.glareBone, { t: joint ? -2 : 0 });
+      }
     // Mauerwerk: Steinplatten, unten vom Stern angeglüht
     const plate = artCell(u * 1.3, v, 0.24, 31);
     if (plate.e < 0.03) return v > 0.5 ? { h: h - 1, c: artSolar(0.35 + (v - 0.5)) } : Pt(h - 1, RAMP.umbra, { t: -2 });
@@ -1659,10 +1667,12 @@ function buildSunSprites() {
         8,
         0.15
       );
-      if (horn) best = Un(best, horn.t > 0.85 ? { h: horn.h + 6, c: artSolar(0.9) } : Pt(horn.h + 6, RAMP.umbra, { t: horn.t < 0.3 ? 0 : 1 }));
+      // Ab v0.5.39 ausgebleichter Knochen mit Wirbelfugen (wie die Geblendeten, js/glareart.js), Spitze glüht
+      const ring = horn && Math.abs(((horn.t * 9) % 1) - 0.5) < 0.08;
+      if (horn) best = Un(best, horn.t > 0.85 ? { h: horn.h + 6, c: artSolar(0.9) } : Pt(horn.h + 6, RAMP.glareBone, { t: ring ? -2 : horn.t < 0.3 ? -1 : 0 }));
       // Kleiner Nebendorn am Horn
       const sp = sprSpike(u, v, s * 0.84, -0.55, s * 0.98, -0.6, 0.035, 5);
-      if (sp) best = Un(best, Pt(sp + 6, RAMP.umbra, { t: 1 }));
+      if (sp) best = Un(best, Pt(sp + 6, RAMP.glareBone, { t: 0 }));
     }
     // Zapfen unten: Schlacke, die nach unten tropft; die Spitzen glühen im Licht des Sterns
     for (const [cx, len] of [[-0.5, 0.12], [-0.3, 0.16], [-0.12, 0.1], [0.12, 0.1], [0.3, 0.16], [0.5, 0.12]]) {
