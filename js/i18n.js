@@ -811,6 +811,11 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Zähne im Sturm': 'Teeth in the Storm',
+  'Kaum ist der Leitrochen versunken, schließt sich das Riff: Zähne aus schwarzem Gestein ragen abwechselnd von beiden Seiten in den Schlund, mitten hinein in die Sturmfront.':
+    'The Storm Ray has barely sunk when the reef closes in: teeth of black rock jut into the chasm from either side, right into the heart of the storm front.',
+  'Danach wird es nur enger. Durch den Wolkenschlund geht es weiter in ein Nadelriff, und erst wer dort heil herauskommt, hört den Leviathan rufen.':
+    'From there it only gets tighter. Through the cloud gorge and on into a needle reef, and only those who make it out in one piece hear the Leviathan call.',
   'Klebrige Tinte': 'Sticky Ink',
   'Die Tinte der Vampirkalmare ist zäh geworden. Wer durch eine Wolke fliegt, kriecht nur noch halb so schnell und schleppt die Schwärze noch einen Moment mit sich, während der Kalmar schon nachzielt.':
     'The vampire squids\' ink has turned viscous. Fly through a cloud and you crawl at half speed, dragging the darkness with you for a moment while the squid takes aim.',

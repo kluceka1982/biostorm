@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.19';
+const VERSION = '0.5.20';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.5.19';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.20',
+    date: '2026-12-13',
+    title: 'Zähne im Sturm',
+    notes: [
+      'Kaum ist der Leitrochen versunken, schließt sich das Riff: Zähne aus schwarzem Gestein ragen abwechselnd von beiden Seiten in den Schlund, mitten hinein in die Sturmfront.',
+      'Danach wird es nur enger. Durch den Wolkenschlund geht es weiter in ein Nadelriff, und erst wer dort heil herauskommt, hört den Leviathan rufen.'
+    ]
+  },
   {
     v: '0.5.19',
     date: '2026-12-13',
