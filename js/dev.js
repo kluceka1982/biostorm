@@ -464,7 +464,12 @@ function devDraw() {
   if (DEV_OPT.hit) {
     ctx.save();
     ctx.lineWidth = 1;
-    for (const e of G.en) if (!e.dead && !e.hid) devRing(e.x, e.y, e.r, '#ff4d4d');
+    for (const e of G.en) {
+      if (e.dead || e.hid) continue;
+      devRing(e.x, e.y, e.r, '#ff4d4d');
+      // Liegende Kapsel (e.hx, siehe enDist2): Kreise auch an beiden Enden der Strecke
+      if (e.hx) for (const s of [-1, 1]) devRing(e.x + s * e.hx, e.y, e.r, '#ff4d4d');
+    }
     if (G.boss && G.boss.parts) for (const q of G.boss.parts) if (q.alive) devRing(q.x, q.y, q.r, '#ffd25e');
     for (const b of G.pb) if (!b.dead) devRing(b.x, b.y, b.r || 4, '#5ec8ff');
     ctx.fillStyle = '#ff9d4d';

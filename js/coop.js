@@ -46,6 +46,8 @@
  * durch den Takt, nie mehr von selbst; alle larvaEvery s speit sie stattdessen Larven, bleibt dabei aber zu. Allein
  * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen. Der alte Weg macht allein nur oldSolo Schaden
  * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
+ * Feuerwalze: Ab wheelX (Logikpixel von der Mitte) trifft ein Schuss ein Rad, hub = Mitte der Achsnabe mit dem
+ * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js).
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
@@ -57,7 +59,7 @@ const COOP_MINI = {
   },
   manta: { reach: 90, open: 2.6, dmg: 1.2, cd: 3 },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
-  roller: { wheelX: 27, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
+  roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
   tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
@@ -499,7 +501,7 @@ function coopBrakeGood(e, side, need) {
   e.sacF[side] = 0.12;
   e.sacP[side] = COOP_SAC_POP;
   const s = side ? 1 : -1,
-    sx = e.x + s * (COOP_MINI.roller.wheelX + 12), // Mitte des Bremsklotzes (wie in coopDraw)
+    sx = e.x + s * (COOP_MINI.roller.hub), // Mitte des Bremsklotzes (wie in coopDraw)
     sy = e.y,
     out = side ? 0 : Math.PI; // Richtung nach außen, zur eigenen Seite
   if (e.bhit[side] == need) {
@@ -751,7 +753,7 @@ function coopChoke(e) {
 function coopAimPoint(e, b) {
   const s = b.x < e.x ? -1 : 1;
   if (e.k == 'mother' && !(e.open > 0) && !(e.sacRest > 0)) return { x: e.x + s * COOP_MINI.mother.sacX, y: e.y + 6 };
-  if (e.k == 'roller' && !(e.open > 0)) return { x: e.x + s * (COOP_MINI.roller.wheelX + 12), y: e.y };
+  if (e.k == 'roller' && !(e.open > 0)) return { x: e.x + s * (COOP_MINI.roller.hub), y: e.y };
   return null;
 }
 
@@ -946,7 +948,7 @@ function coopDraw(e, x, y) {
     case 'roller': {
       if (e.open > 0) return;
       const h = e.heat || [0, 0],
-        dx = lx(COOP_MINI.roller.wheelX + 12);
+        dx = lx(COOP_MINI.roller.hub);
       // Zu zweit: Bremsklötze im Takt
       if (coopDuo()) {
         // Ist eine Seite schon getroffen, zieht ein glühender Faden zur anderen (wie bei der Brutmutter)
