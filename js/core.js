@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.25';
+const VERSION = '0.5.28';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,35 @@ const VERSION = '0.5.25';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.28',
+    date: '2026-12-13',
+    title: 'Die Meute der Bastion',
+    notes: [
+      'Station Kerberos ist dunkel geworden: Nur rote Notlichter brennen noch, Brandflecken und tiefe Krallenspuren ziehen sich über den Rumpf, und vom Rand greifen Stahlklauen nach euch.',
+      'Was euch hier jagt, gehört zur Meute der Bastion: Kettenhunde aus schwarzem Geschützmetall mit Klingen, Sägezähnen und je drei roten Augen. Wer fällt, stirbt im Kurzschluss, und die Augen erlöschen.',
+      'Auch der Panzerzug trägt jetzt ihr Gesicht, mit gezahntem Rammpflug, und im Ereignis fliegt euch nur noch Stahlschrott um die Ohren.'
+    ]
+  },
+  {
+    v: '0.5.27',
+    date: '2026-12-13',
+    title: 'Das Loch atmet ein',
+    notes: [
+      'In der Singularität hört ihr jetzt, wie das Loch saugt: Ein tiefes Dröhnen schwillt an, rutscht nach unten und reißt plötzlich ab, als hätte die Dunkelheit es verschluckt.',
+      'Darunter schlägt ein rauer Herzschlag, der immer wieder stolpert, wo sich die Zeit dehnt. Rauschen stürzt nach innen, und ein ferner, hoher Ton sinkt langsam ins Nichts.'
+    ]
+  },
+  {
+    v: '0.5.26',
+    date: '2026-12-13',
+    title: 'Am Rand des Lochs',
+    notes: [
+      'Die Singularität ist dunkel geworden: Sterne sind zu Fäden zerrissen, die zum Loch hinaufzeigen, kleine Schlünde öffnen sich im Boden, und vom Rand tasten Fangarme mit glühenden Klauen nach euch. Aus der Wand starren Schlitzaugen.',
+      'Was euch hier angreift, ist schon halb verschlungen: schwarzes Chitin, Augen wie die des Horizontfressers, Fäden, an denen das Loch zerrt. Wer fällt, stürzt in sich zusammen und wird nach oben gerissen.',
+      'Der Ereigniswächter trägt jetzt Platten aus schwarzem Glas mit glühenden Fugen und beobachtet euch aus einem halb geschlossenen Auge. Auch der Horizontfresser ist tiefer in die Dunkelheit gesunken.'
+    ]
+  },
   {
     v: '0.5.25',
     date: '2026-12-13',

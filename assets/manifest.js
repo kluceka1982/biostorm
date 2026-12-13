@@ -122,7 +122,17 @@ window.BIOSTORM_ASSETS = {
     en_magmaF: { file: 'sprites/enemy_lavaserpent_demon_forge.png', frames: 1 },
     en_magmaSegF: { file: 'sprites/enemy_lavaserpent_segment_demon_forge.png', frames: 1 },
     en_hammerF: { file: 'sprites/enemy_hammerdrone_demon_forge.png', frames: 1 },
-    // Kettenhunde: Variante der Gegner in der Station Kerberos (js/kerbart.js, ab v0.5.27)
+    // Verschlungene: Variante der Gegner in der Singularität (js/spagart.js)
+    sporeX: { file: 'sprites/enemy_spore_void.png', frames: 1 },
+    jellyX: { file: 'sprites/enemy_jelly_void.png', frames: 1 },
+    dartX: { file: 'sprites/enemy_dart_void.png', frames: 16 },
+    splitX: { file: 'sprites/enemy_pod_void.png', frames: 1 },
+    miniX: { file: 'sprites/enemy_mini_void.png', frames: 1 },
+    en_orbiterX: { file: 'sprites/enemy_orbiter_devoured_void.png', frames: 1 },
+    en_lensX: { file: 'sprites/enemy_lenseye_devoured_void.png', frames: 1 },
+    en_riftX: { file: 'sprites/enemy_riftling_devoured_void.png', frames: 1 },
+    en_collapsarX: { file: 'sprites/enemy_collapsar_devoured_void.png', frames: 1 },
+    // Kettenhunde: Variante der Gegner in der Station Kerberos (js/kerbart.js, ab v0.5.28)
     headZ: { file: 'sprites/enemy_worm_head_kerberos.png', frames: 1 },
     segZ: { file: 'sprites/enemy_worm_segment_kerberos.png', frames: 1 },
     sporeZ: { file: 'sprites/enemy_drone_kerberos.png', frames: 1 },

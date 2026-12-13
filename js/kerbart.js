@@ -1,4 +1,4 @@
-/* Biostorm · Kettenhunde: Gegner der Station Kerberos (ab v0.5.26)
+/* Biostorm · Kettenhunde: Gegner der Station Kerberos (ab v0.5.28)
    In der Station Kerberos (mech) sehen die normalen Gegner aus wie die Wachmeute der Bastion-7: dunkles
    Geschützmetall in kantigen Panzerplatten mit Nieten, je drei rote Sensorlinsen (die drei Köpfe des Kerberos),
    Klauen, Sägezähne und Klingen, gelb-schwarze Warnstreifen an den Kanten und kalt-blaue Kühlschlitze. Nur Optik:
@@ -299,7 +299,7 @@ function buildKerbSprites() {
 }
 buildKerbSprites();
 
-/* ---------- 2b. Hindernisse und Panzerzug der Station (ab v0.5.27) ---------- */
+/* ---------- 2b. Hindernisse und Panzerzug der Station (ab v0.5.28) ---------- */
 
 /**
  * Stahlschrott-Brocken: zerrissenes Panzerblech mit gezacktem Umriss, verbogenem Trägerstück, Warnstreifen-Rest und
