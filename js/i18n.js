@@ -1001,6 +1001,13 @@ const I18N = {
     'Biostorm runs on phones and tablets: hold it sideways, steer with a thumb stick, bomb and resonate on their own buttons.',
   'Treffer lassen das Handy vibrieren. Von der Webseite aus lässt sich das Spiel als App ablegen und offline fliegen.':
     'Hits make your phone vibrate. From the website you can install the game as an app and fly offline.',
+  'Die Gebundenen erwachen': 'The Bound Awaken',
+  'In der Vorläufergruft stehen die Toten wieder auf: Leiber aus rissigem Obsidian, umwickelt mit vergilbten Grabbinden, die Augen schmale glimmende Schlitze. Wer fällt, zerbröselt zu Staub, und seine Seele steigt auf.':
+    'In the Precursor Crypt the dead rise again: bodies of cracked obsidian wrapped in yellowed burial linen, their eyes thin glowing slits. Whatever falls crumbles to dust, and its soul drifts upward.',
+  'Durch den Boden ziehen Sprünge voller Runenlicht, in offenen Gräbern liegen Gebundene, in der Wand starren sie aus ihren Nischen.':
+    'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
+  'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
+    'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
   'Die Grotte hat Zähne': 'The Grotto Has Teeth',
   'In der Echogrotte öffnen sich Schlünde im Gestein, Kränze aus Glaszähnen um eine glühende Kehle. Vom Rand ragen Fangzähne herein, und der Fels trägt Narben vergangener Schreie.':
     'Maws open in the rock of the Echo Grotto, rings of glass teeth around a glowing throat. Fangs reach in from the edges, and the stone bears the scars of old screams.',

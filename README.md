@@ -45,10 +45,15 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.5.35
+### 0.5.36
 - Echo Grotto made more menacing: regular enemies (base and sector enemies) show the new variant `Y` "Blind Howlers" from `js/howlart.js` (prefix `howl`/`HOWL_`; `V` already belongs to the Singularity's `rockV`/`debrisV`): pale eyeless cave flesh with folds, maws with rings of glass teeth and a throat glowing to the grotto beat (`howlFx`), amethyst needles piercing the skin. Kill effect "last scream" (`pfxHowl`, material `'howl'`): pink flash, three sound rings, amethyst shards, pale chunks with a pink glow.
 - Crystal Weaver (mini-boss) in the same style: dark bristled legs with knee thorns, larger crown, eight eyes above a maw, big serrated chelicerae; same size and hit zones. Bell Wyrm segments and head adjusted (pale flesh between the plates, eyeless head with glass teeth and glowing throat).
 - Environment (`js/echoart.js`): geodes in the floor became maws with glass teeth (`echoMawPx`) and ring-shaped sound scars, rock slightly brighter; small maws in the wall, curved glass fangs as the edge foreground, crystal rocks with a maw. Re-exported `echo_far`, `echo_fg`, `wall_echo`, `obstacle_crystalrock*`, `boss_bellwyrm_*`, new `*_howler.png`.
+
+### 0.5.35
+- Precursor Crypt reworked in the style of the Obsidian Colossus: normal enemies (base and sector enemies) show the new variant `U` ("the Bound", `js/cryptart.js`, prefix `crypt`): cracked obsidian leaking rune light, yellowed burial linen (`RAMP.relicLinen`), glowing eye slits; obelisk with a bound corpse in a niche, masks with chin wrap and light tears, statues with crossed arms and splinter crown. Animated linen ends and soul sparks (`cryptFx`). Kill effect "crumble" (`pfxCryptDust`, material `'dust'`): obsidian splinters, linen scraps, grave dust, a rising soul.
+- Environment (`js/relicart.js`): floor plates now 40×40 (seamless), glass-like fracture network with rune light, rare open graves with a bound corpse (`relicMummy`), precursor skulls in the moon dust; floating splinters in the mid layer; burial niches in the wall; splinter teeth and hanging linen at the edge pillars. Obsidian rocks with glowing fractures, the big one with a corpse trapped in the glass; canopic urn with skull lid.
+- Scarab Warden: rotting precursor skull grown into its back, mandibles, five-spike splinter crown, linen-wrapped legs (same size, hit zones and mechanics). Obsidian Colossus slightly aligned: linen-wrapped fists and a linen sash across the chest. Re-exported `*_bound`, `*_relic`, `boss_obsidian_*`, `relic_*`, `wall_relic`.
 
 ### 0.5.34
 - Mirage Bastion looks more menacing: regular and sector enemies get the "masqueraders" variant `T` (`js/masqart.js`, prefix `masq`): porcelain masks with slanted eye slits, violet facets with magenta seams, glitch-torn rows (`masqTorn`), moving details via `masqFx`. Kill effect "derez" (`pfxDerez`, material `'derez'`): scanline flash, rows sliding apart in magenta/cyan, rising light pixels, porcelain shards (`debrisT`). Broken statue heads `rockT`/`rockXLT` (`ROCK_KEY.holo = 'T'`), Mirror Warden `en_prismT` (96×88, same hit radius, six legs, horns, mirror-shard halo).

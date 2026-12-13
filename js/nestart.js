@@ -55,7 +55,8 @@ const nestOn = () => typeof PAL != 'undefined' && (PAL.th == 'bio' || PAL.th == 
  * die Tiefsee-Variante A (js/abyssart.js, ab v0.5.15), in der Glutschmiede die Schmiededämonen F
  * (js/smeltart.js, ab v0.5.22), im Frostschweif die Erfrorenen K (js/rimeart.js, ab v0.5.25), in der Singularität
  * die Verschlungenen X (js/spagart.js, ab v0.5.26), im Schiffsfriedhof die Wiedergänger W (js/hulkart.js, ab
- * v0.5.29), sonst die übliche Variante sk (B oder M).
+ * v0.5.29), in der Vorläufergruft die Gebundenen U (js/cryptart.js, ab v0.5.35), sonst die übliche Variante sk
+ * (B oder M).
  * key ohne Endung, z. B. 'spore' oder 'en_brood' (dann sk leer).
  */
 function nestSpr(key, sk = '') {
@@ -67,8 +68,9 @@ function nestSpr(key, sk = '') {
     (typeof hulkOn == 'function' && hulkOn() && SP[key + 'W']) || // Wiedergänger im Schiffsfriedhof (js/hulkart.js)
     (typeof spagOn == 'function' && spagOn() && SP[key + 'X']) || // Verschlungene der Singularität (js/spagart.js, ab v0.5.26)
     (typeof kerbOn == 'function' && kerbOn() && SP[key + 'Z']) || // Kettenhunde der Station Kerberos (js/kerbart.js, ab v0.5.29)
+    (typeof cryptOn == 'function' && cryptOn() && SP[key + 'U']) || // Gebundene der Vorläufergruft (js/cryptart.js, ab v0.5.35)
     (typeof masqOn == 'function' && masqOn() && SP[key + 'T']) || // Maskenträger der Trugbild-Bastion (js/masqart.js, ab v0.5.34)
-    (typeof howlOn == 'function' && howlOn() && SP[key + 'Y']) || // Blinde Schreier der Echogrotte (js/howlart.js, ab v0.5.35)
+    (typeof howlOn == 'function' && howlOn() && SP[key + 'Y']) || // Blinde Schreier der Echogrotte (js/howlart.js, ab v0.5.36)
     SP[key + sk]
   );
 }
