@@ -45,6 +45,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.5.33
+- Infested Core reworked in the style of its enemies (v0.5.21) and obstacles (v0.5.24): floor (`hiveFar`/`hiveFlesh`/`hiveEye` in `js/backgrounds.js`) now mostly overgrown (`HIVE_FLESH` 0.52) with swollen core-violet skin, bruises, veins, yellow pustules with a faint glow, pus pockets with larvae and slit eyes; thick veins with pustule knots and a violet slime film on the hull plates. Mid layer: violet tendrils with pustules, rib bases in a round flesh sleeve, violet haze. New wall (`wallHive`) and edge foreground (`fgHive`: tentacles with suckers, struts tied with flesh bands).
+- Mini-boss Acid Maw redrawn in `js/nestart.js` (`nestMawShape`, sprite 76×64 instead of 60×50, body about the size of the unchanged hit circle): bloated sack with ingrown rust plates, five yellow eyes, round maw with two rows of needle teeth (acid inside when open), two pairs of spider legs, horns, back spikes and tentacles with suckers. Animated pustules, blinking eyes and acid drips (`nestMawFx`).
+- New Infested Core music (`lv2`, 92 BPM, F Phrygian like the finale, loop about 63 s): wet stumbling heartbeat, breathing station, squelching, lurking low melody. New instruments `nestHeart`, `nestBreath`, `nestSquelch` via `INSTR_EXT` in `js/nestart.js`. Re-exported `hive_*`, `wall_hive`, `miniboss_acidmaw*`, `music/lv2.wav`.
+
 ### 0.5.32
 - Graveyard Fleet music (`lv5`): a melody in all four parts instead of only the middle one, lead louder via the new per-song factor `leadK` in `SONGS` (`js/audio.js`), chains quieter (`MIX.hulkChain`). `assets/music/lv5.wav` re-exported.
 
