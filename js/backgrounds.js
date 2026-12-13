@@ -742,14 +742,18 @@ function hiveRib(u, v, W, H, x, y) {
   // Abstand zur Mittellinie, periodisch über die Strecke
   let dv = (((v - yc) % P) + P) % P;
   if (dv > P / 2) dv -= P;
-  // Fleischmanschette am Ansatz: etwas dicker als der Knochen, wulstig, mit Adern und einer Pustel
-  const sleeve = 52 + Math.sin(dv * 0.7) * 5; // Länge der Manschette, ihr Ende franst aus
-  if (d < sleeve && Math.abs(dv) < th + 3) {
-    const s = dv / (th + 3),
-      ring = Math.sin(d * 0.5) * 0.08; // Querwülste
+  // Fleischmanschette am Ansatz: Kette aus runden Wülsten, etwas dicker als der Knochen, zum Ende hin rund
+  // auslaufend (ab v0.5.33), mit Adern und einer Pustel
+  const sleeve = 50, // Länge der Manschette
+    tip = clamp((sleeve - d) / 12, 0, 1), // 1 bis kurz vor dem Ende, dann rund auf 0
+    bulge = 1.8 + 2.4 * Math.abs(Math.sin(d * 0.17)), // Wülste entlang der Rippe
+    wid = (th + bulge) * Math.sqrt(1 - (1 - tip) ** 2);
+  if (Math.abs(dv) < wid) {
+    const s = dv / wid,
+      fold = 1 - Math.abs(Math.sin(d * 0.17)); // Furche zwischen zwei Wülsten
     if (Math.hypot(d - 30, dv + 2) < 2.2) return [...(Math.hypot(d - 29.4, dv + 2.6) < 0.8 ? HIVE_COL.pusHot : HIVE_COL.pus), 255];
-    if (Math.abs(Math.sin(d * 0.21 + dv * 0.6)) < 0.08) return [...rampPick(RGB.nestBruise, 0.1, x, y, 0, 2), 255];
-    return [...rampPick(RGB.nestHive, 0.2 + (1 - s * s) * 0.4 - s * 0.15 + ring, x, y, 0, 5), 255];
+    if (fold > 0.93 || Math.abs(Math.sin(d * 0.21 + dv * 0.6)) < 0.07) return [...rampPick(RGB.nestBruise, 0.1, x, y, 0, 2), 255];
+    return [...rampPick(RGB.nestHive, 0.18 + (1 - s * s) * 0.42 - s * 0.16 - fold * 0.08, x, y, 0, 5), 255];
   }
   if (Math.abs(dv) < th) {
     const s = dv / th; // -1 oben bis 1 unten
