@@ -317,6 +317,7 @@ const pfxRing = (x, y, r, c, life = 0.45) => pfxAdd(PK.RING, x, y, 0, 0, life, {
  */
 function pfxExplosion(x, y, n, c, big, mat) {
   if (mat == 'ink') return pfxInk(x, y, n, big); // Tiefsee-Gegner zerfließen statt zu explodieren
+  if (mat == 'rime' && typeof pfxShatter == 'function') return pfxShatter(x, y, n, big); // Erfrorene zerspringen (js/rimeart.js)
   const M = pfxMat(mat);
   pfxAdd(PK.BLAST, x, y, 0, 0, 0.25, { s: big ? 2 : 1, c });
   pfxFlash(x, y, big ? 14 : 7);

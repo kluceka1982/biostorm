@@ -45,11 +45,17 @@ const nestOn = () => typeof PAL != 'undefined' && (PAL.th == 'bio' || PAL.th == 
 
 /**
  * Sprite eines Grundgegners: in den Fleisch-Sektoren die eklige Variante N (falls vorhanden), im Tiefenschlund
- * die Tiefsee-Variante A (js/abyssart.js, ab v0.5.15), sonst die übliche Variante sk (B oder M).
+ * die Tiefsee-Variante A (js/abyssart.js, ab v0.5.15), im Frostschweif die Erfrorenen K (js/rimeart.js, ab v0.5.22),
+ * sonst die übliche Variante sk (B oder M).
  * key ohne Endung, z. B. 'spore' oder 'en_brood' (dann sk leer).
  */
 function nestSpr(key, sk = '') {
-  return (nestOn() && SP[key + 'N']) || (typeof abyssOn == 'function' && abyssOn() && SP[key + 'A']) || SP[key + sk];
+  return (
+    (nestOn() && SP[key + 'N']) ||
+    (typeof abyssOn == 'function' && abyssOn() && SP[key + 'A']) ||
+    (typeof rimeOn == 'function' && rimeOn() && SP[key + 'K']) || // Erfrorene im Frostschweif (js/rimeart.js)
+    SP[key + sk]
+  );
 }
 
 /** Bluterguss: weiche, fleckige Stellen aus Rauschen (s verschiebt das Muster je Gegnerart). */

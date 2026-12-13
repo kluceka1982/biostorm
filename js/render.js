@@ -285,18 +285,20 @@ function drawEnemy(e) {
       spr(nestSpr(e.head ? 'head' : 'seg', sk), e.x, e.y, { sh: 5, fl });
       nestFx(e, lx(e.x), lx(e.y)); // eklige Zusätze nur im Brutnest/Kern (js/nestart.js)
       abyssFx(e, lx(e.x), lx(e.y)); // Tiefsee-Zusätze nur im Tiefenschlund (js/abyssart.js)
+      rimeFx(e, lx(e.x), lx(e.y)); // Reifatem der Erfrorenen nur im Frostschweif (js/rimeart.js)
       break;
     case 'spore':
       spr(nestSpr('spore', sk), e.x, e.y, { sh: 5, fl });
       if (abyssOn()) abyssFx(e, lx(e.x), lx(e.y)); // türkises Glimmen statt des grünen Lichthofs
+      else if (rimeOn()) rimeFx(e, lx(e.x), lx(e.y)); // kalter Reifschimmer
       else gxGlow(lx(e.x), lx(e.y), 8, sk == 'B' ? '#c6ff5e' : '#ff3b30', 0.3);
       break;
     case 'mini':
       spr(nestSpr('mini', sk), e.x, e.y, { sh: 4, fl });
       break;
     case 'jelly': {
-      if (sk == 'B') {
-        // Tentakel: fein gestufte Pixelreihen, die sich wellen
+      if (sk == 'B' && !rimeOn()) {
+        // Tentakel (im Frostschweif hängen stattdessen Eiszapfen, rimeFx): fein gestufte Pixelreihen, die sich wellen
         const tc = abyssOn() ? ABYSS_COL.tent : ['#55367d', '#342052', '#1d1030']; // Tiefsee: dunkler
         for (let k = -2; k <= 2; k++)
           for (let j = 0; j < 18; j++) {
@@ -306,7 +308,7 @@ function drawEnemy(e) {
             gxRect(x, y, 0.5, 0.5, tc[j < 6 ? 0 : j < 12 ? 1 : 2]);
           }
         if (!abyssOn()) gxGlow(lx(e.x), lx(e.y), 12, '#e7b8ff', 0.25); // im Tiefenschlund leuchtet nur das Innere
-      } else {
+      } else if (sk != 'B') {
         flame(lx(e.x) - 5, lx(e.y) - 8, '#ff4a2a', 1);
         flame(lx(e.x) + 4, lx(e.y) - 8, '#ff4a2a', 1);
         gxGlow(lx(e.x), lx(e.y) - 6, 10, '#ff4a2a', 0.4);
@@ -314,6 +316,7 @@ function drawEnemy(e) {
       spr(nestSpr('jelly', sk), e.x, e.y, { sh: 7, fl });
       nestFx(e, lx(e.x), lx(e.y));
       abyssFx(e, lx(e.x), lx(e.y));
+      rimeFx(e, lx(e.x), lx(e.y));
       break;
     }
     case 'dart': {
@@ -351,6 +354,7 @@ function drawEnemy(e) {
       spr(nestSpr('split', sk), e.x, e.y, { sh: 8, fl });
       nestFx(e, lx(e.x), lx(e.y));
       abyssFx(e, lx(e.x), lx(e.y));
+      rimeFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

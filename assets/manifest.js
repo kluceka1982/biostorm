@@ -96,6 +96,20 @@ window.BIOSTORM_ASSETS = {
     en_bloatA: { file: 'sprites/enemy_gasbladder_abyss.png', frames: 1 },
     en_arcA: { file: 'sprites/enemy_sparkjelly_abyss.png', frames: 1 },
     en_squidA: { file: 'sprites/enemy_inksquid_abyss.png', frames: 1 },
+    // Erfrorene im Frostschweif (js/rimeart.js)
+    segK: { file: 'sprites/enemy_worm_segment_frozen.png', frames: 1 },
+    headK: { file: 'sprites/enemy_worm_head_frozen.png', frames: 1 },
+    sporeK: { file: 'sprites/enemy_spore_frozen.png', frames: 1 },
+    jellyK: { file: 'sprites/enemy_jelly_frozen.png', frames: 1 },
+    dartK: { file: 'sprites/enemy_dart_frozen.png', frames: 16 },
+    splitK: { file: 'sprites/enemy_pod_frozen.png', frames: 1 },
+    miniK: { file: 'sprites/enemy_mini_frozen.png', frames: 1 },
+    en_shardK: { file: 'sprites/enemy_splinterdrone_frozen.png', frames: 1 },
+    en_spinnerK: { file: 'sprites/enemy_frostspinner_frozen.png', frames: 1 },
+    en_mirrorK: { file: 'sprites/enemy_mirrorcrystal_frozen.png', frames: 1 },
+    en_cometK: { file: 'sprites/enemy_cometchunk_frozen.png', frames: 1 },
+    en_crabK: { file: 'sprites/miniboss_glaciercrab_frozen.png', frames: 1 },
+    en_crabOpenK: { file: 'sprites/miniboss_glaciercrab_open_frozen.png', frames: 1 },
     en_ray: { file: 'sprites/enemy_stormray_deep.png', frames: 1 },
     en_bloat: { file: 'sprites/enemy_gasbladder_deep.png', frames: 1 },
     en_arc: { file: 'sprites/enemy_sparkjelly_deep.png', frames: 1 },
@@ -160,6 +174,7 @@ window.BIOSTORM_ASSETS = {
     debrisM: { file: 'sprites/fx_debris_mech.png', frames: 4 },
     debrisH: { file: 'sprites/fx_debris_hive.png', frames: 4 },
     debrisA: { file: 'sprites/fx_debris_abyss.png', frames: 4 }, // Gallertfetzen im Tiefenschlund (js/abyssart.js)
+    debrisK: { file: 'sprites/fx_debris_frozen.png', frames: 4 }, // erfrorene Brocken im Frostschweif (js/rimeart.js)
     // Frostschweif (js/sectorart.js): Gegner, Gletscherkrabbe, Kryokoloss, Hindernisse, Trümmer
     en_shard: { file: 'sprites/enemy_splinterdrone_ice.png', frames: 1 },
     en_spinner: { file: 'sprites/enemy_frostspinner_ice.png', frames: 1 },
