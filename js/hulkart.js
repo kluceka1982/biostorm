@@ -18,6 +18,8 @@
    3. Bewegte Zusätze (hulkFx): flackernde Positionslichter, Funken aus abgerissenen Kabeln, entweichende Luft
    2c. Totenadmiral leicht angeglichen: Rostfahnen auf dem Rumpf (SP.admBody), flackernde Bernsteinlichter
    4. Abschuss: rostige Explosion (pfxRustBlast): Explosion des Sektors, dazu Rostplatten, Rostflocken, Rostwolke
+   5. Klänge der toten Flotte für die Musik lv5 (ab v0.5.29): Rumpfschlag, Kettenrasseln, knarzender Stahl, Notruf
+      (hulkHull, hulkChain, hulkCreak, hulkSignal über INSTR_EXT)
 
    Haken: nestSpr() (js/nestart.js) wählt im Schiffsfriedhof die Variante W; drawEnemy (js/render.js) und die
    Zeichnung der Schiffsfriedhof-Gegner (js/grave.js) rufen danach hulkFx(); killE (js/game.js) wählt das Material
@@ -573,3 +575,107 @@ function pfxRustBlast(x, y, n, c, big) {
     });
   }
 }
+
+/* ---------- 5. Klänge der toten Flotte (Musik lv5 in js/audio.js, ab v0.5.29) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.hulkHull = 0.24;
+MIX.hulkChain = 0.22;
+MIX.hulkCreak = 0.45;
+MIX.hulkSignal = 0.1;
+
+/**
+ * Ein Kettenglied schlägt an: kurzer heller Rauschknack und zwei unharmonische Metalltöne (Eisen klingt nicht
+ * rein). t = Zeit, vol = Lautstärke (MX.hulkChain mal Stärke), s = Zufall je Glied (ändert die Tonhöhe).
+ */
+function hulkLink(t, vol, s) {
+  noise(t, 0.018, vol * 1.6, 'highpass', 4200 + s * 2500, drumG);
+  tone(2300 + s * 900, t, 0.06, 'triangle', vol, bellG);
+  tone((2300 + s * 900) * 1.73, t, 0.035, 'square', vol * 0.25, bellG);
+}
+
+/**
+ * Neue Instrumente des Schiffsfriedhofs (über INSTR_EXT in playStep, je Sechzehntel):
+ * hulkHull    Rumpfschlag wie ein Totenmarsch: auf der Eins ein tiefer, dumpfer Schlag gegen einen riesigen
+ *             Rumpf (Sinus, der nach unten sackt) mit unharmonischen Metallobertönen, die im Hall nachdröhnen;
+ *             auf der Drei ein schwächerer Nachschlag.
+ * hulkChain   Kettenrasseln: in den meisten Takten wird auf der Vier eine Kette über Stahl gezogen (sechs bis
+ *             zehn Glieder in unregelmäßigem Abstand), jeden vierten Takt fällt zu Beginn eine schwere Kette
+ *             (die Glieder schlagen erst dicht, dann immer langsamer auf).
+ * hulkCreak   knarzender Stahl: alle zwei Takte ächzt der Rumpf. Ein sehr tiefer Sägezahn (seine einzelnen
+ *             Schwingungen hört man als Knarren) läuft durch einen engen, wandernden Bandpass, schwillt an und
+ *             verebbt; manchmal kreischt dazu hoch eine Metallkante.
+ * hulkSignal  Notruf der toten Flotte: jeden vierten Takt piept irgendwo ein Peilsender noch sein SOS, dumpf
+ *             und leise, mit leicht schwankender Tonhöhe.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, MX } = c;
+
+  if (on('hulkHull') && (st == 0 || st == 8)) {
+    const k = st == 0 ? 1 : 0.55;
+    tone(58, t, 1.1, 'sine', MX.hulkHull * k, drumG, 34, 0.004);
+    noise(t, 0.08, MX.hulkHull * 0.25 * k, 'lowpass', 300, drumG); // dumpfer Aufprall
+    // Metallobertöne: unharmonisch gestreckt, laufen in den Hall (bellG) und dröhnen nach
+    for (const [r, v] of [[1, 0.06], [1.47, 0.045], [2.09, 0.03], [2.76, 0.02]])
+      tone(mtof(root + 12) * r, t, 1.6 * k, 'sine', MX.hulkHull * v * k, bellG);
+  }
+
+  if (on('hulkChain')) {
+    if (barNo % 4 == 0 && st == 0) {
+      // Schwere Kette fällt: zwölf Glieder, Abstand wächst, Anschlag wird schwächer
+      let tt0 = t + 0.02;
+      for (let i = 0; i < 12; i++) {
+        hulkLink(tt0, MX.hulkChain * (1 - i * 0.06), hash(barNo * 13 + i, 5));
+        tt0 += 0.03 + i * 0.012;
+      }
+      tone(mtof(root - 12), t, 0.4, 'triangle', MX.hulkChain * 1.5, drumG, mtof(root - 14)); // Aufschlag
+    } else if (st == 12 && hash(barNo, 77) > 0.25) {
+      // Kette wird gezogen: sechs bis zehn Glieder, unregelmäßig
+      const n = 6 + Math.floor(hash(barNo, 78) * 5);
+      let tt0 = t;
+      for (let i = 0; i < n; i++) {
+        hulkLink(tt0, MX.hulkChain * (0.55 + hash(barNo * 3 + i, 79) * 0.4), hash(barNo * 7 + i, 80));
+        tt0 += dur * (0.25 + hash(barNo + i, 81) * 0.35);
+      }
+    }
+  }
+
+  if (on('hulkCreak') && barNo % 2 == 1 && st == (hash(barNo, 90) > 0.5 ? 2 : 6)) {
+    const len = barLen * (0.9 + hash(barNo, 91) * 0.4),
+      f = AC.createBiquadFilter(),
+      g = AC.createGain(),
+      fc = 380 + hash(barNo, 92) * 300;
+    f.type = 'bandpass';
+    f.Q.value = 11;
+    f.frequency.setValueAtTime(fc, t);
+    f.frequency.exponentialRampToValueAtTime(fc * (hash(barNo, 93) > 0.5 ? 1.9 : 0.6), t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(MX.hulkCreak, t + len * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    f.connect(g);
+    g.connect(padF);
+    g.connect(musG); // etwas trocken dazu, damit das Knarren nah klingt
+    // Zwei sehr tiefe Sägezähne: ihre Schwingungen sind so langsam, dass man sie als einzelnes Knarzen hört
+    for (const [f0, f1] of [[31, 23], [37, 44]]) {
+      const o = AC.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.linearRampToValueAtTime(f1, t + len);
+      o.connect(f);
+      o.start(t);
+      o.stop(t + len + 0.03);
+    }
+    // Manchmal kreischt eine Metallkante hoch mit
+    if (hash(barNo, 94) > 0.55) tone(1900, t + len * 0.2, len * 0.5, 'sine', MX.hulkCreak * 0.06, bellG, 1720, len * 0.2);
+  }
+
+  if (on('hulkSignal') && barNo % 4 == 2 && st == 0) {
+    // SOS: drei kurz, drei lang, drei kurz; dumpf über padF, Tonhöhe schwankt leicht
+    const unit = dur * 0.9;
+    let tt0 = t;
+    [1, 1, 1, 3, 3, 3, 1, 1, 1].forEach((d, i) => {
+      tone(1320 + Math.sin(i * 1.7) * 14, tt0, unit * d, 'square', MX.hulkSignal, padF, 0, 0.004);
+      tt0 += unit * (d + 1) + (i == 2 || i == 5 ? unit * 2 : 0);
+    });
+  }
+});

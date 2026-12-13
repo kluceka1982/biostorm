@@ -528,22 +528,26 @@ const SONGS = {
     ]
   },
 
-  /* Sektor · Schiffsfriedhof: dunkel und leer. Knarzender Stahl, Funkrauschen mit Morsepiepen, ein Sonar-Ping,
-     langsame Halbzeit-Schläge und eine gespenstische, sparsame Melodie in B-Moll. */
+  /* Sektor · Schiffsfriedhof (ab v0.5.29 bedrohlicher, passend zu den Wiedergängern): B-Phrygisch (das Ces klingt
+     als H), 84 BPM, ein Loop von knapp einer Minute. Ein Totenmarsch aus Rumpfschlägen gegen riesigen Stahl,
+     Ketten werden über Metall gezogen und fallen schwer, der Rumpf ächzt und knarzt, irgendwo piept ein
+     Peilsender noch sein SOS. Der Lead bleibt sparsam und hohl, der Mittelteil gehört Chor, Sonar und Notruf.
+     Instrumente hulkHull/hulkChain/hulkCreak/hulkSignal in js/hulkart.js. */
   lv5: {
-    bpm: 80,
+    bpm: 84,
     lead: 'triangle',
-    cut: 1100,
+    cut: 1000,
     parts: [
-      { ch: 'Bbm Bbm Gb F', play: 'drone creak radio wind' },
+      { ch: 'Bbm Bbm B Bbm', play: 'drone hulkCreak hulkSignal hulkChain wind' },
       {
-        ch: 'Bbm Gb Ebm F Bbm Gb Db F',
-        play: 'kickHalf snareHalf drone bass creak radio sonar pad lead',
+        ch: 'Bbm B Bbm Gb Ebm B Bbm F',
+        play: 'hulkHull hulkChain hulkCreak drone bass dist radio lead',
         mel:
-          'F5 - - - - - Db5 - | C5 - - - - - . . | Eb5 - - - Gb5 - F5 - | F5 - - - - - . . |' +
-          'Bb5 - - - Ab5 - F5 - | Gb5 - - - - - Db5 - | Eb5 - - - Db5 - C5 - | C5 - - - - - - -'
+          'F4 - - - - - Gb4 - | F4 - - - - - . . | Db5 - - - - - B4 - | Bb4 - - - - - . . |' +
+          'Bb4 - - - Db5 - Eb5 - | F5 - - - - - Gb5 - | F5 - - - Eb5 - Db5 - | C5 - - - - - - -'
       },
-      { ch: 'Gb F Ebm F', play: 'heart drone choir creak radio bell riser' }
+      { ch: 'Gb B Bbm F', play: 'hulkHull hulkChain hulkCreak hulkSignal choir sonar' },
+      { ch: 'Bbm B Bbm Bbm', play: 'hulkHull hulkChain hulkCreak drone dist riser' }
     ]
   },
 
