@@ -320,6 +320,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      hulkFx(e, lx(e.x), lx(e.y)); // Lichter, Lecks und Funken der Wiedergänger nur im Schiffsfriedhof (js/hulkart.js)
       break;
     }
     case 'dart': {
@@ -360,6 +361,7 @@ function drawEnemy(e) {
       abyssFx(e, lx(e.x), lx(e.y));
       rimeFx(e, lx(e.x), lx(e.y));
       smeltFx(e, lx(e.x), lx(e.y));
+      hulkFx(e, lx(e.x), lx(e.y));
       break;
     default:
       drawSectorEnemy(e); // neue Arten der Sektoren

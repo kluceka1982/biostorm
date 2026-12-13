@@ -53,7 +53,8 @@ const nestOn = () => typeof PAL != 'undefined' && (PAL.th == 'bio' || PAL.th == 
 /**
  * Sprite eines Grundgegners: in den Fleisch-Sektoren die eklige Variante N (falls vorhanden), im Tiefenschlund
  * die Tiefsee-Variante A (js/abyssart.js, ab v0.5.15), in der Glutschmiede die Schmiededämonen F
- * (js/smeltart.js, ab v0.5.22), im Frostschweif die Erfrorenen K (js/rimeart.js, ab v0.5.25),
+ * (js/smeltart.js, ab v0.5.22), im Frostschweif die Erfrorenen K (js/rimeart.js, ab v0.5.25), im Schiffsfriedhof
+ * die Wiedergänger W (js/hulkart.js, ab v0.5.26),
  * sonst die übliche Variante sk (B oder M).
  * key ohne Endung, z. B. 'spore' oder 'en_brood' (dann sk leer).
  */
@@ -63,6 +64,7 @@ function nestSpr(key, sk = '') {
     (typeof abyssOn == 'function' && abyssOn() && SP[key + 'A']) ||
     (typeof rimeOn == 'function' && rimeOn() && SP[key + 'K']) || // Erfrorene im Frostschweif (js/rimeart.js)
     (typeof smeltOn == 'function' && smeltOn() && SP[key + 'F']) || // Schmiededämonen (js/smeltart.js, ab v0.5.22)
+    (typeof hulkOn == 'function' && hulkOn() && SP[key + 'W']) || // Wiedergänger im Schiffsfriedhof (js/hulkart.js)
     SP[key + sk]
   );
 }

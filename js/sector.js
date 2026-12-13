@@ -1461,6 +1461,7 @@ function drawSectorEnemy(e) {
       return true;
     case 'turret': {
       spr(S, e.x, e.y, { fl });
+      hulkFx(e, x, y); // Funken aus dem rostigen Kasten nur im Schiffsfriedhof (js/hulkart.js)
       const bx = x + Math.cos(e.ang) * 8,
         by = y + Math.sin(e.ang) * 8;
       gxLine(x, y, bx, by, 2, '#9aaac0');

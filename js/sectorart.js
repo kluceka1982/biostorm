@@ -735,53 +735,8 @@ function buildGraveSprites() {
     return Pt(ell(u, v, 0, -0.05, 0.9, 0.85, 6), RAMP.hull, { t: Math.abs(Math.hypot(u, v) - 0.55) < 0.05 ? -2 : 0 });
   });
 
-  // Hindernisse: Rumpfstücke (klein und groß), Bergungscontainer, Schrankenglied als Gitterträger
-  const hullChunk = (seed, hh, big) => (u, v) => {
-    // Umriss: Vieleck mit wenigen, harten Ecken (gerissene Platte)
-    const seg = big ? 7 : 5,
-      t = ((Math.atan2(v, u) / TAU + 1) % 1) * seg,
-      i = Math.floor(t),
-      f = t - i,
-      r0 = 0.72 + 0.24 * hash(seed * 31 + i, 5),
-      r1 = 0.72 + 0.24 * hash(seed * 31 + ((i + 1) % seg), 5),
-      // Gerade Kante zwischen zwei Ecken (statt weicher Sterne)
-      a0 = (i / seg) * TAU,
-      a1 = ((i + 1) / seg) * TAU,
-      x0 = Math.cos(a0) * r0,
-      y0 = Math.sin(a0) * r0,
-      x1 = Math.cos(a1) * r1,
-      y1 = Math.sin(a1) * r1,
-      side = (x1 - x0) * (v - y0) - (y1 - y0) * (u - x0),
-      len = Math.hypot(x1 - x0, y1 - y0),
-      inside = side / len; // Abstand nach innen von der Kante
-    if (inside <= 0 || f < 0) return null;
-    const h = Math.min(inside * hh * 4, hh);
-    if (inside < 0.07) return Pt(h, RAMP.scorch, { t: -1 }); // verbrannte Bruchkante
-    // Spant quer über die Platte, beim großen Stück dazu eine Reihe Nieten
-    if (Math.abs(v - 0.1 - u * 0.2) < 0.06) return Pt(h + 3, RAMP.metal, { t: 1 });
-    if (big && Math.abs(v + 0.35 - u * 0.2) < 0.03 && Math.abs((((u + 1) * 8) % 1) - 0.5) < 0.2)
-      return Pt(h + 1, RAMP.metal, { t: 1 });
-    const seam = Math.abs(((u + 1) * (big ? 4 : 2.5)) % 1) < 0.04;
-    return Pt(h, RAMP.hull, { t: seam ? -1 : 0 });
-  };
-  SP.rockG = mkSpr(24, 24, hullChunk(3, 8, 0));
-  SP.rockXLG = mkSpr(48, 48, hullChunk(5, 14, 1));
-  SP.crategrave = mkSpr(16, 16, (u, v) => {
-    if (Math.hypot(u - 0.55, v + 0.55) < 0.13) return { h: 7, c: '#ffb02e' };
-    const box = artBox(u, v, 0.92, 0.8, 6),
-      rib = Math.abs(((u + 1) * 3) % 1) < 0.12,
-      stripe = Math.abs(v) > 0.55 && Math.floor((u - v + 4) * 4) % 2;
-    return Pt(box, stripe ? RAMP.hazard : RAMP.scorch, { t: rib ? 1 : 0 });
-  });
-  // Gitterträger: Gurte oben und unten, Diagonalstreben dazwischen; Periode 1 in u, kachelt nahtlos
-  SP.gategrave = mkSpr(16, 16, (u, v) => {
-    if (Math.abs(v) > 0.9) return null;
-    if (Math.abs(v) > 0.58) return Pt(5 - (Math.abs(v) - 0.58) * 6, RAMP.hull, { t: v > 0 ? -1 : 1 });
-    const p = (((u + 1) % 1) + 1) % 1,
-      diag = Math.min(Math.abs(p - (v + 0.58) / 1.16), Math.abs(1 - p - (v + 0.58) / 1.16));
-    if (diag < 0.07 || p < 0.06 || p > 0.94) return Pt(3.5, vnoise(u * 4, v * 4) > 0.55 ? RAMP.scorch : RAMP.hull);
-    return null;
-  });
+  // Hindernisse (Rumpfstücke rockG/rockXLG, Kälteschlafkapsel crategrave, Gitterträger gategrave) stehen ab v0.5.26
+  // in js/hulkart.js (buildHulkObstacles), passend zu den Wiedergängern.
   // Trümmer: Rumpfstücke, eins mit Warnstreifen, eins mit glimmender Bruchstelle
   const four = fn => [0, 1, 2, 3].map(fn);
   SP.debrisG = four(f =>
