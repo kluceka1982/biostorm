@@ -1071,3 +1071,72 @@ function nestGateFx(x0, y, tw, n, sd) {
     }
   }
 }
+
+/* ---------- 5. Klänge des Befallenen Kerns (Musik lv2 in js/audio.js, ab v0.5.33) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.nestHeart = 0.55;
+MIX.nestBreath = 0.09;
+MIX.nestSquelch = 0.16;
+
+/**
+ * Nasses Schmatzen: kurzes Rauschen durch einen engen Bandpass, dessen Frequenz schnell nach unten rutscht
+ * (wie Lippen, die sich von Schleim lösen), dazu ein tiefes "Blubb" (Sinus, der absackt).
+ * t = Zeit, vol = Lautstärke, f0 = Startfrequenz des Filters, d = Dauer.
+ */
+function nestSlurp(t, vol, f0, d, dest) {
+  const s = AC.createBufferSource(),
+    f = AC.createBiquadFilter(),
+    g = AC.createGain();
+  s.buffer = NB;
+  s.loop = true;
+  f.type = 'bandpass';
+  f.Q.value = 9;
+  f.frequency.setValueAtTime(f0, t);
+  f.frequency.exponentialRampToValueAtTime(f0 * 0.25, t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  s.start(t, Math.random() * 0.5);
+  s.stop(t + d + 0.02);
+  tone(f0 * 0.18, t + d * 0.3, d * 0.8, 'sine', vol * 0.5, dest, f0 * 0.08, 0.004);
+}
+
+/**
+ * Neue Instrumente des Kerns (über INSTR_EXT in playStep, je Sechzehntel):
+ * nestHeart    Herzschlag des Schwarms: nasses "Lub-Dub" auf 1 und 3 (tiefer Sinus, der absackt, dumpfer Anschlag
+ *              und ein schmatzender Nachklang), jeder vierte Takt stolpert mit einem dritten, schwachen Schlag.
+ * nestBreath   Atmen: alle zwei Takte ein langes Einatmen (Rauschen, dessen Filter steigt und anschwillt), dann ein
+ *              tieferes, raues Ausatmen; klingt, als atme die ganze Station.
+ * nestSquelch  Schmatzen und Blubbern: zwei bis vier nasse Laute je Takt an wechselnden Stellen (nestSlurp),
+ *              manchmal ein schleimiges Gluckern aus drei schnellen Blasen.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, MX } = c;
+
+  if (on('nestHeart') && (st == 0 || st == 3 || st == 8 || st == 11 || (barNo % 4 == 3 && st == 13))) {
+    const k = st % 8 == 0 ? 1 : st == 13 ? 0.35 : 0.6,
+      f = st % 8 == 0 ? 62 : 52;
+    tone(f, t, 0.26, 'sine', MX.nestHeart * k, drumG, f * 0.5, 0.003);
+    noise(t, 0.07, MX.nestHeart * 0.2 * k, 'lowpass', 240, drumG); // dumpfer Anschlag
+    nestSlurp(t + 0.02, MX.nestHeart * 0.08 * k, 900, 0.14, drumG); // nasser Nachklang
+  }
+
+  if (on('nestBreath') && barNo % 2 == 0 && st == 0) {
+    sweep(t, barLen * 1.1, MX.nestBreath, 260, 1400, padF); // Einatmen
+    // Ausatmen: tiefer und rauer, fällt ab
+    sweep(t + barLen * 1.15, barLen * 0.8, MX.nestBreath * 1.3, 900, 180, padF);
+  }
+
+  if (on('nestSquelch')) {
+    // zwei bis vier Stellen je Takt, aus dem Takt abgeleitet (gleicher Takt klingt gleich)
+    if (st % 2 == 1 && hash(barNo * 11, st) > 0.72)
+      nestSlurp(t, MX.nestSquelch * (0.6 + hash(st, barNo) * 0.5), 1200 + hash(barNo, st * 3) * 1800, 0.09 + hash(st * 5, barNo) * 0.1, padF);
+    // Gluckern: drei schnelle Blasen, jeden dritten Takt
+    if (barNo % 3 == 1 && st == 6)
+      for (let k = 0; k < 3; k++) tone(300 + k * 120, t + k * dur * 0.4, dur * 0.5, 'sine', MX.nestSquelch * 0.45, padF, 120 + k * 40, 0.003);
+  }
+});
