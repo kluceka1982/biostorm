@@ -658,7 +658,7 @@ function hiveFlesh(u, v, x, y, W, H, m) {
   // Haut des Wulstes: violett oder rosa, fleckig mit Blutergüssen
   const bruise = bgFbm(u, v, 16, 2, W, H, 36) > 0.6,
     ramp = bruise ? RGB.nestBruise : hash(c.id, 37) < 0.55 ? RGB.nestHive : RGB.flesh,
-    val = 0.16 + h * 0.36 * flat + light * 0.5 * flat,
+    val = 0.2 + h * 0.36 * flat + light * 0.5 * flat,
     skin = rampPick(ramp, val, x, y, 0, 5);
   if (flat > 0.5) {
     // Auge (selten): etwa jede vierzigste Zelle

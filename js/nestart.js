@@ -844,8 +844,8 @@ function nestMawFx(e, x, y) {
   for (const [pu, pv, pr] of NEST_MAW_PUST) {
     const px = x + pu * 38,
       py = y + pv * 32;
-    gxCircle(px, py, pr * 30 + beat * 0.9, NEST_COL.pust, 0.25 + beat * 0.45);
-    gxGlow(px, py, 4 + beat * 2, NEST_COL.pust, 0.25 * beat);
+    gxCircle(px, py, pr * 18 + beat * 0.6, NEST_COL.pustLit, 0.15 + beat * 0.35);
+    gxGlow(px, py, 3 + beat * 1.5, NEST_COL.pust, 0.15 * beat);
   }
   // Blinzeln: jedes Auge schließt sich kurz zu seiner eigenen Zeit (Lid in Hautfarbe)
   NEST_MAW_EYES.forEach(([eu, ev, er], i) => {
