@@ -811,6 +811,13 @@ const I18N = {
   'DEV · FORTSCHRITT': 'DEV · PROGRESS',
   An: 'On',
   // Änderungshistorie (CHANGELOG in js/core.js): Überschriften und Einträge
+  'Die Wächter rüsten auf': 'The Wardens Arm Themselves',
+  'Bastion-7 krallt sich mit vier Klammerbeinen an die Station, ihre Lüftungsgitter glühen rot, und um die Linse dreht sich eine Blende aus Stahllamellen.':
+    'Bastion-7 clings to the station with four clamping legs, her vents glow red, and a shutter of steel blades turns around her lens.',
+  'Der Kryokoloss trägt einen Kamm aus Eisnadeln und Hauer aus Kristall, alte Runen leuchten kalt unter seinem Panzer, und aus seinem Sehschlitz sinkt Frostatem.':
+    'The Cryo Colossus wears a crest of ice needles and crystal tusks, ancient runes glow cold beneath its armour, and frost breath sinks from its visor.',
+  'Am Totenadmiral hängen zerfetzte Segel und Kabel, die Funken sprühen, in seinen Wunden schwelt Feuer. Der Ambossfürst schwingt glühende Hörner, aus seinen Schloten lodert es, und aus seinem Glutmaul tropft flüssiges Eisen.':
+    'Tattered sails and sparking cables hang from the Dead Admiral, and fire smoulders in its wounds. The Anvil Lord sweeps glowing horns, flames roar from its stacks, and molten iron drips from its furnace maw.',
   'Sie zeigen ihre Fratzen': 'They Show Their Faces',
   'Der Horizontfresser reißt einen Schlund voller Fangzähne auf, Dutzende Augen auf seinem Panzer folgen euch, Tentakel peitschen durch eine glühende Akkretionsscheibe.':
     'The Horizon Eater tears open a maw full of fangs, dozens of eyes on its shell follow you, and tentacles lash through a glowing accretion disc.',

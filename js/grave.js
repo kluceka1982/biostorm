@@ -707,7 +707,9 @@ BOSS_EXT.admiral = {
   /** Zeichnen: Rumpf, Brücke mit grünen Fenstern, Geschütze, Schwachstellen nur im Licht. */
   draw(b) {
     const fl = b.flash > 0 || rageBlink(b);
+    drawAdmiralCables(b, lx(b.x), lx(b.y)); // Kabel hängen unter dem Rumpf hervor
     spr(SP.admBody, b.x, b.y, { sh: 12, fl });
+    drawAdmiralWreck(b, lx(b.x), lx(b.y));
     spr(SP.admBridge, b.x, b.y - 48, { sh: 6 });
     for (const p of b.parts) {
       if (!p.alive) {
@@ -726,6 +728,66 @@ BOSS_EXT.admiral = {
       }
   }
 };
+
+/**
+ * Baumelnde Kabel (ab v0.5.9, ändert keinen Zustand): hängen von den Enden der Spanten und vom Antennenmast
+ * herab, schwingen träge und sprühen ab und zu Funken an der abgerissenen Spitze. X, Y Rumpfmitte in Spielpixeln.
+ */
+function drawAdmiralCables(b, X, Y) {
+  ADM_WRECK.cable.forEach(([u, v], i) => {
+    let x = X + u * 82,
+      y = Y + v * 62;
+    for (let j = 0; j < 7; j++) {
+      const sw = Math.sin(tt * 1.3 + i * 2.1 + j * 0.5) * (0.3 + j * 0.25),
+        nx = x + sw,
+        ny = y + 2.4;
+      gxLine(x, y, nx, ny, 1.4, '#0b0e10');
+      gxLine(x, y, nx, ny, 0.6, i % 2 ? '#4a5a5c' : '#5c3420');
+      x = nx;
+      y = ny;
+    }
+    // Kurzschluss: alle paar Sekunden ein kurzer Funkenregen an der Kabelspitze
+    const c = (tt * 0.45 + hash(i, 7)) % 1;
+    if (c < 0.08) {
+      gxGlow(x, y, 6, '#ffcf6a', 0.7);
+      for (let k = 0; k < 3; k++) gxRect(snap(x + Math.sin(k * 2.4 + tt * 30) * 3), snap(y + k + c * 40), 1, 1, '#fff2c8');
+    }
+  });
+}
+
+/**
+ * Lebenszeichen des Wracks (ab v0.5.9, ändert keinen Zustand): Schwelbrände glimmen in den Durchschüssen und
+ * werfen Glut, aus den toten Triebwerken züngeln bleiche Geisterflammen nach hinten (oben), an den
+ * Mastspitzen flackern sterbende Positionslichter. Bewusst nicht im Grün der Schwachstellen.
+ */
+function drawAdmiralWreck(b, X, Y) {
+  const P = (u, v) => [X + u * 82, Y + v * 62];
+  ADM_WRECK.fire.forEach(([u, v], i) => {
+    const [x, y] = P(u, v),
+      fk = 0.45 + 0.25 * Math.sin(tt * 7 + i * 3) + 0.15 * Math.sin(tt * 17 + i);
+    gxCircle(x, y, 2.5, '#3a0e04', 0.9);
+    gxCircle(x, y, 1.5, '#ff6a2a', fk);
+    gxGlow(x, y, 9, '#ff7a2a', fk * 0.6);
+    const c = (tt * 0.8 + i * 0.29) % 1; // aufsteigender Glutfunke
+    gxRect(snap(x + Math.sin(c * 9 + i) * 2), snap(y - c * 10), 1, 1, '#ffcf6a', 1 - c);
+  });
+  ADM_WRECK.engine.forEach(([u, v], i) => {
+    const [x, y] = P(u, v),
+      L = 7 + 4 * Math.sin(tt * 9 + i * 2) + 2 * Math.sin(tt * 23 + i);
+    gxLine(x, y, x + Math.sin(tt * 3 + i) * 1.5, y - L, 3, '#8ab8ff', 0.25);
+    gxLine(x, y, x + Math.sin(tt * 3 + i) * 1, y - L * 0.6, 1.2, '#e8f2ff', 0.5);
+    gxGlow(x, y - 3, 8, '#8ab8ff', 0.3);
+  });
+  ADM_WRECK.nav.forEach(([u, v], i) => {
+    // Stottern: an, aus, kurz an, lange aus
+    const c = (tt * 0.7 + i * 0.41) % 1;
+    if (!(c < 0.12 || (c > 0.2 && c < 0.24))) return;
+    const [x, y] = P(u, v),
+      col = i == 0 ? '#ff3b48' : '#ffcf6a';
+    gxRect(snap(x) - 0.5, snap(y) - 0.5, 1.5, 1.5, col);
+    gxGlow(x, y, 7, col, 0.55);
+  });
+}
 
 /** Über dem Schleier: Lichtkegel, Geschützaugen, Glimmen der Schwachstellen und Brückenfenster. */
 function drawAdmiralLights(b) {

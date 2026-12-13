@@ -776,6 +776,7 @@ BOSS_EXT.anvil = {
     if (b.quench > 0) gxGlow(x, y, 50, '#7fe0ff', 0.25);
     else gxGlow(x, y, 50 + hk * 30, '#ff6a2a', 0.25 + hk * 0.3 + 0.08 * Math.sin(tt * 7));
     spr(SP.anvBody, b.x, b.y, { sh: 12, fl });
+    drawAnvilForge(b, x, y, hk);
     // Hammerarme: holen beim Schlag aus (slam 1 → 0)
     const swing = Math.sin(b.slam * Math.PI) * 10;
     for (const s of [-1, 1]) {
@@ -805,6 +806,58 @@ BOSS_EXT.anvil = {
     if (b.pillar && b.pillar.t < C.pillarWarn && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#ffc24a' : '#ff6a2a');
   }
 };
+
+/**
+ * Bewegte Teile des Ambossfürsten (ab v0.5.9, ändert keinen Zustand): Flammen züngeln aus den Schloten nach
+ * hinten (oben), darüber steigt Rauch, die Lavaadern pochen mit der Hitze, aus dem Glutmaul tropft flüssiges
+ * Eisen und die Hornspitzen glühen. Abgeschreckt (Kern offen) fallen die Flammen in sich zusammen. Wütend
+ * schlägt das Feuer höher. X, Y Körpermitte in Spielpixeln, hk Hitze 0..1.
+ */
+function drawAnvilForge(b, X, Y, hk) {
+  const P = (u, v) => [X + u * 80, Y + v * 62], // Lage im ganzen Bild (160 × 124)
+    cold = b.quench > 0,
+    k = cold ? 0.25 : (0.65 + hk * 0.35) * (b.rage ? 1.3 : 1);
+  ANV_FORGE.stack.forEach(([u, v], i) => {
+    const [sx, sy] = P(u, v);
+    // Rauch: drei Schwaden steigen auf, werden größer und blasser
+    for (let j = 0; j < 3; j++) {
+      const c = (tt * 0.5 + j / 3 + i * 0.21) % 1;
+      gxCircle(sx + Math.sin(c * 4 + i) * 3, sy - 4 - c * 22, 1.5 + c * 4, '#2a201c', 0.5 * (1 - c));
+    }
+    // Flamme: flackernde Zunge in zwei Farben, darunter Glut
+    const L = (5 + 3 * Math.sin(tt * 11 + i * 2) + 2 * Math.sin(tt * 27 + i)) * k,
+      w = Math.sin(tt * 6 + i) * 1.2;
+    gxLine(sx, sy, sx + w, sy - L, 3, '#ff6a2a', 0.8);
+    gxLine(sx, sy, sx + w * 0.6, sy - L * 0.6, 1.4, '#fff1c4', 0.9);
+    gxGlow(sx, sy - 2, 7 + k * 4, '#ff8a2a', 0.45 * k);
+  });
+  // Lavaadern: pochen mit der Hitze (abgeschreckt nur ein dunkles Glimmen)
+  ANV_FORGE.vein.forEach(([u, v], i) => {
+    const [vx, vy] = P(u, v);
+    gxGlow(vx, vy, 11, cold ? '#8a2412' : '#ff6a2a', (0.2 + 0.2 * Math.sin(tt * 3 + i * 1.6)) * (cold ? 0.5 : 0.6 + hk * 0.6));
+  });
+  // Glutmaul: flackernde Glut hinter dem Rost, flüssiges Eisen tropft heraus und glüht im Fallen aus
+  const [mx, my] = P(ANV_FORGE.maw[0], ANV_FORGE.maw[1]);
+  gxGlow(mx, my, 10, '#ffb84a', (cold ? 0.15 : 0.45) + 0.15 * Math.sin(tt * 13));
+  ANV_FORGE.drip.forEach(([u, v], i) => {
+    const [dx, dy] = P(u, v),
+      c = (tt * 0.6 + i * 0.37) % 1;
+    if (cold && i) return; // abgeschreckt tropft es kaum
+    if (c < 0.4) {
+      // Tropfen schwillt an der Kante an
+      gxRect(snap(dx), snap(dy), 1, 1 + c * 4, '#ffb84a');
+    } else {
+      // Tropfen fällt und kühlt vom Weißgelb zum dunklen Rot ab
+      const f = (c - 0.4) / 0.6;
+      gxRect(snap(dx), snap(dy + 2 + f * f * 30), 1, 2, f < 0.4 ? '#fff1c4' : f < 0.75 ? '#ff7a26' : '#8a2412', 1 - f * 0.6);
+    }
+  });
+  // Hornspitzen glühen nach
+  for (const [u, v] of ANV_FORGE.horn) {
+    const [hx, hy] = P(u, v);
+    gxGlow(hx, hy + 3, 8, '#ffb84a', (cold ? 0.15 : 0.4) + 0.15 * Math.sin(tt * 4 + u));
+  }
+}
 
 /** Feuersäule des Ambossfürsten: Vorwarnung, dann Brennen an der gemerkten Stelle (trifft jeden darunter). */
 function updAnvilPillar(b, dt) {

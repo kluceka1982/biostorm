@@ -629,6 +629,7 @@ BOSS_EXT.cryo = {
       y = lx(b.y),
       hk = clamp(b.heat / C.heatMax, 0, 1);
     spr(SP.cryoBody, b.x, b.y, { sh: 12, fl });
+    drawCryoFrost(b, x, y, hk);
     for (const p of b.parts) {
       const px = lx(p.x),
         py = lx(p.y);
@@ -657,6 +658,44 @@ BOSS_EXT.cryo = {
     if (b.ice.some(c => c.t < ICICLE_WARN) && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#dff6ff' : '#7fc8ff');
   }
 };
+
+/**
+ * Bewegte Teile des Kryokolosses (ab v0.5.9, ändert keinen Zustand): eingefrorene Runen pulsieren kalt blau
+ * (heizt man den Panzer auf, flackern sie unruhig), Glitzern wandert über die Spitzen der Eisnadeln, aus dem
+ * Sehschlitz sinkt Frostatem in Schwaden nach vorn. Wütend glüht der Sehschlitz heller und atmet schneller.
+ * X, Y Körpermitte in Spielpixeln, hk Hitze des Panzers 0..1.
+ */
+function drawCryoFrost(b, X, Y, hk) {
+  const P = (u, v) => [X + u * 76, Y + v * 62], // Lage im ganzen Bild (152 × 124)
+    sp = b.rage ? 1.7 : 1;
+  // Runen: kalter Puls, bei Hitze flackernd
+  CRYO_FROST.rune.forEach(([u, v], i) => {
+    const [rx, ry] = P(u, v),
+      a = 0.25 + 0.2 * Math.sin(tt * 1.6 * sp + i * 1.7) + (hk > 0.3 && ((tt * 14 + i) | 0) % 3 == 0 ? 0.2 : 0);
+    gxGlow(rx, ry, 12, '#4fc8ff', a);
+  });
+  // Glitzern: ein kleiner Lichtstern springt reihum über die Nadelspitzen
+  CRYO_FROST.tip.forEach(([u, v], i) => {
+    const c = (tt * 0.9 + i * 0.37) % 1;
+    if (c > 0.18) return;
+    const [gx, gy] = P(u, v),
+      k = Math.sin((c / 0.18) * Math.PI), // auf und ab
+      L = 1 + k * 2;
+    gxRect(snap(gx - L), snap(gy), L * 2 + 1, 1, '#ffffff', k);
+    gxRect(snap(gx), snap(gy - L), 1, L * 2 + 1, '#ffffff', k);
+    gxGlow(gx, gy, 6, '#dff6ff', 0.6 * k);
+  });
+  // Sehschlitz glüht (wütend heller) und atmet Frost: Schwaden sinken nach vorn und werden größer und blasser
+  const [vx, vy] = P(CRYO_FROST.visor[0], CRYO_FROST.visor[1]);
+  gxGlow(vx, vy, 9, b.rage ? '#ffffff' : '#8fe8ff', 0.45 + 0.15 * Math.sin(tt * 4 * sp));
+  for (let j = 0; j < 6; j++) {
+    const c = (tt * 0.55 * sp + j / 6) % 1,
+      px = vx + Math.sin(j * 2.3 + c * 3) * (3 + c * 10),
+      py = vy + 3 + c * 26;
+    gxGlow(px, py, 4 + c * 9, '#dff6ff', 0.4 * (1 - c));
+    gxRect(snap(px), snap(py), 1, 1, '#ffffff', 0.7 * (1 - c)); // Eiskristall im Atem
+  }
+}
 
 /* ---------- Bonus-Etappe Polarlicht-Ritt ---------- */
 

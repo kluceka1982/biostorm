@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.5.12';
+const VERSION = '0.5.13';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.5.12';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.5.13',
+    date: '2026-12-13',
+    title: 'Die Wächter rüsten auf',
+    notes: [
+      'Bastion-7 krallt sich mit vier Klammerbeinen an die Station, ihre Lüftungsgitter glühen rot, und um die Linse dreht sich eine Blende aus Stahllamellen.',
+      'Der Kryokoloss trägt einen Kamm aus Eisnadeln und Hauer aus Kristall, alte Runen leuchten kalt unter seinem Panzer, und aus seinem Sehschlitz sinkt Frostatem.',
+      'Am Totenadmiral hängen zerfetzte Segel und Kabel, die Funken sprühen, in seinen Wunden schwelt Feuer. Der Ambossfürst schwingt glühende Hörner, aus seinen Schloten lodert es, und aus seinem Glutmaul tropft flüssiges Eisen.'
+    ]
+  },
   {
     v: '0.5.12',
     date: '2026-12-13',

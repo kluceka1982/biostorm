@@ -89,6 +89,138 @@ function artCell(u, v, s, seed) {
   return { e: (d2 - d1) / s, id };
 }
 
+/* ---------- Kryokoloss (Endboss Frostschweif), ab v0.5.9: uralter Eisriese ----------
+   Der alte Leib (cryoBodyPx, 120 × 96) bleibt in der Mitte, Trefferzonen gleich. Dazu kommen ein Kamm aus langen
+   Eisnadeln über Rücken und Schultern, zwei Hauer aus Kristall am Kopf, Eiskrallen an den Fäusten und
+   eingefrorene Runen, die kalt aus den Plattenfugen leuchten. Was sich bewegt (Frostatem aus dem Sehschlitz,
+   Glitzern auf den Nadelspitzen, pulsierende Runen), zeichnet drawCryoFrost in js/frost.js an den Stellen aus
+   CRYO_FROST. */
+
+/**
+ * Lage der beweglichen Teile, in Sprite-Einheiten des ganzen Bilds (u, v von -1 bis 1, Bild 152 × 124).
+ * visor: Sehschlitz (Frostatem), tip: Nadelspitzen zum Glitzern, rune: Runen in den Fugen (Mitte).
+ */
+const CRYO_FROST = {
+  visor: [0, 0.54],
+  tip: [
+    [0, -0.97],
+    [-0.62, -0.92],
+    [0.62, -0.92],
+    [-0.95, -0.55],
+    [0.95, -0.55],
+    [-0.28, 0.95],
+    [0.28, 0.95]
+  ],
+  rune: [
+    [-0.3, -0.38],
+    [0.32, -0.3],
+    [-0.36, 0.2],
+    [0.38, 0.24]
+  ]
+};
+/** Eisnadeln des Kamms: Fuß (u, v), Richtung (Bogenmaß, oben = -π/2), Länge, Fußbreite (Bild 152 × 124). */
+const CRYO_SPIKES = [
+  [0, -0.42, -Math.PI / 2, 0.56, 0.1],
+  [-0.14, -0.4, -Math.PI / 2 - 0.25, 0.44, 0.08],
+  [0.14, -0.4, -Math.PI / 2 + 0.25, 0.44, 0.08],
+  [-0.4, -0.36, -Math.PI / 2 - 0.45, 0.62, 0.11],
+  [0.4, -0.36, -Math.PI / 2 + 0.45, 0.62, 0.11],
+  [-0.5, -0.24, -Math.PI / 2 - 0.95, 0.56, 0.1],
+  [0.5, -0.24, -Math.PI / 2 + 0.95, 0.56, 0.1],
+  [-0.56, -0.08, Math.PI + 0.2, 0.36, 0.08],
+  [0.56, -0.08, -0.2, 0.36, 0.08]
+];
+
+/**
+ * Alter Leib des Kryokolosses (120 × 96): gebückter Koloss von oben. Breite Schultern mit Kristallbündeln,
+ * Rückenkamm aus Eisnadeln, Arme nach vorn (unten) mit Eisfäusten, Kopf mit leuchtendem Sehschlitz. Der Leib ist
+ * mit Eisplatten bedeckt, in den Fugen schimmert dunkles Kometengestein oder eine eingefrorene Rune. In der
+ * Mitte die Kuhle für Panzer (cryoShell) und Kern.
+ */
+function cryoBodyPx(u, v) {
+  // Kuhle mit erhabenem Raureif-Rand
+  const pit = Math.hypot(u / 0.3, (v + 0.02) / 0.37);
+  if (pit < 1) return Pt(3 + pit * 6, RAMP.ice, { t: -3 + pit * 1.5 });
+  if (pit < 1.18) return Pt(24 - (pit - 1) * 20, RAMP.frost, { t: 1 });
+  // Sehschlitz im Kopf
+  if (Math.abs(v - 0.7) < 0.03 && Math.abs(u) < 0.13) return { h: 24, c: Math.abs(u) < 0.05 ? '#f0fdff' : '#8fe8ff' };
+  const torso = ell(u, v, 0, 0, 0.56, 0.74, 22),
+    head = ell(u, v, 0, 0.66, 0.2, 0.17, 26);
+  let shoulder = 0,
+    arm = 0,
+    fist = 0,
+    crys = 0,
+    spine = 0;
+  for (const s of [-1, 1]) {
+    shoulder = Math.max(shoulder, ell(u, v, s * 0.55, -0.28, 0.36, 0.34, 24));
+    // Oberarm schräg nach vorn außen, Unterarm zur Faust
+    if (artSegD(u, v, s * 0.62, -0.1, s * 0.74, 0.38) < 0.11) arm = Math.max(arm, 17);
+    fist = Math.max(fist, artFacet(u - s * 0.76, v - 0.6, 6, 0.22, 0.4) * 70);
+    // Kristallbündel auf der Schulter: Nadeln fächern nach außen oben
+    for (let k = 0; k < 5; k++) {
+      const ang = -Math.PI / 2 + s * (0.35 + k * 0.28);
+      crys = Math.max(crys, artShard(u, v, s * 0.6, -0.35, ang, 0.36 + 0.14 * (k % 2), 0.09, 34));
+    }
+  }
+  // Rückenkamm: drei kleine Kristalle entlang der Mittellinie hinten (oben)
+  for (const [cx, cy, r] of [
+    [0, -0.56, 0.1],
+    [-0.12, -0.7, 0.07],
+    [0.12, -0.7, 0.07]
+  ])
+    spine = Math.max(spine, artFacet(u - cx, v - cy, 5, r, 0.3) * 160);
+  const body = Math.max(torso, shoulder);
+  let plate = null;
+  if (body > 0) {
+    // Eisplatten: Fugen dunkel, darin ab und zu Gestein; jede Platte leicht anders getönt
+    const c = artCell(u, v, 0.26, 3),
+      tone = c.id > 0.66 ? 1 : c.id < 0.25 ? -1 : 0;
+    if (c.e < 0.06)
+      // Fugen: dunkles Kometengestein, in manchen leuchtet eine eingefrorene Rune kalt blau
+      plate = c.id > 0.22 && c.id < 0.5 ? { h: body - 1, c: c.e < 0.025 ? '#a8f0ff' : '#2f9fd8' } : Pt(body - 1, c.id > 0.5 ? RAMP.steel2 : RAMP.ice, { t: -1 });
+    else plate = Pt(body + c.e * 3, c.id > 0.8 ? RAMP.frost : RAMP.ice, { t: tone });
+  }
+  return Un(
+    plate,
+    Pt(head, RAMP.frost),
+    Pt(arm, RAMP.ice, { t: -1 }),
+    Pt(fist, RAMP.frost),
+    Pt(crys, RAMP.frost, { t: 1 }),
+    Pt(spine, RAMP.frost)
+  );
+}
+
+/**
+ * Ganzer Kryokoloss (152 × 124): der alte Leib in der Mitte, dahinter der Kamm aus langen Eisnadeln
+ * (CRYO_SPIKES, Spitzen fast weiß), vorn zwei gebogene Kristallhauer am Kopf und je drei Eiskrallen an den
+ * Fäusten. Alles Kristall mit scharfen Graten (artShard).
+ */
+const cryoFullPx = sprGrow(cryoBodyPx, { kx: 120 / 152, ky: 96 / 124, hk: 1 }, (u, v) => {
+  let best = null;
+  const take = p => {
+    if (p && (!best || p.h > best.h)) best = p;
+  };
+  // Kamm aus Eisnadeln: dunkles Kerneis am Fuß, zur Spitze heller Raureif
+  for (const [x0, y0, a, len, wd] of CRYO_SPIKES) {
+    const h = artShard(u, v, x0, y0, a, len, wd, 22);
+    if (!h) continue;
+    const along = Math.hypot(u - x0, v - y0) / len;
+    take(Pt(h + 8, along > 0.6 ? RAMP.frost : RAMP.ice, { t: along > 0.85 ? 1 : 0 }));
+  }
+  // Hauer: gebogen vom Kopf schräg nach vorn außen (zwei Stücke, damit sie sich krümmen)
+  for (const s of [-1, 1]) {
+    const h1 = artShard(u, v, s * 0.1, 0.56, Math.PI / 2 + s * -0.7, 0.24, 0.06, 18),
+      h2 = artShard(u, v, s * 0.24, 0.72, Math.PI / 2 + s * -0.15, 0.24, 0.045, 16);
+    if (h1 || h2) take(Pt(Math.max(h1, h2) + 12, RAMP.frost, { t: h2 > h1 ? 1 : 0 }));
+    // Eiskrallen an der Faust (Faust liegt bei ±0.6, 0.47): drei Krallen nach vorn
+    for (const k of [-1, 0, 1]) {
+      const h = artShard(u, v, s * (0.6 + k * 0.07), 0.56, Math.PI / 2 + k * 0.3 - s * 0.15, 0.3 - Math.abs(k) * 0.08, 0.05, 16);
+      if (h) take(Pt(h + 10, RAMP.frost, { t: 0 }));
+    }
+  }
+  return best;
+});
+
 /* ---------- Frostschweif ---------- */
 
 /** Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer des Frostschweifs. */
@@ -215,59 +347,8 @@ function buildIceSprites() {
   SP.en_crab = mkSpr(68, 52, crabBig(0));
   SP.en_crabOpen = mkSpr(68, 52, crabBig(1));
 
-  // Kryokoloss: gebückter Koloss von oben. Breite Schultern mit Kristallbündeln, Rückenkamm aus Eisnadeln,
-  // Arme nach vorn (unten) mit Eisfäusten, Kopf mit leuchtendem Sehschlitz. Der Leib ist mit Eisplatten bedeckt,
-  // in den Fugen schimmert dunkles Kometengestein. In der Mitte die Kuhle für Panzer (cryoShell) und Kern.
-  SP.cryoBody = mkSpr(120, 96, (u, v) => {
-    // Kuhle mit erhabenem Raureif-Rand
-    const pit = Math.hypot(u / 0.3, (v + 0.02) / 0.37);
-    if (pit < 1) return Pt(3 + pit * 6, RAMP.ice, { t: -3 + pit * 1.5 });
-    if (pit < 1.18) return Pt(24 - (pit - 1) * 20, RAMP.frost, { t: 1 });
-    // Sehschlitz im Kopf
-    if (Math.abs(v - 0.7) < 0.03 && Math.abs(u) < 0.13) return { h: 24, c: Math.abs(u) < 0.05 ? '#f0fdff' : '#8fe8ff' };
-    const torso = ell(u, v, 0, 0, 0.56, 0.74, 22),
-      head = ell(u, v, 0, 0.66, 0.2, 0.17, 26);
-    let shoulder = 0,
-      arm = 0,
-      fist = 0,
-      crys = 0,
-      spine = 0;
-    for (const s of [-1, 1]) {
-      shoulder = Math.max(shoulder, ell(u, v, s * 0.55, -0.28, 0.36, 0.34, 24));
-      // Oberarm schräg nach vorn außen, Unterarm zur Faust
-      if (artSegD(u, v, s * 0.62, -0.1, s * 0.74, 0.38) < 0.11) arm = Math.max(arm, 17);
-      fist = Math.max(fist, artFacet(u - s * 0.76, v - 0.6, 6, 0.22, 0.4) * 70);
-      // Kristallbündel auf der Schulter: Nadeln fächern nach außen oben
-      for (let k = 0; k < 5; k++) {
-        const ang = -Math.PI / 2 + s * (0.35 + k * 0.28);
-        crys = Math.max(crys, artShard(u, v, s * 0.6, -0.35, ang, 0.36 + 0.14 * (k % 2), 0.09, 34));
-      }
-    }
-    // Rückenkamm: drei kleine Kristalle entlang der Mittellinie hinten (oben)
-    for (const [cx, cy, r] of [
-      [0, -0.56, 0.1],
-      [-0.12, -0.7, 0.07],
-      [0.12, -0.7, 0.07]
-    ])
-      spine = Math.max(spine, artFacet(u - cx, v - cy, 5, r, 0.3) * 160);
-    const body = Math.max(torso, shoulder);
-    let plate = null;
-    if (body > 0) {
-      // Eisplatten: Fugen dunkel, darin ab und zu Gestein; jede Platte leicht anders getönt
-      const c = artCell(u, v, 0.26, 3),
-        tone = c.id > 0.66 ? 1 : c.id < 0.25 ? -1 : 0;
-      if (c.e < 0.06) plate = Pt(body - 1, c.id > 0.5 ? RAMP.steel2 : RAMP.ice, { t: -1 });
-      else plate = Pt(body + c.e * 3, c.id > 0.8 ? RAMP.frost : RAMP.ice, { t: tone });
-    }
-    return Un(
-      plate,
-      Pt(head, RAMP.frost),
-      Pt(arm, RAMP.ice, { t: -1 }),
-      Pt(fist, RAMP.frost),
-      Pt(crys, RAMP.frost, { t: 1 }),
-      Pt(spine, RAMP.frost)
-    );
-  });
+  // Kryokoloss: alter Leib mit Eisnadelkamm, Hauern und Krallen (cryoFullPx oben)
+  SP.cryoBody = mkSpr(152, 124, cryoFullPx);
   // Eispanzer über dem Kern: dicke Facettenkuppel mit Rissen. Angetaut: flacher, glühende Risse, Tropfen.
   const shell = thaw => (u, v) => {
     const f = artFacet(u, v, 8, 0.98, Math.PI / 8),
@@ -331,6 +412,169 @@ function buildIceSprites() {
 }
 
 /* ---------- Schiffsfriedhof ---------- */
+
+/* ---------- Totenadmiral (Endboss Schiffsfriedhof), ab v0.5.9: Geisterflaggschiff ----------
+   Der alte Rumpf (admHullPx, 128 × 96) bleibt in der Mitte, Trefferzonen und Schwachstellen-Plätze gleich.
+   Dazu kommen ein gezahnter Rammsporn am Bug, nackte Spanten, die aus der abgerissenen rechten Seite ragen,
+   ein abgeknickter Antennenmast links und zerfetzte Sonnensegel an zwei Masten am Heck. Was sich bewegt
+   (Schwelbrände in den Durchschüssen, bleiche Geisterflammen aus den Triebwerken, baumelnde Kabel mit Funken,
+   sterbende Positionslichter), zeichnet drawAdmiralWreck in js/grave.js an den Stellen aus ADM_WRECK. */
+
+/**
+ * Lage der beweglichen Teile, in Sprite-Einheiten des ganzen Bilds (u, v von -1 bis 1, Bild 164 × 124).
+ * fire: Schwelbrände (Durchschüsse), engine: Triebwerksdüsen am Heck, cable: Kabelenden (Spanten, Mast),
+ * nav: Positionslichter an Mastspitzen.
+ */
+const ADM_WRECK = {
+  fire: [
+    [0.43, -0.25],
+    [-0.4, 0.02],
+    [0.14, 0.39],
+    [-0.56, -0.39]
+  ],
+  engine: [
+    [-0.14, -0.72],
+    [0, -0.72],
+    [0.14, -0.72]
+  ],
+  cable: [
+    [0.8, -0.42],
+    [0.88, -0.22],
+    [0.74, -0.04],
+    [-0.95, -0.62]
+  ],
+  nav: [
+    [-0.97, -0.64],
+    [-0.4, -0.96],
+    [0.32, -0.96]
+  ]
+};
+/** Nackte Spanten an der abgerissenen rechten Seite: Fuß (u, v) und Ende (u, v) im ganzen Bild. */
+const ADM_RIBS = [
+  [0.5, -0.46, 0.82, -0.42],
+  [0.5, -0.3, 0.9, -0.22],
+  [0.5, -0.14, 0.78, -0.04],
+  [0.48, 0.02, 0.66, 0.1]
+];
+/** Zerfetzte Sonnensegel am Heck: Mastfuß (u, v), Mastspitze (u, v), Segelbreite (zur Mitte hin). */
+const ADM_SAILS = [
+  [-0.26, -0.6, -0.4, -0.97, -0.36],
+  [0.22, -0.6, 0.32, -0.97, 0.3]
+];
+
+const ADM_HOLES = [
+  [0.55, -0.32, 0.08],
+  [-0.52, 0.02, 0.06],
+  [0.18, 0.5, 0.045],
+  [-0.72, -0.5, 0.05],
+  [0.08, -0.62, 0.04]
+];
+
+/**
+ * Alter Rumpf des Totenadmirals (128 × 96): totes Flaggschiff von oben, Bug unten. Langer Mittelrumpf mit
+ * Aufbau, zwei Seitenflügel (der rechte abgerissen), einige Durchschüsse mit Brandrand, Fensterreihen an den
+ * Flügelkanten (fast alle erloschen). Brücke, Geschütze und Schwachstellen setzt das Spiel darauf.
+ */
+function admHullPx(u, v) {
+  // Triebwerksdüsen am Heck (oben)
+  for (const s of [-1, 0, 1])
+    if (v < -0.84 && Math.hypot((u - s * 0.18) * 1.3, v + 0.9) < 0.09) return { h: 6, c: s ? '#1b2328' : '#3a1f14' };
+  // Mittelrumpf: hinten gerade, vorn zur Spitze verjüngt
+  const spineW = v < 0.25 ? 0.26 : 0.26 * (1 - (v - 0.25) / 0.73),
+    spine = v > -0.86 && v < 0.98 && Math.abs(u) < spineW ? Math.min((spineW - Math.abs(u)) * 70, 12) + 4 : 0;
+  // Flügel: von hinten bis zur Mitte breit, dann schräg zum Rumpf; rechts abgerissen (gezackte Kante)
+  const tear = 0.66 + 0.12 * vnoise(v * 9 + 3, 1.5),
+    wingW = v < -0.78 ? 0 : v < 0.05 ? 0.94 : 0.94 - (v - 0.05) * 1.5,
+    wingEdge = u > 0 ? Math.min(wingW, tear) : wingW,
+    wing = Math.abs(u) < wingEdge ? Math.min((wingEdge - Math.abs(u)) * 40, 6) + 2 : 0;
+  // Aufbau auf dem Rücken (Sockel der Brücke)
+  const deck = artBox(u, v + 0.25, 0.16, 0.3, 1) * 6;
+  if (!spine && !wing) return null;
+  // Durchschüsse: Loch mit ausgefranstem Rand, darum verbrannter Lack
+  for (const [hx, hy, hr] of ADM_HOLES) {
+    const d = Math.hypot(u - hx, (v - hy) * 1.3),
+      rr = hr * (0.8 + 0.4 * artJag(u - hx, v - hy, hx * 10 + 3, 7));
+    if (d < rr) return null;
+    if (d < rr * 1.9 && vnoise(u * 20, v * 20) > (d - rr) / rr - 0.2)
+      return Pt(Math.max(spine, wing) - 1, RAMP.scorch, { t: -1 });
+  }
+  // Abrisskante rechts: verbogenes Metall
+  if (u > 0 && Math.abs(u - tear) < 0.03 && wing) return Pt(wing + 1, RAMP.scorch, { t: 1 });
+  const h = Math.max(spine, wing) + deck;
+  // Fensterreihe entlang der Flügelkante, fast alle tot
+  if (!spine && wing && Math.abs(wingEdge - Math.abs(u) - 0.07) < 0.018 && Math.floor((v + 1) * 22) % 2) {
+    const lit = hash(Math.floor((v + 1) * 22), u > 0 ? 5 : 6) > 0.85;
+    return lit ? { h, c: '#ffb02e' } : Pt(h, RAMP.hull, { t: -3 });
+  }
+  // Plattenfugen und leicht unterschiedlich helle Platten
+  const pc = Math.floor((u + 1) * 4),
+    pr = Math.floor((v + 1) * 3),
+    seam = Math.abs(((u + 1) * 4) % 1) < 0.025 || Math.abs(((v + 1) * 3) % 1) < 0.02,
+    tone = hash(pc, pr + 40) > 0.7 ? 1 : hash(pc, pr + 41) < 0.2 ? -1 : 0;
+  // Drehkränze für die Geschütze (admTurret) auf den Flügeln: dunkler Ring
+  for (const [mx, my] of [
+    [-0.48, -0.45],
+    [0.42, -0.5],
+    [-0.5, 0.05]
+  ])
+    if (Math.abs(Math.hypot(u - mx, (v - my) * 1.33) - 0.1) < 0.018) return Pt(h, RAMP.hull, { t: -2 });
+  // Längsrippen auf dem Mittelrumpf
+  const rib = spine && Math.abs(Math.abs(u) - 0.13) < 0.015;
+  return Pt(h, RAMP.hull, { t: seam || rib ? -1 : tone });
+}
+
+/**
+ * Ganzes Geisterflaggschiff (164 × 124): alter Rumpf in der Mitte, dazu der Rammsporn mit Zähnen am Bug, die
+ * nackten Spanten (ADM_RIBS), ein abgeknickter Antennenmast links und zwei Heckmasten mit zerfetzten
+ * Sonnensegeln (ADM_SAILS). Das höchste Teil gewinnt, darum liegen Segel unter dem Rumpf, Sporn darüber.
+ */
+const admFullPx = sprGrow(admHullPx, { kx: 128 / 164, ky: 96 / 124, hk: 1 }, (u, v) => {
+  let best = null;
+  const take = p => {
+    if (p && (!best || p.h > best.h)) best = p;
+  };
+  // Rammsporn: langer Keil vom Bug nach vorn, Zähne seitlich schräg nach hinten
+  const ram = sprSpike(u, v, 0, 0.5, 0, 0.99, 0.12, 12);
+  if (ram) take(Pt(ram + 6, RAMP.hull, { t: Math.abs(u) < 0.012 ? 1 : 0 }));
+  for (const ty of [0.64, 0.75, 0.86])
+    for (const s of [-1, 1]) {
+      const tip = [s * (0.15 - (ty - 0.64) * 0.4), ty - 0.1],
+        h = sprSpike(u, v, s * 0.03, ty, tip[0], tip[1], 0.04, 8),
+        rust = Math.hypot(u - tip[0], v - tip[1]) < 0.05; // nur die Spitzen rostig verbrannt
+      if (h) take(Pt(h + 7, rust ? RAMP.scorch : RAMP.hull, { t: 1 }));
+    }
+  // Nackte Spanten: schmale Träger mit dunklen Querstreben, ausgefranstes Ende
+  for (const [x0, y0, x1, y1] of ADM_RIBS) {
+    const [d, t] = sprSegT(u, v, x0, y0, x1, y1);
+    if (d < 0.022 && t < 0.97) take(Pt(4 - d * 60, t > 0.75 ? RAMP.scorch : RAMP.hull, { t: (t * 9) % 1 < 0.2 ? -2 : 0 }));
+  }
+  // Antennenmast links: Stange nach außen, am Ende abgeknickt, zwei Querstreben
+  const m1 = sprSegT(u, v, -0.72, -0.36, -0.9, -0.52),
+    m2 = sprSegT(u, v, -0.9, -0.52, -0.97, -0.66);
+  if (m1[0] < 0.018 || m2[0] < 0.015) take(Pt(5, RAMP.metal, { t: 1 }));
+  for (const k of [0.35, 0.7]) {
+    const cx = -0.72 - 0.18 * k,
+      cy = -0.36 - 0.16 * k;
+    if (sprSegT(u, v, cx - 0.04, cy + 0.05, cx + 0.04, cy - 0.05)[0] < 0.012) take(Pt(5, RAMP.metal));
+  }
+  // Heckmasten mit zerfetzten Sonnensegeln: dunkle Zellen mit Rahmen, Löcher und ein ausgefranster Rand
+  for (const [x0, y0, x1, y1, w] of ADM_SAILS) {
+    const [d, t] = sprSegT(u, v, x0, y0, x1, y1);
+    if (d < 0.016) take(Pt(6, RAMP.metal, { t: 1 }));
+    // Segel spannt sich vom Mast nach außen (w) zwischen 12 % und 90 % der Mastlänge
+    const tm = (v - y0) / (y1 - y0), // Lage entlang des Masts nach der Höhe
+      mx = x0 + (x1 - x0) * tm,
+      off = (u - mx) / w; // 0 am Mast, 1 am freien Rand
+    if (tm > 0.12 && tm < 0.9 && off > 0.04 && off < 1) {
+      const torn = vnoise(u * 14 + x0 * 9, v * 14) > 0.62 || off > 0.6 + 0.35 * vnoise(v * 18 + 4, x0 * 5);
+      if (!torn) {
+        const grid = (off * 6) % 1 < 0.15 || (tm * 10) % 1 < 0.15;
+        take(Pt(2, grid ? RAMP.metal : RAMP.glass1, { t: grid ? 0 : -2 }));
+      }
+    }
+  }
+  return best;
+});
 
 /** Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer des Schiffsfriedhofs. */
 function buildGraveSprites() {
@@ -440,63 +684,8 @@ function buildGraveSprites() {
     return null;
   });
 
-  // Totenadmiral: Rumpf eines toten Flaggschiffs von oben, Bug unten. Langer Mittelrumpf mit Aufbau,
-  // zwei Seitenflügel (der rechte abgerissen), einige Durchschüsse mit Brandrand, Fensterreihen an den
-  // Flügelkanten (fast alle erloschen). Brücke, Geschütze und Schwachstellen setzt das Spiel darauf.
-  const ADM_HOLES = [
-    [0.55, -0.32, 0.08],
-    [-0.52, 0.02, 0.06],
-    [0.18, 0.5, 0.045],
-    [-0.72, -0.5, 0.05],
-    [0.08, -0.62, 0.04]
-  ];
-  SP.admBody = mkSpr(128, 96, (u, v) => {
-    // Triebwerksdüsen am Heck (oben)
-    for (const s of [-1, 0, 1])
-      if (v < -0.84 && Math.hypot((u - s * 0.18) * 1.3, v + 0.9) < 0.09) return { h: 6, c: s ? '#1b2328' : '#3a1f14' };
-    // Mittelrumpf: hinten gerade, vorn zur Spitze verjüngt
-    const spineW = v < 0.25 ? 0.26 : 0.26 * (1 - (v - 0.25) / 0.73),
-      spine = v > -0.86 && v < 0.98 && Math.abs(u) < spineW ? Math.min((spineW - Math.abs(u)) * 70, 12) + 4 : 0;
-    // Flügel: von hinten bis zur Mitte breit, dann schräg zum Rumpf; rechts abgerissen (gezackte Kante)
-    const tear = 0.66 + 0.12 * vnoise(v * 9 + 3, 1.5),
-      wingW = v < -0.78 ? 0 : v < 0.05 ? 0.94 : 0.94 - (v - 0.05) * 1.5,
-      wingEdge = u > 0 ? Math.min(wingW, tear) : wingW,
-      wing = Math.abs(u) < wingEdge ? Math.min((wingEdge - Math.abs(u)) * 40, 6) + 2 : 0;
-    // Aufbau auf dem Rücken (Sockel der Brücke)
-    const deck = artBox(u, v + 0.25, 0.16, 0.3, 1) * 6;
-    if (!spine && !wing) return null;
-    // Durchschüsse: Loch mit ausgefranstem Rand, darum verbrannter Lack
-    for (const [hx, hy, hr] of ADM_HOLES) {
-      const d = Math.hypot(u - hx, (v - hy) * 1.3),
-        rr = hr * (0.8 + 0.4 * artJag(u - hx, v - hy, hx * 10 + 3, 7));
-      if (d < rr) return null;
-      if (d < rr * 1.9 && vnoise(u * 20, v * 20) > (d - rr) / rr - 0.2)
-        return Pt(Math.max(spine, wing) - 1, RAMP.scorch, { t: -1 });
-    }
-    // Abrisskante rechts: verbogenes Metall
-    if (u > 0 && Math.abs(u - tear) < 0.03 && wing) return Pt(wing + 1, RAMP.scorch, { t: 1 });
-    const h = Math.max(spine, wing) + deck;
-    // Fensterreihe entlang der Flügelkante, fast alle tot
-    if (!spine && wing && Math.abs(wingEdge - Math.abs(u) - 0.07) < 0.018 && Math.floor((v + 1) * 22) % 2) {
-      const lit = hash(Math.floor((v + 1) * 22), u > 0 ? 5 : 6) > 0.85;
-      return lit ? { h, c: '#ffb02e' } : Pt(h, RAMP.hull, { t: -3 });
-    }
-    // Plattenfugen und leicht unterschiedlich helle Platten
-    const pc = Math.floor((u + 1) * 4),
-      pr = Math.floor((v + 1) * 3),
-      seam = Math.abs(((u + 1) * 4) % 1) < 0.025 || Math.abs(((v + 1) * 3) % 1) < 0.02,
-      tone = hash(pc, pr + 40) > 0.7 ? 1 : hash(pc, pr + 41) < 0.2 ? -1 : 0;
-    // Drehkränze für die Geschütze (admTurret) auf den Flügeln: dunkler Ring
-    for (const [mx, my] of [
-      [-0.48, -0.45],
-      [0.42, -0.5],
-      [-0.5, 0.05]
-    ])
-      if (Math.abs(Math.hypot(u - mx, (v - my) * 1.33) - 0.1) < 0.018) return Pt(h, RAMP.hull, { t: -2 });
-    // Längsrippen auf dem Mittelrumpf
-    const rib = spine && Math.abs(Math.abs(u) - 0.13) < 0.015;
-    return Pt(h, RAMP.hull, { t: seam || rib ? -1 : tone });
-  });
+  // Totenadmiral: alter Rumpf mit Rammsporn, Spanten, Mast und Sonnensegeln (admFullPx oben)
+  SP.admBody = mkSpr(164, 124, admFullPx);
   // Kommandobrücke: gestufter Turm, geisterhaft grüne Sichtfenster vorn, Antennenmast
   SP.admBridge = mkSpr(32, 24, (u, v) => {
     if (Math.abs(v - 0.45) < 0.08 && Math.abs(u) < 0.55)
@@ -596,6 +785,131 @@ function artVein(u, v, sc, w, seed) {
   const d = Math.abs(vnoise(u * sc + seed * 7.1, v * sc + seed * 3.3) - 0.5);
   return d < w ? 1 - d / w : 0;
 }
+
+/* ---------- Ambossfürst (Endboss Glutschmiede), ab v0.5.9: Schmiededämon ----------
+   Der alte Rumpf (anvHullPx, 128 × 96) bleibt in der Mitte, Trefferzonen gleich. Dazu kommen zwei mächtige,
+   geschmiedete Hörner, die von den Schultern nach oben außen schwingen (Spitzen weißglühend), eine Krone aus
+   Eisendornen zwischen den Schloten und ein Glutmaul mit Rost im Amboss-Horn. Was sich bewegt (Flammen und
+   Rauch aus den Schloten, pochende Lavaadern, flüssiges Eisen, das aus dem Glutmaul tropft), zeichnet
+   drawAnvilForge in js/forge.js an den Stellen aus ANV_FORGE. */
+
+/**
+ * Lage der beweglichen Teile, in Sprite-Einheiten des ganzen Bilds (u, v von -1 bis 1, Bild 160 × 124).
+ * stack: Schlotöffnungen, maw: Glutmaul (Mitte, halbe Breite), drip: Tropfstellen, horn: Hornspitzen,
+ * vein: Stellen, an denen die Lavaadern pochen.
+ */
+const ANV_FORGE = {
+  stack: [
+    [-0.5, -0.62],
+    [-0.3, -0.62],
+    [0.3, -0.62],
+    [0.5, -0.62]
+  ],
+  maw: [0, 0.5, 0.1],
+  drip: [
+    [-0.06, 0.56],
+    [0.05, 0.56],
+    [0, 0.75]
+  ],
+  horn: [
+    [-0.96, -0.96],
+    [0.96, -0.96]
+  ],
+  vein: [
+    [-0.5, -0.2],
+    [0.52, -0.25],
+    [-0.3, 0.3],
+    [0.34, 0.28]
+  ]
+};
+
+/**
+ * Alter Rumpf des Ambossfürsten (128 × 96): Schmiedekoloss von oben. Breite Schultern mit Schornsteinen (oben),
+ * ein Amboss-Rumpf, der nach vorn (unten) in eine Hornspitze ausläuft, in der Mitte eine Mulde, in der
+ * Brustpanzer und Kern sitzen. Im Amboss-Horn ein Glutmaul mit Rost (ab v0.5.9).
+ */
+function anvHullPx(u, v) {
+  // Schornsteine: vier Schlote am Rücken, glühende Öffnungen
+  for (const cx of [-0.62, -0.38, 0.38, 0.62]) {
+    const ch = ell(u, v, cx, -0.78, 0.09, 0.14, 14);
+    if (ch) {
+      const hole = Math.hypot((u - cx) * 1.6, (v + 0.8) * 1.2);
+      if (hole < 0.06) return { h: ch, c: artGlow(0.8) };
+      if (hole < 0.09) return { h: ch, c: '#160b07' };
+      return Pt(ch, RAMP.iron, { t: 1 });
+    }
+  }
+  // Rumpf: Amboss-Silhouette (breit oben, Taille, Horn nach unten)
+  const waist = v < -0.2 ? 0.96 : v < 0.35 ? 0.96 - (v + 0.2) * 0.75 : 0.55 - (v - 0.35) * 0.78;
+  if (v < -0.72 || v > 0.98 || Math.abs(u) > waist) return null;
+  const edge = waist - Math.abs(u),
+    top = v + 0.72;
+  let h = Math.min(edge * 40, 14, top * 40) + 6;
+  // Mulde: ovale Vertiefung in der Mitte (dort sitzen Panzer und Kern)
+  const pit = Math.hypot(u / 0.42, (v - 0.05) / 0.45);
+  if (pit < 1) {
+    if (pit > 0.88) return { h: h + 2, c: artGlow(0.3 + (pit - 0.88) * 3) };
+    return Pt(h - (1 - pit) * 8, RAMP.basalt, { t: -1 });
+  }
+  // Wulst um die Mulde
+  if (pit < 1.15) h += (1.15 - pit) * 18;
+  // Schmiedeplatten mit Nieten, Lavaadern zwischen einzelnen Platten, Hitzefärbung zur Mulde hin
+  const plate = artCell(u * 1.4, v, 0.32, 11);
+  if (plate.e < 0.035)
+    return plate.id > 0.55 ? { h, c: artGlow(0.35 + plate.id * 0.3) } : Pt(h - 1, RAMP.basalt, { t: -1 });
+  // Nieten: einzelne helle Punkte nahe der Plattenkante
+  if (plate.e > 0.1 && plate.e < 0.13 && hash(Math.floor(u * 22), Math.floor(v * 22)) > 0.88)
+    return Pt(h + 1, RAMP.steel2, { t: 2 });
+  // Glutmaul im Amboss-Horn (ab v0.5.9): Rost aus Querstäben, dahinter flüssiges Eisen
+  if (Math.abs(u) < 0.13 && Math.abs(v - 0.62) < 0.08) {
+    const bar = ((v + 1) * 50) % 2 < 0.8;
+    return bar ? Pt(h + 1, RAMP.iron, { t: 1 }) : { h: h - 2, c: artGlow(0.75 - Math.abs(u) * 2) };
+  }
+  // Horn: helleres, abgewetztes Eisen; Schultern dunkler
+  const worn = v > 0.45 && Math.abs(u) < 0.18 && edge > 0.1;
+  return Pt(h + plate.e * 4, worn ? RAMP.steel2 : RAMP.iron, { t: pit < 1.4 ? 1 : v < -0.45 ? -1 : 0 });
+}
+
+/**
+ * Ganzer Ambossfürst (160 × 124): der alte Rumpf in der Mitte, dazu zwei geschmiedete Hörner (zwei Glieder,
+ * damit sie sich nach oben krümmen, Querbänder wie gehämmerte Ringe, Spitzen weißglühend) und eine Krone aus
+ * Eisendornen zwischen den Schloten.
+ */
+const anvFullPx = sprGrow(anvHullPx, { kx: 128 / 160, ky: 96 / 124, hk: 1 }, (u, v) => {
+  let best = null;
+  const take = p => {
+    if (p && (!best || p.h > best.h)) best = p;
+  };
+  for (const s of [-1, 1]) {
+    // Horn: vom Schulterrand schräg nach außen, dann steil nach oben zur Spitze
+    const L = sprLimb(u, v, [[s * 0.6, -0.4], [s * 0.86, -0.62], [s * 0.96, -0.96]], 0.13, 10, 0.1);
+    if (L) {
+      const band = (L.t * 7) % 1 < 0.13,
+        hot = L.t > 0.78; // Spitze glüht von der Schmiedehitze
+      take(hot ? { h: L.h + 10, c: artGlow(0.45 + (L.t - 0.78) * 3) } : Pt(L.h + 10, band ? RAMP.steel2 : RAMP.iron, { t: band ? 1 : 0 }));
+    }
+    // Dornenkrone: kurze Eisendornen zwischen und neben den Schloten
+    for (const [x0, len] of [
+      [0.12, 0.26],
+      [0.72, 0.2]
+    ]) {
+      const h = sprSpike(u, v, s * x0, -0.52, s * (x0 + 0.04), -0.52 - len, 0.05, 9);
+      if (h) take(Pt(h + 12, RAMP.iron, { t: 1 }));
+    }
+    // Dornen an den schrägen Flanken des Amboss-Horns, nach außen vorn
+    for (const [x0, y0] of [
+      [0.378, 0.348],
+      [0.284, 0.464],
+      [0.192, 0.58]
+    ]) {
+      const h = sprSpike(u, v, s * x0, y0, s * (x0 + 0.13), y0 + 0.12, 0.045, 8);
+      if (h) take(Pt(h + 10, RAMP.iron, { t: 1 }));
+    }
+  }
+  const mid = sprSpike(u, v, 0, -0.52, 0, -0.9, 0.06, 10);
+  if (mid) take(Pt(mid + 12, RAMP.iron, { t: 1 }));
+  return best;
+});
 
 /** Erzeugt Gegner, Mini-Boss, Boss-Teile, Hindernisse und Trümmer der Glutschmiede. */
 function buildForgeSprites() {
@@ -732,45 +1046,8 @@ function buildForgeSprites() {
   SP.en_roller = mkSpr(88, 40, rollerBig(0));
   SP.en_rollerOpen = mkSpr(88, 40, rollerBig(1));
 
-  // Ambossfürst: Schmiedekoloss von oben. Breite Schultern mit Schornsteinen (oben), ein Amboss-Rumpf, der
-  // nach vorn (unten) in eine Hornspitze ausläuft, in der Mitte eine Mulde, in der Brustpanzer und Kern sitzen.
-  // Hammerarme, Panzer und Kern setzt das Spiel darauf.
-  SP.anvBody = mkSpr(128, 96, (u, v) => {
-    // Schornsteine: vier Schlote am Rücken, glühende Öffnungen
-    for (const cx of [-0.62, -0.38, 0.38, 0.62]) {
-      const ch = ell(u, v, cx, -0.78, 0.09, 0.14, 14);
-      if (ch) {
-        const hole = Math.hypot((u - cx) * 1.6, (v + 0.8) * 1.2);
-        if (hole < 0.06) return { h: ch, c: artGlow(0.8) };
-        if (hole < 0.09) return { h: ch, c: '#160b07' };
-        return Pt(ch, RAMP.iron, { t: 1 });
-      }
-    }
-    // Rumpf: Amboss-Silhouette (breit oben, Taille, Horn nach unten)
-    const waist = v < -0.2 ? 0.96 : v < 0.35 ? 0.96 - (v + 0.2) * 0.75 : 0.55 - (v - 0.35) * 0.78;
-    if (v < -0.72 || v > 0.98 || Math.abs(u) > waist) return null;
-    const edge = waist - Math.abs(u),
-      top = v + 0.72;
-    let h = Math.min(edge * 40, 14, top * 40) + 6;
-    // Mulde: ovale Vertiefung in der Mitte (dort sitzen Panzer und Kern)
-    const pit = Math.hypot(u / 0.42, (v - 0.05) / 0.45);
-    if (pit < 1) {
-      if (pit > 0.88) return { h: h + 2, c: artGlow(0.3 + (pit - 0.88) * 3) };
-      return Pt(h - (1 - pit) * 8, RAMP.basalt, { t: -1 });
-    }
-    // Wulst um die Mulde
-    if (pit < 1.15) h += (1.15 - pit) * 18;
-    // Schmiedeplatten mit Nieten, Lavaadern zwischen einzelnen Platten, Hitzefärbung zur Mulde hin
-    const plate = artCell(u * 1.4, v, 0.32, 11);
-    if (plate.e < 0.035)
-      return plate.id > 0.55 ? { h, c: artGlow(0.35 + plate.id * 0.3) } : Pt(h - 1, RAMP.basalt, { t: -1 });
-    // Nieten: einzelne helle Punkte nahe der Plattenkante
-    if (plate.e > 0.1 && plate.e < 0.13 && hash(Math.floor(u * 22), Math.floor(v * 22)) > 0.88)
-      return Pt(h + 1, RAMP.steel2, { t: 2 });
-    // Horn: helleres, abgewetztes Eisen; Schultern dunkler
-    const worn = v > 0.45 && Math.abs(u) < 0.18 && edge > 0.1;
-    return Pt(h + plate.e * 4, worn ? RAMP.steel2 : RAMP.iron, { t: pit < 1.4 ? 1 : v < -0.45 ? -1 : 0 });
-  });
+  // Ambossfürst: alter Rumpf mit Hörnern, Dornenkrone und Glutmaul (anvFullPx oben)
+  SP.anvBody = mkSpr(160, 124, anvFullPx);
   // Brustpanzer: gewölbte Platte, weißglühend (unverwundbar, muss über die Kühlventile abgeschreckt werden)
   const armor = cool => (u, v) => {
     const h = ell(u, v, 0, 0, 0.96, 0.94, 10);

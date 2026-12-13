@@ -736,6 +736,155 @@ function leviSegPx(u, v) {
   );
 }
 
+/* ---------- Bastion-7 (Endboss Station Kerberos), ab v0.5.9: Festungswächterin der Station ----------
+   Statt eines glatten Achtecks eine schwer gepanzerte Kampfplattform: genietete Panzerplatten, Lüftungsgitter
+   mit roter Glut, eine Zwillingskanone am Bug, ein Sensormast am Heck und vier Klammerbeine, mit denen sie sich
+   wie eine Spinne an der Station festkrallt. Trefferzonen bleiben gleich (Rumpf 104 × 80 in der Mitte, die
+   Beine sind reine Zier). Was sich bewegt (Radar, Warnlichter, Gitterglut, Blende um die Linse), zeichnet
+   drawBastionMech in js/render.js an den Stellen aus BASTION_MECH. */
+
+/**
+ * Lage der beweglichen Teile, in Sprite-Einheiten des ganzen Bilds (u, v von -1 bis 1, Bild 136 × 112).
+ * grille: Lüftungsgitter (Mitte, halbe Breite, halbe Höhe), tip: Krallenspitzen der Beine (Warnlichter),
+ * mast: Fuß des Sensormasts (dort dreht das Radar), gun: Mündungen der Zwillingskanone.
+ */
+const BASTION_MECH = {
+  grille: [
+    [-0.47, 0.02, 0.07, 0.17],
+    [0.47, 0.02, 0.07, 0.17]
+  ],
+  tip: [
+    [-0.93, -0.46],
+    [0.93, -0.46],
+    [-0.8, 0.84],
+    [0.8, 0.84]
+  ],
+  mast: [0, -0.9],
+  gun: [
+    [-0.09, 0.98],
+    [0.09, 0.98]
+  ]
+};
+/** Beine der Bastion: Gelenkpunkte von der Schulter am Rumpf über das Knie zur Kralle (Bild 136 × 112). */
+const BASTION_LEGS = [
+  [
+    [-0.6, -0.42],
+    [-0.86, -0.84],
+    [-0.93, -0.46]
+  ],
+  [
+    [-0.6, 0.4],
+    [-0.92, 0.56],
+    [-0.8, 0.84]
+  ]
+];
+
+/** Abgerundeter Kasten als Höhenform (wie artBox in js/sectorart.js; hier eigenständig, weil früher geladen). */
+const artBoxS = (u, v, rx, ry, hh) => {
+  const q = 1 - Math.abs(u / rx) ** 4 - Math.abs(v / ry) ** 4;
+  return q > 0 ? Math.min(1, q * 3) * hh : 0;
+};
+
+/**
+ * Rumpf der Bastion (104 × 80, Lage wie das alte Achteck): abgeschrägtes Panzerachteck mit Plattenfugen und
+ * Nieten, Lüftungsgittern links und rechts, einem wulstigen Sockelring um die Linse (Mitte), zwei
+ * Geschützkuppeln unten und gelb-schwarzem Warnstreifen am Bug. Die Linse selbst ist SP.lens.
+ */
+function bastionHullPx(u, v) {
+  const oc = Math.max(Math.abs(u), Math.abs(v), (Math.abs(u) + Math.abs(v)) / 1.35);
+  if (oc > 0.96) return null;
+  const edge = Math.min((0.96 - oc) * 60, 9); // Grundhöhe: flache Kuppel mit abgeschrägter Kante
+  // Linsenschacht: dunkles Loch, darum ein dicker Sockelring mit acht Klammern
+  const r = Math.hypot(u / 0.34, v / 0.42);
+  if (r < 1) return { h: 0.5, m: RAMP.metal, t: -6 };
+  if (r < 1.35) {
+    const clampA = Math.abs((((Math.atan2(v, u) / TAU + 1) * 8) % 1) - 0.5) < 0.14;
+    return Pt(edge + 3 + (1.35 - r) * 6, clampA ? RAMP.hazard : RAMP.steel, { t: clampA ? -1 : r < 1.08 ? -2 : 0 });
+  }
+  // Geschützkuppeln links und rechts unten (wie bisher), jetzt mit dunklem Drehkranz
+  for (const s of [-1, 1]) {
+    const d = Math.hypot(u - s * 0.62, v - 0.5);
+    if (d < 0.2) return d > 0.17 ? Pt(edge + 2, RAMP.metal, { t: -3 }) : Pt(ell(u, v, s * 0.62, 0.5, 0.17, 0.17, 14) + 9, RAMP.steel);
+  }
+  // Lüftungsgitter: tiefe Schlitze (die rote Glut darin zeichnet drawBastionMech)
+  for (const s of [-1, 1])
+    if (Math.abs(u - s * 0.62) < 0.1 && Math.abs(v) < 0.24) {
+      const slit = ((v + 1) * 40) % 3 < 1.4;
+      return Pt(edge - (slit ? 4 : 0), RAMP.metal, { t: slit ? -4 : 1 });
+    }
+  // Warnstreifen am Bug
+  if (v > 0.68) return Pt(edge, RAMP.hazard, { t: (((u + v) * 26 + 40) | 0) % 2 ? -2 : 0 });
+  // Panzerplatten: Fugen auf einem schrägen Raster, Nieten an den Plattenecken, einzelne Platten heller,
+  // dazu Rußspuren (Brandflecken) aus Rauschen
+  const pu = (u + 1) * 4.5,
+    pv = (v + 1) * 3.2,
+    seam = Math.abs((pu % 1) - 0.5) > 0.46 || Math.abs((pv % 1) - 0.5) > 0.45,
+    rivet = Math.abs((pu % 1) - 0.5) > 0.34 && Math.abs((pv % 1) - 0.5) > 0.32 && Math.abs((pu % 1) - 0.5) < 0.42,
+    tone = hash(Math.floor(pu), Math.floor(pv) + 70) > 0.72 ? 1 : 0,
+    soot = vnoise(u * 5 + 30, v * 5 + 11) > 0.68;
+  if (rivet && !seam) return Pt(edge + 1.5, RAMP.steel, { t: 1 });
+  // Kantenwulst: die abgeschrägte Außenkante bekommt eine dunkle Panzerleiste mit Kerben
+  if (oc > 0.88) return Pt(edge + 1, RAMP.metal, { t: ((Math.atan2(v, u) * 12) | 0) % 2 ? -1 : 0 });
+  // Platten liegen unterschiedlich hoch (Relief), dunkles Geschützmetall statt hellem Blech
+  const lift = hash(Math.floor(pu) + 3, Math.floor(pv) + 9) * 2;
+  return Pt(edge + lift + (seam ? -1.5 : 0), RAMP.metal, { t: seam ? -3 : soot ? -2 : tone - 1 });
+}
+
+/**
+ * Ganze Bastion mit Anbauten (136 × 112): der Rumpf aus bastionHullPx in alter Größe, dazu vier Klammerbeine
+ * (Panzerglieder mit Kolben und Warnstreifen am Knie, Krallen aus hellem Stahl), die Zwillingskanone am Bug und
+ * der Sensormast am Heck. Beine und Mast liegen unter dem Rumpf, die Kanone darüber.
+ */
+const bastionFullPx = sprGrow(bastionHullPx, { kx: 104 / 136, ky: 80 / 112, hk: 1 }, (u, v) => {
+  let best = null;
+  const take = p => {
+    if (p && (!best || p.h > best.h)) best = p;
+  };
+  // Klammerbeine (links aus BASTION_LEGS, rechts gespiegelt): kantige Panzerglieder mit dunklen Ringfugen,
+  // Warnstreifen am Knie und einer zweizinkigen Kralle aus hellem Stahl an der Spitze
+  for (const s of [-1, 1])
+    for (const leg of BASTION_LEGS) {
+      const pts = leg.map(([a, b]) => [s < 0 ? a : -a, b]), // rechts gespiegelt
+        L = sprLimb(u, v, pts, 0.095, 8, 0.4);
+      if (L) {
+        const knee = Math.hypot(u - pts[1][0], (v - pts[1][1]) * 0.8) < 0.09,
+          ring = (L.t * 9) % 1 < 0.14, // Fugen zwischen den Panzerringen
+          flat = Math.min(L.h, 6); // abgeflachter Grat: wirkt kantig statt rund wie ein Rohr
+        take(
+          Pt(flat + 5, knee ? RAMP.hazard : RAMP.metal, {
+            t: knee ? ((((u + v) * 40) | 0) % 2 ? -2 : 0) : ring ? -2 : L.h > 6.5 ? 1 : 0
+          })
+        );
+      }
+      // Gelenkkugel am Knie
+      const kn = ell(u, v, pts[1][0], pts[1][1], 0.07, 0.085, 6);
+      if (kn) take(Pt(kn + 8, RAMP.steel, { t: 0 }));
+      // Kralle: zwei Zinken spreizen sich an der Spitze in Laufrichtung des Unterschenkels
+      const [kx, ky] = pts[1],
+        [tx, ty] = pts[2],
+        a = Math.atan2(ty - ky, tx - kx);
+      for (const sp of [-0.55, 0.55]) {
+        const h = sprSpike(u, v, tx, ty, tx + Math.cos(a + sp) * 0.13, ty + Math.sin(a + sp) * 0.13, 0.05, 8);
+        if (h) take(Pt(h + 7, RAMP.steel, { t: 1 }));
+      }
+    }
+  // Sensormast am Heck: Sockel und Stange nach oben, Antennen seitlich
+  const [mx, my] = BASTION_MECH.mast;
+  const sock = ell(u, v, mx, my + 0.12, 0.12, 0.1, 6);
+  if (sock) take(Pt(sock + 6, RAMP.steel));
+  if (Math.abs(u - mx) < 0.025 && v > my - 0.08 && v < my + 0.1) take(Pt(14, RAMP.steel, { t: 1 }));
+  for (const s of [-1, 1]) if (Math.abs(v - (my + 0.06) + (u - mx) * s * 0.5) < 0.02 && Math.abs(u - mx) < 0.22 && s * (u - mx) > 0) take(Pt(9, RAMP.metal, { t: 1 }));
+  // Zwillingskanone am Bug: zwei schwere Rohre mit Mündungsbremse
+  for (const [gx, gy] of BASTION_MECH.gun)
+    if (Math.abs(u - gx) < 0.045 && v > 0.62 && v < gy) {
+      const brake = v > gy - 0.08;
+      take(Pt(16 - Math.abs(u - gx) * 60 + (brake ? 2 : 0), brake ? RAMP.steel : RAMP.metal, { t: brake ? 1 : 0 }));
+    }
+  const mantle = artBoxS(u, v - 0.66, 0.2, 0.08, 15);
+  if (mantle) take(Pt(mantle, RAMP.steel, { t: Math.abs(u) < 0.02 ? -2 : 0 }));
+  return best;
+});
+
 /** Erzeugt alle eingebauten Sprites. */
 function buildSprites() {
   for (const i of [0, 1]) SP['ship' + i] = [-1, -0.5, 0, 0.5, 1].map(t => shipSpr(i, t));
@@ -877,17 +1026,7 @@ function buildSprites() {
   );
   // Bosse (seit dem breiten Spielfeld größer: Trefferzonen dazu stehen in BOSS_CFG in js/boss.js)
   SP.bossB = mkSpr(140, 116, motherFullPx);
-  SP.bossM = mkSpr(104, 80, (u, v, x, y) => {
-    const oc = Math.max(Math.abs(u), Math.abs(v), (Math.abs(u) + Math.abs(v)) / 1.35);
-    if (oc > 0.96) return null;
-    if (ell(u, v, 0, 0, 0.34, 0.42, 1)) return { h: 0.5, m: RAMP.metal, t: -6 };
-    for (const s of [-1, 1])
-      if (Math.hypot(u - s * 0.62, v - 0.5) < 0.17)
-        return Pt(ell(u, v, s * 0.62, 0.5, 0.17, 0.17, 14) + 9, RAMP.steel);
-    return Pt(Math.min((0.96 - oc) * 60, 9), v > 0.68 ? RAMP.hazard : RAMP.metal, {
-      t: v > 0.68 && (x + y) % 6 < 3 ? -2 : x % 8 == 0 || y % 8 == 0 ? -1 : 0
-    });
-  });
+  SP.bossM = mkSpr(136, 112, bastionFullPx);
   SP.shellB = mkSpr(42, 34, motherLidPx);
   SP.nodeB = mkSpr(16, 16, motherNodePx);
   SP.pylon = mkSpr(20, 28, (u, v) => {

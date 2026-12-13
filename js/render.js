@@ -848,11 +848,67 @@ function drawBastion(b) {
     }
   }
   spr(SP.bossM, b.x, b.y, { sh: 12, fl });
+  drawBastionMech(b, lx(b.x), lx(b.y));
   spr(SP.lens, b.x, b.y);
   gxGlow(lx(b.x), lx(b.y), 20, '#ff3b30', 0.45 + 0.15 * Math.sin(tt * 5));
   if (((tt * 6) | 0) % 3 == 0) gxRect(lx(b.x) - 1, lx(b.y) - 1, 3, 3, '#ffd0a0');
   drawBastionShield(b, (C.ringIn + C.ringOut) / 4); // Ringradius in Welt-Pixeln
   if (!b.dying) reticle(lockTarget(b), ((tt * 4) | 0) % 2 ? '#ff3b30' : '#ffb02e');
+}
+
+/**
+ * Bewegte Teile der Bastion (ab v0.5.9, ändert keinen Zustand): rote Glut in den Lüftungsgittern, die im
+ * Takt der Maschinen atmet, eine Blende aus dunklen Lamellen, die sich um die Linse dreht, das Radar auf dem
+ * Sensormast mit Funkfeuer und blinkende Warnlichter an den Krallen. Wütend läuft alles schneller und heller.
+ * Formen tragen auch bei Grafik "Klassisch", die Lichter kommen nur dazu. X, Y Rumpfmitte in Spielpixeln.
+ */
+function drawBastionMech(b, X, Y) {
+  const P = (u, v) => [X + u * 68, Y + v * 56], // Lage im ganzen Bild (136 × 112)
+    sp = b.rage ? 1.8 : 1,
+    heat = 0.45 + 0.35 * Math.sin(tt * 3 * sp); // Atem der Gitterglut
+  // Gitterglut: jeder Schlitz glüht rot nach, oben dunkler als unten (Hitze sammelt sich am Bug)
+  for (const [gu, gv, hw, hh] of BASTION_MECH.grille) {
+    const [cx, cy] = P(gu, gv);
+    for (let k = 0; k < 40; k++) {
+      const vo = k * 0.075 - 1 + 0.035; // Schlitzmitte im alten Rumpfmaß (wie bastionHullPx)
+      if (Math.abs(vo) >= 0.24) continue;
+      const y = snap(Y + vo * 40);
+      gxRect(cx - hw * 68 + 1, y, hw * 136 - 2, 1, '#ff3b30', heat * (0.6 + 0.4 * (vo + 0.24) / 0.48));
+    }
+    gxGlow(cx, cy, 10, '#ff3b30', heat * 0.35);
+  }
+  // Blende: acht Lamellen drehen sich langsam im Linsenschacht, dazwischen glimmt es rot
+  gxCircle(X, Y, 15, '#2a0404', 0.9);
+  gxGlow(X, Y, 16, '#ff3b30', 0.25 + 0.1 * Math.sin(tt * 5));
+  for (let k = 0; k < 8; k++) {
+    const a = tt * 0.6 * sp + (k * TAU) / 8;
+    gxLine(X + Math.cos(a) * 9, Y + Math.sin(a) * 10, X + Math.cos(a + 0.5) * 16, Y + Math.sin(a + 0.5) * 17, 2.2, '#0c0f14');
+    gxLine(X + Math.cos(a) * 9, Y + Math.sin(a) * 10, X + Math.cos(a + 0.5) * 16, Y + Math.sin(a + 0.5) * 17, 0.6, '#3d4859');
+  }
+  // Radar auf dem Sensormast: drehende Schüssel (verkürzt gezeichnet) und rotes Funkfeuer
+  const [rx, ry] = P(BASTION_MECH.mast[0], BASTION_MECH.mast[1]),
+    ra = tt * 2.2 * sp,
+    dx = Math.cos(ra) * 7,
+    dy = Math.sin(ra) * 2.5;
+  gxLine(rx - dx, ry - 3 - dy, rx + dx, ry - 3 + dy, 2, '#62718a');
+  gxLine(rx - dx, ry - 3.6 - dy, rx + dx, ry - 3.6 + dy, 0.8, '#9aaac0');
+  if (((tt * 2 * sp) | 0) % 2 == 0) {
+    gxRect(rx - 0.5, ry - 8, 1.5, 1.5, '#ff6a3a');
+    gxGlow(rx, ry - 7.5, 8, '#ff3b30', 0.6);
+  }
+  // Warnlichter an den Krallen: blinken reihum
+  BASTION_MECH.tip.forEach(([u, v], i) => {
+    if (((tt * 3 * sp + i * 0.5) | 0) % 2) return;
+    const [x, y] = P(u, v);
+    gxRect(snap(x) - 0.5, snap(y) - 0.5, 1.5, 1.5, '#ffd0a0');
+    gxGlow(x, y, 7, '#ff3b30', 0.55);
+  });
+  // Mündungen der Zwillingskanone glimmen
+  for (const [u, v] of BASTION_MECH.gun) {
+    const [x, y] = P(u, v);
+    gxRect(snap(x) - 1, snap(y) - 1, 2, 1, '#ffb02e', 0.6 + 0.3 * Math.sin(tt * 4 + u * 20));
+    gxGlow(x, y, 5, '#ff6a2a', 0.35);
+  }
 }
 
 /** Schildring aus feinen Pixeln mit heller Kante an der Lücke; ohne Schild nur verstreute Reste. */
