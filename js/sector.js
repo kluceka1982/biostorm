@@ -1488,24 +1488,33 @@ function drawSectorEnemy(e) {
       gxGlow(x, y - 2, 10, '#7fd8ff', 0.5);
       return true;
     case 'host':
-      if (e.tw) gxLine(x, y, lx(e.tw[0]), lx(e.tw[1]), 0.5, '#9cff6a', 0.5);
+      // Im Kern krabbelt der Wirt auf Beinchen und saugt mit einem Rüssel (js/nestart.js)
+      if (nestOn()) nestUnder(e, x, y);
+      else if (e.tw) gxLine(x, y, lx(e.tw[0]), lx(e.tw[1]), 0.5, '#9cff6a', 0.5);
       spr(S, e.x, e.y, { sh: 4, fl });
+      nestFx(e, x, y);
       return true;
     case 'hybrid': {
       spr(S, e.x, e.y, { fl, flip: e.side == 1 });
       if (e.tis > 0) {
-        const tx = x + (e.side ? -7 : 7);
-        gxCircle(tx, y, 4 + Math.sin(tt * 5) * 0.7, '#b85a6f');
-        gxGlow(tx, y, 8, '#ff3b6b', 0.4);
+        const dir = e.side ? -1 : 1,
+          tx = x + dir * 7;
+        if (nestOn()) nestHiveTissue(x, y, tx, dir);
+        else {
+          gxCircle(tx, y, 4 + Math.sin(tt * 5) * 0.7, '#b85a6f');
+          gxGlow(tx, y, 8, '#ff3b6b', 0.4);
+        }
       }
       return true;
     }
     case 'parasite':
       if (e.st == 1) gxGlow(x, y, 9, '#cdb8ff', 0.8);
+      nestUnder(e, x, y);
       spr(S, e.x, e.y, { fl });
       return true;
     case 'nerve':
       gxGlow(x, y, 16, '#cdb8ff', 0.5 + 0.3 * Math.sin(tt * 4));
+      nestFx(e, x, y); // Nervenbahnen zu den Wachzellen unter dem Knoten
       spr(S, e.x, e.y, { fl });
       return true;
     case 'mother':
@@ -1539,6 +1548,7 @@ function drawSectorEnemy(e) {
   if (secExt('draw', e)) return true; // weitere Sektoren
   if (S) {
     spr(S, e.x, e.y, { sh: 5, fl });
+    nestFx(e, x, y); // z. B. Schleim der Hülle im Kern
     return true;
   }
   return false;

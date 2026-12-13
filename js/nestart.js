@@ -8,7 +8,11 @@
    2. Sprites der Variante "N" (segN, headN, sporeN, jellyN, dartN, barnN, splitN, miniN, en_broodN,
       en_spitterN, en_beetleN, en_beetleBellyN, en_larvaN), dazu die Hindernisse des Brutnests (Gewebeknoten
       rockN/rockXLN über ROCK_KEY.bio, Wucherung cratebioN), alle als austauschbare PNGs in assets/manifest.js
-   3. Bewegte Zusätze (nestFx): Sabber, Tropfen, wimmelnde Larven, pochende Furunkel; dazu die Ranke (nestVine)
+   2b. Eigene Gegner des Befallenen Kerns (ab v0.5.21): en_hostN, en_huskN, en_hybridN, en_parasiteN,
+      en_nerveN, en_cellN (Zecke mit Eiterfenster, Wrack mit aufgeplatzten Fleischfugen, überwucherter Turm,
+      Blutegel, Ganglion mit Hirnwindungen, Fresszelle)
+   3. Bewegte Zusätze (nestFx): Sabber, Tropfen, wimmelnde Larven, pochende Furunkel; dazu die Ranke (nestVine),
+      im Kern Beinchen und Saugrüssel (nestUnder), Nervenbahnen (nestSynapses) und das Turmgewebe (nestHiveTissue)
 
    Haken: drawEnemy (js/render.js) wählt die Sprites über nestSpr(), drawSectorEnemy/drawVine (js/sector.js)
    ebenso; beide rufen danach nestFx(). Alle anderen Sektoren behalten ihre Gegner (Variante B/M).
@@ -347,6 +351,132 @@ buildNestSprites();
 // Brutnest-Felsen: eigener Buchstabe, damit andere Themen ohne Eintrag weiter rockB/rockXLB nutzen
 ROCK_KEY.bio = 'N';
 
+/* ---------- 2b. Gegner des Befallenen Kerns (ab v0.5.21) ---------- */
+
+/**
+ * Sprites der Variante N für die eigenen Gegner des Befallenen Kerns (Wirt, Hülle, Hybrid-Turm, Parasit,
+ * Nervenknoten, Wachzelle), gleiche Größen wie die alten in js/sector.js. Die Leitfarben bleiben zum
+ * Wiedererkennen: Wirt und Parasit violett, Nervenknoten mit hellem Kern, Hybrid-Turm halb Metall.
+ */
+function buildNestHiveSprites() {
+  // Wirt: aufgeblähte Zecke, hinten (oben) ein praller Hinterleib mit Eiterfenster und Larven, vorn (unten)
+  // ein kleiner Chitinkopf mit Saugloch. Die Beinchen und den Saugrüssel zeichnet nestFx.
+  SP.en_hostN = mkSpr(14, 12, (u, v) => {
+    // Kopf vorn: Chitinschild mit dunklem Saugloch und zwei gelben Punktaugen
+    const head = ell(u, v, 0, 0.62, 0.34, 0.3, 4);
+    if (head) {
+      if (Math.hypot(u, v - 0.78) < 0.1) return { h: 1, c: '#2a0306' };
+      for (const s of [-1, 1]) if (Math.hypot(u - 0.16 * s, v - 0.52) < 0.06) return { h: head + 1, c: NEST_COL.eye };
+      return Pt(head + 1, RAMP.chitin, { t: -1 });
+    }
+    const h = ell(u, v, 0, -0.1, 0.95, 0.82, 6) * (0.9 + 0.2 * vnoise(u * 4 + 1, v * 4));
+    if (!h) return null;
+    // Eiterfenster im Hinterleib, darin zwei Larvenringe
+    const win = ((u + 0.1) / 0.42) ** 2 + ((v + 0.25) / 0.36) ** 2;
+    if (win < 1) {
+      for (const [lu, lv] of [[-0.22, -0.3], [0.05, -0.18]]) if (nestLarvaRing(u, v, lu, lv, 0.09)) return { h, c: NEST_COL.larva };
+      return Pt(h, RAMP.nestPus, { t: win < 0.3 ? 1 : 0 });
+    }
+    const p = nestPust(u, v, h, [[0.6, -0.35, 0.17], [-0.62, 0.2, 0.15]]);
+    if (p) return p;
+    if (nestWet(u, v, -0.55, -0.55, 0.1)) return { h: h + 1, c: NEST_COL.wet };
+    // Querfalten wie bei einem vollgesogenen Leib, dazwischen Blutergüsse und Adern
+    const fold = Math.sin(v * 13 + u * 1.5) > 0.75;
+    if (fold) return Pt(h, RAMP.flesh, { t: -1 });
+    return Pt(h, nestBruise(u, v, 21) ? RAMP.nestBruise : RAMP.purple, { t: nestVein(u, v, 21) ? -2 : 0 });
+  });
+
+  // Hülle (aufgerichtetes Wrack): rostiger Metallkasten mit Nieten, aus den aufgeplatzten Fugen quillt
+  // geädertes Fleisch, mittendrin ein einzelnes, krankes Auge; Pusteln am Rand
+  SP.en_huskN = mkSpr(12, 12, (u, v) => {
+    const h = secBox(u, v, 0.85, 0.85, 4);
+    if (!h) return null;
+    // Auge im Fleisch (Blick nach unten, zum Spieler)
+    const de = Math.hypot(u + 0.05, v - 0.1);
+    if (de < 0.08) return { h: h + 2.5, c: NEST_COL.pupil };
+    if (de < 0.18) return { h: h + 2.2, c: NEST_COL.eye };
+    if (de < 0.26) return Pt(h + 1.8, RAMP.red, { t: -1 });
+    // Fugen als Kreuz mit Knick: dort ist das Blech aufgeplatzt und Fleisch wölbt sich heraus
+    const seamX = Math.abs(u + 0.05 + 0.18 * Math.sin(v * 5)),
+      seamY = Math.abs(v - 0.1 + 0.15 * Math.sin(u * 4));
+    const seam = Math.min(seamX, seamY);
+    if (seam < 0.17) {
+      const p = nestPust(u, v, h + 1, [[0.45, 0.05, 0.13], [-0.1, -0.62, 0.12]]);
+      if (p) return p;
+      return Pt(h + 1.5 - seam * 4, nestBruise(u, v, 23) ? RAMP.nestBruise : RAMP.flesh, { t: nestVein(u, v, 23, 1.6) ? -2 : 0 });
+    }
+    // Nieten an den Ecken der Bleche, sonst Rost mit dunklen Schlieren
+    for (const s of [-1, 1]) for (const r of [-1, 1]) if (Math.hypot(u - 0.62 * s, v - 0.62 * r) < 0.07) return Pt(h + 0.5, RAMP.metal, { t: 1 });
+    return Pt(h, RAMP.rust, { t: vnoise(u * 6 + 3, v * 6) > 0.62 ? -2 : -1 });
+  });
+
+  // Hybrid-Turm (an der linken Wand, rechts gespiegelt): Metallgehäuse mit Rohr, von der Wand her
+  // (links) wachsen Fleischwurzeln mit Adern über das Blech; Klammern halten das Fleisch fest.
+  // Das verwundbare Gewebe zur Feldmitte zeichnet nestHiveTissue.
+  SP.en_hybridN = mkSpr(14, 14, (u, v) => {
+    const h = secBox(u, v, 0.85, 0.9, 5);
+    if (!h) return null;
+    // Rohr zur Feldmitte (rechts)
+    if (u > 0.35 && Math.abs(v) < 0.16) return Pt(h + 1, RAMP.metal, { t: Math.abs(v) < 0.06 ? 1 : -1 });
+    // Fleischwurzeln: von links, in Ranken auslaufend, die sich übers Metall legen
+    const root = u < -0.35 || Math.abs(v - 0.35 * Math.sin(u * 4 + 1)) < 0.22 * (0.6 - u) || Math.abs(v + 0.5 - 0.2 * Math.sin(u * 6)) < 0.12 * (0.3 - u);
+    if (root) {
+      const p = nestPust(u, v, h + 1, [[-0.62, -0.55, 0.14], [-0.55, 0.6, 0.12]]);
+      if (p) return p;
+      if (nestWet(u, v, -0.7, -0.2, 0.08)) return { h: h + 2, c: NEST_COL.wet };
+      return nestSkin(u, v, h + 1.2, 25, { vk: 1.3 });
+    }
+    // Metallklammern über dem Fleisch (dunkle Bänder quer)
+    if (Math.abs(u - 0.05) < 0.06) return Pt(h + 0.5, RAMP.steel, { t: 1 });
+    // Blech mit Rostflecken, in die dunkle Adern hineinkriechen
+    if (nestVein(u, v, 25, 1.2) && u < 0.4) return Pt(h, RAMP.nestBruise, { t: -1 });
+    return Pt(h, vnoise(u * 5 + 7, v * 5) > 0.6 ? RAMP.rust : RAMP.metal);
+  });
+
+  // Parasit: kleiner, praller Blutegel (violett), vorn (unten) ein Rundmaul mit Zahnkranz, zwei Perlaugen
+  SP.en_parasiteN = mkSpr(9, 9, (u, v) => {
+    const mq = Math.hypot(u, (v - 0.55) * 1.3);
+    if (mq < 0.18) return { h: 1, c: '#2a0306' };
+    if (mq < 0.32) return Pt(3, RAMP.bone, { t: Math.sin(Math.atan2(v - 0.55, u) * 8) > 0 ? 1 : -1 });
+    for (const s of [-1, 1]) if (Math.hypot(u - 0.36 * s, v - 0.12) < 0.1) return { h: 4, c: '#ff3b30' };
+    const h = ell(u, v, 0, -0.05, 0.9, 0.8, 3.5);
+    if (!h) return null;
+    if (nestWet(u, v, -0.35, -0.45, 0.13)) return { h: h + 1, c: '#f4e0ff' };
+    return Pt(h, nestBruise(u, v, 27) ? RAMP.nestBruise : RAMP.purple, { t: Math.sin(v * 14) > 0.7 ? -1 : 1 });
+  });
+
+  // Nervenknoten: gefaltetes, hirnartiges Ganglion mit Nervenstümpfen am Rand; der helle Kern (das Ziel)
+  // sitzt in einer durchscheinenden Blase in der Mitte
+  SP.en_nerveN = mkSpr(14, 14, (u, v) => {
+    const r = Math.hypot(u, v),
+      a = Math.atan2(v, u);
+    if (r < 0.22) return { h: 7, c: r < 0.12 ? '#ffffff' : '#fff4c8' };
+    if (r < 0.32) return { h: 6.5, c: '#d8b8ff' };
+    // Nervenstümpfe: acht kurze Fortsätze über den Rand
+    const da = Math.abs((((((a * 8) / TAU) % 1) + 1.5) % 1) - 0.5);
+    if (r > 0.78 && r < 0.98 && da < 0.1 * (1.05 - r) + 0.03) return Pt(2.5, RAMP.nestSick, { t: r > 0.9 ? 1 : 0 });
+    const h = ell(u, v, 0, 0, 0.82, 0.82, 6) * (0.85 + 0.25 * vnoise(u * 4 + 2, v * 4));
+    if (!h) return null;
+    // Hirnwindungen: verbogene Ringfurchen
+    const gyr = Math.sin(r * 22 + Math.sin(a * 5) * 2.2 + vnoise(u * 3, v * 3) * 3);
+    if (gyr > 0.55) return Pt(h - 0.6, RAMP.nestBruise, { t: -1 });
+    if (nestWet(u, v, -0.45, -0.45, 0.08)) return { h: h + 1, c: '#f4e0ff' };
+    return Pt(h, RAMP.purple, { t: nestVein(u, v, 29, 1.4) ? -2 : 0 });
+  });
+
+  // Wachzelle: bleiche, durchscheinende Fresszelle mit gelapptem, dunklem Kern und Körnchen
+  SP.en_cellN = mkSpr(8, 8, (u, v) => {
+    const h = ell(u, v, 0, 0, 0.9, 0.9, 3) * (0.85 + 0.25 * vnoise(u * 3 + 5, v * 3));
+    if (!h) return null;
+    // Kern aus drei Lappen
+    for (const [nu, nv] of [[-0.2, -0.05], [0.12, -0.18], [0.1, 0.2]]) if (Math.hypot(u - nu, v - nv) < 0.2) return Pt(h + 0.5, RAMP.nestBruise, { t: 1 });
+    if (hash(Math.floor((u + 1) * 8), Math.floor((v + 1) * 8) + 31) > 0.93) return { h, c: NEST_COL.pust }; // Körnchen
+    if (nestWet(u, v, -0.4, -0.45, 0.12)) return { h: h + 1, c: NEST_COL.wet };
+    return Pt(h, RAMP.nestSick, { t: 1 });
+  });
+}
+buildNestHiveSprites();
+
 /* ---------- 3. Bewegte Zusätze (nur Zeichnen, aus drawEnemy/drawSectorEnemy) ---------- */
 
 /**
@@ -410,7 +540,104 @@ function nestFx(e, x, y) {
     case 'beetle':
       if (e.st != 3) nestDrip(x + 3, y + 4, tt * 0.45 + s, 3, '#c8c060'); // Eiter aus dem Panzerriss
       break;
+    // Befallener Kern (ab v0.5.21)
+    case 'host':
+      nestDrip(x, y + 6, tt * 0.7 + s, 3, '#e05050'); // Blut sabbert aus dem Saugloch
+      break;
+    case 'husk':
+      nestDrip(x - 1, y + 6, tt * 0.5 + s, 4, NEST_COL.slime); // Schleim aus der unteren Fuge
+      break;
+    case 'nerve':
+      nestSynapses(e, x, y);
+      break;
   }
+}
+
+/**
+ * Zappelnde Beinchen und Saugrüssel, unter dem Sprite gezeichnet (aus drawSectorEnemy vor spr()).
+ * Wirt: drei Beinpaare im Krabbeltakt, Rüssel zum Wrack mit Saftperlen, die zum Wirt wandern.
+ * Parasit: zwei Beinpaare; geduckt zittern sie schnell, festgeklammert greifen sie nach innen.
+ */
+function nestUnder(e, x, y) {
+  if (!nestOn()) return;
+  const s = (e.x * 0.013 + e.y * 0.007) % 1;
+  if (e.k == 'host') {
+    if (e.tw) {
+      // Saugrüssel: dicker Fleischschlauch vom Kopf zum Wrack, darin Perlen, die zum Wirt fließen
+      const wx = lx(e.tw[0]),
+        wy = lx(e.tw[1]);
+      gxLine(x, y + 4, wx, wy, 1.5, '#2c0e18', 0.9);
+      gxLine(x, y + 4, wx, wy, 0.75, '#83304a', 0.9);
+      for (let k = 0; k < 3; k++) {
+        const f = (tt * 1.4 + k / 3 + s) % 1;
+        gxCircle(wx + (x - wx) * f, wy + (y + 4 - wy) * f, 0.7, '#9cff6a', 0.8);
+      }
+    }
+    for (let j = 0; j < 3; j++)
+      for (const d of [-1, 1]) {
+        // Gegenläufiger Takt links/rechts wie bei einem krabbelnden Insekt
+        const step = Math.sin(tt * 14 + j * 2.1 + (d > 0 ? Math.PI : 0) + s * 6),
+          bx = x + d * 4,
+          by = y - 1.5 + j * 2,
+          kx = x + d * 7,
+          ky = by - 1 + step * 0.6;
+        gxLine(bx, by, kx, ky, 0.75, '#74464a');
+        gxLine(kx, ky, kx + d * 1.2, ky + 2 + step * 0.8, 0.5, '#a07070');
+      }
+  } else if (e.k == 'parasite') {
+    const att = e.att >= 0,
+      tw = e.st == 1 ? Math.sin(tt * 40) * 0.6 : Math.sin(tt * 12 + s * 6) * 0.5;
+    for (let j = 0; j < 2; j++)
+      for (const d of [-1, 1]) {
+        const by = y - 0.5 + j * 2,
+          kx = x + d * (att ? 3.5 : 5),
+          ky = by + (att ? -1.5 : 0.5) + tw * d;
+        gxLine(x + d * 2.5, by, kx, ky, 0.5, '#8461b0');
+      }
+  }
+}
+
+/**
+ * Nervenbahnen vom Nervenknoten zu seinen Wachzellen: dünne Fäden, über die helle Reizfunken laufen,
+ * dazu zuckende Nervenenden am Rand. Liest nur den Spielzustand.
+ */
+function nestSynapses(e, x, y) {
+  let j = 0;
+  for (const c of G.en) {
+    if (c.k != 'cell' || c.nid != e.id || c.dead) continue;
+    const cx = lx(c.x),
+      cy = lx(c.y),
+      f = (tt * 1.1 + j * 0.17) % 1;
+    gxLine(x, y, cx, cy, 0.5, '#8461b0', 0.35);
+    gxCircle(x + (cx - x) * f, y + (cy - y) * f, 0.7, '#fff4c8', 0.9);
+    j++;
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * TAU + Math.sin(tt * 9 + k * 1.7) * 0.12;
+    gxLine(x + Math.cos(a) * 6.5, y + Math.sin(a) * 6.5, x + Math.cos(a) * 8.5, y + Math.sin(a) * 8.5, 0.5, '#a07070', 0.7);
+  }
+}
+
+/**
+ * Verwundbares Gewebe des Hybrid-Turms: pochende Geschwulst an einem Stiel, mit dunklem Rand, Adern,
+ * einer Pustel und Schleim. Bleibt rosa mit rotem Leuchten, damit man das Ziel erkennt.
+ * x/y = Turmmitte, tx = Mitte des Gewebes, dir = Richtung zur Feldmitte (+1/-1).
+ */
+function nestHiveTissue(x, y, tx, dir) {
+  const r = 4 + Math.sin(tt * 5) * 0.7;
+  gxLine(x + dir * 4, y, tx, y, 1.5, '#521a2b');
+  gxCircle(tx, y, r + 0.6, '#2c0e18');
+  gxCircle(tx, y, r, '#83304a');
+  gxCircle(tx - 0.6, y - 0.6, r - 1.2, '#b85a6f');
+  for (let k = 0; k < 3; k++) {
+    const a = k * 2.1 + 0.4;
+    gxLine(tx, y, tx + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9, 0.5, '#2c0e18', 0.8);
+  }
+  gxCircle(tx + dir * 1.5, y + 1.5, 1.1, NEST_COL.pustRim);
+  gxCircle(tx + dir * 1.5, y + 1.5, 0.7, NEST_COL.pust);
+  gxCircle(tx - 1.5, y - 2, 0.7, NEST_COL.wet, 0.7);
+  gxGlow(tx, y, 8, '#ff3b6b', 0.4);
+  nestDrip(tx, y + r, tt * 0.6 + y * 0.01, 3, NEST_COL.slime);
 }
 
 /**
