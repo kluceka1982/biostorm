@@ -166,6 +166,43 @@ function buildRelicEnemySprites() {
  * rear = aufgebäumt: Die weiche Unterseite mit glühenden Segmenten liegt offen, die Beine greifen in die Luft.
  * Die Scheibe selbst und ihr Licht zeichnet js/relic.js darüber (dreht sich, lädt den Strahl).
  */
+/**
+ * Ekliger Totenschädel für den Rücken des Skarabäuswächters (ab v0.5.33). u, v im Bild des Leibs, h = Höhe der
+ * Deckflügel an der Stelle. Langschädel nach oben (hinten), Gesicht nach unten (vorn). Liefert ein Pixel oder null.
+ */
+function relicScarabSkull(u, v, h) {
+  const cran = ell(u, v, 0, -0.26, 0.26, 0.34, 3), // lang gezogener Hinterkopf
+    face = ell(u, v, 0, 0.06, 0.2, 0.2, 3),
+    jaw = Math.abs(u) < 0.13 - (v - 0.18) * 0.3 && v > 0.16 && v < 0.33;
+  if (!cran && !face && !jaw) {
+    // schwarzer Schleim, der unter dem Kiefer heraussickert (zwei Fäden)
+    for (const s of [-1, 1]) if (Math.abs(u - s * 0.06) < 0.025 && v > 0.3 && v < 0.42 + (s > 0 ? 0.06 : 0)) return { h: h + 0.5, c: '#0b0d07' };
+    return null;
+  }
+  const hh = h + Math.max(cran, face, jaw ? 1.5 : 0);
+  // Augenhöhlen: tief und schwarz, darin ein glimmender Punkt; Schleimspur darunter
+  for (const s of [-1, 1]) {
+    const d = Math.hypot((u - s * 0.095) / 0.075, (v - 0.02) / 0.065);
+    if (d < 0.35) return { h: hh, c: RELIC_HOT };
+    if (d < 1) return { h: hh - 3, c: d < 0.6 ? '#0d5a4c' : '#020304' };
+    if (Math.abs(u - s * 0.1) < 0.02 && v > 0.07 && v < 0.16 + (s > 0 ? 0.04 : 0)) return { h: hh - 0.5, c: '#141a0c' };
+  }
+  // Nasenloch (umgedrehtes Herz) und Zahnreihe
+  if (Math.abs(u) < 0.04 - (v - 0.1) * 0.2 && v > 0.09 && v < 0.15) return { h: hh - 2, c: '#020304' };
+  if (jaw && v > 0.19 && v < 0.27) return (((u + 1) * 26) % 1) < 0.28 ? { h: hh - 1.5, c: '#050403' } : Pt(hh, RAMP.bone, { t: 0.5 });
+  // Fetzen einer alten Grabbinde quer über den Hinterkopf
+  const band = v + u * 0.5 + 0.34;
+  if (Math.abs(band) < 0.05 && vnoise(u * 12, v * 12) < 0.7) return Pt(hh + 0.4, RAMP.relicLinen, { t: Math.abs(band) > 0.035 ? -1.5 : 0 });
+  // Sprünge im Knochen (einer mit Runenlicht) und Fäulnisflecken
+  const cr = artVein(u * 2 + 5, v * 2, 3, 0.03, 31);
+  if (cr > 0.8) return { h: hh - 0.5, c: '#18a58a' };
+  if (cr > 0.5) return Pt(hh - 0.5, RAMP.bone, { t: -2.5 });
+  const rot = vnoise(u * 7 + 3, v * 7 + 1);
+  if (rot > 0.62) return { h: hh - 0.3, c: rot > 0.72 ? '#161a0a' : rot > 0.67 ? '#2e3414' : '#4a4a22' }; // Fäulnis, nass und grünlich
+  if (rot > 0.55) return Pt(hh, RAMP.bone, { t: -2 });
+  return Pt(hh, RAMP.bone, { t: u < 0 ? 0.3 : -0.3 });
+}
+
 function buildScarabSprites() {
   const body = rear => (u, v) => {
     if (rear) {
@@ -179,16 +216,11 @@ function buildScarabSprites() {
     // Deckflügel: zwei Schalen mit Mittelnaht, Runenstriche darauf
     const h = ell(u, v, 0, -0.12, 0.52, 0.62, 11);
     if (h) {
-      // Sarkophag auf dem Rücken (ab v0.5.33): ein Gebundener ist in die Naht der Deckflügel eingelassen, sein
-      // Gesicht schaut nach vorn, die Augen glimmen; ein Rahmen aus Obsidian fasst ihn ein
-      const sw = 0.2 - Math.max(0, v + 0.3) * 0.12; // halbe Breite: an den Schultern am breitesten
-      if (v > -0.62 && v < 0.3 && Math.abs(u) < sw + 0.04) {
-        if (Math.abs(u) > sw || v < -0.58 || v > 0.26) return Pt(h + 1.5, RAMP.obsid, { t: 2 });
-        const m = relicMummy(u * 46, (v + 0.16) * 46, 36);
-        if (m == 3) return { h: h + 1, c: RELIC_HOT };
-        if (m) return Pt(h + 1, RAMP.relicLinen, { t: m == 2 ? -1.5 : 0 });
-        return { h: h - 1, c: '#020304' };
-      }
+      // Totenschädel auf dem Rücken (ab v0.5.33): der lang gezogene Schädel eines Vorläufers ist in die Naht der
+      // Deckflügel gewachsen, Knochen fleckig vor Fäulnis, mit Fetzen alter Grabbinden; in den tiefen Augenhöhlen
+      // glimmt das Runenlicht, aus den Höhlen und dem Kiefer sickert schwarzer Schleim
+      const skull = relicScarabSkull(u, v, h);
+      if (skull) return skull;
       if (Math.abs(u) < 0.03) return { h, c: '#0d5a4c' };
       const ru = (Math.abs(u) - 0.25) / 0.12,
         rv = ((v + 0.5) % 0.34) / 0.17 - 1;
@@ -581,7 +613,7 @@ function relicFar(u, v, x, y, W, H) {
   // Fase: oben/links hell (Licht), unten/rechts dunkel
   if (edge < 3.2) return rampPick(RGB.obsid, lu < 3.2 || lv < 3.2 ? 0.6 : 0.12, x, y, 0, 4);
   // Offenes Grab: dunkle Grube mit hellem Rand, darin ein Gebundener
-  if (hash(id, 310) > 0.93) {
+  if (hash(id, 310) > 0.965) {
     const pu = lu - S / 2,
       pv = lv - S / 2;
     if (Math.abs(pu) < 10 && Math.abs(pv) < 16) {
