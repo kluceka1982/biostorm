@@ -8,7 +8,7 @@
    - Ereignis Lavaflut: Lava steigt von unten ins Bild, bleibt brodelnd stehen und sinkt wieder
    - zweites Ereignis Ascheregen (über EV2 in js/events.js gestartet): Dunst nimmt die Sicht von oben, glühende
      Ascheklumpen fallen senkrecht
-   - Mini-Boss Feuerwalze: ab v0.6.9 in js/roller.js (Walzgang, Doppelguss, Durchgehen; Bremsklötze als Pflicht)
+   - Mini-Boss Feuerwalze: ab v0.6.11 in js/roller.js (Walzgang, Doppelguss, Durchgehen; Bremsklötze als Pflicht)
    - Boss Ambossfürst: weißglühend und unverwundbar. An beiden Wänden sitzen Kühlventile; ein zerschossenes Ventil
      bläst einen Dampfstrahl quer über das Feld. Schwenkt der Fürst durch den Dampf, kühlt er ab, bis die Panzerung
      abgeschreckt aufreißt und der Kern offenliegt. Zu zweit nimmt jeder ein Ventil, allein bläst jeder Strahl länger.
@@ -383,7 +383,7 @@ SEC_EXT.push({
     return false;
   },
 
-  /** Funkenbögen fallen (die Feuerwalze steht ab v0.6.9 in js/roller.js). */
+  /** Funkenbögen fallen (die Feuerwalze steht ab v0.6.11 in js/roller.js). */
   update(dt) {
     if (PAL.th != 'forge' && !(G.boss && G.boss.k == 'anvil')) return;
     forgeGravity(dt);
@@ -472,7 +472,7 @@ function updHammer(e, dt) {
   }
 }
 
-/* Mini-Boss Feuerwalze: ab v0.6.9 in js/roller.js (drei Phasen, Bremsklötze als Pflicht). */
+/* Mini-Boss Feuerwalze: ab v0.6.11 in js/roller.js (drei Phasen, Bremsklötze als Pflicht). */
 
 /* ---------- Ereignisse zeichnen ---------- */
 

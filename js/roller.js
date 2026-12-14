@@ -1,4 +1,4 @@
-/* Biostorm · Feuerwalze, Mini-Boss der Glutschmiede (LV 6), ab v0.6.9 in eigener Datei.
+/* Biostorm · Feuerwalze, Mini-Boss der Glutschmiede (LV 6), ab v0.6.11 in eigener Datei.
    Vorher kannte sie nur ein Muster (rollen, Feuersäule gießen, Naht öffnen), und die Bremsklötze halfen kaum: Der
    Bot brauchte ohne Koop-Zug genauso lange wie mit. Jetzt kämpft sie in drei Phasen (Phils Wahl "Durchgehende Walze"):
    1. Walzgang (über ROLLER.st2 der Energie): rollt oben quer, wirft Glutbrocken ab, hält an, gießt eine Feuersäule

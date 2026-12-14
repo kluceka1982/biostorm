@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.10';
+const VERSION = '0.6.11';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.10';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.11',
+    date: '2026-12-14',
+    title: 'Die Walze reißt sich los',
+    notes: [
+      'Die Feuerwalze kämpft jetzt in drei Phasen: Erst walzt sie oben quer und gießt ihre Feuersäule, dann rollt sie tiefer und lässt aus beiden Rädern zugleich Glut regnen, zuletzt reißt sie sich los und walzt quer durchs Feld auf euch zu. Ihre Bahn glüht noch lange nach.',
+      'Ihr Panzer bleibt zu, bis ihr sie bremst: Wenn die Bremsklötze aufleuchten, trefft beide – zu zweit jeder einen, allein schnell den einen und dann den anderen. Wer zu früh schießt, verbrennt den Klotz.'
+    ]
+  },
   {
     v: '0.6.10',
     date: '2026-12-14',

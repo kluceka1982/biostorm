@@ -16,7 +16,7 @@
    - Gletscherkrabbe  Köder und Schütze: Fliegt ein Pilot zu zweit dicht unter sie (Eiskristall-Linie), packt
                   sie ihn mit der Schere statt zuzuschlagen; der Panzer klafft weit offen, der Partner hat freie Bahn.
    - Feuerwalze   Bremsklötze: Zu zweit leuchten die Klötze an beiden Enden im Takt des Rollens auf; beide
-                  im Leuchten treffen blockiert sie (ohne Feuersäule). Ab v0.6.9 Pflicht: Allein müssen beide Räder
+                  im Leuchten treffen blockiert sie (ohne Feuersäule). Ab v0.6.11 Pflicht: Allein müssen beide Klötze
                   im selben Leuchten selbst weißglühend schießen. Ablauf und Zeichnen in js/roller.js.
    - Panzerzug    Stauchen: Bremslichter an Lok und letztem Wagen kurz nacheinander treffen (zu zweit von beiden)
                   → der Zug staucht sich, steht und die hinterste Kupplung glüht weiß. Ab v0.6.2 Pflicht: Sonst sind
@@ -60,7 +60,7 @@
  * Feuerwalze: Ab wheelX (Logikpixel von der Mitte) trifft ein Schuss ein Rad, hub = Mitte der Achsnabe mit dem
  * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js). openDuo/dmg:
  * Öffnung und Schadensfaktor nach dem Koop-Zug, openSolo/dmgSolo nach dem Solo-Ersatz (allein beide Klötze im selben
- * Leuchten je needSolo-mal treffen), slow/slowSolo Tempo-Faktor, solange die Klötze anschwellen und leuchten (v0.6.9).
+ * Leuchten je needSolo-mal treffen), slow/slowSolo Tempo-Faktor, solange die Klötze anschwellen und leuchten (v0.6.11).
  * Leitrochen (v0.5.14, Phil: Zustand muss erkennbar sein, zu zweit nur über das Band verwundbar, allein schwieriger):
  * Verwundbar nur nach einem Blitz (e.wide > 0), sonst schützt ihn die Funkenhülle, auch beim Aufbäumen. reach = so nah
  * muss das Band kommen, open/dmg = Öffnung zu zweit, cd = Nachladen danach, warn = so lange vor dem Schließen blinkt der
@@ -440,7 +440,7 @@ function coopUpd(e, dt) {
     case 'crab':
       return coopUpdCrab(e, dt);
     case 'roller':
-      return rollerCoopUpd(e, dt); // Takt der Bremsklötze, Radglut allein (js/roller.js)
+      return rollerCoopUpd(e, dt); // Takt der Bremsklötze, allein wie zu zweit (js/roller.js)
     case 'train':
       if (e.brk > 0) e.brk -= dt; // Aufblitzen des getroffenen Bremslichts
       return false;
@@ -796,7 +796,7 @@ function coopHit(e, bl) {
       clink(bl);
       return true;
     case 'roller':
-      return rollerCoopHit(e, bl); // Bremsklötze zu zweit, Radglut allein (js/roller.js)
+      return rollerCoopHit(e, bl); // Bremsklötze im Takt, allein beide selbst (js/roller.js)
     case 'thook':
       // Gespannte Kette beim Tauziehen: Der Haken steckt fest und lässt sich nicht mehr abschießen
       if (!e.tug) return undefined;
@@ -897,7 +897,7 @@ function coopDraw(e, x, y) {
       if (trainCouplingOpen(e)) coopSpot(x, y, 5, '#ffffff', 0.6 + 0.3 * Math.sin(tt * 18));
       return;
     case 'roller':
-      rollerCoopDraw(e, x, y); // Bremsklötze bzw. Radglut (js/roller.js)
+      rollerCoopDraw(e, x, y); // Bremsklötze im Takt (js/roller.js)
       return;
     case 'crab': {
       // Zu zweit: Eiskristalle markieren, wie dicht der Köder unter sie fliegen muss

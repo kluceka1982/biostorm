@@ -231,7 +231,7 @@ function playInBrowser(cfg) {
         return m.ready ? [m.x, m.y + 110] : null;
       }
       case 'roller':
-        // Feuerwalze (js/roller.js): zu zweit je ein Bremsklotz, allein erst ein Rad weißglühend, dann das andere
+        // Feuerwalze (js/roller.js): zu zweit je ein Bremsklotz, allein erst der linke, dann der rechte im selben Leuchten
         return rollerBotGoal(m, p, duo);
       // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {

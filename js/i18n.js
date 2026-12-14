@@ -1042,6 +1042,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Die Walze reißt sich los': 'The Roller Breaks Loose',
+  'Die Feuerwalze kämpft jetzt in drei Phasen: Erst walzt sie oben quer und gießt ihre Feuersäule, dann rollt sie tiefer und lässt aus beiden Rädern zugleich Glut regnen, zuletzt reißt sie sich los und walzt quer durchs Feld auf euch zu. Ihre Bahn glüht noch lange nach.':
+    'The Fire Roller now fights in three phases: first it rolls across the top and pours its pillar of fire, then it rolls lower and rains embers from both wheels at once, and at last it tears itself loose and crushes its way straight down the field towards you. Its track keeps glowing long after.',
+  'Ihr Panzer bleibt zu, bis ihr sie bremst: Wenn die Bremsklötze aufleuchten, trefft beide – zu zweit jeder einen, allein schnell den einen und dann den anderen. Wer zu früh schießt, verbrennt den Klotz.':
+    'Its armor stays shut until you brake it: when the brake shoes light up, hit both – together one each, alone first one and then quickly the other. Fire too early and you scorch the shoe.',
   'Der Abschleppkreuzer kämpft jetzt in drei Wellen der Wut: erst wirft er seine Haken, dann hängt er ein Wrack an die Kette und schwingt es in weiten Bögen durch den Friedhof, am Ende stürzt er tiefer und hört nicht mehr auf.':
     'The Tow Cruiser now fights in three waves of fury: first it throws its hooks, then it chains a wreck to its winch and swings it in wide arcs across the graveyard, and in the end it sinks lower and never lets up.',
   'Seine Winde ist gepanzert, bis sie aufspringt: Allein lasst ihr euch packen und schießt die Klaue frei, zu zweit hält einer den Gezogenen fest, bis die Winde glüht.':
