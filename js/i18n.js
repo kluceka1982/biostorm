@@ -1038,6 +1038,9 @@ const I18N = {
     'Its couplings are armored. Only when you jam it at both brake lights does the rearmost one glow. Every car that tears loose tumbles burning through the field, and the rest races on in fury.',
   'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.':
     'At the end only the engine remains. It turns its plough on you and rams straight down through the station.',
+  'Der Rochen ruft den Sturm': 'The Ray Calls the Storm',
+  'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
+    'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Klaue hat eine Schwäche': 'The Claw Has a Weakness',
   'Packt euch der Haken, leuchtet seine Klaue grün über eurem Schiff auf. Feuert, was ihr habt: Sie reißt unter euren Schüssen sichtbar auf und bricht, bevor die Winde euch an den Rumpf zieht.':
     'When the hook grabs you, its claw lights up green above your ship. Fire everything you have: it visibly cracks under your shots and breaks before the winch drags you against the hull.',

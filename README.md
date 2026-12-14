@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.8
+- Storm Ray (mini-boss of The Abyss) reworked into three phases in its own file `js/manta.js` (`MANTA` values, hooked in via `SEC_EXT`): glide (as before), dive (warning trail, dive at the pilot's position, three lightning pillars with ground markers, spark burst at the bottom) and storm (shock rings with a gap announced by two light marks, chain lightning between two chain rays that sinks down and breaks when one ray is shot). Energy is held at each threshold (surge, no phase skipping). From phase 2 on a double charge is needed: two bolts in a row (band together, lure twice alone) before the shell drops. The storm only rages while the ray recharges. The coop move code moved from `js/coop.js` to `js/manta.js`. Bot: alone ~67 s, together ~59 s, without the coop move not beatable.
+
 ### 0.6.7
 - Tow Cruiser: a hook that has grabbed a pilot is now the weak spot instead of armoured (`TOW_CFG.grip` 0.35 → 1.5 alone, `gripDuo` 0.6 together so the tug of war stays the better way). The grabbed claw is drawn above the ship (ship hangs a bit lower) with a pulsing green glow, a shrinking ring of lights, cracks that grow with damage and sparks on every hit (`drawHookCaught`). Bot: alone ~35 s, together ~55 s.
 
