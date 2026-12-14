@@ -1047,6 +1047,11 @@ const I18N = {
     'The Fire Roller now fights in three phases: first it rolls across the top and pours its pillar of fire, then it rolls lower and rains embers from both wheels at once, and at last it tears itself loose and crushes its way straight down the field towards you. Its track keeps glowing long after.',
   'Ihr Panzer bleibt zu, bis ihr sie bremst: Wenn die Bremsklötze aufleuchten, trefft beide – zu zweit jeder einen, allein schnell den einen und dann den anderen. Wer zu früh schießt, verbrennt den Klotz.':
     'Its armor stays shut until you brake it: when the brake shoes light up, hit both – together one each, alone first one and then quickly the other. Fire too early and you scorch the shoe.',
+  'Der Wächter frisst sich satt': 'The Warden Gorges Itself',
+  'Der Ereigniswächter kämpft jetzt in drei Phasen: Erst fängt er eure Schüsse und schleudert sie zurück, dann zieht er euch mit seinem Gezeitensog heran und wirft die Beute als Spirale, zuletzt stürzt er tiefer und lässt Glutarme um sich kreisen.':
+    'The Event Warden now fights in three phases: first it catches your shots and hurls them back, then its tidal pull drags you in and it flings its prey out as a spiral, and at last it sinks lower and sends burning arms circling around it.',
+  'Sein Fangfeld hat zwei Hälften. Füllt beide, bevor er zurückwirft, und es platzt: Allein fliegt ihr von einer Seite zur anderen, zu zweit nimmt jeder eine Hälfte.':
+    'Its capture field has two halves. Fill both before it throws back and the field bursts: alone you fly from one side to the other, together each of you takes a half.',
   'Der Abschleppkreuzer kämpft jetzt in drei Wellen der Wut: erst wirft er seine Haken, dann hängt er ein Wrack an die Kette und schwingt es in weiten Bögen durch den Friedhof, am Ende stürzt er tiefer und hört nicht mehr auf.':
     'The Tow Cruiser now fights in three waves of fury: first it throws its hooks, then it chains a wreck to its winch and swings it in wide arcs across the graveyard, and in the end it sinks lower and never lets up.',
   'Seine Winde ist gepanzert, bis sie aufspringt: Allein lasst ihr euch packen und schießt die Klaue frei, zu zweit hält einer den Gezogenen fest, bis die Winde glüht.':

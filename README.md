@@ -45,10 +45,15 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.6.11
+### 0.6.12
 - Fire Roller (Forge mini-boss) rebuilt in its own file `js/roller.js` (moved out of `js/forge.js`; hooks via `SEC_EXT`, `js/coop.js`, `tools/balance.mjs`). Three phases by energy (`ROLLER.st2` 60 %, `ROLLER.st3` 25 %; energy is held at each threshold while it rears up): 1 rolling across the top, pillar of fire, short open seam; 2 lower and faster, alternating the pillar with a twin pour from both wheels while rolling (lane in the middle); 3 breaks loose: a glowing lane marks its path, it crushes straight down the field and rolls back, leaving a burning track (`trail`).
 - Brake shoes are now mandatory: without them the seam only opens briefly after the pillar with damage ×0.15. Together each pilot hits one shoe while they glow (3 hits each, open 3.2 s); alone you hit both shoes yourself in the same, longer glow (3 hits each, open 2.4 s) and the roller almost stops while they glow. Hits on a dark or swelling shoe seal it. Energy alone ×1.2, together ×4.5 (`ROLLER.hpSolo`/`hpDuo` instead of `COOP_HP`).
 - Measured with a scripted pilot that plays the move: alone ~40–60 s, together ~40–56 s, alone with only constant fire ~176 s. Bot (plays the move poorly): alone ~114 s, together ~75 s, together without the move ~119 s (before: 37 / 25 / 29 s).
+
+### 0.6.11
+- Event Warden (Singularity mini-boss) rebuilt in its own file `js/warden.js` ("Overload", moved out of `js/void.js` and `js/coop.js`), three phases by energy with the energy held at each threshold (`WARDEN.st2` 60 %, `WARDEN.st3` 25 %, short spasm): 1 Catch (swings, catches shots, throws them back as a fan, orbiters), 2 Tidal Pull (pulls ships in, the dividing line of the field tilts, throw-back as a two-armed spiral), 3 Collapse (sinks lower, two glowing accretion arms circle it and hurt on contact, halves drain faster, throws more often).
+- Coop move Overload (`COOP_MINI.warden`): the capture field has two halves; each caught shot fills the half on its shooter's side (shooters on the seam fill nothing). A full half glows white and holds for a while (together 1.4 s, alone 3.4 s), then drains. Both full before the throw-back = overload: the core lies open for 2.4–2.6 s at full damage. Without it only the short vent after each throw-back (damage ×0.3 alone, ×0.15 together). Charged shots fill a lot. All markers are fixed pixels (readable in Classic graphics), no text.
+- Bot: alone 37 → ~62 s, together 56 → ~56 s; without the move alone ~325 s, together ~363 s.
 
 ### 0.6.10
 - Tow Cruiser (Graveyard Fleet mini-boss) rebuilt in its own file `js/tow.js` (moved out of `js/grave.js`), three phases by energy with the energy held at each threshold (`TOW.st2` 60 %, `TOW.st3` 25 %, short rage): 1 hooks as before; 2 wrecking ball: a wreck (`twreck`, unkillable, swallows shots) swings on the chain in wide arcs, its path shown beforehand as a blinking dotted arc, then hooks again; 3 the cruiser sinks lower, swings faster and further, throws hooks while swinging and calls boarders more often.

@@ -246,9 +246,8 @@ function playInBrowser(cfg) {
         return [q.x + side * 30, q.y + 30];
       }
       case 'warden':
-        // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke
-        if (!duo || m.ph == 'open') return null;
-        return [m.x + side * 26, low];
+        // Ereigniswächter (js/warden.js): Überladung, zu zweit je eine Hälfte des Fangfelds, allein nacheinander
+        return wardenBotGoal(m, p, duo, low);
       case 'prism':
         // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
         return holoBotPrism(m, p, low);
@@ -274,7 +273,6 @@ function playInBrowser(cfg) {
   /**
    * Feuerkontrolle für die Koop-Züge der Mini-Bosse (true/false), oder null = wie sonst Dauerfeuer.
    * Brutsäcke und Bremsklötze: im Dunkeln nicht schießen (sonst versiegeln sie), beim Anschwellen und Leuchten schon.
-   * Ereigniswächter: Pilot 1 feuert in Stößen (Ladeschuss als Köder), solange die Lücke zu ist.
    */
   function miniFire(p) {
     const m = G.en.find(e => e.mini && !e.dead && e.y > 0);
@@ -291,7 +289,6 @@ function playInBrowser(cfg) {
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0) && !matronShielded(m)) return m.bph == 'swell' || m.bph == 'lit';
     if (!coopDuo()) return null;
     if (m.k == 'roller') return rollerBotFire(m);
-    if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
     return null;
   }
 
