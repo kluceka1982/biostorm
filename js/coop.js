@@ -57,6 +57,8 @@
  * zielt ein Blitz lock s lang auf ihn; die ersten (lock - track) s folgt das Fadenkreuz dem Schiff, dann steht es.
  * Wer danach noch innerhalb hitR steht, nimmt boltDmg Schaden und der Rochen bleibt zu; sonst schlägt der Blitz in
  * den Boden und er liegt openSolo s offen (cdSolo s Nachladen).
+ * Abschleppkreuzer (v0.6.2 schwerer): strain = so lange muss der Partner den Gezogenen halten, bis die Winde
+ * überhitzt; stun/dmg = danach lahm und verwundbar; drag = auch beim Stemmen zieht die Winde beide langsam heran.
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
@@ -74,7 +76,7 @@ const COOP_MINI = {
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
   roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
-  tow: { strain: 1.1, stun: 6.5, dmg: 1.2 },
+  tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
   maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 },
   moth: { reachX: 90, reachY: 190, hold: 0.45, open: 3.6, dmg: 2 }
@@ -759,7 +761,17 @@ function coopUpdHook(e, dt) {
   if (!p || !q || !t || Math.hypot(p.x - q.x, p.y - q.y) > LINK_DIST) return false;
   e.tug = 1;
   t.strain = (t.strain || 0) + dt * 1.5; // in coopUpd('tow') klingt sie mit 0,5/s ab, netto +1/s
-  if (t.strain < COOP_MINI.tow.strain) return true; // Haken steht, Kette spannt sich
+  if (t.strain < COOP_MINI.tow.strain) {
+    // Kette spannt sich: Die Winde zieht beide Schiffe trotzdem langsam heran (drag), der Partner muss mitgehen
+    const ax = t.x + (e.ox || 0),
+      ay = t.y + 30,
+      d = Math.hypot(ax - e.x, ay - e.y);
+    if (d > 40) {
+      e.x += ((ax - e.x) / d) * COOP_MINI.tow.drag * dt;
+      e.y += ((ay - e.y) / d) * COOP_MINI.tow.drag * dt;
+    }
+    return true;
+  }
   // Winde überhitzt: Haken reißt ab, der Kreuzer liegt lange lahm und nimmt mehr Schaden
   e.dead = 1;
   t.stun = t.over = COOP_MINI.tow.stun;
@@ -1081,7 +1093,7 @@ function coopDraw(e, x, y) {
       const t = G.en.find(o => o.k == 'tow' && o.tid == e.tid && !o.dead),
         k = t ? clamp((t.strain || 0) / COOP_MINI.tow.strain, 0, 1) : 0;
       coopSpot(x, y, 3 + 3 * k, k > 0.7 ? '#fff4c8' : '#ff7a4a', 0.5 + 0.5 * k);
-      if (t) coopLine(lx(t.x), lx(t.y) + 15, x, y - 7, 1, '#ff7a4a', 0.4 + 0.6 * k);
+      if (t) coopLine(lx(t.x + (e.ox || 0)), lx(t.y) + 15, x, y - 7, 1, '#ff7a4a', 0.4 + 0.6 * k);
       return;
     }
     case 'warden': {

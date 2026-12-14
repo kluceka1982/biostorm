@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.1';
+const VERSION = '0.6.2';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.1';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.2',
+    date: '2026-12-14',
+    title: 'Die Winde hungert',
+    notes: [
+      'Der Abschleppkreuzer wirft seinen Haken jetzt viel öfter, zielt dorthin, wohin ihr ausweicht, und lenkt ihn im Flug nach. Angeschlagen schleudert er zwei Ketten zugleich.',
+      'Wen die Klaue einmal gepackt hat, den lässt sie kaum los. Zu zweit müsst ihr länger dagegenhalten, während die Winde euch beide unaufhaltsam heranzieht.'
+    ]
+  },
   {
     v: '0.6.1',
     date: '2026-12-13',

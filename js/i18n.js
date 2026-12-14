@@ -1024,6 +1024,11 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Die Winde hungert': 'The Winch Hungers',
+  'Der Abschleppkreuzer wirft seinen Haken jetzt viel öfter, zielt dorthin, wohin ihr ausweicht, und lenkt ihn im Flug nach. Angeschlagen schleudert er zwei Ketten zugleich.':
+    'The Tow Cruiser now throws its hook far more often, aims where you are about to dodge and steers it in flight. Once wounded, it hurls two chains at once.',
+  'Wen die Klaue einmal gepackt hat, den lässt sie kaum los. Zu zweit müsst ihr länger dagegenhalten, während die Winde euch beide unaufhaltsam heranzieht.':
+    'Once the claw has a grip, it barely lets go. Together you must hold out longer while the winch drags you both relentlessly closer.',
   'Bevor der Schwarm erwacht': 'Before the Swarm Awakens',
   'Ein Ladebildschirm hält die Staffel in Bereitschaft, bis jede Kreatur gezüchtet und jede Höhle geformt ist. Danach laufen Intro, Titel und Einflug ohne Ruckeln.':
     'A loading screen keeps the squadron on standby until every creature is bred and every cavern has taken shape. After that, intro, title and launch run without a stutter.',

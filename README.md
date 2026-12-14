@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.2
+- Tow Cruiser (Graveyard Fleet mini-boss) throws more often and hits harder (`TOW_CFG` in `js/grave.js`): pause between throws 2.6 → 1.4 s (0.9 s below half energy), aim time 0.75/0.55 s, the hook leads the pilot's movement and steers in flight, below half energy two hooks at once (one per pilot, alone a fan). A hook that has grabbed a pilot only takes 35 % damage; pull faster (175 px/s) and stronger (34). Energy 85 → 120, hook 7 → 10. Tug of war (`COOP_MINI.tow`): hold 1.6 s instead of 1.1 s while the winch keeps dragging both ships closer. Bot: alone 21 → 26 s, together 73 → 78 s.
+
 ### 0.6.1
 - Loading screen (`js/loader.js`): the game scripts now sit in a `<template id="gameScripts">` in `index.html` and are inserted one after another as classic scripts, with a frame drawn in between, so the page no longer stays blank while ~2.5 s of sprites are generated. Then it waits for all image files and (at most 6 s) for sounds, generates any missing background, uploads all sprites plus the Brood Nest backdrop to the GPU and renders the title scene once behind the overlay so the shaders are compiled. Segmented progress bar weighted by the measured time per file (remembered in `localStorage`), status lines and rotating tips (EN/DE), then it fades into the click screen.
 - `assets/packed.js` is only loaded for double-click (`file://`); online it is skipped (saves a 12 MB download and parse on GitHub Pages).
