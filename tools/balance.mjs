@@ -232,9 +232,8 @@ function playInBrowser(cfg) {
         return m.ready ? [m.x, m.y + 110] : null;
       }
       case 'roller':
-        if (m.open > 0) return null;
-        // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze
-        return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + COOP_MINI.roller.hub * (duo ? side : -1), low];
+        // Feuerwalze (js/roller.js): zu zweit je ein Bremsklotz, allein erst ein Rad weißglühend, dann das andere
+        return rollerBotGoal(m, p, duo);
       // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {
         const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead);
@@ -287,7 +286,7 @@ function playInBrowser(cfg) {
     // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
     if (!coopDuo()) return null;
-    if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
+    if (m.k == 'roller') return rollerBotFire(m);
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
     return null;
   }
@@ -384,14 +383,13 @@ function playInBrowser(cfg) {
 
   /**
    * Gefahren der Glutschmiede und der Singularität (js/forge.js, js/void.js), die keine Kugeln sind:
-   * Feuersäule der Walze und des Ambossfürsten, Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
+   * Feuersäule des Ambossfürsten (die Feuerwalze meldet ihre Gefahren über SEC_EXT.botDanger, js/roller.js), Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
    * kleine Löcher des Horizontfressers.
    */
   function forgeVoidDanger(x, y) {
     let d = 0;
     for (const e of G.en) {
       if (e.dead) continue;
-      if (e.k == 'roller' && (e.ph == 'warn' || e.ph == 'pour') && Math.abs(x - e.x) < 50 && y > e.y) d += 4e5;
       if (e.k == 'hammer' && e.st >= 1 && e.st <= 2 && Math.abs(x - e.x) < 34 && y > e.y) d += 4e5;
       if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN && Math.abs(x - e.x0) < 70 && y > H - 220) d += 1e5;
     }

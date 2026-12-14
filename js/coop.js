@@ -13,7 +13,8 @@
    - Gletscherkrabbe  Köder und Schütze: Fliegt ein Pilot zu zweit dicht unter sie (Eiskristall-Linie), packt
                   sie ihn mit der Schere statt zuzuschlagen; der Panzer klafft weit offen, der Partner hat freie Bahn.
    - Feuerwalze   Bremsklötze: Zu zweit leuchten die Klötze an beiden Enden im Takt des Rollens auf; beide
-                  im Leuchten treffen blockiert sie (ohne Feuersäule). Allein reicht ein Rad mit mehr Treffern.
+                  im Leuchten treffen blockiert sie (ohne Feuersäule). Ab v0.6.9 Pflicht: Allein müssen beide Räder
+                  im selben Leuchten selbst weißglühend schießen. Ablauf und Zeichnen in js/roller.js.
    - Panzerzug    Stauchen: Bremslichter an Lok und letztem Wagen kurz nacheinander treffen (zu zweit von beiden)
                   → der Zug staucht sich, steht und die hinterste Kupplung glüht weiß. Ab v0.6.2 Pflicht: Sonst sind
                   die Kupplungen gepanzert (Phil: "viel zu leicht"). Allein mit längerem Fenster. Rest in js/train.js.
@@ -50,7 +51,9 @@
  * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen. Der alte Weg macht allein nur oldSolo Schaden
  * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
  * Feuerwalze: Ab wheelX (Logikpixel von der Mitte) trifft ein Schuss ein Rad, hub = Mitte der Achsnabe mit dem
- * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js).
+ * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js). openDuo/dmg:
+ * Öffnung und Schadensfaktor nach dem Koop-Zug, openSolo/dmgSolo nach dem Solo-Ersatz (allein beide Klötze im selben
+ * Leuchten je needSolo-mal treffen), slow/slowSolo Tempo-Faktor, solange die Klötze anschwellen und leuchten (v0.6.9).
  * Leitrochen (v0.5.14, Phil: Zustand muss erkennbar sein, zu zweit nur über das Band verwundbar, allein schwieriger):
  * Verwundbar nur nach einem Blitz (e.wide > 0), sonst schützt ihn die Funkenhülle, auch beim Aufbäumen. reach = so nah
  * muss das Band kommen, open/dmg = Öffnung zu zweit, cd = Nachladen danach, warn = so lange vor dem Schließen blinkt der
@@ -77,7 +80,7 @@ const COOP_MINI = {
     openSolo: 1.8, cdSolo: 3.5
   },
   crab: { reachX: 80, reachY: 240, grip: 3.2, dmg: 1.4, free: 0.07, crush: 60, stagger: 2.2, oldDuo: 0.55 },
-  roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
+  roller: { wheelX: 46, hub: 66, need: 3, needSolo: 3, litSolo: 1.8, fade: 0.8, openDuo: 3.2, openSolo: 2.4, dmg: 0.45, dmgSolo: 0.4, swell: 0.5, lit: 0.9, slow: 0.3, slowSolo: 0.15 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 2.8, dmg: 1, dmgSolo: 1 },
   tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
@@ -234,7 +237,7 @@ function coopBeatDraw(e, side, x, y, col) {
   const pop = e.sacP && e.sacP[side] > 0 ? 1 - e.sacP[side] / COOP_SAC_POP : -1,
     popK = pop >= 0 ? Math.sin(pop * Math.PI) : 0;
   // Seite schon voll getroffen (bis zum Ende des Nachlaufs): eingerastet, weißglühendes Metall mit Doppelring
-  const done = coopBeatLive(e) && e.bhit && e.bhit[side] >= COOP_MINI.roller.need;
+  const done = coopBeatLive(e) && e.bhit && e.bhit[side] >= rollerNeed(); // js/roller.js: allein mehr Treffer je Klotz
   if (done) {
     const pulse = 0.5 + 0.5 * Math.sin(tt * 18);
     gxGlow(x, y, 11, '#ffe0a0', 0.55);
@@ -431,7 +434,7 @@ function coopUpd(e, dt) {
     case 'crab':
       return coopUpdCrab(e, dt);
     case 'roller':
-      return coopUpdRoller(e, dt);
+      return rollerCoopUpd(e, dt); // Takt der Bremsklötze, Radglut allein (js/roller.js)
     case 'train':
       if (e.brk > 0) e.brk -= dt; // Aufblitzen des getroffenen Bremslichts
       return false;
@@ -745,45 +748,6 @@ function coopCrabRelease(e) {
   e.dmgK = coopDuo() ? COOP_MINI.crab.oldDuo : 1;
 }
 
-/** Feuerwalze: Hitze der Räder abklingen lassen; sind sie heiß genug, blockiert die Walze mitten im Rollen. */
-function coopUpdRoller(e, dt) {
-  const C = COOP_MINI.roller,
-    h = e.heat || (e.heat = [0, 0]);
-  for (let j = 0; j < 2; j++) h[j] = Math.max(0, h[j] - C.cool * dt);
-  // Treffer-Puls und Blitz der Bremsklötze bzw. Räder (coopBrakeGood, coopHit)
-  if (e.sacP) for (let j = 0; j < 2; j++) e.sacP[j] = Math.max(0, e.sacP[j] - dt);
-  if (e.sacF) for (let j = 0; j < 2; j++) e.sacF[j] = Math.max(0, e.sacF[j] - dt);
-  if (e.blk > 0) e.blk -= dt;
-  e.dmgK = e.blk > 0 && e.blkDuo ? C.dmg : coopBase();
-  // Takt der Bremsklötze: nur während des Rollens, erst dunkel, dann anschwellend, dann leuchtend (zu zweit)
-  const rolling = e.ph == 'roll' && e.t >= 2;
-  const ph = !rolling || e.pt < C.fade ? 'fade' : e.pt < 2.6 - C.lit - C.swell ? 'dark' : e.pt < 2.6 - C.lit ? 'swell' : 'lit';
-  coopBeatSet(e, ph);
-  // Zu zweit bremst sie, während die Klötze anschwellen und leuchten (Bremsgeräusch kommt mit dem Aufleuchten)
-  e.slowK = coopDuo() && (ph == 'swell' || ph == 'lit') ? 0.3 : 1;
-  if (!rolling || coopDuo() || Math.max(h[0], h[1]) < C.heatSolo) return false;
-  coopRollerBlock(e, false); // allein: ein Rad mit genug Treffern
-  return false;
-}
-/**
- * Feuerwalze blockiert: sofort in die offene Phase ohne Feuersäule. Die Phase 'vent' dauert in updRoller 2,6 s;
- * pt wird so gesetzt, dass sie genau so lange dauert wie die Naht offen ist. duo = Koop-Zug (länger, mehr Schaden).
- */
-function coopRollerBlock(e, duo) {
-  const C = COOP_MINI.roller,
-    open = duo ? C.openDuo : C.openSolo;
-  e.ph = 'vent';
-  e.pt = 2.6 - open;
-  e.open = open;
-  e.blk = open;
-  e.blkDuo = duo;
-  e.heat = [0, 0];
-  coopBeatSet(e, 'fade');
-  sfx(sfxHas('scrape') ? 'scrape' : 'crack');
-  pfxNet('burst', e.x, e.y + 10, 1, '#ffc24a');
-  if (duo) coopMark(e);
-}
-
 /** Haken des Abschleppkreuzers: Hält der Partner den Gezogenen fest, steht der Haken und die Winde überhitzt. */
 function coopUpdHook(e, dt) {
   e.tug = 0;
@@ -939,29 +903,8 @@ function coopHit(e, bl) {
       if (trainCouplingOpen(e)) return undefined;
       clink(bl);
       return true;
-    case 'roller': {
-      if (e.open > 0) return undefined;
-      const C = COOP_MINI.roller;
-      if (Math.abs(bl.x - e.x) < C.wheelX) return undefined;
-      // Rad getroffen: Der Schuss prallt ab. Zu zweit zählt er nur im Takt (Bremsklötze leuchten, dazu der
-      // Nachlauf COOP_BEAT_GRACE, auch wenn die Walze schon zur Feuersäule ansetzt), allein heizt jeder Treffer das Rad auf
-      const side = bl.x < e.x ? 0 : 1;
-      if (coopDuo()) {
-        const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
-          go = coopBeatHit(e, side, coopShooter(bl), C.need);
-        if (live) coopBrakeGood(e, side, C.need);
-        else clink(bl);
-        if (go) coopRollerBlock(e, true);
-      } else {
-        const h = e.heat || (e.heat = [0, 0]);
-        h[side] += bl.d;
-        // Allein: Das Rad zuckt mit jedem Treffer kurz auf (Glühen in coopDraw), der Abprall bleibt hörbar
-        e.sacP = e.sacP || [0, 0];
-        e.sacP[side] = COOP_SAC_POP * 0.5;
-        clink(bl);
-      }
-      return true;
-    }
+    case 'roller':
+      return rollerCoopHit(e, bl); // Bremsklötze zu zweit, Radglut allein (js/roller.js)
     case 'thook':
       // Gespannte Kette beim Tauziehen: Der Haken steckt fest und lässt sich nicht mehr abschießen
       if (!e.tug) return undefined;
@@ -1063,25 +1006,9 @@ function coopDraw(e, x, y) {
     case 'coupling':
       if (trainCouplingOpen(e)) coopSpot(x, y, 5, '#ffffff', 0.6 + 0.3 * Math.sin(tt * 18));
       return;
-    case 'roller': {
-      if (e.open > 0) return;
-      const h = e.heat || [0, 0],
-        dx = lx(COOP_MINI.roller.hub);
-      // Zu zweit: Bremsklötze im Takt
-      if (coopDuo()) {
-        // Ist eine Seite schon getroffen, zieht ein glühender Faden zur anderen (wie bei der Brutmutter)
-        if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y, x + dx, y, 1, '#ffc24a', 0.6);
-        for (let j = 0; j < 2; j++) coopBeatDraw(e, j, x + (j ? dx : -dx), y, '#ffc24a');
-        return;
-      }
-      // Allein: Räder glühen mit ihrer Hitze auf (je heißer, desto weißer) und zucken bei jedem Treffer
-      for (let j = 0; j < 2; j++) {
-        const k = clamp(h[j] / COOP_MINI.roller.heatSolo, 0, 1),
-          popK = e.sacP && e.sacP[j] > 0 ? e.sacP[j] / (COOP_SAC_POP * 0.5) : 0;
-        coopSpot(x + (j ? dx : -dx), y, 3 + 2 * k + popK, k > 0.95 || popK > 0.6 ? '#fff4c8' : '#ff8a3a', Math.min(1, 0.3 + 0.7 * k + 0.3 * popK));
-      }
+    case 'roller':
+      rollerCoopDraw(e, x, y); // Bremsklötze bzw. Radglut (js/roller.js)
       return;
-    }
     case 'crab': {
       // Zu zweit: Eiskristalle markieren, wie dicht der Köder unter sie fliegen muss
       if (!coopDuo() || e.ph == 'grip') return;
