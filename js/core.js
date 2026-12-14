@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.6';
+const VERSION = '0.6.7';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,14 @@ const VERSION = '0.6.6';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.7',
+    date: '2026-12-14',
+    title: 'Die Klaue hat eine Schwäche',
+    notes: [
+      'Packt euch der Haken, leuchtet seine Klaue grün über eurem Schiff auf. Feuert, was ihr habt: Sie reißt unter euren Schüssen sichtbar auf und bricht, bevor die Winde euch an den Rumpf zieht.'
+    ]
+  },
   {
     v: '0.6.6',
     date: '2026-12-14',

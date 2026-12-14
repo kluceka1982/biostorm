@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.7
+- Tow Cruiser: a hook that has grabbed a pilot is now the weak spot instead of armoured (`TOW_CFG.grip` 0.35 → 1.5 alone, `gripDuo` 0.6 together so the tug of war stays the better way). The grabbed claw is drawn above the ship (ship hangs a bit lower) with a pulsing green glow, a shrinking ring of lights, cracks that grow with damage and sparks on every hit (`drawHookCaught`). Bot: alone ~35 s, together ~55 s.
+
 ### 0.6.6
 - Tow Cruiser throws two hooks at once already below 80 % energy (`TOW_CFG.twin`, before: 50 %); shorter pauses still start at 50 %. Bot: alone ~40 s, together ~79 s.
 

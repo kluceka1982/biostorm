@@ -55,14 +55,16 @@ const DARK_EVENT = 0.82,
  * lead: so viele Sekunden zielt er der Bewegung des Piloten voraus; home: so stark (rad/s) dreht der Haken im Flug
  * nach; out: so lange fliegt er höchstens hinaus; grab: Fangradius; spread: Fächerwinkel des Doppelwurfs allein;
  * arm: seitlicher Abstand der beiden Ausleger beim Doppelwurf; grip: Schadensfaktor auf einen Haken, der schon einen
- * Piloten gepackt hat (die Klaue sitzt fest: freischießen dauert, zu zweit hilft das Tauziehen); soloHp: Energiefaktor
+ * Piloten gepackt hat (v0.6.7, Phil: war viel zu schwer freizuschießen; jetzt die Schwachstelle: glüht grün, bricht
+ * bei Treffern sichtbar auf, der Gezogene schießt sich in gut einer Sekunde frei; zu zweit gripDuo, damit das
+ * Tauziehen der bessere Weg bleibt); soloHp: Energiefaktor
  * allein (Phil spielt Mini-Bosse allein; zu zweit gilt stattdessen COOP_HP aus js/coop.js).
  */
 const TOW_THROW = 430,
   TOW_PULL = 175,
   TOW_DMG = 34,
   TOW_STUN = 2,
-  TOW_CFG = { wait: 1.4, waitHalf: 0.9, aim: 0.75, aimHalf: 0.55, half: 0.5, twin: 0.8, lead: 0.45, home: 1.6, out: 1.3, grab: 23, spread: 0.3, arm: 16, grip: 0.35, soloHp: 1.5 };
+  TOW_CFG = { wait: 1.4, waitHalf: 0.9, aim: 0.75, aimHalf: 0.55, half: 0.5, twin: 0.8, lead: 0.45, home: 1.6, out: 1.3, grab: 23, spread: 0.3, arm: 16, grip: 1.5, gripDuo: 0.6, soloHp: 1.5 };
 
 /**
  * Totenadmiral: hp Energie, Geschütze (gunHp, gunRespawn, Abstand der Salven gunT), Scheinwerfer (beamHalf halber
@@ -315,6 +317,11 @@ SEC_EXT.push({
       clink(bl);
       return true;
     }
+    // Gepackte Klaue: jeder Treffer sprüht Funken (höchstens alle 0,08 s, damit das Netz nicht überläuft)
+    if (e.k == 'thook' && e.st == 'pull' && !(e.sparkT > 0)) {
+      e.sparkT = 0.08;
+      pfxNet('sparks', e.x, e.y + 4, 5, '#fff08a', -Math.PI / 2, 1.2, 80, 220, 0.35);
+    }
     return false;
   },
 
@@ -363,7 +370,8 @@ SEC_EXT.push({
         drawTow(e, x, y, fl);
         return true;
       case 'thook':
-        spr(nestSpr('en_towHook'), e.x, e.y, { sh: 4, fl });
+        // Gepackt zeichnet ihn above() über dem Schiff (sonst verdeckt es die Klaue), hier nur die freie Klaue
+        if (e.st != 'pull' || e.tug) spr(nestSpr('en_towHook'), e.x, e.y, { sh: 4, fl });
         return true;
     }
     return false;
@@ -407,7 +415,7 @@ SEC_EXT.push({
     const h = G.en.find(e => e.k == 'thook' && e.cp === p.i && !e.dead);
     if (!h) return;
     p.x = h.x;
-    p.y = h.y + 16;
+    p.y = h.y + 22; // etwas unter der Klaue, damit sie über dem Schiff sichtbar bleibt
   },
 
   reset() {},
@@ -450,6 +458,7 @@ SEC_EXT.push({
         if (fast) gxRing(x, y, lx(MINE_BLAST), lx(MINE_BLAST), '#ff3b48', 0.25 + 0.25 * Math.sin(tt * 30));
       }
       if (e.k == 'boarder') gxCircle(x, y - 6, 1.5, '#ffb02e', 0.9);
+      if (e.k == 'thook' && e.st == 'pull' && !e.tug) drawHookCaught(e, x, y);
       if (e.k == 'tow' || e.k == 'thook') gxCircle(x, y + (e.k == 'tow' ? 10 : 0), 1.5, '#fffbe8', 0.8);
     }
     if (boss) drawAdmiralLights(b);
@@ -574,7 +583,9 @@ function updHook(e, dt) {
     return;
   }
   e.t += dt;
-  e.dmgK = e.st == 'pull' ? TOW_CFG.grip : 1; // gepackt: Klaue sitzt fest (main.js rechnet den Faktor ein)
+  if (e.sparkT > 0) e.sparkT -= dt;
+  if (!e.hp0) e.hp0 = e.hp; // volle Energie merken (für die Risse in drawHook)
+  e.dmgK = e.st == 'pull' ? (coopDuo() ? TOW_CFG.gripDuo : TOW_CFG.grip) : 1; // gepackt: Klaue sitzt fest (main.js rechnet den Faktor ein)
   const ax = t.x + (e.ox || 0),
     ay = t.y + 30;
   if (e.st == 'out') {
@@ -613,6 +624,34 @@ function updHook(e, dt) {
       }
       e.dead = 1;
     }
+  }
+}
+
+/**
+ * Gepackte Klaue (aus above(), also über dem Schiff und auch im Stromausfall sichtbar): Sie ist die Schwachstelle.
+ * Pulsierendes Grün wie die offene Winde (ohne Text), ein Lichtring, der sich zusammenzieht, und Risse, die mit dem
+ * Schaden wachsen; kurz vor dem Bruch glüht sie hell. Nur Zeichnen, ändert den Zustand nicht.
+ */
+function drawHookCaught(e, x, y) {
+  const dmg = e.hp0 ? clamp(1 - e.hp / e.hp0, 0, 1) : 0;
+  gxGlow(x, y + 2, 11 + 2 * Math.sin(tt * 12), dmg > 0.7 ? '#fff4c8' : '#7affc0', 0.55 + 0.2 * Math.sin(tt * 12));
+  spr(nestSpr('en_towHook'), e.x, e.y, { fl: e.flash > 0 });
+  // Risse: feste Zickzack-Linien vom Klauenkern nach außen, je mehr Schaden, desto mehr und länger
+  const CRACKS = [[-0.9, 4], [2.3, 4], [0.6, 3], [-2.4, 3], [1.5, 3], [-0.2, 4]],
+    n = Math.ceil(dmg * CRACKS.length);
+  for (let j = 0; j < n; j++) {
+    const [a, len] = CRACKS[j],
+      l = Math.max(1, Math.round(len * Math.min(1, dmg * 1.5)));
+    for (let k = 1; k <= l; k++) {
+      const wob = k % 2 ? 0.35 : -0.35; // Zickzack
+      gxRect(snap(x + Math.cos(a + wob * 0.5) * k * 1.4), snap(y + 2 + Math.sin(a + wob * 0.5) * k * 1.4), 1, 1, '#fff4c8', 0.85);
+    }
+  }
+  // Ring aus vier Lichtpunkten zieht sich zusammen: "hier hinschießen"
+  const r = 12 - 5 * ((tt * 2) % 1);
+  for (let j = 0; j < 4; j++) {
+    const a = (j * Math.PI) / 2 + tt;
+    gxRect(snap(x + Math.cos(a) * r) - 1, snap(y + 2 + Math.sin(a) * r) - 1, 2, 2, '#7affc0', 0.95);
   }
 }
 
