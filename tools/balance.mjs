@@ -88,6 +88,10 @@ function playInBrowser(cfg) {
       // Kurz vor den Mini-Boss springen
       G.wi = G.script.findIndex(w => w.k == 'mini');
       G.wt = G.script[G.wi].t - 0.01;
+      // Bauplan (js/terrain.js) wie beim Dev-Sprung überspringen: sonst kämen alle Bauteile vor dem Mini-Boss
+      // (Slalom, Spaltwand, Pressen …) gleichzeitig ins Bild und verfälschten die Zeit
+      const plan = BAU[secIdx()] || BAU[curSec().lend] || [];
+      while (G.bi < plan.length && plan[G.bi].t <= G.wt) G.bi++;
     }
   }
   const miniIndex = G.script ? G.script.findIndex(w => w.k == 'mini') : -1;
@@ -248,6 +252,10 @@ function playInBrowser(cfg) {
       case 'warden':
         // Ereigniswächter (js/warden.js): Überladung, zu zweit je eine Hälfte des Fangfelds, allein nacheinander
         return wardenBotGoal(m, p, duo, low);
+      case 'scarab':
+        // Skarabäuswächter (js/scarab.js): Obsidianspiegel, zu zweit hält der Partner die Druckrune und der Gejagte
+        // lockt den Strahl hinter den Spiegel, allein erst anladen, dann locken
+        return scarabBotGoal(m, p, duo, low);
       case 'prism':
         // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
         return holoBotPrism(m, p, low);

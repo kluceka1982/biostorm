@@ -315,6 +315,65 @@ function buildScarabSprites() {
     }
     return r < 0.35 ? { h: 4, c: RELIC_HOT } : Pt(4, RAMP.rune, { t: -1 });
   });
+  buildScarabMirrorSprites();
+}
+
+/**
+ * Teile des neuen Skarabäus-Kampfs (ab v0.6.12, Logik in js/scarab.js):
+ * - scarabWing: linke Flügeldecke für den Sonnenflug (Phase 3), die rechte zeichnet js/scarab.js gespiegelt.
+ *   Gewölbte Obsidianschale mit Runenadern und glühender Vorderkante.
+ * - scarabMirror / scarabMirrorLit: Obsidianspiegel auf einem Sockel, dunkel bzw. geladen (die Spiegelfläche glüht,
+ *   damit man den geladenen Spiegel auch bei Grafik "Klassisch" ohne Lichter erkennt).
+ * - scarabPlate / scarabPlateLit: Druckrune am Boden, die den Spiegel lädt (Ring mit Zeichen, geladen hell).
+ */
+function buildScarabMirrorSprites() {
+  // Flügeldecke: lang gezogene Schale, oben am Gelenk schmal, außen eine leuchtende Kante
+  SP.scarabWing = mkSpr(40, 64, (u, v) => {
+    const h = ell(u, v, 0.05, 0.05, 0.8, 0.92, 9);
+    if (!h) return null;
+    // Kante am Außenrand glüht (wie die Hornspitzen)
+    if (h < 2.2 && u < -0.2) return { h: h + 0.5, c: v > 0.4 ? RELIC_HOT : RELIC_GLOW };
+    // Runenadern quer über die Schale
+    const vein = artVein(u * 2 + 1, v * 2, 3, 0.04, 41);
+    if (vein > 0.78) return { h: h - 0.3, c: '#18a58a' };
+    // Längsrippen
+    if (((u + 1) * 5) % 1 < 0.12) return Pt(h - 0.4, RAMP.obsid, { t: -1.5 });
+    return Pt(h, RAMP.obsid, { t: u < 0 ? 0.6 : -0.2 });
+  });
+  // Obsidianspiegel: hohe, geschliffene Platte auf einem Sockel; geladen glüht die Fläche türkis-weiß
+  const mirror = lit => (u, v) => {
+    // Sockel unten
+    if (v > 0.72) return Math.abs(u) < 0.95 ? Pt(4, RAMP.obsid, { t: v > 0.86 ? -1 : 0.5 }) : null;
+    // Platte: oben spitz zulaufend (wie ein Obelisk), Rahmen und Fläche
+    const half = 0.78 - Math.max(0, -0.55 - v) * 1.4;
+    if (Math.abs(u) > half || v < -0.98) return null;
+    const rim = half - Math.abs(u) < 0.2 || v < -0.9;
+    if (rim) {
+      // Rahmen mit Runenkerben
+      if (((v + 1) * 6) % 1 < 0.2) return { h: 6, c: lit ? RELIC_HOT : '#18a58a' };
+      return Pt(6, RAMP.obsid, { t: u < 0 ? 1 : -0.5 });
+    }
+    // Spiegelfläche: ein schräger Glanzstreifen, geladen in Runenlicht
+    const shine = Math.abs(u * 0.9 + v * 0.6 + 0.15) < 0.1;
+    if (lit) return { h: 4, c: shine ? '#ffffff' : v > 0.3 ? RELIC_GLOW : RELIC_HOT };
+    return shine ? Pt(4, RAMP.obsid, { t: 1.5 }) : Pt(4, RAMP.obsid, { t: -2 });
+  };
+  SP.scarabMirror = mkSpr(26, 44, mirror(0));
+  SP.scarabMirrorLit = mkSpr(26, 44, mirror(1));
+  // Druckrune: flacher Ring mit acht Zeichen, in der Mitte eine Raute
+  const plate = lit => (u, v) => {
+    const r = Math.hypot(u, v);
+    if (r > 0.96) return null;
+    if (r > 0.74) {
+      const a = (Math.atan2(v, u) / TAU + 1) * 8;
+      if (a % 1 < 0.3) return { h: 2, c: lit ? RELIC_HOT : '#18a58a' };
+      return Pt(2, RAMP.obsid, { t: 0.5 });
+    }
+    if (Math.abs(u) + Math.abs(v) < 0.34) return { h: 2, c: lit ? '#ffffff' : '#0d5a4c' };
+    return lit ? { h: 1, c: r < 0.55 ? RELIC_GLOW : '#18a58a' } : Pt(1, RAMP.obsid, { t: 1.5 });
+  };
+  SP.scarabPlate = mkSpr(40, 24, plate(0));
+  SP.scarabPlateLit = mkSpr(40, 24, plate(1));
 }
 
 /* ---------- Boss Obsidiankoloss ---------- */

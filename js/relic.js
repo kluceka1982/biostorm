@@ -18,9 +18,7 @@
    - Ereignis Einsturz: Säulen kippen in Bahnen durchs Bild, der Boden bricht zu bremsenden Senken ein
    - zweites Ereignis Fluch der Wächter (EV2): zwei große Statuen erwachen an den Wänden, ihre Blickkegel
      wandern übers ganze Feld (dort zählt das Koop-Manöver "Blickfang")
-   - Mini-Boss Skarabäuswächter: Runenscheibe mit Strahl, der dem Ziel langsamer folgt, als es fliegen kann.
-     Lockt der Gejagte den Strahl weit zur Seite, überdehnt sich der Käfer, bäumt sich lange auf und zeigt die
-     weiche Unterseite (zu zweit trifft der Partner sie mit mehr Schaden). Sonst bäumt er sich nur selten kurz auf.
+   - Mini-Boss Skarabäuswächter: ab v0.6.12 in eigener Datei js/scarab.js (drei Phasen, Obsidianspiegel).
    - Boss Obsidiankoloss "Der Schläfer unter dem Mond": Vier Runensteine (Schultern, Hüften) leuchten in einer
      Folge auf. In derselben Folge getroffen öffnet sich das Gesicht. Zu zweit leuchten sie paarweise (links und
      rechts zugleich, je ein Pilot). Fäuste schlagen Spalten in den Boden, Runenringe, Augensalven. Tod: zerfällt
@@ -43,8 +41,7 @@ Object.assign(ENEMY, {
   obelisk: { r: 15, hp: 9, val: 20, pts: 420, drop: 0.08 },
   mask: { r: 14, hp: 6, val: 18, pts: 360, drop: 0.07 },
   tomb: { r: 12, hp: 5, val: 15, pts: 300, drop: 0.05 },
-  statue: { r: 16, hp: 12, val: 26, pts: 500, drop: 0.12 },
-  scarab: { r: 50, hp: 44, val: 120, pts: 3000, drop: 1 }
+  statue: { r: 16, hp: 12, val: 26, pts: 500, drop: 0.12 }
 });
 for (const k of ['obelisk', 'mask', 'tomb']) ELITE_OK.add(k);
 
@@ -95,30 +92,6 @@ const TOMB = { roll: 1.6, stand: 1.0 };
  * Takt der Senken, Radius, Bremsfaktor und Zug zur Mitte einer Senke.
  */
 const QUAKE = { dur: 14, cycle: 1.5, warn: 1.1, v: 620, len: 170, w: 56, dmg: 24, holeT: 4, holeR: 72, holeSlow: 0.55, holePull: 40 };
-
-/**
- * Skarabäuswächter: ty Ruhehöhe, sway Pendeln, walk Zeit zwischen den Strahlen, aim Vorwarnung, beam Strahldauer,
- * turn Drehtempo des Strahls (rad/s, ein Schiff ist schneller), over ab diesem Winkel überdehnt er sich,
- * rearOld kurzes Aufbäumen ohne Überdehnung (jeder zweite Strahl), discY Lage der Scheibe unter der Mitte,
- * lurch so weit kippt er überdehnt zur Seite des Strahls (Logik-Pixel),
- * beamW halbe Breite des Strahls, callT Takt der gerufenen Grabkäfer.
- */
-const SCARAB = {
-  ty: 150,
-  sway: 170,
-  walk: 2.2,
-  aim: 0.9,
-  beam: 2.2,
-  turn: 0.3,
-  over: 0.5,
-  rearOld: 1.5,
-  discY: 40,
-  beamW: 12,
-  callT: 10,
-  lurch: 140
-};
-/** Koop-Zug des Skarabäus (wie COOP_MINI in js/coop.js): aufgebäumt nach Überdehnung zu zweit/allein (s), Schaden zu zweit. */
-const SCARAB_COOP = { open: 3.0, openSolo: 3.2, dmg: 1.6 };
 
 /**
  * Obsidiankoloss: hp, soloHp, stones Lage der Runensteine (Logik-Pixel ab Mitte: Schulter links, Hüfte links,
@@ -233,14 +206,11 @@ SEC_EXT.push({
       case 'statue':
         updStatue(e, dt, D);
         return true;
-      case 'scarab':
-        updScarab(e, dt);
-        return true;
     }
     return false;
   },
 
-  /** Panzer und Schwachstellen: Maske nur offen, Käfer nur stehend, Statue nur mit offenem Auge, Skarabäus aufgebäumt. */
+  /** Panzer und Schwachstellen: Maske nur offen, Käfer nur stehend, Statue nur mit offenem Auge. */
   hit(e, bl) {
     switch (e.k) {
       case 'mask':
@@ -253,10 +223,6 @@ SEC_EXT.push({
         return true;
       case 'statue':
         return statueHit(e, bl);
-      case 'scarab':
-        if (e.ph == 'rear') return false;
-        clink(bl);
-        return true;
     }
     return false;
   },
@@ -309,9 +275,6 @@ SEC_EXT.push({
       case 'statue':
         drawStatue(e, x, y, fl);
         return true;
-      case 'scarab':
-        drawScarab(e, x, y, fl);
-        return true;
     }
     return false;
   },
@@ -343,13 +306,6 @@ SEC_EXT.push({
       return true;
     }
     return false;
-  },
-
-  /** Mini-Boss Skarabäuswächter. */
-  mini(th) {
-    if (th != 'relic') return false;
-    G.en.push(mkE('scarab', { x: W / 2, y: -80, t: 0, ph: 'walk', pt: 0, n: 0, ba: 0, lock: 0, fireT: 1.5, callT: SCARAB.callT, mini: 1 }));
-    return true;
   },
 
   /** Nach der Steuerung: Blickkegel bremsen, Senken bremsen und ziehen, Mauern der Rundtore schieben. */
@@ -399,18 +355,18 @@ SEC_EXT.push({
     for (const e of G.en) if (e.k == 'statue' && !e.dead) drawGaze(e);
   },
 
-  /** Über allem: Säulen und Staub des Einsturzes, Stimmung des Fluchs, Strahl des Skarabäus. */
+  /** Über allem: Säulen und Staub des Einsturzes, Stimmung des Fluchs. */
   above() {
     if (PAL.th != 'relic') return;
     const ev = G.ev;
     if (ev && ev.k == 'quake') drawQuake(ev);
     if (ev && ev.k == 'curse') drawCurse(ev);
-    for (const e of G.en) if (e.k == 'scarab' && !e.dead) drawScarabBeam(e);
   },
 
   /* --- Haken nur für den Balance-Bot (tools/balance.mjs) --- */
 
-  /** Ziel des Bots: Druckrunen, Runensteine des Kolosses zu zweit je eine Seite, Skarabäus weglocken. */
+  /** Ziel des Bots: Druckrunen, Runensteine des Kolosses zu zweit je eine Seite.
+   * Der Skarabäuswächter hat seine Ziele in js/scarab.js (miniGoal in tools/balance.mjs). */
   botGoal(p) {
     if (PAL.th != 'relic') return null;
     const b = G.boss;
@@ -427,18 +383,6 @@ SEC_EXT.push({
     if (s) {
       const pl = s.plates.length > 1 ? s.plates[p.i % 2] : s.plates[0];
       if (s.plates.length > 1 || p.i == 0) return [pl.x, clamp(s.y + SEAL.dy, 80, H - 40)];
-    }
-    const m = G.en.find(e => e.k == 'scarab' && !e.dead);
-    if (m) {
-      // Der Gejagte lockt den Strahl zur Seite, der Partner wartet unter dem Käfer
-      if (m.ph == 'rear') return [m.x + (coopDuo() ? (p.i ? 20 : -20) : 0), H - 110];
-      if ((m.ph == 'aim' || m.ph == 'beam') && p.i == m.lock) {
-        // Vom Strahl weg zur Seite, auf der man schon ist (nicht durch den Strahl hindurch)
-        const bx = m.x + Math.tan(m.ba) * (p.y - m.y - SCARAB.discY),
-          side = p.x > bx ? 1 : -1;
-        return [clamp(p.x + side * 220, 60, W - 60), H - 110];
-      }
-      if (coopDuo()) return [m.x, H - 110];
     }
     return null;
   },
@@ -1015,127 +959,6 @@ function drawCurse(ev) {
     ],
     k * (0.5 + beat * 0.5)
   );
-}
-
-/* ---------- Mini-Boss Skarabäuswächter ---------- */
-
-/**
- * Ablauf: 'walk' (pendelt, Hörnersalven) → 'aim' (die Scheibe lädt, eine flackernde Linie zeigt die Richtung)
- * → 'beam' (Strahl folgt dem Ziel mit SCARAB.turn rad/s) → bei Überdehnung (Strahlwinkel > SCARAB.over) lang
- * 'rear' mit mehr Schaden (Koop-Zug), sonst jeden zweiten Strahl kurz 'rear' (alter Weg), dann wieder 'walk'.
- * Nur aufgebäumt verwundbar. Ruft alle SCARAB.callT Sekunden zwei Grabkäfer.
- */
-function updScarab(e, dt) {
-  const C = SCARAB;
-  e.t += dt;
-  e.pt += dt;
-  e.y += (C.ty - e.y) * Math.min(1, dt * 1.2);
-  if (e.ph == 'walk') {
-    e.x += (W / 2 + C.sway * Math.sin(e.t * 0.4) - e.x) * Math.min(1, dt * 2);
-    if ((e.fireT -= dt) <= 0) {
-      e.fireT = 1.4;
-      if (G.eb.length + 2 <= waveShotCap() + 6) aim({ x: e.x, y: e.y + 44 }, 0.22, 2);
-    }
-    if (e.pt > C.walk) {
-      Object.assign(e, { ph: 'aim', pt: 0, ba: 0 });
-      sfx('charge');
-    }
-  }
-  if (e.ph == 'aim' || e.ph == 'beam') {
-    // Strahl dreht sich zum Ziel, aber langsamer, als ein Schiff fliegt
-    const p = lockTarget(e),
-      ox = e.x,
-      oy = e.y + C.discY,
-      want = Math.atan2(p.x - ox, p.y - oy),
-      diff = Math.atan2(Math.sin(want - e.ba), Math.cos(want - e.ba));
-    e.ba += clamp(diff, -C.turn * dt, C.turn * dt);
-    if (e.ph == 'aim' && e.pt > C.aim) {
-      Object.assign(e, { ph: 'beam', pt: 0 });
-      sfx('laser');
-    }
-    if (e.ph == 'beam') {
-      const dx = Math.sin(e.ba),
-        dy = Math.cos(e.ba);
-      for (const q of G.players) if (alive(q) && relicRayDist(q.x, q.y, ox, oy, dx, dy) < C.beamW) hurt(q, 22);
-      if (e.pt > C.beam) scarabBeamEnd(e);
-    }
-  }
-  if (e.ph == 'rear') {
-    if (e.over) e.x += (e.tx - e.x) * Math.min(1, dt * 3);
-    if (e.pt > e.rearT) {
-      Object.assign(e, { ph: 'walk', pt: 0, dmgK: 1 });
-      nextLock(e);
-    }
-  }
-  if ((e.callT -= dt) <= 0) {
-    e.callT = C.callT;
-    spawnWave('tomb', new Set([e.x < W / 2 ? 'r' : 'l']));
-  }
-}
-
-/**
- * Strahl zu Ende: Weit zur Seite gelockt (Überdehnung) bäumt sich der Käfer lange auf (zu zweit mit
- * Schadensfaktor, Koop-Zug); sonst bäumt er sich nur jeden zweiten Strahl kurz auf (alter Weg, zu zweit gedämpft).
- */
-function scarabBeamEnd(e) {
-  e.n++;
-  const duo = coopDuo();
-  if (Math.abs(e.ba) > SCARAB.over) {
-    // Überdehnt kippt er ein Stück in Richtung des Strahls (dorthin, wo der Gejagte ist)
-    const tx = clamp(e.x + Math.sign(e.ba) * SCARAB.lurch, 140, W - 140);
-    Object.assign(e, { ph: 'rear', pt: 0, rearT: duo ? SCARAB_COOP.open : SCARAB_COOP.openSolo, over: 1, tx });
-    e.dmgK = duo ? SCARAB_COOP.dmg : 1;
-    coopMark(e);
-    sfx('crack');
-    pfxNet('burst', e.x, e.y + 20, 1, RELIC_GLOW);
-  } else if (e.n % 2 == 0) {
-    Object.assign(e, { ph: 'rear', pt: 0, rearT: SCARAB.rearOld * (duo ? 1 : 1.4), over: 0 });
-    e.dmgK = coopBase();
-    sfx('open');
-  } else {
-    Object.assign(e, { ph: 'walk', pt: 0 });
-    nextLock(e);
-  }
-}
-
-/** Skarabäus zeichnen: Körper (aufgebäumt: Unterseite), drehende Runenscheibe, Leuchten beim Laden. */
-function drawScarab(e, x, y, fl) {
-  const rear = e.ph == 'rear',
-    col = RELIC_GLOW,
-    dy = rear ? -6 : 0;
-  if (rear) gxGlow(x, y, 34, e.over ? '#ffffff' : col, 0.35 + 0.15 * Math.sin(tt * 9));
-  spr(rear ? SP.en_scarabRear : SP.en_scarab, e.x, e.y + dy * 2, { sh: 10, fl });
-  if (rear) return;
-  // Runenscheibe zwischen den Hörnern, dreht sich; beim Laden schneller und heller
-  const dx = lx(e.x),
-    dyy = lx(e.y + SCARAB.discY),
-    charge = e.ph == 'aim' ? e.pt / SCARAB.aim : e.ph == 'beam' ? 1 : 0.2;
-  gxGroup({ x: dx, y: dyy, px: dx, py: dyy, rot: tt * (1 + charge * 6) });
-  spr(SP.scarabDisc, e.x, e.y + SCARAB.discY);
-  gxEndGroup();
-  gxGlow(dx, dyy, 8 + charge * 12, col, 0.3 + charge * 0.5);
-}
-
-/** Strahl des Skarabäus: in der Vorwarnung eine flackernde Punktlinie, dann ein breiter Runenstrahl. */
-function drawScarabBeam(e) {
-  if (e.ph != 'aim' && e.ph != 'beam') return;
-  const ox = lx(e.x),
-    oy = lx(e.y + SCARAB.discY),
-    dx = Math.sin(e.ba),
-    dy = Math.cos(e.ba),
-    len = 420,
-    col = RELIC_GLOW;
-  if (e.ph == 'aim') {
-    const a = ((tt * 14) | 0) % 2 ? 0.8 : 0.3;
-    for (let d = 10; d < len; d += 6) gxRect(snap(ox + dx * d), snap(oy + dy * d), 1, 1, col, a * (1 - d / len / 1.5));
-    return;
-  }
-  const k = Math.min(1, e.pt * 6, (SCARAB.beam - e.pt) * 6);
-  gxLine(ox, oy, ox + dx * len, oy + dy * len, 8, col, 0.45 * k);
-  gxLine(ox, oy, ox + dx * len, oy + dy * len, 3, '#ffffff', 0.85 * k);
-  gxGlowLine(ox, oy, ox + dx * len, oy + dy * len, 14, col, 0.6 * k);
-  // Überdehnung kündigt sich an: Ab dem Grenzwinkel knistert die Scheibe weiß
-  if (Math.abs(e.ba) > SCARAB.over && ((tt * 20) | 0) % 2) gxGlow(ox, oy, 16, '#ffffff', 0.7);
 }
 
 /* ---------- Boss Obsidiankoloss ---------- */
@@ -1768,11 +1591,6 @@ function relicDanger(x, y) {
         da = Math.atan2(Math.sin(Math.atan2(y - ey, x - ex) - e.a), Math.cos(Math.atan2(y - ey, x - ex) - e.a));
       if (Math.hypot(x - ex, y - ey) < C.len && Math.abs(da) < C.half + 0.1) d += 3e4;
     }
-    if (e.k == 'scarab' && (e.ph == 'aim' || e.ph == 'beam')) {
-      const ox = e.x,
-        oy = e.y + SCARAB.discY;
-      d += near(relicRayDist(x, y, ox, oy, Math.sin(e.ba), Math.cos(e.ba)), SCARAB.beamW + 50);
-    }
   }
   const b = G.boss;
   if (b && b.k == 'obsid' && !b.dying)
@@ -1855,9 +1673,6 @@ BAU[10] = [
 FLY_MECH.relic = ['rune', 'gaze'];
 FLY_ALL.push('rune', 'gaze');
 
-/* Koop-Zug des Mini-Bosses (js/coop.js: Abzeichen mini_duo/mini_all) */
-COOP_MINI.scarab = SCARAB_COOP;
-COOP_KINDS.push('scarab');
 
 /* Boss-Bühne (js/bossshow.js): Leitfarbe, Beiname, Todesart, Aura, Teilchen */
 BOSS_SHOW.obsid = {
@@ -1873,7 +1688,6 @@ BOSS_SHOW.obsid = {
     if (chance(6)) pfxEmbers(b.x + R(-80, 80), b.y + R(-40, 40), 1, RELIC_GLOW, 40);
   }
 };
-MINI_SHOW.scarab = { name: 'Skarabäuswächter', col: '#2af0c8', die: 'crumble' };
 
 /**
  * Aura des Kolosses: ein langsam drehender Kreis aus Runenzeichen hinter dem Leib, dazu ein kalter Mondschein.

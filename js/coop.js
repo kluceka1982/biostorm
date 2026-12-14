@@ -27,7 +27,7 @@
                   gefangenen Schüssen füllen (zählt nach der Seite, auf der der Schütze steht). Sind beide voll,
                   bevor er zurückwirft, platzt die Hülle. Zu zweit je eine Seite, allein hält eine volle Hälfte
                   länger. Ablauf ganz in js/warden.js, hier nur die Werte.
-   - Glutmotte    Schattenwurf (ab v0.6.13 samt Phasen in js/moth.js): Fliegt ein Pilot zu zweit eine Weile dicht
+   - Glutmotte    Schattenwurf (ab v0.6.14 samt Phasen in js/moth.js): Fliegt ein Pilot zu zweit eine Weile dicht
                   unter ihr und hält das Feuer (Mündungslicht bricht den Schatten), fällt sein Schatten auf die
                   Sonnensegel; sie klappt die Flügel ein und der Leib liegt frei. Der Werfer selbst trifft sie dann
                   nicht, der Partner umso härter. Allein lockt man sie in den Schatten eines Schildfelsens.
@@ -705,7 +705,7 @@ function coopHit(e, bl) {
       // Brutmutter (ab v0.6.9 in js/matron.js): Panzer, Fangarme, Sprung; Brutsäcke über coopSacHit
       return matronHit(e, bl);
     case 'moth':
-      // Glutmotte (ab v0.6.13 in js/moth.js): Segel schlucken, eingeklappt trifft nur der Partner des Werfers
+      // Glutmotte (ab v0.6.14 in js/moth.js): Segel schlucken, eingeklappt trifft nur der Partner des Werfers
       return mothHit(e, bl);
     case 'train': {
       // Lok und letzter angekoppelter Wagen tragen Bremslichter: beide kurz nacheinander treffen staucht den Zug

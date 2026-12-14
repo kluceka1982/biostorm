@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.13';
+const VERSION = '0.6.14';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.13';
  */
 const CHANGELOG = [
   {
-    v: '0.6.13',
+    v: '0.6.14',
     date: '2026-12-14',
     title: 'Die Motte meidet den Schatten',
     notes: [
       'Die Glutmotte kämpft jetzt in drei Phasen: Erst segelt sie oben und schluckt jeden Schuss mit ihren leuchtenden Flügeln, dann streut sie glühende Schuppen, die als Glutflecken am Boden brennen, zuletzt stürzt sie sich in den Stern und kehrt brennend zurück, mit einem Feuerkranz, durch dessen Lücke ihr fliegen müsst.',
       'Nur im Schatten erlischt sie und legt ihren Leib frei: Zu zweit stellt sich einer unter sie und hält das Feuer, bis sein Schatten die Flügel löscht, und der andere trifft. Allein folgt sie eurem Licht – lockt sie über einen Schildfels.'
+    ]
+  },
+  {
+    v: '0.6.13',
+    date: '2026-12-14',
+    title: 'Der Käfer sieht sein Spiegelbild',
+    notes: [
+      'Der Skarabäuswächter kämpft jetzt in drei Phasen: Erst jagt euch sein Runenstrahl, dann gräbt er sich ein, ein Lichtriss kriecht euch unter dem Boden nach und er bricht dort hervor, wo ihr eben noch wart. Zuletzt spreizt er die Flügel und fegt mit einem zweiten Strahl übers Feld.',
+      'Links und rechts stehen nun Obsidianspiegel. Wer auf ihrer Rune steht, lässt den Spiegel glühen – lockt den Strahl darüber, und er schlägt in die eigene Scheibe zurück: Der Käfer stürzt auf den Rücken. Zu zweit hält einer die Rune, allein ladet ihr sie kurz an und lockt dann selbst.'
     ]
   },
   {
