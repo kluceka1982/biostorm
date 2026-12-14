@@ -60,7 +60,9 @@
  * den Boden und er liegt openSolo s offen (cdSolo s Nachladen).
  * Abschleppkreuzer (v0.6.2 schwerer): strain = so lange muss der Partner den Gezogenen halten, bis die Winde
  * überhitzt; stun/dmg = danach lahm und verwundbar; drag = auch beim Stemmen zieht die Winde beide langsam heran.
- * Krabbe: reachY = so nah muss der Köder unter sie fliegen. Glutmotte: reachX/reachY Schattenzone unter ihr,
+ * Krabbe: reachY = so nah muss der Köder unter sie fliegen, free = so viel der Energie muss der Partner im Griff abschießen,
+ * crush = Schaden, wenn er es nicht schafft, stagger = so lange taumelt sie offen nach gesprengtem Griff,
+ * oldDuo = Schadensfaktor zu zweit außerhalb des Griffs (statt COOP_OLD). Glutmotte: reachX/reachY Schattenzone unter ihr,
  * hold so lange muss ein Pilot darin bleiben, open eingeklappt danach (s), dmg Schadensfaktor des Partners. Wächter: gapT = so lange bleibt die Lücke nach
  * einem gefangenen Ladeschuss offen.
  */
@@ -74,7 +76,7 @@ const COOP_MINI = {
     lureX: 70, lureY0: 20, lureY: 170, lureHold: 0.35, lock: 0.85, track: 0.45, hitR: 26, boltDmg: 30,
     openSolo: 1.8, cdSolo: 3.5
   },
-  crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
+  crab: { reachX: 80, reachY: 240, grip: 3.2, dmg: 1.4, free: 0.07, crush: 60, stagger: 2.2, oldDuo: 0.55 },
   roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 2.8, dmg: 1, dmgSolo: 1 },
   tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
@@ -676,27 +678,48 @@ function coopMantaZap(e, x, y, open, cd, duo) {
   pfxNet('burst', e.x, e.y + 10, 1, '#7ff0e0');
 }
 
-/** Gletscherkrabbe: zu zweit packt sie den Piloten unter sich, statt zuzuschlagen. */
+/**
+ * Gletscherkrabbe: zu zweit packt sie den Piloten unter sich, statt zuzuschlagen (ab v0.6.2 ein Wettlauf): Der
+ * Gepackte friert langsam ein und kann nicht feuern. Trifft der Partner in der Zeit das offene Herz hart genug
+ * (free = Anteil der Energie), sprengt er den Griff und die Krabbe taumelt mit offenem Panzer (stagger, Schaden dmg).
+ * Schafft er es nicht, zerdrückt sie das Eis um den Gepackten (crush Schaden).
+ */
 function coopUpdCrab(e, dt) {
   const C = COOP_MINI.crab;
   if (e.ph == 'grip') {
     e.pt += dt;
     e.open = Math.max(0, e.open - dt);
     const p = G.players[e.grip];
-    // Griff endet nach der Zeit, oder wenn der Gepackte fällt
-    if (e.pt > C.grip || !p || !alive(p)) {
-      e.ph = 'move';
-      e.pt = 0;
-      e.grip = -1;
-      e.open = 0;
-      e.dmgK = coopBase();
+    if (!p || !alive(p)) {
+      coopCrabRelease(e); // Gepackter ist weg: loslassen
+      return true;
+    }
+    if (e.gripHp0 - e.hp >= C.free * e.max) {
+      // Griff gesprengt: Eis splittert vom Gepackten, die Krabbe taumelt offen
+      coopCrabRelease(e);
+      e.ph = 'stun';
+      e.open = C.stagger;
+      e.dmgK = C.dmg;
+      sfx('crack');
       sfx(sfxHas('thaw') ? 'thaw' : 'open');
+      pfxNet('burst', p.x, p.y, 1, '#e8f8ff');
+      return true;
+    }
+    if (e.pt > C.grip) {
+      // Zu spät: das Eis wird zerdrückt
+      coopCrabRelease(e);
+      p.inv = 0;
+      hurt(p, C.crush);
+      sfx('crack');
+      pfxNet('burst', p.x, p.y, 0.8, '#bfefff');
     }
     return true; // während des Griffs steht sie still und schießt nicht
   }
-  e.dmgK = coopBase();
-  // Kurz bevor die Scheren zuschlagen: Liegt ein Pilot darunter (und fliegen zwei), wird gepackt
-  if (e.ph != 'raise' || e.pt + dt <= 0.7 || !coopDuo()) return false;
+  // Zu zweit zählen die übrigen offenen Fenster (Scherenbruch, Fehlstoß, Festsitzen, Keuchen) mit oldDuo statt COOP_OLD:
+  // der Kampf hat drei Akte, der Griff beschleunigt ihn, muss aber nicht jeden Akt tragen
+  e.dmgK = e.ph == 'stun' ? C.dmg : coopDuo() ? C.oldDuo : 1;
+  // Solange die Scheren erhoben sind: Gerät ein Pilot darunter (und fliegen zwei), wird gepackt statt geschlagen
+  if (e.ph != 'raise' || !coopDuo()) return false;
   // Der Köder muss bewusst dicht unter sie fliegen (reachY), aus der Ferne schlägt sie normal zu
   const p = G.players.find(q => alive(q) && Math.abs(q.x - e.x) < C.reachX && q.y > e.y && q.y - e.y < C.reachY);
   if (!p) return false;
@@ -709,8 +732,16 @@ function coopUpdCrab(e, dt) {
   e.dmgK = C.dmg;
   sfx(sfxHas('freeze') ? 'freeze' : 'crack');
   pfxNet('burst', p.x, p.y, 0.6, '#bfefff');
-  coopMark(e);
   return true;
+}
+
+/** Griff der Gletscherkrabbe lösen: zurück in die Grundphase, Panzer zu. */
+function coopCrabRelease(e) {
+  e.ph = 'move';
+  e.pt = 0;
+  e.grip = -1;
+  e.open = 0;
+  e.dmgK = coopDuo() ? COOP_MINI.crab.oldDuo : 1;
 }
 
 /** Feuerwalze: Hitze der Räder abklingen lassen; sind sie heiß genug, blockiert die Walze mitten im Rollen. */
@@ -1304,9 +1335,18 @@ function coopAbove() {
     if (!p) continue;
     const x = lx(p.x),
       y = lx(p.y);
+    // Eisschale wird dicker, je länger der Griff dauert (Zeitfenster ohne Schrift)
+    const k = clamp(c.pt / COOP_MINI.crab.grip, 0, 1);
     coopLine(lx(c.x), lx(c.y) + 12, x, y - 6, 2, '#bfefff', 0.8);
-    gxRing(x, y, 11, 11, '#e8f8ff', 0.7);
-    gxGlow(x, y, 14, '#bfefff', 0.35);
+    gxRing(x, y, 11, 11, '#e8f8ff', 0.5 + 0.4 * k);
+    gxRing(x, y, 13 - 3 * k, 13 - 3 * k, '#bfefff', 0.3 + 0.5 * k);
+    const n = 3 + Math.floor(k * 9); // Eiskristalle wachsen um das Schiff
+    for (let j = 0; j < n; j++) {
+      const a = (j / 12) * TAU + 0.4;
+      gxRect(snap(x + Math.cos(a) * 9) - 1, snap(y + Math.sin(a) * 9) - 1, 2, 2, '#ffffff', 0.9);
+    }
+    if (k > 0.75 && ((tt * 14) | 0) % 2) gxRing(x, y, 15, 15, '#ffffff', 0.7); // gleich bricht es
+    gxGlow(x, y, 14, '#bfefff', 0.35 + 0.3 * k);
   }
 }
 

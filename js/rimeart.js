@@ -273,8 +273,11 @@ buildRimeSprites();
    Kopf mit toten Augen und ein Arm, der aus dem Eis greift. Offen klafft der Panzer wie bisher in der Mitte, darunter
    leuchtet das Herz (Schwachstelle, Farbe bleibt). */
 
-/** Leib der Gletscherkrabbe (alte Bildfläche, u/v -1..1): Panzer, Scheren, Beine, Stielaugen. open = Panzer offen. */
-const rimeCrabBody = open => (u, v) => {
+/**
+ * Leib der Gletscherkrabbe (alte Bildfläche, u/v -1..1): Panzer, Scheren, Beine, Stielaugen. open = Panzer offen,
+ * bare = ohne Scheren (ab v0.6.2 zeichnet js/frost.js die Scheren als eigene, abbrechbare Teile darüber).
+ */
+const rimeCrabBody = (open, bare) => (u, v) => {
   // Stielaugen: tot und milchig, auf dünnen Stielen aus Eis
   for (const s of [-1, 1]) {
     const eye = rimeEye(u, v, s * 0.16, 0.42, 0.075, 15);
@@ -303,7 +306,7 @@ const rimeCrabBody = open => (u, v) => {
   }
   // Scheren: zwei Backen aus erfrorenem Fleisch, die Spitzen aus Eis; offen weiter gespreizt
   let claw = null;
-  for (const s of [-1, 1]) {
+  for (const s of bare ? [] : [-1, 1]) {
     const cx = s * 0.56,
       cy = 0.55,
       gap = open ? 0.9 : 0.3,
@@ -360,9 +363,58 @@ const rimeCrabExtra = (u, v) => {
 };
 
 /** Gletscherkrabbe der Erfrorenen in beiden Posen (gleiche Bildgröße wie en_crab/en_crabOpen). */
-const rimeCrab = open => sprGrow(rimeCrabBody(open), { kx: 0.76, ky: 0.74, oy: 0.08 }, rimeCrabExtra);
+const rimeCrab = (open, bare) => sprGrow(rimeCrabBody(open, bare), { kx: 0.76, ky: 0.74, oy: 0.08 }, rimeCrabExtra);
 SP.en_crabK = mkSpr(68, 52, rimeCrab(0));
 SP.en_crabOpenK = mkSpr(68, 52, rimeCrab(1));
+// Ab v0.6.2: Leib ohne Scheren (die Scheren sind eigene Ziele und werden einzeln darüber gezeichnet)
+SP.en_crabBodyK = mkSpr(68, 52, rimeCrab(0, 1));
+SP.en_crabBodyOpenK = mkSpr(68, 52, rimeCrab(1, 1));
+
+/**
+ * Eine Schere der Gletscherkrabbe als eigenes Bild (linke Schere, die rechte wird gespiegelt; Zangen zeigen nach
+ * unten). Handballen aus Schwarzeis mit Reif an den Fugen und einem Lichtriss, zwei gebogene Zangenfinger aus
+ * erfrorenem Fleisch mit Eiszähnen an der Innenkante und Spitzen aus klarem Eis, Eisdornen auf dem Rücken.
+ * open = weit gespreizt (vor dem Zuschnappen), sonst fast geschlossen.
+ */
+const rimeClaw = open => (u, v) => {
+  let best = null;
+  // Zangenfinger: außen fest, innen beweglich; offen weit auseinander
+  const spread = open ? 0.75 : 0.02,
+    fingers = [
+      [[-0.32, -0.15], [-0.42 - spread * 0.4, 0.35], [-0.08 - spread, 0.92]],
+      [[0.3, -0.15], [0.38 + spread * 0.4, 0.32], [0.08 + spread, 0.88]]
+    ];
+  for (const f of fingers) {
+    const l = sprLimb(u, v, f, 0.17, 9, 0.15);
+    if (l) best = Un(best, l.t > 0.72 ? Pt(l.h + 1, RAMP.frost, { t: 1 }) : Pt(l.h, RAMP.rimeFlesh, { t: l.t > 0.4 ? 0 : 1 }));
+    // Eiszähne an der Innenkante der Finger
+    for (const k of [0.35, 0.6]) {
+      const i = Math.min(f.length - 2, Math.floor(k * 2)),
+        t = k * 2 - i,
+        x = f[i][0] + (f[i + 1][0] - f[i][0]) * t,
+        y = f[i][1] + (f[i + 1][1] - f[i][1]) * t,
+        s = x < 0 ? 1 : -1;
+      best = Un(best, rimeNeedle(u, v, x, y, x + s * 0.22, y + 0.08, 0.05, 10));
+    }
+  }
+  // Handballen: Schwarzeis-Platten, Fugen mit Reif, ein Lichtriss quer darüber (Schwachstelle)
+  const palm = ell(u, v, 0, -0.38, 0.62, 0.48, 12);
+  if (palm) {
+    const c = artCell(u, v, 0.3, 9);
+    let px;
+    if (artSegD(u, v, -0.4, -0.6, 0.25, -0.2) < 0.045) px = Pt(palm + 1, RAMP.frost, { t: 2 });
+    else if (c.e < 0.03) px = Pt(palm - 0.5, RAMP.frost, { t: -1 });
+    else px = Pt(palm + c.e * 2, RAMP.rime, { t: c.id > 0.6 ? 1 : 0 });
+    best = Un(best, px);
+  }
+  // Eisdornen auf dem Rücken
+  best = Un(best, rimeNeedle(u, v, -0.35, -0.6, -0.6, -0.98, 0.07, 14));
+  best = Un(best, rimeNeedle(u, v, 0.05, -0.75, 0.0, -1, 0.06, 14));
+  best = Un(best, rimeNeedle(u, v, 0.4, -0.55, 0.62, -0.92, 0.06, 14));
+  return best;
+};
+SP.en_crabClawK = mkSpr(32, 32, rimeClaw(0));
+SP.en_crabClawOpenK = mkSpr(32, 32, rimeClaw(1));
 
 /**
  * Erfrorene Brocken (Trümmer beim Abschuss): blaues Fleisch mit einer Kante aus Eis, in zwei Formen ein Rest

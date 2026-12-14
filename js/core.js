@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.3';
+const VERSION = '0.6.4';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.3';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.4',
+    date: '2026-12-14',
+    title: 'Die Krabbe gräbt sich ein',
+    notes: [
+      'Die Gletscherkrabbe kämpft jetzt mit ihren Scheren: Die eine fegt einen Fächer aus Eissplittern übers Feld, die andere stößt sie mitten auf euch herab. Erst wenn eine Schere bricht, klafft ihr Panzer auf.',
+      'Angeschlagen taucht sie ins Eis. Ein Riss jagt euch durch den Boden, bis sie genau unter euch hervorbricht, und am Ende rast sie in blinder Wut quer durch den Schweif. Wo ihre Scheren aufschlagen, wachsen Eissäulen aus dem Boden.',
+      'Packt sie einen von euch, beginnt ein Wettlauf: Das Eis um das Schiff wird dicker, und nur ein schneller Treffer des Partners ins offene Herz sprengt den Griff.'
+    ]
+  },
   {
     v: '0.6.3',
     date: '2026-12-14',

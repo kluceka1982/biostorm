@@ -110,6 +110,10 @@ window.BIOSTORM_ASSETS = {
     en_cometK: { file: 'sprites/enemy_cometchunk_frozen.png', frames: 1 },
     en_crabK: { file: 'sprites/miniboss_glaciercrab_frozen.png', frames: 1 },
     en_crabOpenK: { file: 'sprites/miniboss_glaciercrab_open_frozen.png', frames: 1 },
+    en_crabBodyK: { file: 'sprites/miniboss_glaciercrab_body_frozen.png', frames: 1 },
+    en_crabBodyOpenK: { file: 'sprites/miniboss_glaciercrab_body_open_frozen.png', frames: 1 },
+    en_crabClawK: { file: 'sprites/miniboss_glaciercrab_claw_frozen.png', frames: 1 },
+    en_crabClawOpenK: { file: 'sprites/miniboss_glaciercrab_claw_open_frozen.png', frames: 1 },
     // Schmiededämonen: Variante der Gegner in der Glutschmiede (js/smeltart.js)
     segF: { file: 'sprites/enemy_worm_segment_forge.png', frames: 1 },
     headF: { file: 'sprites/enemy_worm_head_forge.png', frames: 1 },

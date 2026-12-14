@@ -6,8 +6,8 @@
      machen ein Schiff zwei Sekunden lang träge), Spiegelkristalle (werfen Schüsse zurück, solange sie glänzen),
      Kometenbrocken (zerfallen beim Abschuss in drei Splitter)
    - Ereignis Eissturm: Schneetreiben nimmt Sicht, Eiszapfen stürzen nach kurzer Vorwarnung senkrecht herab
-   - Mini-Boss Gletscherkrabbe: huscht unter einen Piloten, hebt die Scheren, schlägt zu und klappt dabei
-     den Panzer auf (nur dann verwundbar)
+   - Mini-Boss Gletscherkrabbe (ab v0.6.2 in drei Akten): erst die Scheren brechen (Frostfächer, Zangenstoß), dann
+     gräbt sie sich ein und jagt mit einem Riss, am Ende rast sie im Krabbengang; ihr Schlag lässt Eissäulen wachsen
    - Boss Kryokoloss: Ein Eispanzer schützt den Kern. Er taut nur unter Hitze: Verbundschuss beider Piloten
      (solo der Ladeschuss) heizt kräftig, normale Schüsse kaum. Zwei Frostdüsen kühlen nach und verkürzen das
      Zeitfenster; zerstört man sie, bleibt der Kern länger offen. Keine Text-Hinweise: Glühen, Tropfen, Klänge.
@@ -295,10 +295,7 @@ SEC_EXT.push({
       if (G.eb.length < waveShotCap() + 6) eShot(e.x, e.y + 8, Math.atan2(p.y - e.y, p.x - e.x), waveShotSpeed() * 1.1);
       return true;
     }
-    if (e.k == 'crab' && !(e.open > 0)) {
-      clink(bl);
-      return true;
-    }
+    if (e.k == 'crab') return crabHit(e, bl); // Scheren und Panzer (unten bei der Gletscherkrabbe)
     return false;
   },
 
@@ -353,9 +350,7 @@ SEC_EXT.push({
         gxImg(nestSpr('en_comet').img, x - SP.en_comet.w / 4, y - SP.en_comet.h / 4, { w: SP.en_comet.w / 2, h: SP.en_comet.h / 2 });
         return true;
       case 'crab':
-        if (e.ph == 'raise' && ((tt * 14) | 0) % 2) gxGlow(x, y + 10, 22, '#ffffff', 0.5);
-        if (e.open > 0) gxGlow(x, y + 2, 20, '#ff7a4a', 0.55 + 0.2 * Math.sin(tt * 8));
-        spr(e.open > 0 ? nestSpr('en_crabOpen') : S, e.x, e.y, { sh: 8, fl });
+        crabDraw(e, x, y, S, fl);
         return true;
     }
     return false;
@@ -391,7 +386,16 @@ SEC_EXT.push({
   /** Mini-Boss Gletscherkrabbe. */
   mini(th) {
     if (th != 'ice') return false;
-    G.en.push(mkE('crab', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, tx: W / 2, open: 0, fireT: 1.5, callT: 8, mini: 1 }));
+    // hx: Trefferkörper als liegende Kapsel, damit die abgesetzten Scheren (crabClawPos) mit drin liegen
+    const e = mkE('crab', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, tx: W / 2, open: 0, fireT: 1.5, callT: 8, mini: 1 });
+    Object.assign(e, { act: 1, seq: 0, hx: 14 });
+    // Zu zweit nur duoHp-fache Energie statt COOP_HP (js/coop.js): drei Akte mit Aktschwellen tragen den Kampf schon
+    if (G.players.length > 1) {
+      e.hp *= CRAB.duoHp;
+      e.max = e.hp; // so rechnet sectorMini nicht noch einmal COOP_HP drauf
+    }
+    crabClawsInit(e);
+    G.en.push(e);
     return true;
   },
 
@@ -423,6 +427,16 @@ SEC_EXT.push({
   },
   reset() {
     G.fz = [];
+  },
+
+  /** Unter den Hindernissen: Riss der eingegrabenen Gletscherkrabbe im Eis. */
+  below() {
+    for (const e of G.en) if (e.k == 'crab' && !e.dead && e.ck) crabDrawCrack(e);
+  },
+
+  /** Bot-Gefahr (tools/balance.mjs): Hervorbrechen und Zangenstoß der Gletscherkrabbe. */
+  botDanger(x, y) {
+    return crabBotDanger(x, y);
   },
 
   /** Über allem: Frostnetze, vereiste Schiffe, Schneetreiben und Eiszapfen des Eissturms. */
@@ -462,47 +476,569 @@ SEC_EXT.push({
   }
 });
 
-/* ---------- Mini-Boss Gletscherkrabbe ---------- */
+/* ---------- Mini-Boss Gletscherkrabbe (ab v0.6.2 in drei Akten) ----------
+
+   Akt 1 "Scheren": Der Panzer bleibt zu. Die beiden Scheren sind eigene Ziele: die linke fegt einen Fächer aus
+   Eissplittern übers Feld, die rechte stößt die ganze Krabbe auf einen Piloten herab (Zangenstoß). Bricht eine
+   Schere, klafft der Panzer kurz auf (beide gebrochen: lange); verfehlt der Zangenstoß, stecken die Scheren im Eis
+   und der Panzer steht ebenfalls offen. Gebrochene Scheren wachsen nach.
+   Akt 2 "Eingraben" (ab CRAB.act2 der Energie): Sie taucht ins Eis, ein Riss jagt einen Piloten, kommt zur Ruhe,
+   glüht auf, und die Krabbe bricht dort mit einem Splitterring hervor. Danach steckt sie offen fest.
+   Akt 3 "Wut" (ab CRAB.act3): Krabbengang quer übers Feld, dabei regnen Eissplitter aus den Scheren; am Ende keucht
+   sie mit offenem Panzer. Dazwischen weiter Eingraben und Schlag.
+   In jedem Akt: Schlag mit erhobenen Scheren (Splitterring), aus dem Eissäulen wachsen. Die Säulen sind Felsen in
+   G.ob (pil: 1), schlucken Schüsse, versperren den Weg und zerbrechen, wenn die Krabbe hindurchstürmt.
+   Koop-Griff beim Schlag (zu zweit): js/coop.js, coopUpdCrab. Keine Texte: Leuchten, Risse, Klänge. */
 
 /**
- * Huscht unter den nächsten Piloten (2,2 s), hebt die Scheren (0,7 s Leuchten als Warnung), schlägt zu:
- * Ring aus Eissplittern, Panzer 1,8 s offen (nur dann verwundbar). Zwischendurch Scherenschüsse und alle 8 s
- * zwei Splitterdrohnen als Begleitung.
+ * Werte der Gletscherkrabbe. Zeiten in s, Wege in Logikpixeln, Geschwindigkeiten in px/s.
+ * duoHp: Energie zu zweit (statt COOP_HP). act2/act3: Anteil der Energie, ab dem der nächste Akt beginnt. clawHp: Energie einer Schere (zu zweit clawDuo-fach),
+ * regrow: so lange bis eine gebrochene Schere nachwächst. openBreak/openBoth: Panzer offen nach einer bzw. beiden
+ * gebrochenen Scheren. move: Zeit zwischen zwei Angriffen (je Akt). fan*: Frostfächer (Zahl, Dauer, Bogen).
+ * lunge*: Zangenstoß (Warnung, Tempo, tiefster Punkt, offen nach Fehlstoß). crack*: Rissjagd (Tempo, längste Dauer,
+ * Warnung am Ziel), stuck: offen nach dem Hervorbrechen. dash*: Krabbengang (Warnung, Tempo, Takt der Splitter),
+ * pant: offen danach. pil*: Eissäulen (je Schlag, höchstens gleichzeitig, Radius, Wachsdauer).
  */
+const CRAB = {
+  duoHp: 2,
+  act2: 0.62,
+  act3: 0.28,
+  clawHp: 11,
+  clawDuo: 2,
+  clawDx: 40,
+  clawDy: 30,
+  clawR: 17,
+  regrow: 10,
+  openBreak: 2.4,
+  openBoth: 4.2,
+  move: [2.0, 1.6, 1.2],
+  raise: 0.7,
+  slam: 1.2,
+  fanWarn: 0.55,
+  fanN: 11,
+  fanT: 1.1,
+  fanArc: 2.2,
+  lungeWarn: 0.75,
+  lungeV: 560,
+  lungeLow: H - 190,
+  lungeStuck: 1.7,
+  lungeBack: 240,
+  dig: 0.7,
+  crackV: 250,
+  crackT: 2.0,
+  crackWarn: 0.8,
+  stuck: 2.2,
+  climb: 260,
+  dashWarn: 0.6,
+  dashV: 440,
+  dashDrop: 0.11,
+  pant: 1.6,
+  pilN: 2,
+  pilMax: 6,
+  pilR: [20, 30],
+  pilGrow: 0.45
+};
+
+/** Angriffsfolge je Akt (wird reihum gespielt; fehlt die nötige Schere, kommt stattdessen der Schlag). */
+const CRAB_SEQ = [
+  ['fan', 'slam', 'lunge', 'fan', 'lunge', 'slam'],
+  ['dig', 'slam', 'fan', 'dig', 'slam', 'lunge'],
+  ['dash', 'slam', 'dig', 'dash', 'slam', 'lunge']
+];
+
+/** Mitte einer Schere (s = 0 links, 1 rechts) in Logikpixeln, passend zur Pose der Krabbe. */
+function crabClawPos(e, s) {
+  const sg = s ? 1 : -1;
+  let dx = CRAB.clawDx,
+    dy = CRAB.clawDy;
+  if (e.ph == 'raise') dy -= 14 * Math.min(1, e.pt / CRAB.raise); // Scheren heben sich
+  else if (e.ph == 'slam' || e.ph == 'stuck' || e.ph == 'lstuck') dy += 8; // im Eis verkeilt
+  else if (e.ph == 'fan' && !s) {
+    // Frostfächer: die linke Schere schwenkt von außen nach innen mit
+    const k = e.pt < 0 ? 0 : Math.min(1, e.pt / CRAB.fanT);
+    dx += 10 * Math.cos(k * Math.PI);
+    dy += 12 * Math.sin(k * Math.PI);
+  } else if (e.ph == 'lwarn' || e.ph == 'lunge') {
+    dx -= 10; // Zangen nach vorn zusammengezogen
+    dy += 10;
+  }
+  return [e.x + sg * dx, e.y + dy];
+}
+
+/** Lebt die Schere s gerade? */
+const crabClawOn = (e, s) => e.cl && e.cl[s] > 0;
+
+/** Akt der Krabbe nach Energie (1–3). */
+const crabAct = e => (!e.max || e.hp > e.max * CRAB.act2 ? 1 : e.hp > e.max * CRAB.act3 ? 2 : 3);
+
+/** Beide Scheren mit voller Energie anlegen (zu zweit clawDuo-fach). */
+function crabClawsInit(e) {
+  const hp = CRAB.clawHp * (coopDuo() ? CRAB.clawDuo : 1);
+  e.cl = [hp, hp];
+  e.re = [0, 0];
+  e.cf = [0, 0];
+}
+
+/** Nächsten Angriff wählen und beginnen (aus der Phase 'move'). */
+function crabNext(e) {
+  const seq = CRAB_SEQ[e.act - 1];
+  let k = seq[e.seq++ % seq.length];
+  // Ohne linke Schere kein Fächer, ohne rechte kein Zangenstoß: dann eben der Schlag
+  if (k == 'fan' && !crabClawOn(e, 0)) k = 'slam';
+  if (k == 'lunge' && !crabClawOn(e, 1)) k = 'slam';
+  e.pt = 0;
+  if (k == 'slam') {
+    e.ph = 'raise';
+    sfx('charge');
+  } else if (k == 'fan') {
+    e.ph = 'fan';
+    e.pt = -CRAB.fanWarn; // negative Zeit = Warnung (Schere glüht)
+    e.fanN = 0;
+    sfx('charge');
+  } else if (k == 'lunge') {
+    // Ziel merken: dorthin stößt sie gleich, die Bahn glimmt vorher auf
+    const p = target(e.x, e.y);
+    e.ph = 'lwarn';
+    e.lx = clamp(p.x, 110, W - 110);
+    e.ly = clamp(p.y - 40, e.y + 60, CRAB.lungeLow);
+    e.lhit = 0;
+    sfx(sfxHas('scrape') ? 'scrape' : 'charge');
+  } else if (k == 'dig') {
+    e.ph = 'dig';
+    sfx(sfxHas('crack') ? 'crack' : 'charge');
+    pfxNet('burst', e.x, e.y + 10, 1, '#bfefff');
+  } else {
+    e.ph = 'dwarn';
+    e.dir = e.x < W / 2 ? 1 : -1; // zur weiter entfernten Seite
+    sfx(sfxHas('scrape') ? 'scrape' : 'charge');
+  }
+}
+
+/** Eissäulen aus dem Boden wachsen lassen (beim Schlag und beim Hervorbrechen), nie direkt auf einem Piloten. */
+function crabPillars(e, n) {
+  let have = G.ob.filter(b => b.pil).length;
+  for (let i = 0; i < n && have < CRAB.pilMax; i++) {
+    for (let tries = 0; tries < 8; tries++) {
+      const r = R(CRAB.pilR[0], CRAB.pilR[1]),
+        x = clamp(e.x + R(-1, 1) * 230, 90, W - 90),
+        y = R(Math.min(e.y + 110, H - 200), H - 130);
+      const free =
+        G.players.every(p => !alive(p) || Math.hypot(p.x - x, p.y - y) > r + 60) &&
+        G.ob.every(b => !b.pil || Math.hypot(b.x - x, b.y - y) > b.r0 + r + 30);
+      if (!free) continue;
+      G.ob.push({ k: 'rock', x, y, r: 1, r0: r, gr: 0, pil: 1, th: 'ice', sd: (Math.random() * 1000) | 0 });
+      pfxNet('burst', x, y, 0.5, '#bfefff');
+      have++;
+      break;
+    }
+  }
+}
+
+/** Säulen wachsen hoch; stürmt die Krabbe hindurch (Zangenstoß, Krabbengang, Hervorbrechen), zerbrechen sie. */
+function crabPillarUpd(e, dt, smash) {
+  for (const b of G.ob) {
+    if (!b.pil || b.dead) continue;
+    b.gr = Math.min(1, b.gr + dt / CRAB.pilGrow);
+    b.r = Math.max(1, b.r0 * b.gr);
+    if (smash && Math.abs(b.x - e.x) < b.r + 60 && Math.abs(b.y - e.y) < b.r + 40) {
+      b.dead = 1;
+      explode(b.x, b.y, 14, '#bfefff', 0, 'rime');
+      sfx('crack');
+    }
+  }
+}
+
+/** Gletscherkrabbe pro Bild (nach dem Koop-Teil, der den Griff übernimmt). */
 function updCrab(e, dt) {
   e.t += dt;
   e.pt += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
   if (e.open > 0) e.open -= dt;
-  if (e.ph == 'move') {
-    if (e.pt < 0.1) e.tx = clamp(target(e.x, e.y).x, 120, W - 120);
-    e.x += clamp(e.tx - e.x, -170 * dt, 170 * dt);
-    if ((e.fireT -= dt) <= 0) {
-      e.fireT = 1.4 / bal().fire + 0.6;
-      waveAim(e, 0.22, 2);
+  if (!e.cl) crabClawsInit(e);
+  for (let s = 0; s < 2; s++) e.cf[s] = Math.max(0, e.cf[s] - dt);
+  // Gebrochene Scheren wachsen nach (in Akt 2 und 3 sofort: Wut)
+  for (let s = 0; s < 2; s++) {
+    if (e.cl[s] > 0) continue;
+    if ((e.re[s] -= dt) <= 0 || e.act > 1) {
+      e.cl[s] = CRAB.clawHp * (coopDuo() ? CRAB.clawDuo : 1);
+      sfx(sfxHas('regrow') ? 'regrow' : 'freeze');
+      const [cx, cy] = crabClawPos(e, s);
+      pfxNet('burst', cx, cy, 0.5, '#bfefff');
     }
-    if (e.pt > 2.2) {
-      e.ph = 'raise';
-      e.pt = 0;
-      sfx('charge');
-    }
-  } else if (e.ph == 'raise') {
-    if (e.pt > 0.7) {
-      e.ph = 'slam';
-      e.pt = 0;
-      e.open = 1.8;
-      sfx('crack');
-      pfxNet('burst', e.x, e.y + 20, 1, '#bfefff');
-      ring(e.x, e.y + 20, 10 + Math.floor(lvStep() * 2), 115, e.t);
-    }
-  } else if (e.pt > 1.8) {
-    e.ph = 'move';
-    e.pt = 0;
   }
-  if ((e.callT -= dt) <= 0) {
+  // Aktwechsel sofort, auch mitten im Angriff: Aufbrüllen, Splitterring, Panzer zu. Ein einzelnes offenes Fenster
+  // überspringt nie einen ganzen Akt (Energie bleibt knapp unter der Schwelle des nächsten Akts stehen).
+  if (crabAct(e) > e.act) {
+    e.hp = Math.max(e.hp, e.max * (e.act == 1 ? CRAB.act2 : CRAB.act3) * 0.98);
+    e.act++;
+    crabToMove(e);
+    e.seq = 0;
+    e.open = 0;
+    sfx('bossRoar');
+    addShake(4);
+    pfxNet('burst', e.x, e.y, 1.4, '#e8f8ff');
+    ring(e.x, e.y + 10, 12 + e.act * 2, waveShotSpeed() * 0.9, R(0, 1));
+  }
+  const smash = e.ph == 'lunge' || e.ph == 'dash' || e.ph == 'burst';
+  crabPillarUpd(e, dt, smash);
+  const shotV = waveShotSpeed();
+
+  switch (e.ph) {
+    case 'move': {
+      // Folgt dem nächsten Piloten oben im Feld, Dreierschuss aus den Scheren
+      e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
+      if (e.pt < 0.1) e.tx = clamp(target(e.x, e.y).x, 120, W - 120);
+      e.x += clamp(e.tx - e.x, -170 * dt, 170 * dt);
+      if ((e.fireT -= dt) <= 0) {
+        e.fireT = (1.4 / bal().fire + 0.6) / (1 + 0.25 * (e.act - 1));
+        waveAim(e, 0.22, 3);
+      }
+      if (e.pt > CRAB.move[e.act - 1] && e.y > e.ty - 20) crabNext(e);
+      break;
+    }
+    case 'raise':
+      if (e.pt > CRAB.raise) {
+        e.ph = 'slam';
+        e.pt = 0;
+        sfx('crack');
+        pfxNet('burst', e.x, e.y + 20, 1, '#bfefff');
+        ring(e.x, e.y + 20, 10 + Math.floor(lvStep() * 2) + e.act * 2, 115, e.t);
+        crabPillars(e, CRAB.pilN);
+      }
+      break;
+    case 'slam':
+      if (e.pt > CRAB.slam) crabToMove(e);
+      break;
+    case 'fan':
+      // Frostfächer: nach der Warnung fegt die linke Schere einen Bogen aus Splittern von außen nach innen
+      if (e.pt >= 0 && crabClawOn(e, 0)) {
+        const want = Math.min(CRAB.fanN, Math.floor((e.pt / CRAB.fanT) * CRAB.fanN) + 1);
+        const [cx, cy] = crabClawPos(e, 0);
+        while (e.fanN < want) {
+          const k = e.fanN / (CRAB.fanN - 1),
+            a = Math.PI / 2 + CRAB.fanArc / 2 - k * CRAB.fanArc; // links unten nach rechts unten
+          eShot(cx, cy, a, shotV * 1.05);
+          eShot(cx, cy, a + 0.08, shotV * 0.8);
+          e.fanN++;
+        }
+      }
+      if (e.pt > CRAB.fanT + 0.3 || (e.pt >= 0 && !crabClawOn(e, 0))) crabToMove(e);
+      break;
+    case 'lwarn':
+      // Zangenstoß angekündigt: sie richtet sich über dem Ziel aus, die Bahn glimmt (Zeichnen)
+      e.x += clamp(e.lx - e.x, -260 * dt, 260 * dt);
+      if (e.pt > CRAB.lungeWarn) {
+        e.ph = 'lunge';
+        e.pt = 0;
+        sfx(sfxHas('dash') ? 'dash' : 'crack');
+      }
+      break;
+    case 'lunge': {
+      // Herabstoßen; wer getroffen wird, merkt sich die Krabbe (dann kein Fehlstoß)
+      e.y = Math.min(e.ly, e.y + CRAB.lungeV * dt);
+      for (const p of G.players) if (alive(p) && enDist2(e, p.x, p.y) < (e.r + 14) ** 2) e.lhit = 1;
+      if (e.y >= e.ly) {
+        e.pt = 0;
+        sfx('crack');
+        pfxNet('burst', e.x, e.y + 24, 1, '#bfefff');
+        if (e.lhit) {
+          e.ph = 'back'; // getroffen: sofort zurück
+        } else {
+          // Fehlstoß: Scheren stecken im Eis, Panzer klafft auf
+          e.ph = 'lstuck';
+          e.open = CRAB.lungeStuck;
+          sfx('open');
+        }
+      }
+      break;
+    }
+    case 'lstuck':
+      if (e.pt > CRAB.lungeStuck) {
+        e.ph = 'back';
+        e.pt = 0;
+      }
+      break;
+    case 'back':
+    case 'climb':
+      // Zurück nach oben (nach Zangenstoß bzw. Hervorbrechen)
+      e.y -= (e.ph == 'back' ? CRAB.lungeBack : CRAB.climb) * dt;
+      if (e.y <= e.ty) {
+        e.y = e.ty;
+        crabToMove(e);
+      }
+      break;
+    case 'dig':
+      // Taucht ins Eis (Zeichnen: sinkt und verblasst), dann läuft der Riss los
+      if (e.pt > CRAB.dig) {
+        e.ph = 'crack';
+        e.pt = 0;
+        e.hid = 1;
+        e.ck = [[e.x, e.y]];
+        e.cx = e.x;
+        e.cy = e.y;
+      }
+      break;
+    case 'crack': {
+      // Rissjagd: die Spitze folgt dem nächsten Piloten mit begrenzter Wendigkeit
+      const p = target(e.cx, e.cy),
+        ty = clamp(p.y, 140, H - 150),
+        a = Math.atan2(ty - e.cy, p.x - e.cx);
+      const turn = Math.atan2(Math.sin(a - e.ca), Math.cos(a - e.ca)); // kürzester Winkel zum Ziel
+      e.ca = e.ca == null ? a : e.ca + clamp(turn, -3 * dt, 3 * dt);
+      const d = Math.hypot(p.x - e.cx, ty - e.cy);
+      if (d > 8) {
+        e.cx = clamp(e.cx + Math.cos(e.ca) * CRAB.crackV * dt, 90, W - 90);
+        e.cy = clamp(e.cy + Math.sin(e.ca) * CRAB.crackV * dt, 120, H - 150);
+      }
+      const last = e.ck[e.ck.length - 1];
+      if (Math.hypot(last[0] - e.cx, last[1] - e.cy) > 14) {
+        e.ck.push([e.cx, e.cy]);
+        if (e.ck.length > 40) e.ck.shift();
+      }
+      if (e.pt > CRAB.crackT || d < 20) {
+        e.ph = 'cwarn';
+        e.pt = 0;
+        sfx('charge');
+      }
+      break;
+    }
+    case 'cwarn':
+      // Der Riss steht still und glüht auf: gleich bricht sie hervor
+      if (e.pt > CRAB.crackWarn) {
+        e.ph = 'burst';
+        e.pt = 0;
+        e.hid = 0;
+        e.x = e.cx;
+        e.y = e.cy;
+        e.ck = null;
+        sfx('crack');
+        sfx('boom');
+        addShake(3);
+        pfxNet('burst', e.x, e.y, 1.3, '#e8f8ff');
+        ring(e.x, e.y, 10 + e.act * 2, shotV * 0.85, R(0, 1));
+        crabPillars(e, 1);
+      }
+      break;
+    case 'burst':
+      // Kurz nach dem Hervorbrechen: Panzer klafft, sie steckt fest
+      if (e.pt > 0.25) {
+        e.ph = 'stuck';
+        e.pt = 0;
+        e.open = CRAB.stuck;
+        sfx('open');
+      }
+      break;
+    case 'stuck':
+      if (e.pt > CRAB.stuck) {
+        e.ph = 'climb';
+        e.pt = 0;
+      }
+      break;
+    case 'dwarn':
+      // Krabbengang angekündigt: Beine scharren, sie duckt sich
+      if (e.pt > CRAB.dashWarn) {
+        e.ph = 'dash';
+        e.pt = 0;
+        e.dropT = 0;
+        sfx(sfxHas('dash') ? 'dash' : 'crack');
+      }
+      break;
+    case 'dash': {
+      // Quer übers Feld; aus beiden Scheren rieseln Eissplitter nach unten
+      e.x += e.dir * CRAB.dashV * dt;
+      if ((e.dropT -= dt) <= 0) {
+        e.dropT = CRAB.dashDrop;
+        for (let s = 0; s < 2; s++) {
+          const [cx, cy] = crabClawPos(e, s);
+          if (G.eb.length < waveShotCap() + 10) eShot(cx, cy, Math.PI / 2 + R(-0.12, 0.12), shotV * 0.75);
+        }
+      }
+      if ((e.dir > 0 && e.x > W - 100) || (e.dir < 0 && e.x < 100)) {
+        e.x = clamp(e.x, 100, W - 100);
+        e.ph = 'pant';
+        e.pt = 0;
+        e.open = CRAB.pant;
+        sfx('open');
+        pfxNet('burst', e.x, e.y + 10, 0.7, '#bfefff');
+      }
+      break;
+    }
+    case 'pant':
+      if (e.pt > CRAB.pant) crabToMove(e);
+      break;
+    case 'stun':
+      // Nach dem gesprengten Koop-Griff (js/coop.js): taumelt mit offenem Panzer
+      if (e.pt > COOP_MINI.crab.stagger) crabToMove(e);
+      break;
+    default:
+      crabToMove(e);
+  }
+  // Begleitung: alle 8 s zwei Splitterdrohnen (nicht, solange sie im Eis steckt)
+  if ((e.callT -= dt) <= 0 && !e.hid) {
     e.callT = 8;
     for (const s of [-1, 1]) G.en.push(mkE('shard', { x: W / 2 + s * 260, y: -20, ty: R(90, 120), st: 0, t: 0 }));
   }
+}
+
+/* ---------- Gletscherkrabbe zeichnen (ändert keinen Zustand: Schatten und Boss-Bühne zeichnen sie mehrfach) ---------- */
+
+/**
+ * Krabbe mit abgesetzten Scheren: Leib ohne Scheren, darüber Arme und Scheren (rechte gespiegelt), dazu die
+ * Warnungen der Angriffe als feste Pixel (auch bei "Klassisch") und bei "Modern" mit Licht.
+ * x, y in Spielpixeln, S = altes Bild mit Scheren (Rückfall, falls die Teilbilder fehlen).
+ */
+function crabDraw(e, x, y, S, fl) {
+  const open = e.open > 0,
+    body = nestSpr(open ? 'en_crabBodyOpen' : 'en_crabBody');
+  if (!body || !e.cl) {
+    // Rückfall: altes Bild in einem Stück
+    if (open) gxGlow(x, y + 2, 20, '#ff7a4a', 0.55 + 0.2 * Math.sin(tt * 8));
+    spr(open ? nestSpr('en_crabOpen') : S, e.x, e.y, { sh: 8, fl });
+    return;
+  }
+  const blink = ((tt * 14) | 0) % 2;
+  // Eingraben: sinkt ein und verblasst
+  const sinkK = e.ph == 'dig' ? clamp(e.pt / CRAB.dig, 0, 1) : 0,
+    a = 1 - sinkK,
+    sy = sinkK * 8;
+  // Zangenstoß angekündigt: Bahn aus Eiskristallen bis zum Einschlag
+  if (e.ph == 'lwarn') {
+    const y1 = lx(e.ly) + 16;
+    for (let yy = y + 20; yy < y1; yy += 6) {
+      gxRect(snap(x - 14) - 1, snap(yy), 2, 2, '#e8f8ff', blink ? 0.9 : 0.5);
+      gxRect(snap(x + 14) - 1, snap(yy), 2, 2, '#e8f8ff', blink ? 0.9 : 0.5);
+    }
+    gxRing(x, y1, 16, 7, '#e8f8ff', 0.6 + 0.3 * blink);
+  }
+  // Krabbengang angekündigt: Beine glühen auf
+  if (e.ph == 'dwarn' && blink) for (const s of [-1, 1]) gxRing(x + s * 30, y + 2, 6, 4, '#ffffff', 0.8);
+  if (e.ph == 'raise' && blink) gxGlow(x, y + 10, 22, '#ffffff', 0.5);
+  if (open) gxGlow(x, y + 2, 20, '#ff7a4a', 0.55 + 0.2 * Math.sin(tt * 8));
+  // Leib
+  if (a < 1) gxImg(body.img, x - (body.w >> 1), y - (body.h >> 1) + sy, { a });
+  else spr(body, e.x, e.y, { sh: 8, fl });
+  // Arme und Scheren
+  const spread = e.ph == 'raise' || e.ph == 'lwarn' || e.ph == 'dwarn' || (e.ph == 'fan' && e.pt < 0);
+  for (let s = 0; s < 2; s++) {
+    const sg = s ? 1 : -1,
+      ax = x + sg * 11,
+      ay = y + 7 + sy;
+    if (!crabClawOn(e, s)) {
+      // Stumpf; das nachwachsende Eis glimmt immer heller
+      const k = e.re ? 1 - clamp(e.re[s] / CRAB.regrow, 0, 1) : 0;
+      gxCircle(ax + sg * 3, ay + 3, 2.5, '#3a4a5e', a);
+      gxCircle(ax + sg * 4, ay + 4, 1 + 3 * k, '#bfefff', (0.3 + 0.5 * k) * a);
+      continue;
+    }
+    const [cxL, cyL] = crabClawPos(e, s),
+      cx = lx(cxL),
+      cy = lx(cyL) + sy,
+      C = nestSpr(spread ? 'en_crabClawOpen' : 'en_crabClaw');
+    gxLine(ax, ay, cx, cy - 4, 3, '#2c3a4c', a); // Arm aus erfrorenem Fleisch
+    gxLine(ax, ay - 1, cx, cy - 5, 1, '#6f87a3', a * 0.8);
+    // Warnung des Frostfächers an der linken Schere
+    if (!s && e.ph == 'fan' && e.pt < 0) {
+      gxRing(cx, cy, 10, 9, '#e8f8ff', blink ? 0.9 : 0.4);
+      gxGlow(cx, cy, 16, '#bfefff', 0.6);
+    }
+    if (e.ph == 'lwarn') gxGlow(cx, cy, 12, '#ffffff', 0.5 * blink);
+    if (a >= 1) gxImg(C.sh, cx - (C.w >> 1) + 5, cy - (C.h >> 1) + 8, { flip: !!s });
+    gxImg(C.img, cx - (C.w >> 1), cy - (C.h >> 1), { flip: !!s, a });
+    if ((e.cf && e.cf[s] > 0) || fl) gxImg(C.wh, cx - (C.w >> 1), cy - (C.h >> 1), { flip: !!s, a: 0.65 * a });
+  }
+}
+
+/** Riss im Eis, der einen Piloten jagt; steht er still, glüht die Stelle des Hervorbrechens auf. */
+function crabDrawCrack(e) {
+  const pts = e.ck;
+  for (let i = 1; i < pts.length; i++) {
+    const k = i / pts.length,
+      x0 = lx(pts[i - 1][0]),
+      y0 = lx(pts[i - 1][1]),
+      x1 = lx(pts[i][0]),
+      y1 = lx(pts[i][1]);
+    gxLine(x0, y0, x1, y1, 2, '#0e1622', 0.8); // dunkle Spalte
+    gxLine(x0, y0 - 1, x1, y1 - 1, 1, '#bfefff', 0.25 + 0.55 * k); // Reif an der Kante, zur Spitze heller
+  }
+  const x = lx(e.cx),
+    y = lx(e.cy);
+  if (e.ph == 'cwarn') {
+    // Gleich bricht sie hervor: Ring zieht sich zusammen, Eisbrocken heben sich
+    const k = clamp(e.pt / CRAB.crackWarn, 0, 1),
+      blink = ((tt * 16) | 0) % 2;
+    gxRing(x, y, 34 - 18 * k, 22 - 12 * k, '#e8f8ff', 0.5 + 0.4 * blink);
+    gxRing(x, y, 36, 24, '#bfefff', 0.3);
+    for (let j = 0; j < 6; j++) {
+      const an = (j / 6) * TAU + j;
+      gxRect(snap(x + Math.cos(an) * 20) - 1, snap(y + Math.sin(an) * 13 - 3 * k) - 1, 2, 2, '#e8f8ff', 0.8);
+    }
+    gxGlow(x, y, 30, '#bfefff', 0.4 + 0.4 * k);
+  } else {
+    gxRect(snap(x) - 1, snap(y) - 1, 3, 3, '#e8f8ff', 0.9);
+    gxGlow(x, y, 10, '#bfefff', 0.5);
+  }
+}
+
+/** Zurück in die Grundphase. */
+function crabToMove(e) {
+  e.ph = 'move';
+  e.pt = 0;
+  e.hid = 0;
+}
+
+/**
+ * Treffer an der Krabbe: Scheren nehmen Schaden (nur in Akt 1, danach ist ihr Eis zu dick), der Leib nur bei
+ * offenem Panzer. true = Schuss verbraucht.
+ */
+function crabHit(e, bl) {
+  if (!e.cl) return false;
+  for (let s = 0; s < 2; s++) {
+    if (!crabClawOn(e, s)) continue;
+    const [cx, cy] = crabClawPos(e, s);
+    if (Math.hypot(bl.x - cx, bl.y - cy) > CRAB.clawR + (bl.r || 4)) continue;
+    if (e.act > 1) {
+      clink(bl);
+      return true;
+    }
+    e.cl[s] -= bl.d;
+    e.cf[s] = 0.08; // Aufblitzen der getroffenen Schere
+    sfx('hit');
+    pfxNet('hit', bl.x, bl.y);
+    if (e.cl[s] <= 0) crabClawBreak(e, s);
+    return true;
+  }
+  if (e.open > 0) return false;
+  clink(bl);
+  return true;
+}
+
+/** Schere s bricht ab: Splitter, Panzer klafft auf (beide ab: lange). */
+function crabClawBreak(e, s) {
+  const [cx, cy] = crabClawPos(e, s);
+  e.cl[s] = 0;
+  e.re[s] = CRAB.regrow;
+  explode(cx, cy, 18, '#bfefff', 0, 'rime');
+  sfx('crack');
+  sfx('open');
+  const both = !crabClawOn(e, 1 - s);
+  e.open = Math.max(e.open || 0, both ? CRAB.openBoth : CRAB.openBreak);
+  // Ein laufender Angriff dieser Schere bricht ab
+  if ((s == 0 && e.ph == 'fan') || (s == 1 && e.ph == 'lwarn')) crabToMove(e);
+}
+
+/**
+ * Bot-Gefahr (tools/balance.mjs): die Stelle, an der die Krabbe gleich hervorbricht, und die Bahn des Zangenstoßes.
+ */
+function crabBotDanger(x, y) {
+  let d = 0;
+  for (const e of G.en) {
+    if (e.k != 'crab' || e.dead) continue;
+    if (e.ph == 'crack' || e.ph == 'cwarn') {
+      const q = Math.hypot(x - e.cx, y - e.cy);
+      if (q < 90) d += (90 - q) * 3000;
+    }
+    if ((e.ph == 'lwarn' || e.ph == 'lunge') && Math.abs(x - e.x) < 80 && y > e.y && y < e.ly + 50) d += 2e5;
+  }
+  return d;
 }
 
 /* ---------- Boss Kryokoloss ---------- */

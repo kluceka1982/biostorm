@@ -203,10 +203,21 @@ function playInBrowser(cfg) {
     if (!m) return null;
     const low = H - 110;
     switch (m.k) {
-      case 'crab':
-        // Pilot 1 ist der Köder und fliegt dicht unter die Krabbe (innerhalb der Eiskristall-Linie)
-        if (!duo || p.i || m.ph == 'grip') return null;
-        return [m.x, m.y + COOP_MINI.crab.reachY - 40];
+      case 'crab': {
+        // Gletscherkrabbe (ab v0.6.2, js/frost.js): Zu zweit ist Pilot 1 der Köder und fliegt dicht unter sie
+        // (innerhalb der Eiskristall-Linie), sobald als Nächstes der Schlag kommt; der Partner schießt aufs Herz
+        if (m.ph == 'grip') return null;
+        const seq = CRAB_SEQ[m.act - 1],
+          slamNext = m.ph == 'raise' || (m.ph == 'move' && seq[m.seq % seq.length] == 'slam');
+        if (duo && !p.i && slamNext) return [m.x, m.y + COOP_MINI.crab.reachY - 70];
+        // Akt 1 mit geschlossenem Panzer: unter eine lebende Schere (zu zweit je eine)
+        if (m.act == 1 && !(m.open > 0)) {
+          const on = [0, 1].filter(s => crabClawOn(m, s)),
+            s = on.includes(duo ? p.i : 0) ? (duo ? p.i : 0) : on[0];
+          if (s !== undefined) return [crabClawPos(m, s)[0], low];
+        }
+        return null;
+      }
       case 'mother':
         if (m.open > 0 || m.sacRest > 0) return null;
         // Zu zweit fest je ein Sack; allein erst links, nach dem Treffer im Leuchten nach rechts

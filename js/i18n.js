@@ -1024,6 +1024,13 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Die Krabbe gräbt sich ein': 'The Crab Burrows',
+  'Die Gletscherkrabbe kämpft jetzt mit ihren Scheren: Die eine fegt einen Fächer aus Eissplittern übers Feld, die andere stößt sie mitten auf euch herab. Erst wenn eine Schere bricht, klafft ihr Panzer auf.':
+    'The Glacier Crab now fights with its claws: one sweeps a fan of ice shards across the field, the other drives the whole beast down on top of you. Only when a claw breaks does its shell crack open.',
+  'Angeschlagen taucht sie ins Eis. Ein Riss jagt euch durch den Boden, bis sie genau unter euch hervorbricht, und am Ende rast sie in blinder Wut quer durch den Schweif. Wo ihre Scheren aufschlagen, wachsen Eissäulen aus dem Boden.':
+    'Wounded, it dives into the ice. A crack hunts you through the ground until it bursts out right beneath you, and at the end it charges across the tail in blind rage. Wherever its claws strike, pillars of ice grow from the ground.',
+  'Packt sie einen von euch, beginnt ein Wettlauf: Das Eis um das Schiff wird dicker, und nur ein schneller Treffer des Partners ins offene Herz sprengt den Griff.':
+    'If it seizes one of you, a race begins: the ice around the ship grows thicker, and only a swift hit from the partner into its open heart can break the grip.',
   'Der Zug entgleist': 'The Train Derails',
   'Der Panzerzug schießt jetzt aus jedem Wagen anders: Flammen aus dem Pflug, Mörsergranaten, ein Sperrfeuer und Minen, die übers Deck rutschen.':
     'Every car of the Armored Train now fires its own weapon: flames from the plough, mortar shells, a curtain of fire and mines that skid across the deck.',
