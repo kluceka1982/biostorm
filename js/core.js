@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.14';
+const VERSION = '0.6.16';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.14';
  */
 const CHANGELOG = [
   {
-    v: '0.6.14',
+    v: '0.6.16',
     date: '2026-12-14',
     title: 'Der Spiegel bekommt Risse',
     notes: [
       'Der Spiegelwächter ist jetzt ganz verspiegelt: Jeder Schuss prallt ab und fliegt euch entgegen. Nur seine zwei Facettenlinsen öffnen sich im Takt, während eine Spiegelplatte unter ihm hin- und hergleitet. Trefft beide Linsen von den Flanken aus fast gleichzeitig, und der Spiegel zerspringt. Allein bleibt eine getroffene Linse kurz angeknackst, bis ihr auch die andere erwischt.',
       'Er kämpft in drei Phasen: Erst Prismenfächer, dann bricht er sein Licht in drei Spektralstrahlen, die von den Wänden zurückprallen. Zuletzt birst die Platte zu kreisenden Scherben, und er springt durch Bildfehler. Nur sein Schatten verrät vorher, wo er landet.'
+    ]
+  },
+  {
+    v: '0.6.14',
+    date: '2026-12-14',
+    title: 'Das Netz singt',
+    notes: [
+      'Der Kristallweber kämpft jetzt in drei Phasen: Erst pendelt er an seinen klingenden Fäden, dann webt er ein Netz vor seinen Leib, an dem jeder Schuss abprallt – bis auf eine Masche, die im Takt unter die leuchtende Zinke wandert. Zuletzt reißt ein Faden, er stürzt sich mitten ins Feld und schreit.',
+      'Sein Panzer gibt nur der Stimmgabel nach: Trefft die leuchtende Zinke, links und rechts im Wechsel, und stellt euch dafür auf ihre Seite – zu zweit jeder seine. Wer nur draufhält, kratzt bloß am Kristall.'
     ]
   },
   {
