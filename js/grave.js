@@ -54,13 +54,14 @@ const DARK_EVENT = 0.82,
  * lead: so viele Sekunden zielt er der Bewegung des Piloten voraus; home: so stark (rad/s) dreht der Haken im Flug
  * nach; out: so lange fliegt er höchstens hinaus; grab: Fangradius; spread: Fächerwinkel des Doppelwurfs allein;
  * arm: seitlicher Abstand der beiden Ausleger beim Doppelwurf; grip: Schadensfaktor auf einen Haken, der schon einen
- * Piloten gepackt hat (die Klaue sitzt fest: freischießen dauert, zu zweit hilft das Tauziehen).
+ * Piloten gepackt hat (die Klaue sitzt fest: freischießen dauert, zu zweit hilft das Tauziehen); soloHp: Energiefaktor
+ * allein (Phil spielt Mini-Bosse allein; zu zweit gilt stattdessen COOP_HP aus js/coop.js).
  */
 const TOW_THROW = 430,
   TOW_PULL = 175,
   TOW_DMG = 34,
   TOW_STUN = 2,
-  TOW_CFG = { wait: 1.4, waitHalf: 0.9, aim: 0.75, aimHalf: 0.55, half: 0.5, lead: 0.45, home: 1.6, out: 1.3, grab: 23, spread: 0.3, arm: 16, grip: 0.35 };
+  TOW_CFG = { wait: 1.4, waitHalf: 0.9, aim: 0.75, aimHalf: 0.55, half: 0.5, lead: 0.45, home: 1.6, out: 1.3, grab: 23, spread: 0.3, arm: 16, grip: 0.35, soloHp: 1.5 };
 
 /**
  * Totenadmiral: hp Energie, Geschütze (gunHp, gunRespawn, Abstand der Salven gunT), Scheinwerfer (beamHalf halber
@@ -394,7 +395,9 @@ SEC_EXT.push({
   /** Mini-Boss Abschleppkreuzer. */
   mini(th) {
     if (th != 'grave') return false;
-    G.en.push(mkE('tow', { x: W / 2, y: -60, ty: 110, t: 0, tid: (Math.random() * 1e9) | 0, ph: 'move', pt: 0, fireT: 1.6, callT: 7, stun: 0, mini: 1 }));
+    const e = mkE('tow', { x: W / 2, y: -60, ty: 110, t: 0, tid: (Math.random() * 1e9) | 0, ph: 'move', pt: 0, fireT: 1.6, callT: 7, stun: 0, mini: 1 });
+    if (G.players.length == 1) e.hp *= TOW_CFG.soloHp; // allein zäher (zu zweit COOP_HP in sector.js)
+    G.en.push(e);
     return true;
   },
 
