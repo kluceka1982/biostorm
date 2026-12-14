@@ -13,9 +13,8 @@
      Felsens steht, wird getroffen; auch Gegner und Kugeln im Licht verbrennen.
    - zweites Ereignis Magnetschlinge (EV2.sun): Plasmaschleifen legen sich um die Schiffe und ziehen sich zu.
      Innen fliegt man zäh wie durch Sirup; wer beim Zuschnappen noch drin ist, bekommt einen Schlag.
-   - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Nur mit eingeklappten
-     Flügeln liegt ihr Leib frei. Zu zweit klappt sie ein, wenn ein Pilot dicht unter ihr zwischen Motte und
-     Licht fliegt (Koop-Zug "Schattenwurf" in js/coop.js), allein klappt sie regelmäßig von selbst ein.
+   - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Ab v0.6.11 steht sie
+     samt Koop-Zug "Schattenwurf" und Solo-Ersatz "Felsschatten" in drei Phasen in js/moth.js.
    - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Die Rüssel
      glühen nur, solange er trinkt; ein zerschossener Rüssel lässt ihn würgen und das Sonnenherz liegt offen.
      Danach bündelt er das Licht zu einem kreisenden Brennstrahl. Spiegelflügel werfen Schüsse zurück. Zu zweit
@@ -23,7 +22,7 @@
      Strahl hin und her. In der Wut kommen Eruptionen dazu (Schatten hinter den Schildfelsen suchen).
      Keine Text-Hinweise: Glühen, Lichtpulse in den Rüsseln, Blinken und Klänge.
    - Bonus-Etappe Sonnenwind (BONUS_GAMES.solarwind)
-   Koop-Manöver (Sonnenschirm, Schattenbrücke) stehen in js/coopfly.js, der Koop-Zug der Glutmotte in js/coop.js,
+   Koop-Manöver (Sonnenschirm, Schattenbrücke) stehen in js/coopfly.js, die Glutmotte in js/moth.js,
    Auftritt/Abgang (Tod 'eclipse') in js/bossshow.js, Sprites in js/sectorart.js, Hintergründe in js/backgrounds.js,
    Musik lv8 und Klänge in js/audio.js. Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js).
    Globale Namen beginnen mit sun / SUN_. */
@@ -63,12 +62,6 @@ const SUN_SPOT = { bloom: 2.8, shots: 8 };
 const SUN_SPEW = { charge: 0.7, speed: 230, fuse: 1.1, shards: 5 };
 /** Segelmotte: so viele geschluckte Schüsse speit sie als Fächer zurück. */
 const SUN_SAIL_SWALLOW = 6;
-/**
- * Glutmotte: fold Zeit mit eingeklappten Flügeln beim regelmäßigen Einklappen (allein länger), every Abstand
- * dazwischen (s), swallow geschluckte Schüsse bis zum Glutstaub-Ausbruch, swoop Sturzflug-Tiefe.
- * Werte des Koop-Zugs stehen in COOP_MINI.moth (js/coop.js).
- */
-const SUN_MOTH = { fold: 1.6, foldSolo: 2.6, every: 8, everySolo: 6, swallow: 16, swoopY: 380 };
 
 /**
  * Heliarch: tubeX Ansatz der drei Saugrüssel (Versatz zur Mitte), tubeY Höhe der Rüsselknoten unter dem Leib,
@@ -368,14 +361,11 @@ SEC_EXT.push({
         }
         if (e.y > H + 30 || e.y < -40 || e.x < -30 || e.x > W + 30) e.dead = 1;
         return true;
-      case 'moth':
-        updMoth(e, dt);
-        return true;
     }
     return false;
   },
 
-  /** Segelmotte und Glutmotte: Schüsse von unten schluckt das Sonnensegel. true = Schuss verbraucht. */
+  /** Segelmotte: Schüsse von unten schluckt das Sonnensegel. true = Schuss verbraucht. */
   hit(e, bl) {
     if (e.k == 'sail' && !e.bank && bl.vy < 0) {
       sunSwallow(e, bl);
@@ -383,14 +373,6 @@ SEC_EXT.push({
         // Segel voll: speit einen Fächer aus drei Glutkugeln nach unten
         e.sw = 0;
         if (waveMayFire(e, 3)) for (let j = -1; j <= 1; j++) eShot(e.x, e.y + 8, Math.PI / 2 + j * 0.3, waveShotSpeed());
-      }
-      return true;
-    }
-    if (e.k == 'moth' && e.ph != 'fold') {
-      sunSwallow(e, bl);
-      if (++e.sw >= SUN_MOTH.swallow) {
-        e.sw = 0;
-        sunMothDust(e, 9);
       }
       return true;
     }
@@ -443,9 +425,6 @@ SEC_EXT.push({
         spr(SP.en_scomet, e.x, e.y, { fl: fl || late });
         return true;
       }
-      case 'moth':
-        drawMoth(e, x, y, fl);
-        return true;
     }
     return false;
   },
@@ -485,13 +464,6 @@ SEC_EXT.push({
     return false;
   },
 
-  /** Mini-Boss Glutmotte. */
-  mini(th) {
-    if (th != 'sun') return false;
-    G.en.push(mkE('moth', { x: W / 2, y: -70, ty: 130, t: 0, ph: 'fly', pt: 0, sw: 0, fold: 0, foldT: SUN_MOTH.every, atk: 2, n: 0, callT: 10, mini: 1 }));
-    return true;
-  },
-
   /* --- Haken nur für den Balance-Bot (tools/balance.mjs), Ziel und Gefahr stehen weiter unten --- */
   botGoal: p => sunGoal(p),
   botDanger: (x, y) => sunDanger(x, y),
@@ -502,6 +474,7 @@ SEC_EXT.push({
     const ev = G.ev;
     for (const o of G.ob) {
       if (!o.hold) continue;
+      if (o.hold == 'moth') continue; // Schildfelsen des Glutmotten-Kampfs hält js/moth.js
       const keep = (o.hold == 'flare' && ev && ev.k == 'flare') || (o.hold == 'boss' && G.boss && !G.boss.dying);
       if (!keep) {
         o.hold = 0; // loslassen: treibt mit dem Bild davon
@@ -534,10 +507,9 @@ SEC_EXT.push({
     if (ev && ev.k == 'noose') drawNooseBelow(ev);
   },
 
-  /** Über allem: Welle der Eruption, Schleifen, Brennstrahl-Vorwarnung der Glutmotte. */
+  /** Über allem: Welle der Eruption, Schleifen, Brennstrahl-Vorwarnung. */
   above() {
     if (!sunActive()) return;
-    for (const e of G.en) if (e.k == 'moth' && !e.dead) drawMothAbove(e);
     const ev = G.ev;
     if (ev && ev.k == 'noose') drawNoose(ev);
     const w = sunCurWave();
@@ -651,121 +623,6 @@ function drawNoose(ev) {
     gxRing(x, y, r, r, col, 0.5 * k);
     gxGlow(x, y, r + 6, '#ff8a2a', 0.25 * k);
   }
-}
-
-/* ---------- Mini-Boss Glutmotte ---------- */
-
-/**
- * Glutmotte pro Bild: schwebt oben hin und her, die Sonnensegel-Flügel schlucken Schüsse. Angriffe: Glutstaub
- * (Fächer aus den Flügeln), Fühlerschüsse (Spitzen glühen vor), Sturzflug zum Licht. Regelmäßig klappt sie die
- * Flügel ein (allein länger und öfter): dann liegt der Leib frei. Alle 10 s ruft sie zwei Plasmaquallen.
- * Der Koop-Zug "Schattenwurf" (Flügel klappen im Schatten eines Piloten ein) steht in js/coop.js.
- */
-function updMoth(e, dt) {
-  const solo = !coopDuo();
-  e.t += dt;
-  e.pt += dt;
-  if (e.ph == 'fold') {
-    // Eingeklappt: hängt fast still, zittert, nach Ablauf breitet sie die Flügel mit einem Glutstoß wieder aus
-    e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-    if ((e.fold -= dt) <= 0) {
-      e.ph = 'fly';
-      e.pt = 0;
-      e.foldDuo = 0;
-      e.foldT = solo ? SUN_MOTH.everySolo : SUN_MOTH.every;
-      sfx(sfxHas('flutter') ? 'flutter' : 'open');
-      sunMothDust(e, 7);
-    }
-    return;
-  }
-  if (e.ph == 'swoop') {
-    // Sturzflug zum Licht und zurück (1,6 s); die Bahn ist eine halbe Sinuswelle
-    const k = clamp(e.pt / 1.6, 0, 1);
-    e.y = e.ty + Math.sin(k * Math.PI) * (SUN_MOTH.swoopY - e.ty);
-    if (k >= 1) {
-      e.ph = 'fly';
-      e.pt = 0;
-    }
-    return;
-  }
-  // Flug: hin und her, leichtes Auf und Ab
-  const sx = W / 2 + 220 * Math.sin(e.t * 0.45);
-  e.x += (sx - e.x) * Math.min(1, dt * 1.5);
-  e.y += (e.ty + 14 * Math.sin(e.t * 1.7) - e.y) * Math.min(1, dt * 1.2);
-  // Regelmäßiges Einklappen (der alte Weg; zu zweit schadet er nur gedämpft, siehe COOP_OLD)
-  if ((e.foldT -= dt) <= 0) {
-    mothFold(e, solo ? SUN_MOTH.foldSolo : SUN_MOTH.fold, false, -1);
-    return;
-  }
-  if ((e.callT -= dt) <= 0) {
-    e.callT = 10;
-    for (const s of [-1, 1]) G.en.push(mkE('pjelly', { x: W / 2 + s * 260, y: -20, t: R(0, 3), fireT: 2.5 }));
-  }
-  if (e.tip > 0) {
-    // Fühler glühen vor: danach zwei gezielte Schüsse von den Spitzen
-    if ((e.tip -= dt) <= 0) for (const s of [-1, 1]) aim({ x: e.x + s * 22, y: e.y - 40 }, 0);
-    return;
-  }
-  if ((e.atk -= dt) > 0) return;
-  e.atk = (2.2 / Math.min(1.6, bal().fire)) * 1.2 + 0.6;
-  e.n++;
-  if (e.n % 4 == 0) {
-    e.ph = 'swoop';
-    e.pt = 0;
-    sfx(sfxHas('flutter') ? 'flutter' : 'charge');
-  } else if (e.n % 2) sunMothDust(e, 7);
-  else {
-    e.tip = 0.55;
-    sfx('charge');
-  }
-}
-
-/** Flügel einklappen für t Sekunden. duo = durch den Koop-Zug (Schattenwurf), caster = Pilot im Schatten. */
-function mothFold(e, t, duo, caster) {
-  e.ph = 'fold';
-  e.pt = 0;
-  e.fold = t;
-  e.foldMax = t;
-  e.foldDuo = duo ? 1 : 0;
-  e.caster = caster;
-  e.sw = 0;
-  sfx(sfxHas('flutter') ? 'flutter' : 'open');
-  pfxNet('burst', e.x, e.y, 0.9, '#ffd25a');
-}
-
-/** Glutstaub: Fächer aus n langsamen Glutkugeln aus den Flügeln nach unten. */
-function sunMothDust(e, n) {
-  for (let j = 0; j < n; j++) eShot(e.x + (j - (n - 1) / 2) * 12, e.y + 16, Math.PI / 2 + (j - (n - 1) / 2) * 0.16, ebs() * 0.7);
-}
-
-/** Glutmotte zeichnen: Flügel offen (Segel glüht mit jedem geschluckten Schuss) oder eingeklappt mit glühendem Leib. */
-function drawMoth(e, x, y, fl) {
-  const fold = e.ph == 'fold';
-  if (fold) {
-    gxGlow(x, y, 24, '#fff2b0', 0.5 + 0.2 * Math.sin(tt * 10));
-    const shake = e.fold > 0 ? Math.sin(tt * 40) * 0.6 : 0;
-    spr(nestSpr('en_mothFold'), e.x + shake * 2, e.y, { sh: 8, fl });
-    return;
-  }
-  const flap = Math.sin(e.t * 9) * 0.04;
-  gxGlow(x, y, 40, '#ffb040', 0.2 + e.sw * 0.03);
-  gxGroup({ x, y, px: x, py: y, scale: 1 + flap });
-  spr(nestSpr('en_moth'), e.x, e.y, { sh: 8, fl });
-  gxEndGroup();
-  glareFx(e, x, y); // aufsteigende Funken über den Flügeln (js/glareart.js)
-  // Fühlerspitzen: glimmen, vor dem Schuss hell
-  for (const s of [-1, 1]) {
-    const tx = x + s * 11,
-      ty = y - 20;
-    gxGlow(tx, ty, e.tip > 0 ? 9 : 5, e.tip > 0 ? '#ffffff' : '#ffc040', e.tip > 0 ? 0.9 : 0.5);
-    gxRect(snap(tx) - 0.5, snap(ty) - 0.5, 1.5, 1.5, e.tip > 0 && ((tt * 16) | 0) % 2 ? '#ffffff' : '#ffe07a');
-  }
-}
-
-/** Über allem: Sturzflug-Vorwarnung und Lichtsäule unter der Motte (dort wirft ein Schiff seinen Schatten). */
-function drawMothAbove(e) {
-  if (e.ph == 'swoop' && e.pt < 0.4 && ((tt * 12) | 0) % 2)
-    for (let yy = lx(e.y) + 20; yy < LH; yy += 8) gxRect(lx(e.x) - 12, yy, 24, 1, '#ffd25a', 0.35);
 }
 
 /* ---------- Sonnenkorona zeichnen: Schatten und Welle ---------- */
@@ -1232,7 +1089,7 @@ function drawHelioRay(b) {
 
 /**
  * Gefahr an Punkt (x, y) in der Sonnenkorona, die keine Kugel ist: Welle ohne Schatten, Schleifen kurz vor dem
- * Zuschnappen, Brennstrahl, Sturzflug der Glutmotte, aufblühende Fleckminen.
+ * Zuschnappen, Brennstrahl, aufblühende Fleckminen.
  */
 function sunDanger(x, y) {
   if (!G || !sunActive()) return 0;
@@ -1246,7 +1103,6 @@ function sunDanger(x, y) {
   if (b && b.k == 'helio' && b.ray && helioBeamDist(b, x, y) < BOSS_CFG.helio.beamW + 40) d += 4e5;
   for (const e of G.en) {
     if (e.dead) continue;
-    if (e.k == 'moth' && (e.ph == 'swoop' || e.n % 4 == 3) && Math.abs(x - e.x) < 70 && y < SUN_MOTH.swoopY + 60) d += 2e5;
     if (e.k == 'spot' && e.bl > SUN_SPOT.bloom * 0.7 && Math.hypot(x - e.x, y - e.y) < 140) d += 5e4;
   }
   return d;

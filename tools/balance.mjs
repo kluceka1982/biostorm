@@ -254,10 +254,9 @@ function playInBrowser(cfg) {
         // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
         return holoBotPrism(m, p, low);
       case 'moth':
-        // Glutmotte: Pilot 1 wirft seinen Schatten (dicht unter ihr), Pilot 2 trifft den freien Leib
-        if (!duo) return null;
-        if (p.i == 0) return m.ph == 'fly' ? [m.x, m.y + COOP_MINI.moth.reachY - 50] : [m.x - 70, low];
-        return [m.x + 30, low];
+        // Glutmotte (js/moth.js): zu zweit wirft Pilot 1 seinen Schatten (dicht unter ihr, Feuer aus, siehe
+        // miniFire), Pilot 2 trifft den freien Leib; allein lockt der Bot sie über einen Schildfels
+        return mothBotGoal(m, p);
       case 'weaver': {
         // Kristallweber (js/echo.js): zu zweit je eine Zinke der Stimmgabel, allein immer unter die leuchtende;
         // Vorhalt für das Pendeln, weil die Schüsse eine halbe Sekunde brauchen
@@ -291,6 +290,8 @@ function playInBrowser(cfg) {
     // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0) && !matronShielded(m)) return m.bph == 'swell' || m.bph == 'lit';
     if (!coopDuo()) return null;
+    // Glutmotte: Der Schattenwerfer hält das Feuer, solange sie offen fliegt (Mündungslicht bricht den Schatten)
+    if (m.k == 'moth' && p.i == 0 && m.ph == 'fly') return false;
     if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
     return null;
