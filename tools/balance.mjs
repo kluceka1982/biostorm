@@ -573,7 +573,10 @@ for (const n of crews) {
     // BAL_LOG=1: Konsolenausgaben des Spiels mitschreiben (zur Fehlersuche)
     if (process.env.BAL_LOG) page.on('console', m => console.log('[page]', m.text()));
     await page.addInitScript(() => {
-      window.requestAnimationFrame = () => 0; // frame() nie aufrufen, wir rechnen selbst
+      // frame() nie aufrufen, wir rechnen selbst. Der Ladebildschirm (js/loader.js) braucht seine
+      // Bildschleife aber, bis er fertig ist: erst danach wird requestAnimationFrame stillgelegt.
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = cb => (typeof LOAD != 'undefined' && LOAD.done ? 0 : raf(cb));
     });
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)

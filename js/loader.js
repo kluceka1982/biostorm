@@ -503,10 +503,17 @@ function loadDraw(dt) {
   for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
 }
 
+/** Wert zwischen lo und hi halten (eigene Hilfe, weil clamp aus js/core.js hier noch nicht geladen ist). */
+function clampLoad(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
 /** Eigene Bildschleife des Laders: zeichnen, späte Phasen voranbringen, am Ende ausblenden und sich entfernen. */
 let loadLastT = performance.now();
 function loadLoop(now) {
-  const dt = Math.min(0.1, (now - loadLastT) / 1000);
+  // Der Zeitstempel des ersten Bilds kann vor performance.now() beim Laden liegen: nie negativ rechnen
+  // (sonst wird LOAD.t negativ und der Tipp-Index läuft ins Leere)
+  const dt = clampLoad((now - loadLastT) / 1000, 0, 0.1);
   loadLastT = now;
   LOAD.t += dt;
   try {
