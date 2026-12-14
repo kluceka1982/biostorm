@@ -45,6 +45,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.10
+- Tow Cruiser (Graveyard Fleet mini-boss) rebuilt in its own file `js/tow.js` (moved out of `js/grave.js`), three phases by energy with the energy held at each threshold (`TOW.st2` 60 %, `TOW.st3` 25 %, short rage): 1 hooks as before; 2 wrecking ball: a wreck (`twreck`, unkillable, swallows shots) swings on the chain in wide arcs, its path shown beforehand as a blinking dotted arc, then hooks again; 3 the cruiser sinks lower, swings faster and further, throws hooks while swinging and calls boarders more often.
+- The winch is armoured until it bursts open (green core + shrinking ring, also in Classic graphics): together by the tug of war (`COOP_MINI.tow`, partner must now hold the captured ship from close behind, `reach` 60, damage factor 1.6), alone by shooting the grabbed claw loose (3.2 s open). Hooks in flight are steel and bounce shots; they grab instead of ramming (`noRam` in `js/main.js`). Double throw aims both hooks at the same pilot, so the partner stays free. Energy alone ×1.7, together ×2.2 (`TOW.duoHp` instead of `COOP_HP`).
+- Bot: alone ~64 s, together ~74–87 s, together without the tug ~158 s (before: 33 / 40 / 32 s).
+
 ### 0.6.9
 - Brood Mother (Brood Nest mini-boss) rebuilt in its own file `js/matron.js` ("Brood Cycle", hooks via `SEC_EXT`, `js/coop.js`, `tools/balance.mjs`). Three phases by energy (60 % / 25 %; energy is held at each threshold while she shrieks, the open maw closes): 1 Brooding (as before: sacs at her flanks pulse in the beat, larvae, aimed shots), 2 Web (sacs pushed out on swinging tentacles, sticky web threads drift down the field and slow ships, own shots burn holes into them, egg clutches hatch into larvae), 3 Frenzy (faster beat, her shell cracks, she crouches, a red shadow marks the landing spot under a ship, leaps, gets stuck in the floor and her sacs glow at once). Coop move Pincer Grip stays and is now mandatory: without it only chitin chips off (`MATRON.chip`). Sac hit zone is the column below each sac (`matronSac`, `MATRON.arm.sacR`). Together: open 2.4 s at damage ×1. Bot: alone 43 → ~67 s, together 42 → ~67 s.
 

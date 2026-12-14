@@ -1041,6 +1041,11 @@ const I18N = {
   'Der Rochen ruft den Sturm': 'The Ray Calls the Storm',
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
+  'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Der Abschleppkreuzer kämpft jetzt in drei Wellen der Wut: erst wirft er seine Haken, dann hängt er ein Wrack an die Kette und schwingt es in weiten Bögen durch den Friedhof, am Ende stürzt er tiefer und hört nicht mehr auf.':
+    'The Tow Cruiser now fights in three waves of fury: first it throws its hooks, then it chains a wreck to its winch and swings it in wide arcs across the graveyard, and in the end it sinks lower and never lets up.',
+  'Seine Winde ist gepanzert, bis sie aufspringt: Allein lasst ihr euch packen und schießt die Klaue frei, zu zweit hält einer den Gezogenen fest, bis die Winde glüht.':
+    'Its winch stays armoured until it bursts open: alone you let the claw grab you and shoot it loose, together one of you holds the captured ship until the winch glows.',
   'Die Klaue hat eine Schwäche': 'The Claw Has a Weakness',
   'Die Brut wird wütend': 'The Brood Grows Furious',
   'Die Brutmutter kämpft jetzt in drei Phasen. Erst brütet sie, dann spannt sie ihre Brutsäcke an Fangarmen weit auseinander, spinnt klebrige Fäden quer durchs Nest und wirft Gelege nach euch. Zuletzt reißt ihr Panzer, und sie springt auf euer Schiff.':

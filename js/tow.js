@@ -38,7 +38,7 @@ const TOW_THROW = 430,
  * (waitHalf, aimHalf). Unter twin der Energie zwei Haken zugleich. lead: Vorhalt in Sekunden; home: Nachlenken (rad/s);
  * out: so lange fliegt er höchstens hinaus; grab: Fangradius; spread: Fächerwinkel des Doppelwurfs allein; arm:
  * Abstand der beiden Ausleger. grip/gripDuo: Schadensfaktor auf eine gepackte Klaue (allein / zu zweit, damit das
- * Tauziehen der bessere Weg bleibt). soloHp: Energiefaktor allein (zu zweit gilt COOP_HP aus js/coop.js).
+ * Tauziehen der bessere Weg bleibt). soloHp: Energiefaktor allein (zu zweit gilt TOW.duoHp).
  */
 const TOW_CFG = {
   wait: 1.4,
@@ -55,7 +55,7 @@ const TOW_CFG = {
   arm: 16,
   grip: 1.5,
   gripDuo: 0.5,
-  soloHp: 1.5
+  soloHp: 1.7
 };
 
 /**
