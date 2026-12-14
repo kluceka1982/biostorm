@@ -466,7 +466,8 @@ function updEvent(dt) {
 /* ---------- Mini-Bosse (Eintrag "mini", zur Sektormitte; das Wellenskript wartet, bis er besiegt ist) ---------- */
 
 /**
- * Brutnest: Brutmutter. Gepanzert, öffnet alle 5 s für 1,8 s ihr Maul und spuckt Larven: nur dann verwundbar.
+ * Brutnest: Brutmutter. Drei Phasen (Brüten, Netz, Raserei mit Sprung), verwundbar nur nach dem Zangengriff an den
+ *   Brutsäcken (ab v0.6.8 in js/matron.js).
  * Tiefenschlund: Leitrochen. Gleitet in einer Acht, gepanzerter Rücken; alle 4,5 s bäumt er sich für 1,8 s auf
  *   (leuchtender Bauch = verwundbar) und stößt einen Ring aus. Ruft alle 8 s zwei Sturmrochen dazu.
  * Kerberos: Panzerzug (ab v0.6.2 in eigener Datei js/train.js: Waffen je Wagen, Abkoppeln, Lok rammt allein).
@@ -475,9 +476,9 @@ function updEvent(dt) {
 function spawnMini() {
   const th = PAL.th;
   if (secExt('mini', th)) {
-    // weitere Sektoren (js/frost.js, js/grave.js, der Panzerzug der Station Kerberos in js/train.js) haben ihren Mini-Boss schon erzeugt
-  } else if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
-  else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, hx: MANTA_HX, hy: MANTA_HY, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
+    // weitere Sektoren (js/frost.js, js/grave.js, der Panzerzug der Station Kerberos in js/train.js, die Brutmutter
+    // des Brutnests in js/matron.js) haben ihren Mini-Boss schon erzeugt
+  } else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, hx: MANTA_HX, hy: MANTA_HY, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
   else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
   // Zu zweit mehr Energie: Der Koop-Zug soll den Kampf entscheiden (COOP_HP, js/coop.js)
   if (G.players.length > 1) for (const e of G.en) if (e.mini && !e.max) e.hp *= COOP_HP;
@@ -956,21 +957,6 @@ function sectorUpdEnemy(e, dt) {
       e.y = n.y + Math.sin(e.a) * 34;
       return true;
     }
-    case 'mother':
-      e.t += dt;
-      e.y += (e.ty - e.y) * Math.min(1, dt);
-      e.x = W / 2 + Math.sin(e.t * 0.4) * 180;
-      e.open = Math.max(0, e.open - dt);
-      // Sie öffnet sich nur noch durch den Takt der Brutsäcke (js/coop.js), nie von selbst (v0.5.7, Phil).
-      // Alle larvaEvery s speit sie Larven aus dem geschlossenen Maul, damit der Kampf nicht leer wird.
-      e.larvaT = (e.larvaT || 0) + dt;
-      if (e.larvaT >= COOP_MINI.mother.larvaEvery) {
-        e.larvaT = 0;
-        sfx('split');
-        for (let j = 0; j < 3; j++) G.en.push(mkE('larva', { x: e.x, y: e.y + 20, vx: R(-80, 80), vy: R(40, 90), t: 0 }));
-      }
-      if (e.t % 2.4 < dt && !e.open) waveAim(e, 0.3, 3);
-      return true;
     case 'maw':
       return acidUpd(e, dt); // drei Stadien, Kieferzangen, Säurestrahl, Säureregen (js/acid.js)
   }
@@ -1016,8 +1002,6 @@ function sectorHit(e, bl) {
       }
       return bounce();
     }
-    case 'mother':
-      return e.open > 0 ? false : bounce();
     case 'manta':
       return coopMantaOpen(e) ? false : bounce(); // eigentlich schon in coopHit entschieden
     case 'maw':
@@ -1465,10 +1449,6 @@ function drawSectorEnemy(e) {
       gxGlow(x, y, 16, '#cdb8ff', 0.5 + 0.3 * Math.sin(tt * 4));
       nestFx(e, x, y); // Nervenbahnen zu den Wachzellen unter dem Knoten
       spr(S, e.x, e.y, { fl });
-      return true;
-    case 'mother':
-      if (e.open > 0) gxGlow(x, y + 10, 22, '#ff3b30', 0.7);
-      spr(e.open > 0 ? SP.en_motherOpen : S, e.x, e.y, { sh: 8, fl });
       return true;
     case 'maw':
       acidDraw(e, x, y, fl); // Sog, Stadien, Kieferzangen, Säurestrahl (js/acid.js)

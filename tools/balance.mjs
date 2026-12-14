@@ -219,9 +219,8 @@ function playInBrowser(cfg) {
         return null;
       }
       case 'mother':
-        if (m.open > 0 || m.sacRest > 0) return null;
-        // Zu zweit fest je ein Sack; allein erst links, nach dem Treffer im Leuchten nach rechts
-        return [m.x + COOP_MINI.mother.sacX * (duo ? side : m.bph == 'lit' && m.bhit && m.bhit[0] > 0 ? 1 : -1), low];
+        // Brutmutter (js/matron.js): zu zweit fest je ein Sack, allein erst links, dann rechts; Säcke wandern mit den Phasen
+        return matronBotGoal(m, p, duo, low);
       case 'manta': {
         // Zu zweit: Band unter den geladenen Rochen. Allein: Blitz locken (dicht darunter bleiben, bis das
         // Fadenkreuz feststeht, dann seitlich ausweichen)
@@ -285,7 +284,7 @@ function playInBrowser(cfg) {
       return m.lit == mine && m.litAge < ECHO_BEAT * C.litBeats - 0.55 && Math.abs(p.x - P.x) < 34;
     }
     // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
-    if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
+    if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0) && !matronShielded(m)) return m.bph == 'swell' || m.bph == 'lit';
     if (!coopDuo()) return null;
     if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;

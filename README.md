@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.8
+- Brood Mother (Brood Nest mini-boss) rebuilt in its own file `js/matron.js` ("Brood Cycle", hooks via `SEC_EXT`, `js/coop.js`, `tools/balance.mjs`). Three phases by energy (60 % / 25 %; energy is held at each threshold while she shrieks, the open maw closes): 1 Brooding (as before: sacs at her flanks pulse in the beat, larvae, aimed shots), 2 Web (sacs pushed out on swinging tentacles, sticky web threads drift down the field and slow ships, own shots burn holes into them, egg clutches hatch into larvae), 3 Frenzy (faster beat, her shell cracks, she crouches, a red shadow marks the landing spot under a ship, leaps, gets stuck in the floor and her sacs glow at once). Coop move Pincer Grip stays and is now mandatory: without it only chitin chips off (`MATRON.chip`). Sac hit zone is the column below each sac (`matronSac`, `MATRON.arm.sacR`). Together: open 2.4 s at damage ×1. Bot: alone 43 → ~65 s, together 42 → ~60 s.
+
 ### 0.6.7
 - Tow Cruiser: a hook that has grabbed a pilot is now the weak spot instead of armoured (`TOW_CFG.grip` 0.35 → 1.5 alone, `gripDuo` 0.6 together so the tug of war stays the better way). The grabbed claw is drawn above the ship (ship hangs a bit lower) with a pulsing green glow, a shrinking ring of lights, cracks that grow with damage and sparks on every hit (`drawHookCaught`). Bot: alone ~35 s, together ~55 s.
 

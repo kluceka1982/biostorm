@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.7';
+const VERSION = '0.6.8';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.7';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.8',
+    date: '2026-12-14',
+    title: 'Die Brut wird wütend',
+    notes: [
+      'Die Brutmutter kämpft jetzt in drei Phasen. Erst brütet sie, dann spannt sie ihre Brutsäcke an Fangarmen weit auseinander, spinnt klebrige Fäden quer durchs Nest und wirft Gelege nach euch. Zuletzt reißt ihr Panzer, und sie springt auf euer Schiff.',
+      'Ihr Maul öffnet sich nur, wenn ihr beide Brutsäcke im Leuchten trefft. Sonst splittert an ihrem Panzer nur Chitin.'
+    ]
+  },
   {
     v: '0.6.7',
     date: '2026-12-14',

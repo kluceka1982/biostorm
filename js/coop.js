@@ -6,6 +6,8 @@
 
    - Brutmutter   Zangengriff: Die Brutsäcke an den Flanken leuchten im Takt kurz auf; nur dann zählen Treffer,
                   beide Seiten von je einem Piloten → Maul weit auf. Dunkel getroffen = Sack versiegelt.
+                  Ab v0.6.8 Pflicht (sonst splittert nur der Panzer); die Säcke wandern mit den Phasen (Fangarme,
+                  Sprung), Lage über matronSac in js/matron.js.
    - Leitrochen   Blitzableiter: Eine knisternde Funkenhülle schützt ihn ganz (auch beim Aufbäumen). Ist er voll
                   geladen, tastet er mit Fühlerblitzen nach dem Energieband; gleitet er darüber, schlägt ein Blitz
                   ein, die Hülle fällt und er zeigt den Bauch. Zu zweit ist das der einzige Weg (Phil 2026-12-13).
@@ -49,6 +51,10 @@
  * durch den Takt, nie mehr von selbst; alle larvaEvery s speit sie stattdessen Larven, bleibt dabei aber zu. Allein
  * leuchten die Säcke litSolo s, und needSolo Treffer je Seite genügen. Der alte Weg macht allein nur oldSolo Schaden
  * (v0.5.3, Phil: allein weiter bremsen; zu zweit gilt COOP_OLD).
+ * Ab v0.6.8 (Brutzyklus, js/matron.js): drei Phasen; Dunkel- und Anschwellzeit je Phase in MATRON.beat (dark/swell
+ * hier gelten dort nicht mehr), Lage der Säcke über matronSac (Trefferzone: Spalte unter dem Sack, MATRON.arm.sacR;
+ * sacW ist damit überholt), larvaEvery steht in MATRON. Zu zweit Maul offen open s mit Faktor dmg (vorher 2,8 s × 1,6,
+ * der Kampf war zu zweit zu schnell vorbei).
  * Feuerwalze: Ab wheelX (Logikpixel von der Mitte) trifft ein Schuss ein Rad, hub = Mitte der Achsnabe mit dem
  * Bremsklotz (an den Rädern der vergrößerten Walze; dazu die Trefferkapsel ROLLER_HX in js/forge.js).
  * Leitrochen (v0.5.14, Phil: Zustand muss erkennbar sein, zu zweit nur über das Band verwundbar, allein schwieriger):
@@ -68,7 +74,7 @@
  */
 const COOP_MINI = {
   mother: {
-    open: 2.8, dmg: 1.6, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
+    open: 2.4, dmg: 1, openSolo: 2.4, dmgSolo: 1.3, rest: 1.5, restSolo: 1.5, sacX: 32, sacW: 18,
     fade: 0.8, dark: 1.8, swell: 0.7, lit: 1, need: 2, litSolo: 1.5, needSolo: 1, larvaEvery: 6, oldSolo: 0.5
   },
   manta: {
@@ -211,8 +217,8 @@ function coopSealFx(e, side) {
   if (e.k != 'mother') return void sfx('no');
   e.sealT = e.sealT || [0, 0];
   e.sealT[side] = 0.7; // Dauer der Krusten-Animation (zählt in coopUpdMother herunter)
-  const sx = e.x + (side ? 1 : -1) * COOP_MINI.mother.sacX;
-  pfxNet('burst', sx, e.y + 6, 0.7, '#6a5a7a');
+  const P = matronSac(e, side);
+  pfxNet('burst', P.x, P.y, 0.7, '#6a5a7a');
   sfx('powerdown');
 }
 
@@ -262,7 +268,7 @@ function coopSacThrob(t) {
 
 /**
  * Brutsack der Brutmutter (v0.5.4, Phil: zu klein und schlecht zu sehen): ein praller Fleischbeutel mit dunklem
- * Rand, so groß wie seine Trefferzone (sacW um ±sacX). Dunkel ruht er und pocht, beim Anschwellen bläht er sich und
+ * Rand, so groß wie seine Trefferzone (MATRON.arm.sacR um matronSac, js/matron.js). Dunkel ruht er und pocht, beim Anschwellen bläht er sich und
  * glüht auf, leuchtend strahlt er orange-gelb mit pulsierendem Ring; versiegelt liegt eine graue Kruste darüber.
  * Das eklige Fleisch (Adern, Eiter, Larven, Schleim) zeichnet coopSacFlesh.
  * Alles aus festen Pixelkreisen, damit es auch bei Grafik "Klassisch" deutlich zu sehen ist. x, y in Spielpixeln.
@@ -491,8 +497,9 @@ function coopSacGood(e, side, need) {
   e.sacP = e.sacP || [0, 0];
   e.sacF[side] = 0.12;
   e.sacP[side] = COOP_SAC_POP;
-  const sx = e.x + (side ? 1 : -1) * COOP_MINI.mother.sacX,
-    sy = e.y + 6;
+  const P = matronSac(e, side),
+    sx = P.x,
+    sy = P.y;
   // Larven spritzen nach außen und nach unten aus dem Sack (rein optisch, Phil 2026-12-13)
   const out = side ? 0.7 : Math.PI - 0.7; // schräg nach unten zur eigenen Seite
   if (e.bhit[side] == need) {
@@ -554,19 +561,16 @@ function coopUpdMother(e, dt) {
   } else {
     e.bt = (e.bt || 0) + dt;
     // Ablauf: Nachglühen → dunkel → anschwellen → leuchten
-    const lit = coopDuo() ? C.lit : C.litSolo,
-      cyc = e.bt % (C.fade + C.dark + C.swell + lit),
-      a = C.fade,
-      b = a + C.dark,
-      c = b + C.swell;
+    const T = matronBeat(e), // Dunkel- und Anschwellzeit je Phase (js/matron.js)
+      lit = coopDuo() ? C.lit : C.litSolo,
+      cyc = e.bt % (T.fade + T.dark + T.swell + lit),
+      a = T.fade,
+      b = a + T.dark,
+      c = b + T.swell;
     coopBeatSet(e, cyc < a ? 'fade' : cyc < b ? 'dark' : cyc < c ? 'swell' : 'lit');
   }
-  // Sie hält inne, solange die Säcke anschwellen und leuchten (kein Schuss, keine Larven): das Zeichen.
-  // Seit v0.5.2 auch allein, dort ist der Takt ebenfalls der Weg zum Aufreißen.
-  if (e.bph == 'swell' || e.bph == 'lit') {
-    e.dmgK = coopDuo() ? COOP_OLD : C.oldSolo;
-    return true;
-  }
+  // Dass sie innehält, solange die Säcke anschwellen und leuchten, regelt ab v0.6.8 js/matron.js (dort auch Sprung,
+  // Fangarme und Phasen). Schaden zählt nur mit offenem Maul (sonst splittert nur der Panzer, matronHit).
   e.dmgK = e.wide > 0 ? (e.wideDuo ? C.dmg : C.dmgSolo) : coopDuo() ? COOP_OLD : C.oldSolo;
   return false;
 }
@@ -859,13 +863,35 @@ function coopWardenCatches(e, b) {
 /* ---------- Zielpunkt für lenkende Schüsse ---------- */
 
 /**
+ * Treffer auf den Brutsack side der Brutmutter (aus matronHit, js/matron.js): zählt nur im Takt (dunkel getroffen =
+ * versiegelt), zu zweit muss jede Seite ein anderer Pilot treffen. Sind beide Seiten voll, reißt das Maul auf
+ * (Zangengriff): zu zweit weit und lange, allein so weit wie beim normalen Öffnen.
+ */
+function coopSacHit(e, side, bl) {
+  const C = COOP_MINI.mother,
+    duo = coopDuo(),
+    need = duo ? C.need : C.needSolo;
+  const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
+    go = coopBeatHit(e, side, coopShooter(bl), need);
+  if (live) coopSacGood(e, side, need);
+  else clink(bl);
+  if (!go) return;
+  e.wideDuo = duo;
+  e.open = e.wide = duo ? C.open : C.openSolo;
+  e.sacRest = e.open + (duo ? C.rest : C.restSolo);
+  sfx('open');
+  pfxNet('burst', e.x, e.y + 10, 0.9, '#ff6a5a');
+  coopMark(e);
+}
+
+/**
  * Zielpunkt für Schwarmnadeln (steerShot in js/weapons.js): Bei Mini-Bossen, deren Schwachstellen seitlich
  * sitzen, lenken die Nadeln zur näheren Schwachstelle statt zur Mitte (sonst prallten sie dort immer ab, und der
  * Zug wäre mit Nadeln kaum machbar, v0.5.2). Gibt {x, y} oder null (dann zielt die Nadel wie bisher).
  */
 function coopAimPoint(e, b) {
   const s = b.x < e.x ? -1 : 1;
-  if (e.k == 'mother' && !(e.open > 0) && !(e.sacRest > 0)) return { x: e.x + s * COOP_MINI.mother.sacX, y: e.y + 6 };
+  if (e.k == 'mother' && !(e.open > 0) && !(e.sacRest > 0)) return matronSac(e, s > 0 ? 1 : 0);
   if (e.k == 'roller' && !(e.open > 0)) return { x: e.x + s * (COOP_MINI.roller.hub), y: e.y };
   return null;
 }
@@ -878,29 +904,9 @@ function coopAimPoint(e, b) {
  */
 function coopHit(e, bl) {
   switch (e.k) {
-    case 'mother': {
-      if (e.open > 0 || e.sacRest > 0) return undefined;
-      const C = COOP_MINI.mother;
-      // Nur die beiden Brutsäcke (Streifen sacW um ±sacX): Mitte und Außenrand bleiben Panzer
-      if (Math.abs(Math.abs(bl.x - e.x) - C.sacX) > C.sacW) return undefined;
-      const side = bl.x < e.x ? 0 : 1,
-        duo = coopDuo();
-      // Im Takt (dunkel getroffen = versiegelt); zu zweit muss jede Seite ein anderer Pilot treffen
-      const live = coopBeatLive(e) && !(e.seal && e.seal[side]), // zählt dieser Treffer? (vor dem Verrechnen prüfen)
-        go = coopBeatHit(e, side, coopShooter(bl), duo ? C.need : C.needSolo);
-      if (live) coopSacGood(e, side, duo ? C.need : C.needSolo);
-      else clink(bl);
-      if (go) {
-        // Zu zweit weit und lange auf, allein nur so weit wie beim normalen Öffnen
-        e.wideDuo = coopDuo();
-        e.open = e.wide = e.wideDuo ? C.open : C.openSolo;
-        e.sacRest = e.open + (e.wideDuo ? C.rest : C.restSolo);
-        sfx('open');
-        pfxNet('burst', e.x, e.y + 10, 0.9, '#ff6a5a');
-        coopMark(e);
-      }
-      return true;
-    }
+    case 'mother':
+      // Brutmutter (ab v0.6.8 in js/matron.js): Panzer, Fangarme, Sprung; Brutsäcke über coopSacHit
+      return matronHit(e, bl);
     case 'manta':
       // Leitrochen: nur nach einem Blitz verwundbar, sonst prallt alles an der Funkenhülle ab (auch beim Aufbäumen)
       if (coopMantaOpen(e)) return false;
@@ -1041,10 +1047,11 @@ function coopDraw(e, x, y) {
   switch (e.k) {
     case 'mother': {
       if (e.open > 0 || e.sacRest > 0) return;
-      // Brutsäcke im Takt (allein und zu zweit); ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
-      const dx = lx(COOP_MINI.mother.sacX);
-      for (let j = 0; j < 2; j++) coopSacDraw(e, j, x + (j ? dx : -dx), y + 3);
-      if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(x - dx, y + 3, x + dx, y + 3, 1, '#ffb08a', 0.7);
+      // Brutsäcke im Takt (allein und zu zweit) an ihrer Stelle (am Leib oder an den Fangarmen, js/matron.js);
+      // ist eine Seite schon getroffen, zieht ein Lichtfaden zur anderen
+      const P = [0, 1].map(j => matronSac(e, j)).map(q => [lx(q.x), lx(q.y) - 3]);
+      for (let j = 0; j < 2; j++) coopSacDraw(e, j, P[j][0], P[j][1]);
+      if (coopBeatLive(e) && e.bhit && (e.bhit[0] || e.bhit[1])) coopLine(P[0][0], P[0][1], P[1][0], P[1][1], 1, '#ffb08a', 0.7);
       return;
     }
     case 'manta':

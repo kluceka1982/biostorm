@@ -1039,6 +1039,11 @@ const I18N = {
   'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.':
     'At the end only the engine remains. It turns its plough on you and rams straight down through the station.',
   'Die Klaue hat eine Schwäche': 'The Claw Has a Weakness',
+  'Die Brut wird wütend': 'The Brood Grows Furious',
+  'Die Brutmutter kämpft jetzt in drei Phasen. Erst brütet sie, dann spannt sie ihre Brutsäcke an Fangarmen weit auseinander, spinnt klebrige Fäden quer durchs Nest und wirft Gelege nach euch. Zuletzt reißt ihr Panzer, und sie springt auf euer Schiff.':
+    'The Brood Mother now fights in three phases. First she broods, then she stretches her brood sacs far apart on tentacles, spins sticky threads across the nest and hurls clutches of eggs at you. At last her shell splits open and she leaps onto your ship.',
+  'Ihr Maul öffnet sich nur, wenn ihr beide Brutsäcke im Leuchten trefft. Sonst splittert an ihrem Panzer nur Chitin.':
+    'Her maw only opens when you hit both brood sacs while they glow. Anywhere else, only chitin splinters off her shell.',
   'Packt euch der Haken, leuchtet seine Klaue grün über eurem Schiff auf. Feuert, was ihr habt: Sie reißt unter euren Schüssen sichtbar auf und bricht, bevor die Winde euch an den Rumpf zieht.':
     'When the hook grabs you, its claw lights up green above your ship. Fire everything you have: it visibly cracks under your shots and breaks before the winch drags you against the hull.',
   'Zwei Ketten, kein Entkommen': 'Two Chains, No Escape',
