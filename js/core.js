@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.2';
+const VERSION = '0.6.3';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.2';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.3',
+    date: '2026-12-14',
+    title: 'Der Zug entgleist',
+    notes: [
+      'Der Panzerzug schießt jetzt aus jedem Wagen anders: Flammen aus dem Pflug, Mörsergranaten, ein Sperrfeuer und Minen, die übers Deck rutschen.',
+      'Seine Kupplungen sind gepanzert. Nur wenn ihr ihn an beiden Bremslichtern staucht, glüht die hinterste auf. Jeder Wagen, der abreißt, stürzt brennend durchs Feld, und der Rest rast wütender weiter.',
+      'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.'
+    ]
+  },
   {
     v: '0.6.2',
     date: '2026-12-14',

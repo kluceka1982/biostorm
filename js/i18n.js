@@ -1024,6 +1024,13 @@ const I18N = {
     'Fractures full of rune light run through the floor, the bound lie in open graves and stare out of their niches in the walls.',
   'Der Skarabäuswächter trägt einen fauligen Totenschädel auf dem Rücken, und auch der Obsidiankoloss hat sich in Grabbinden gehüllt.':
     'The Scarab Warden carries a rotting skull on its back, and even the Obsidian Colossus has wrapped itself in burial linen.',
+  'Der Zug entgleist': 'The Train Derails',
+  'Der Panzerzug schießt jetzt aus jedem Wagen anders: Flammen aus dem Pflug, Mörsergranaten, ein Sperrfeuer und Minen, die übers Deck rutschen.':
+    'Every car of the Armored Train now fires its own weapon: flames from the plough, mortar shells, a curtain of fire and mines that skid across the deck.',
+  'Seine Kupplungen sind gepanzert. Nur wenn ihr ihn an beiden Bremslichtern staucht, glüht die hinterste auf. Jeder Wagen, der abreißt, stürzt brennend durchs Feld, und der Rest rast wütender weiter.':
+    'Its couplings are armored. Only when you jam it at both brake lights does the rearmost one glow. Every car that tears loose tumbles burning through the field, and the rest races on in fury.',
+  'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.':
+    'At the end only the engine remains. It turns its plough on you and rams straight down through the station.',
   'Die Winde hungert': 'The Winch Hungers',
   'Der Abschleppkreuzer wirft seinen Haken jetzt viel öfter, zielt dorthin, wohin ihr ausweicht, und lenkt ihn im Flug nach. Angeschlagen schleudert er zwei Ketten zugleich.':
     'The Tow Cruiser now throws its hook far more often, aims where you are about to dodge and steers it in flight. Once wounded, it hurls two chains at once.',

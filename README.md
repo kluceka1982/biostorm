@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.3
+- Armored Train (Kerberos Station mini-boss) rebuilt in its own file `js/train.js` (registers through `SEC_EXT`). Weapons per car, fired in turn (`TRAIN.cycle` 1.5/1.2/0.95 s per phase): engine = flame fan from the plough, car 2 = mortar (shells arc onto a marked target circle, blast radius + small ring), car 3 = wide downward barrage, last car = mines that skid into the field. Couplings are armored and only the rearmost one takes damage while the train is jammed (brake lights on the engine and the last attached car, now mandatory alone too; `COOP_MINI.train.holdSolo` 2.8 s). Each broken coupling derails the car behind it (tumbles burning down the field, contact damage, explodes at the bottom) and the rest speeds up (105/125/150 px/s). When the last coupling breaks, the engine becomes the mini-boss on its own: it turns its plough down, tracks a pilot, locks a warning track and rams down through the whole field, bounces back and lies open (glowing boiler) for 2.1 s. Bot: alone 34 → 57 s, together 46 → 67 s.
+- Fix: credit gems left of the screen edge no longer crash the renderer (negative sprite index).
+
 ### 0.6.2
 - Tow Cruiser (Graveyard Fleet mini-boss) throws more often and hits harder (`TOW_CFG` in `js/grave.js`): pause between throws 2.6 → 1.4 s (0.9 s below half energy), aim time 0.75/0.55 s, the hook leads the pilot's movement and steers in flight, below half energy two hooks at once (one per pilot, alone a fan). A hook that has grabbed a pilot only takes 35 % damage; pull faster (175 px/s) and stronger (34). Energy 85 → 120 (alone ×1.5 via `TOW_CFG.soloHp`), hook 7 → 10. Tug of war (`COOP_MINI.tow`): hold 1.6 s instead of 1.1 s while the winch keeps dragging both ships closer. Bot: alone 21 → 36 s, together 73 → 82 s.
 
