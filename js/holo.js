@@ -13,8 +13,8 @@
    - Ereignis Systemabsturz: Bildfehler, Gegnerkugeln frieren ein, Holo-Wände werden im Takt kurz massiv
    - zweites Ereignis Spiegelsaal (über EV2 in js/events.js gestartet): Die Bildmitte wird zum Spiegel, jeder
      Gegner bekommt ein Trugbild auf der anderen Seite
-   - Mini-Boss Spiegelwächter: großer Wächter mit drehbarem Spiegelschild, der Schüsse zurückwirft. Koop-Zug
-     "Kreuzfeuer": zwei Treffer von beiden Piloten aus zwei Winkeln zugleich zerspringen den Schild.
+   - Mini-Boss Spiegelwächter: steht ab v0.6.14 in einer eigenen Datei (js/prism.js, drei Phasen, Koop-Zug
+     "Kreuzfeuer" auf zwei Facettenlinsen)
    - Boss Der Vielgesichtige: teilt sich in drei Körper, nur der echte wirft einen Schatten. Koop "Kreuzpeilung":
      Die Peilstrahlen beider Schiffe kreuzen sich; liegt der Kreuzungspunkt auf dem echten Körper, ist er entlarvt.
      Allein entlarvt ein Ladeschuss. Keine Text-Hinweise: Schatten, Flimmern, Leuchten, Klänge.
@@ -24,7 +24,7 @@
    Anbindung über SEC_EXT (js/sector.js), BOSS_EXT (js/boss.js), TER_PARTS (js/terrain.js), BOSS_SHOW/MINI_SHOW
    (js/bossshow.js), COOP_MINI (js/coop.js) und FLY_MECH (js/coopfly.js); deshalb wird diese Datei nach
    js/coopfly.js geladen. Sprites, Hintergründe und Musik: js/holoart.js, js/backgrounds.js, js/audio.js.
-   Globale Namen beginnen mit holo / HOLO_ (Boss: mirage, Mini-Boss: prism). */
+   Globale Namen beginnen mit holo / HOLO_ (Boss: mirage). */
 
 /* ---------- Werte ---------- */
 
@@ -35,9 +35,8 @@ Object.assign(ENEMY, {
   projector: { r: 16, hp: 9, val: 18, pts: 450, drop: 0.1 },
   scan: { r: 13, hp: 6, val: 14, pts: 380, drop: 0.07 },
   // Trugbild: zerfällt beim ersten Treffer, keine Belohnung (holoDissolve statt killE)
-  decoy: { r: 12, hp: 1, val: 0, pts: 0, drop: 0, fixedHp: true },
-  // Mini-Boss Spiegelwächter: Leib gut 50 Spielpixel, mit Schild und Beinen bis gut 80
-  prism: { r: 46, hp: 70, val: 120, pts: 3000, drop: 1 }
+  decoy: { r: 12, hp: 1, val: 0, pts: 0, drop: 0, fixedHp: true }
+  // Mini-Boss Spiegelwächter: eigene Datei js/prism.js (ab v0.6.14)
 });
 for (const k of ['mimic', 'projector', 'scan']) ELITE_OK.add(k);
 
@@ -64,16 +63,6 @@ const HOLO_PROJ = { every: 2.6, max: 3 };
 const HOLO_SCAN = { len: 430, half: 0.2, lock: 0.3, cd: 1.6 };
 /** Spiegelsaal: so lange (s) spiegelbildlich fliegen bricht den Spiegel; Credits je zerfallenem Trugbild. */
 const HOLO_MIRROR = { hold: 1.2, coin: 5, tol: 42 };
-
-/**
- * Spiegelwächter (Mini-Boss): turn Schwenk des Schilds (rad/s, allein langsamer), arc halber Winkel des Schilds,
- * pair Zeitfenster für zwei Treffer aus zwei Winkeln (s), angle so weit müssen die Treffpunkte auseinander liegen
- * (Bogenmaß um den Leib), crack so lange bleibt der Schild nach dem Kreuzfeuer zersprungen, dmg Schadensfaktor
- * dann; crackSolo nach einem Ladeschuss allein (ohne Faktor). ref Abstand zwischen zwei zurückgeworfenen Schüssen.
- */
-const COOP_PRISM = { turn: 1.7, turnSolo: 0.75, arc: 0.9, pair: 0.3, angle: 1.0, crack: 3, dmg: 1.4, crackSolo: 2.4, ref: 0.11, shieldR: 40 };
-COOP_MINI.prism = COOP_PRISM; // Koop-Züge der Mini-Bosse (js/coop.js): Abzeichen "Eingeschworen" zählt ihn mit
-COOP_KINDS.push('prism');
 
 /**
  * Der Vielgesichtige: oneTime gesammelt (unverwundbar, greift an), splitTime geteilt (solo × tw), spread Abstand
@@ -699,145 +688,6 @@ function holoDrawMirror(ev) {
     }
 }
 
-/* ---------- Mini-Boss Spiegelwächter ---------- */
-
-/** Mitte des Schilds (logische Koordinaten) vor dem Leib, in Blickrichtung fa. */
-const prismShield = e => [e.x + Math.cos(e.fa) * COOP_PRISM.shieldR, e.y + Math.sin(e.fa) * COOP_PRISM.shieldR];
-
-/**
- * Spiegelwächter: pendelt oben, sein Spiegelschild schwenkt zu seinem Ziel (wechselt alle 4,5 s den Piloten).
- * Was den Schild trifft, fliegt zurück. Treffer am Leib (am Schild vorbei) zählen zu zweit nur gedämpft (COOP_OLD).
- * Zersprungen (e.crack) liegt der Leib offen. Alle 2,8 s ein Prismenfächer, alle 10 s zwei Glitch-Drohnen.
- */
-function holoUpdPrism(e, dt) {
-  const C = COOP_PRISM,
-    duo = coopDuo();
-  e.t += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-  e.x = W / 2 + 190 * Math.sin(e.t * 0.42);
-  if ((e.lockT -= dt) <= 0) {
-    e.lockT = 4.5;
-    e.lock = ((e.lock || 0) + 1) % G.players.length;
-  }
-  const p = G.players[e.lock || 0] && alive(G.players[e.lock || 0]) ? G.players[e.lock || 0] : target(e.x, e.y);
-  if (!(e.crack > 0)) e.fa = holoTurn(e.fa, Math.atan2(p.y - e.y, p.x - e.x), (duo ? C.turn : C.turnSolo) * dt);
-  e.refT = Math.max(0, (e.refT || 0) - dt);
-  e.hits = e.hits || [
-    [0, 0],
-    [0, 0]
-  ];
-  for (const h of e.hits) h[0] = Math.max(0, h[0] - dt);
-  if (e.crack > 0) {
-    e.crack -= dt;
-    if (e.crack <= 0) {
-      sfx('lock');
-      pfxNet('holoPop', ...prismShield(e), 1);
-    }
-  }
-  // Schaden: zersprungen nach Kreuzfeuer stark, nach Ladeschuss normal, sonst am Schild vorbei (zu zweit gedämpft)
-  e.dmgK = e.crack > 0 ? (e.ccoop ? C.dmg : 1) : coopBase();
-  if ((e.fanT -= dt) <= 0) {
-    e.fanT = 2.8 / Math.min(1.5, bal().fire * 0.6);
-    if (!(e.crack > 0)) {
-      const [sx, sy] = prismShield(e);
-      if (G.eb.length + 5 <= waveShotCap() + 6) for (let j = -2; j <= 2; j++) eShot(sx, sy, e.fa + j * 0.17, ebs() * 0.85);
-      sfx('laser');
-    }
-  }
-  if ((e.callT -= dt) <= 0) {
-    e.callT = 10;
-    for (const s of [-1, 1]) G.en.push(mkE('blink', { x: W / 2 + s * 280, y: -30, ty: R(90, 160), t: 0, hop: 1.4, hops: 2 }));
-  }
-}
-
-/**
- * Treffer am Spiegelwächter. Rückgabe wie SEC_EXT.hit: true = Schuss verbraucht (zurückgeworfen), false = Schaden.
- * Der Trefferpunkt auf dem Leib bestimmt den Winkel; Treffer beider Piloten innerhalb von pair Sekunden, deren
- * Winkel mindestens angle auseinander liegen, sprengen den Schild ("Kreuzfeuer", Koop-Zug).
- */
-function holoHitPrism(e, bl) {
-  const C = COOP_PRISM;
-  if (e.crack > 0) return false;
-  const a = Math.atan2(bl.y - e.y, bl.x - e.x),
-    by = coopShooter(bl),
-    onShield = Math.abs(holoAng(a, e.fa)) < C.arc;
-  // Treffpunkt merken und Kreuzfeuer prüfen (beide Piloten, zwei Winkel, kurz nacheinander)
-  if (by >= 0 && by < 2) {
-    e.hits[by] = [C.pair, a];
-    const o = e.hits[1 - by];
-    if (coopDuo() && o[0] > 0 && Math.abs(holoAng(a, o[1])) > C.angle) {
-      e.crack = C.crack;
-      e.ccoop = 1;
-      o[0] = e.hits[by][0] = 0;
-      coopMark(e);
-      sfx('crack');
-      pfxNet('holoPop', ...prismShield(e), 1.6);
-      pfxNet('burst', e.x, e.y, 1, '#ff5ad8');
-      return onShield ? true : false;
-    }
-  }
-  if (!onShield) return false; // am Schild vorbei: Leib getroffen (Faktor e.dmgK)
-  // Allein: ein Ladeschuss lässt den Schild zerspringen (ohne Schadensfaktor)
-  if (bl.k == 'C' && !coopDuo()) {
-    e.crack = C.crackSolo;
-    e.ccoop = 0;
-    sfx('crack');
-    pfxNet('holoPop', ...prismShield(e), 1.2);
-    return true;
-  }
-  // Spiegel: zurück zum Schützen (gestreut, mit kleiner Pause, damit Dauerfeuer keine Wand aus Kugeln macht)
-  if (e.refT <= 0 && G.eb.length < waveShotCap() + 8) {
-    e.refT = C.ref;
-    const sh = bl.o && alive(bl.o) ? bl.o : target(bl.x, bl.y);
-    eShot(bl.x, bl.y, Math.atan2(sh.y - bl.y, sh.x - bl.x) + R(-0.12, 0.12), ebs() * 0.8);
-  }
-  pfxNet('clink', bl.x, bl.y);
-  return true;
-}
-
-/** Spiegelwächter zeichnen: Leib, Schild (gedreht in Blickrichtung) oder Scherben, Kreuzfeuer-Zeichen. */
-function holoDrawPrism(e) {
-  const C = COOP_PRISM,
-    fl = e.flash > 0,
-    x = lx(e.x),
-    y = lx(e.y);
-  spr(nestSpr('en_prism'), e.x, e.y, { sh: 8, fl }); // Maskenträger-Variante T (js/masqart.js)
-  // Augenkranz: glüht stärker, wenn der Schild offen ist
-  gxGlow(x, y - 2, 14, '#ff5ad8', e.crack > 0 ? 0.7 + 0.2 * Math.sin(tt * 12) : 0.3);
-  const [sx, sy] = prismShield(e),
-    X = lx(sx),
-    Y = lx(sy),
-    S = SP.en_prismShield;
-  if (e.crack > 0) {
-    // Zersprungen: Scherben treiben um den Leib
-    for (let j = 0; j < 8; j++) {
-      const a = e.fa + (j - 3.5) * 0.3 + Math.sin(tt * 2 + j) * 0.1,
-        r = 21 + Math.sin(tt * 3 + j * 2) * 3;
-      gxRect(snap(x + Math.cos(a) * r), snap(y + Math.sin(a) * r), 2, 2, j % 2 ? '#e8d8ff' : '#ff5ad8', 0.6);
-    }
-    return;
-  }
-  if (S) {
-    gxGroup({ x: X, y: Y, px: X, py: Y, rot: e.fa - Math.PI / 2 });
-    gxImg(S.img, X - S.w / 2, Y - S.h / 2);
-    gxEndGroup();
-  }
-  // Glanz wandert über den Schild; zu zweit zeigt ein Bogen, wie weit der Schild reicht
-  const g = Math.sin(tt * 2.2) * 0.8;
-  gxGlow(X + Math.cos(e.fa + Math.PI / 2) * g * 10, Y + Math.sin(e.fa + Math.PI / 2) * g * 10, 6, '#ffffff', 0.35);
-  // Treffer eines Piloten wartet auf den Partner: kurzer Lichtbogen am Trefferpunkt
-  for (let i = 0; i < 2; i++) {
-    const h = e.hits && e.hits[i];
-    if (!h || !(h[0] > 0)) continue;
-    const k = h[0] / C.pair,
-      r = lx(e.r) - 1;
-    for (let j = -2; j <= 2; j++) {
-      const a = h[1] + j * 0.08;
-      gxRect(snap(x + Math.cos(a) * r), snap(y + Math.sin(a) * r), 1.5, 1.5, G.players[i] ? G.players[i].c : '#ffffff', k);
-    }
-  }
-}
-
 /* ---------- Anbindung an js/sector.js ---------- */
 
 SEC_EXT.push({
@@ -885,14 +735,11 @@ SEC_EXT.push({
       case 'decoy':
         holoUpdDecoy(e, dt, D);
         return true;
-      case 'prism':
-        holoUpdPrism(e, dt);
-        return true;
     }
     return false;
   },
 
-  /** Trugbilder zerfallen, Spiegelhülle wirft Schüsse ab, Spiegelwächter. */
+  /** Trugbilder zerfallen, Spiegelhülle wirft Schüsse ab (Spiegelwächter: js/prism.js). */
   hit(e, bl) {
     switch (e.k) {
       case 'decoy':
@@ -907,8 +754,6 @@ SEC_EXT.push({
         }
         clink(bl);
         return true;
-      case 'prism':
-        return holoHitPrism(e, bl);
     }
     return false;
   },
@@ -929,9 +774,6 @@ SEC_EXT.push({
         return true;
       case 'decoy':
         holoDrawKind(e, e.look, true);
-        return true;
-      case 'prism':
-        holoDrawPrism(e);
         return true;
     }
     return false;
@@ -963,13 +805,6 @@ SEC_EXT.push({
       return true;
     }
     return false;
-  },
-
-  /** Mini-Boss Spiegelwächter. */
-  mini(th) {
-    if (th != 'holo') return false;
-    G.en.push(mkE('prism', { x: W / 2, y: -70, ty: 150, t: 0, fa: Math.PI / 2, lock: 0, lockT: 4.5, fanT: 2.5, callT: 8, mini: 1 }));
-    return true;
   },
 
   /** Nach der Steuerung: Holo-Wände schieben. */
@@ -1464,7 +1299,6 @@ BOSS_SHOW.mirage = {
     }
   }
 };
-MINI_SHOW.prism = { name: 'Spiegelwächter', col: '#ff5ad8', die: 'glitch' };
 
 /**
  * Aura des Vielgesichtigen: Hologitter-Ringe, die nach außen laufen, und Scanlinien. Im geteilten Zustand
@@ -1635,23 +1469,14 @@ function holoBotBossX(b, p, low) {
   return b.x + (p.i ? half : -half);
 }
 
-/** Koop-Zug des Spiegelwächters für den Bot: zu zweit an beide Kanten des Leibs (zwei Winkel), allein an eine. */
-function holoBotPrism(m, p, low) {
-  if (m.crack > 0) return [m.x, low];
-  // Allein: mittig darunter, der Ladeschuss (holoBotCharge) sprengt den Schild
-  return coopDuo() ? [m.x + (p.i ? 36 : -36), low] : [m.x, low];
-}
-
 /**
  * Feuert der Bot allein gerade in Stößen für einen Ladeschuss (true/false), oder null = Dauerfeuer?
- * Allein ist der Ladeschuss der Ersatz für die Koop-Züge: Er sprengt den Spiegelschild des Spiegelwächters und
- * entlarvt den echten Vielgesichtigen. frame = Bildzähler des Bots (Stoß: 66 Bilder laden, 4 Bilder loslassen).
+ * Allein ist der Ladeschuss der Ersatz für die Kreuzpeilung: Er entlarvt den echten Vielgesichtigen
+ * (der Spiegelwächter braucht ihn seit v0.6.14 nicht mehr, js/prism.js). frame = Bildzähler des Bots (Stoß: 66 Bilder laden, 4 Bilder loslassen).
  */
 function holoBotCharge(frame) {
   if (!G || PAL.th != 'holo' || twoActive()) return null;
-  const m = G.en.find(e => e.k == 'prism' && !e.dead && e.y > 0),
-    b = G.boss;
-  if (m && !(m.crack > 0)) return frame % 70 >= 66;
+  const b = G.boss;
   if (b && b.k == 'mirage' && !b.dying && b.ph == 'split' && !(b.rev > 0)) return frame % 70 >= 66;
   return null;
 }

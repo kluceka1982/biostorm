@@ -257,8 +257,8 @@ function playInBrowser(cfg) {
         // lockt den Strahl hinter den Spiegel, allein erst anladen, dann locken
         return scarabBotGoal(m, p, duo, low);
       case 'prism':
-        // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
-        return holoBotPrism(m, p, low);
+        // Spiegelwächter (js/prism.js): Kreuzfeuer, zu zweit je eine Facettenlinse, allein nacheinander an der Spiegelplatte vorbei
+        return prismBotGoal(m, p, duo, low);
       case 'moth':
         // Glutmotte: Pilot 1 wirft seinen Schatten (dicht unter ihr), Pilot 2 trifft den freien Leib
         if (!duo) return null;
@@ -429,7 +429,7 @@ function playInBrowser(cfg) {
     // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
     const bz = G.boss;
     if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
-    // Trugbild-Bastion allein: Ladeschuss gegen Spiegelschild und zum Entlarven des Vielgesichtigen (js/holo.js)
+    // Trugbild-Bastion allein: Ladeschuss zum Entlarven des Vielgesichtigen (js/holo.js)
     const hc = holoBotCharge(frame);
     if (hc !== null) o.f = hc;
     // Koop-Züge der Mini-Bosse: Feuerpausen im Takt der Schwachstellen, Ladeschuss als Köder (js/coop.js)
