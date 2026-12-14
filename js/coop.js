@@ -66,7 +66,8 @@
  * Wer danach noch innerhalb hitR steht, nimmt boltDmg Schaden und der Rochen bleibt zu; sonst schlägt der Blitz in
  * den Boden und er liegt openSolo s offen (cdSolo s Nachladen).
  * Abschleppkreuzer (v0.6.2 schwerer): strain = so lange muss der Partner den Gezogenen halten, bis die Winde
- * überhitzt; stun/dmg = danach lahm und verwundbar; drag = auch beim Stemmen zieht die Winde beide langsam heran.
+ * überhitzt; stun/dmg = danach offen und verwundbar; drag = auch beim Stemmen zieht die Winde beide langsam heran;
+ * reach (ab v0.6.10) = so dicht muss der Partner unter (hinter) dem Gezogenen sein, damit es nicht nebenbei passiert.
  * Krabbe: reachY = so nah muss der Köder unter sie fliegen, free = so viel der Energie muss der Partner im Griff abschießen,
  * crush = Schaden, wenn er es nicht schafft, stagger = so lange taumelt sie offen nach gesprengtem Griff,
  * oldDuo = Schadensfaktor zu zweit außerhalb des Griffs (statt COOP_OLD). Glutmotte: reachX/reachY Schattenzone unter ihr,
@@ -86,7 +87,7 @@ const COOP_MINI = {
   crab: { reachX: 80, reachY: 240, grip: 3.2, dmg: 1.4, free: 0.07, crush: 60, stagger: 2.2, oldDuo: 0.55 },
   roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 2.8, dmg: 1, dmgSolo: 1 },
-  tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
+  tow: { strain: 1.6, stun: 5.5, dmg: 1.6, drag: 45, reach: 60 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
   // Säurespeier: need Schaden je Zange, crack so lange bleibt sie geknackt, gape so lange bleibt das Maul offen
   maw: { need: 6, needSolo: 5, crack: 0.8, crackSolo: 1.6, gape: 3.2, gapeSolo: 2.6 },
@@ -447,8 +448,7 @@ function coopUpd(e, dt) {
     case 'tow':
       if (e.over > 0) e.over -= dt;
       e.strain = Math.max(0, (e.strain || 0) - dt * 0.5);
-      e.dmgK = e.over > 0 ? COOP_MINI.tow.dmg : coopBase();
-      return false;
+      return false; // Schadensfaktor und Winde in towUpd (js/tow.js)
     case 'thook':
       return coopUpdHook(e, dt);
     case 'warden':
@@ -686,7 +686,8 @@ function coopUpdHook(e, dt) {
   const p = G.players[e.cp],
     q = p && coopMate(p),
     t = G.en.find(o => o.k == 'tow' && o.tid == e.tid && !o.dead);
-  if (!p || !q || !t || Math.hypot(p.x - q.x, p.y - q.y) > LINK_DIST) return false;
+  // Festhalten: Partner dicht hinter (unter) dem Gezogenen, nicht nur irgendwo in der Nähe
+  if (!p || !q || !t || q.y < p.y - 8 || Math.hypot(p.x - q.x, p.y - q.y) > COOP_MINI.tow.reach) return false;
   e.tug = 1;
   t.strain = (t.strain || 0) + dt * 1.5; // in coopUpd('tow') klingt sie mit 0,5/s ab, netto +1/s
   if (t.strain < COOP_MINI.tow.strain) {
@@ -702,7 +703,7 @@ function coopUpdHook(e, dt) {
   }
   // Winde überhitzt: Haken reißt ab, der Kreuzer liegt lange lahm und nimmt mehr Schaden
   e.dead = 1;
-  t.stun = t.over = COOP_MINI.tow.stun;
+  t.open = t.over = COOP_MINI.tow.stun; // Winde überhitzt: offen (js/tow.js), Faktor COOP_MINI.tow.dmg
   t.strain = 0;
   sfx(sfxHas('overheat') ? 'overheat' : 'powerdown');
   pfxNet('burst', t.x, t.y + 20, 1, '#ff7a4a');

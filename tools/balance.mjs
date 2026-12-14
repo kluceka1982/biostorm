@@ -236,10 +236,15 @@ function playInBrowser(cfg) {
         return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + COOP_MINI.roller.hub * (duo ? side : -1), low];
       // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {
-        const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead);
-        if (!duo || !h || h.cp == p.i) return null;
-        const q = G.players[h.cp];
-        return [q.x + side * 40, q.y + 20];
+        // Tauziehen (js/tow.js, js/coop.js): Der Partner bleibt schon beim Zielen dicht hinter dem Anvisierten und
+        // hält ihn fest, sobald der Haken gepackt hat (wie Menschen, die den Wurf kommen sehen)
+        if (!duo) return null;
+        const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead),
+          aimed = m.ph == 'aim' && m.aims && m.aims[0] ? m.aims[0].i : (G.en.find(e => e.k == 'thook' && e.st == 'out' && !e.dead) || {}).aim,
+          who = h ? h.cp : aimed;
+        if (who == null || who == p.i || !G.players[who]) return null;
+        const q = G.players[who];
+        return [q.x + side * 30, q.y + 30];
       }
       case 'warden':
         // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke

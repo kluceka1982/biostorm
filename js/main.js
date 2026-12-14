@@ -447,7 +447,8 @@ function update(dt) {
     for (const e of G.en)
       // Ein festgeklammerter Parasit rammt nicht (er drosselt nur das Feuer)
       // Rammen über denselben Trefferkörper wie die Schüsse (Kapsel bei breiten Gegnern, ab v0.5.14)
-      if (!e.dead && !e.hid && !(e.att >= 0) && enDist2(e, p.x, p.y) < (e.r + HIT_CORE) ** 2) {
+      // noRam: rammt nie (z. B. der Haken des Abschleppkreuzers packt statt zu rammen, js/tow.js)
+      if (!e.dead && !e.hid && !(e.att >= 0) && !e.noRam && enDist2(e, p.x, p.y) < (e.r + HIT_CORE) ** 2) {
         const was = p.inv;
         hurt(p, 25);
         if (!was) {
