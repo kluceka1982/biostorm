@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.4';
+const VERSION = '0.6.5';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.4';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.5',
+    date: '2026-12-14',
+    title: 'Säure kennt keine Gnade',
+    notes: [
+      'Der Säurespeier im Befallenen Kern lässt sich nicht mehr einfach erschießen. Beim Einatmen leuchten zwei Kieferzangen. Erst wenn beide zugleich geknackt sind, reißt sein Maul auf. Zu zweit nimmt sich jeder eine Zange vor.',
+      'Angeschlagen häutet er sich, krallt sich an die Wand und zieht einen Säurestrahl quer durch die Halle. Nur eine schmale Lücke darin rettet euch.',
+      'Kurz vor dem Ende rast er: Säure regnet im Bogen herab, Pfützen ätzen sich in den Boden, und seine Brut schlüpft aus dem Maul.'
+    ]
+  },
   {
     v: '0.6.4',
     date: '2026-12-14',

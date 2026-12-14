@@ -1043,6 +1043,10 @@ const I18N = {
     'The Tow Cruiser now throws its hook far more often, aims where you are about to dodge and steers it in flight. Once wounded, it hurls two chains at once.',
   'Wen die Klaue einmal gepackt hat, den lässt sie kaum los. Zu zweit müsst ihr länger dagegenhalten, während die Winde euch beide unaufhaltsam heranzieht.':
     'Once the claw has a grip, it barely lets go. Together you must hold out longer while the winch drags you both relentlessly closer.',
+  'Säure kennt keine Gnade': 'Acid Knows No Mercy',
+  'Der Säurespeier im Befallenen Kern lässt sich nicht mehr einfach erschießen. Beim Einatmen leuchten zwei Kieferzangen. Erst wenn beide zugleich geknackt sind, reißt sein Maul auf. Zu zweit nimmt sich jeder eine Zange vor.': 'The Acid Maw in the Infested Core can no longer simply be shot down. As it inhales, two jaw pincers start to glow. Only when both are cracked at once does its maw tear open. Flying together, each of you takes one pincer.',
+  'Angeschlagen häutet er sich, krallt sich an die Wand und zieht einen Säurestrahl quer durch die Halle. Nur eine schmale Lücke darin rettet euch.': 'Wounded, it sheds its skin, claws its way onto the wall and drags a jet of acid across the hall. Only a narrow gap in the stream will save you.',
+  'Kurz vor dem Ende rast er: Säure regnet im Bogen herab, Pfützen ätzen sich in den Boden, und seine Brut schlüpft aus dem Maul.': 'Near the end it goes berserk: acid rains down in arcs, puddles eat into the floor, and its brood hatches from its maw.',
   'Bevor der Schwarm erwacht': 'Before the Swarm Awakens',
   'Ein Ladebildschirm hält die Staffel in Bereitschaft, bis jede Kreatur gezüchtet und jede Höhle geformt ist. Danach laufen Intro, Titel und Einflug ohne Ruckeln.':
     'A loading screen keeps the squadron on standby until every creature is bred and every cavern has taken shape. After that, intro, title and launch run without a stutter.',

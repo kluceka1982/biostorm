@@ -26,7 +26,7 @@
                   fällt sein Schatten auf die Sonnensegel; sie klappt die Flügel ein und der Leib liegt frei.
                   Der Werfer selbst trifft sie dann nicht (er steht im eigenen Schatten), der Partner umso härter.
                   Allein klappt sie regelmäßig länger von selbst ein.
-   - Säurespeier  Kiefersperre (ab v0.6.4, js/acid.js): Beim Einatmen leuchten zwei Kieferzangen; sind beide
+   - Säurespeier  Kiefersperre (ab v0.6.5, js/acid.js): Beim Einatmen leuchten zwei Kieferzangen; sind beide
                   gleichzeitig geknackt (zu zweit von verschiedenen Piloten), bricht das Maul auf. Allein länger Zeit.
 
    Anbindung: kleine Haken in js/sector.js (sectorUpdEnemy, sectorHit, sectorKill, updTrain), Zeichnen über SEC_EXT.above,
@@ -436,7 +436,7 @@ function coopUpd(e, dt) {
       if (e.brk > 0) e.brk -= dt; // Aufblitzen des getroffenen Bremslichts
       return false;
     case 'coupling':
-      // Gestauchter Zug: die hinterste Kupplung nimmt Schaden (Faktor sqK); sonst prallt alles ab (coopHit, ab v0.6.4)
+      // Gestauchter Zug: die hinterste Kupplung nimmt Schaden (Faktor sqK); sonst prallt alles ab (coopHit, ab v0.6.2)
       e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : 1;
       return false;
     case 'tow':
@@ -935,7 +935,7 @@ function coopHit(e, bl) {
       return true;
     }
     case 'coupling':
-      // Gepanzert (ab v0.6.4): nur die hinterste Kupplung eines gestauchten Zugs nimmt Schaden (js/train.js)
+      // Gepanzert (ab v0.6.2): nur die hinterste Kupplung eines gestauchten Zugs nimmt Schaden (js/train.js)
       if (trainCouplingOpen(e)) return undefined;
       clink(bl);
       return true;

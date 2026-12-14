@@ -1,4 +1,4 @@
-/* Biostorm · Säurespeier (Mini-Boss des Befallenen Kerns, LV 3), ab v0.6.4
+/* Biostorm · Säurespeier (Mini-Boss des Befallenen Kerns, LV 3), ab v0.6.5
    Vorher kannte er nur ein Muster (schwingen, einatmen, Fächer speien). Jetzt kämpft er in drei Stadien:
    1. Hunger (über ACID.st2 der Energie): schwingt oben hin und her, atmet ein (Sog), speit Fächer und Säurebatzen.
    2. Häutung (bis ACID.st3): wirft die Haut ab, krabbelt an eine Seitenwand und zieht von dort einen Säurestrahl

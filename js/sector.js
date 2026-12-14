@@ -470,7 +470,7 @@ function updEvent(dt) {
  * Tiefenschlund: Leitrochen. Gleitet in einer Acht, gepanzerter Rücken; alle 4,5 s bäumt er sich für 1,8 s auf
  *   (leuchtender Bauch = verwundbar) und stößt einen Ring aus. Ruft alle 8 s zwei Sturmrochen dazu.
  * Kerberos: Panzerzug (ab v0.6.2 in eigener Datei js/train.js: Waffen je Wagen, Abkoppeln, Lok rammt allein).
- * Kern: Säurespeier. Drei Stadien, verwundbar nur nach geknackten Kieferzangen (ab v0.6.4 in js/acid.js).
+ * Kern: Säurespeier. Drei Stadien, verwundbar nur nach geknackten Kieferzangen (ab v0.6.5 in js/acid.js).
  */
 function spawnMini() {
   const th = PAL.th;
