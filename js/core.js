@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.7';
+const VERSION = '0.6.10';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,32 @@ const VERSION = '0.6.7';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.10',
+    date: '2026-12-14',
+    title: 'Die Abrissbirne der toten Flotte',
+    notes: [
+      'Der Abschleppkreuzer kämpft jetzt in drei Wellen der Wut: erst wirft er seine Haken, dann hängt er ein Wrack an die Kette und schwingt es in weiten Bögen durch den Friedhof, am Ende stürzt er tiefer und hört nicht mehr auf.',
+      'Seine Winde ist gepanzert, bis sie aufspringt: Allein lasst ihr euch packen und schießt die Klaue frei, zu zweit hält einer den Gezogenen fest, bis die Winde glüht.'
+    ]
+  },
+  {
+    v: '0.6.9',
+    date: '2026-12-14',
+    title: 'Die Brut wird wütend',
+    notes: [
+      'Die Brutmutter kämpft jetzt in drei Phasen. Erst brütet sie, dann spannt sie ihre Brutsäcke an Fangarmen weit auseinander, spinnt klebrige Fäden quer durchs Nest und wirft Gelege nach euch. Zuletzt reißt ihr Panzer, und sie springt auf euer Schiff.',
+      'Ihr Maul öffnet sich nur, wenn ihr beide Brutsäcke im Leuchten trefft. Sonst splittert an ihrem Panzer nur Chitin.'
+    ]
+  },
+  {
+    v: '0.6.8',
+    date: '2026-12-14',
+    title: 'Der Rochen ruft den Sturm',
+    notes: [
+      'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.'
+    ]
+  },
   {
     v: '0.6.7',
     date: '2026-12-14',

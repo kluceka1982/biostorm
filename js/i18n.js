@@ -1038,7 +1038,20 @@ const I18N = {
     'Its couplings are armored. Only when you jam it at both brake lights does the rearmost one glow. Every car that tears loose tumbles burning through the field, and the rest races on in fury.',
   'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.':
     'At the end only the engine remains. It turns its plough on you and rams straight down through the station.',
+  'Der Rochen ruft den Sturm': 'The Ray Calls the Storm',
+  'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
+    'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
+  'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Der Abschleppkreuzer kämpft jetzt in drei Wellen der Wut: erst wirft er seine Haken, dann hängt er ein Wrack an die Kette und schwingt es in weiten Bögen durch den Friedhof, am Ende stürzt er tiefer und hört nicht mehr auf.':
+    'The Tow Cruiser now fights in three waves of fury: first it throws its hooks, then it chains a wreck to its winch and swings it in wide arcs across the graveyard, and in the end it sinks lower and never lets up.',
+  'Seine Winde ist gepanzert, bis sie aufspringt: Allein lasst ihr euch packen und schießt die Klaue frei, zu zweit hält einer den Gezogenen fest, bis die Winde glüht.':
+    'Its winch stays armoured until it bursts open: alone you let the claw grab you and shoot it loose, together one of you holds the captured ship until the winch glows.',
   'Die Klaue hat eine Schwäche': 'The Claw Has a Weakness',
+  'Die Brut wird wütend': 'The Brood Grows Furious',
+  'Die Brutmutter kämpft jetzt in drei Phasen. Erst brütet sie, dann spannt sie ihre Brutsäcke an Fangarmen weit auseinander, spinnt klebrige Fäden quer durchs Nest und wirft Gelege nach euch. Zuletzt reißt ihr Panzer, und sie springt auf euer Schiff.':
+    'The Brood Mother now fights in three phases. First she broods, then she stretches her brood sacs far apart on tentacles, spins sticky threads across the nest and hurls clutches of eggs at you. At last her shell splits open and she leaps onto your ship.',
+  'Ihr Maul öffnet sich nur, wenn ihr beide Brutsäcke im Leuchten trefft. Sonst splittert an ihrem Panzer nur Chitin.':
+    'Her maw only opens when you hit both brood sacs while they glow. Anywhere else, only chitin splinters off her shell.',
   'Packt euch der Haken, leuchtet seine Klaue grün über eurem Schiff auf. Feuert, was ihr habt: Sie reißt unter euren Schüssen sichtbar auf und bricht, bevor die Winde euch an den Rumpf zieht.':
     'When the hook grabs you, its claw lights up green above your ship. Fire everything you have: it visibly cracks under your shots and breaks before the winch drags you against the hull.',
   'Zwei Ketten, kein Entkommen': 'Two Chains, No Escape',

@@ -219,9 +219,8 @@ function playInBrowser(cfg) {
         return null;
       }
       case 'mother':
-        if (m.open > 0 || m.sacRest > 0) return null;
-        // Zu zweit fest je ein Sack; allein erst links, nach dem Treffer im Leuchten nach rechts
-        return [m.x + COOP_MINI.mother.sacX * (duo ? side : m.bph == 'lit' && m.bhit && m.bhit[0] > 0 ? 1 : -1), low];
+        // Brutmutter (js/matron.js): zu zweit fest je ein Sack, allein erst links, dann rechts; Säcke wandern mit den Phasen
+        return matronBotGoal(m, p, duo, low);
       case 'manta': {
         // Zu zweit: Band unter den geladenen Rochen. Allein: Blitz locken (dicht darunter bleiben, bis das
         // Fadenkreuz feststeht, dann seitlich ausweichen)
@@ -236,10 +235,15 @@ function playInBrowser(cfg) {
         return rollerBotGoal(m, p, duo);
       // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {
-        const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead);
-        if (!duo || !h || h.cp == p.i) return null;
-        const q = G.players[h.cp];
-        return [q.x + side * 40, q.y + 20];
+        // Tauziehen (js/tow.js, js/coop.js): Der Partner bleibt schon beim Zielen dicht hinter dem Anvisierten und
+        // hält ihn fest, sobald der Haken gepackt hat (wie Menschen, die den Wurf kommen sehen)
+        if (!duo) return null;
+        const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead),
+          aimed = m.ph == 'aim' && m.aims && m.aims[0] ? m.aims[0].i : (G.en.find(e => e.k == 'thook' && e.st == 'out' && !e.dead) || {}).aim,
+          who = h ? h.cp : aimed;
+        if (who == null || who == p.i || !G.players[who]) return null;
+        const q = G.players[who];
+        return [q.x + side * 30, q.y + 30];
       }
       case 'warden':
         // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke
@@ -284,7 +288,7 @@ function playInBrowser(cfg) {
       return m.lit == mine && m.litAge < ECHO_BEAT * C.litBeats - 0.55 && Math.abs(p.x - P.x) < 34;
     }
     // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
-    if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0)) return m.bph == 'swell' || m.bph == 'lit';
+    if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0) && !matronShielded(m)) return m.bph == 'swell' || m.bph == 'lit';
     if (!coopDuo()) return null;
     if (m.k == 'roller') return rollerBotFire(m);
     if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;

@@ -6,10 +6,7 @@
      tote Geschütztürme (liegen dunkel auf den Wracks und fahren hoch, wenn ein Schiff nahe kommt),
      Treibminen (piepen und blinken, dann zünden sie), Enterkapseln (zielen mit einer Warnlinie, dann Sturzflug)
    - Ereignis Stromausfall: Das Bild wird dunkel, nur die Schiffe tragen ein kleines Licht; Bergungsdrohnen kommen
-   - Mini-Boss Abschleppkreuzer: wirft einen Haken an der Kette und zieht einen Piloten zu sich. Solange der Haken
-     draußen ist, ist die Winde offen (verwundbar); ein abgeschossener Haken legt den Kreuzer kurz lahm.
-     Ab v0.6.2 (Phil: häufiger und schwerer) wirft er öfter, hält vor, lenkt nach, ab halber Energie zwei Haken;
-     ein Haken, der schon zugepackt hat, lässt sich nur schwer freischießen (TOW_CFG)
+   - Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js (Haken, Abrissbirne, Absturz; Tauziehen in js/coop.js)
    - Boss Totenadmiral: Totes Flaggschiff im Dunkeln. Ein Pilot trägt einen Suchscheinwerfer (wechselt zu zweit
      alle 15 s), der Lichtkegel folgt dem Schiff träge. Nur im Licht zeigen sich die Schwachstellen, und nur dann
      nehmen sie Schaden. Drei Geschütztürme feuern und bauen sich nach einer Weile wieder auf.
@@ -25,8 +22,6 @@ Object.assign(ENEMY, {
   dturret: { r: 14, hp: 9, val: 11, pts: 330, drop: 0.08 },
   dmine: { r: 10, hp: 2, val: 4, pts: 120, drop: 0.02 },
   boarder: { r: 11, hp: 5, val: 8, pts: 260, drop: 0.05 },
-  tow: { r: 52, hp: 120, val: 120, pts: 3000, drop: 1 },
-  thook: { r: 12, hp: 10, val: 0, pts: 200, drop: 0 }
 });
 for (const k of ['salv', 'dturret', 'boarder']) ELITE_OK.add(k);
 
@@ -47,24 +42,6 @@ const BOARD_TEL = 0.8,
 const DARK_EVENT = 0.82,
   DARK_BOSS = 0.78,
   SHIP_LIGHT = 62;
-/**
- * Abschleppkreuzer (ab v0.6.2 häufiger und schwerer): Hakentempo hinaus, Zug zurück, Schaden beim Ankommen,
- * Lähmung nach abgeschossenem Haken. Rhythmus: wait Sekunden pendeln, aim Sekunden zielen, dann Wurf; ab der
- * Hälfte der Energie (half) kürzer (waitHalf, aimHalf). Unter twin der Energie (ab v0.6.6, Phil: früher) wirft er
- * zwei Haken zugleich (Doppelwurf).
- * lead: so viele Sekunden zielt er der Bewegung des Piloten voraus; home: so stark (rad/s) dreht der Haken im Flug
- * nach; out: so lange fliegt er höchstens hinaus; grab: Fangradius; spread: Fächerwinkel des Doppelwurfs allein;
- * arm: seitlicher Abstand der beiden Ausleger beim Doppelwurf; grip: Schadensfaktor auf einen Haken, der schon einen
- * Piloten gepackt hat (v0.6.7, Phil: war viel zu schwer freizuschießen; jetzt die Schwachstelle: glüht grün, bricht
- * bei Treffern sichtbar auf, der Gezogene schießt sich in gut einer Sekunde frei; zu zweit gripDuo, damit das
- * Tauziehen der bessere Weg bleibt); soloHp: Energiefaktor
- * allein (Phil spielt Mini-Bosse allein; zu zweit gilt stattdessen COOP_HP aus js/coop.js).
- */
-const TOW_THROW = 430,
-  TOW_PULL = 175,
-  TOW_DMG = 34,
-  TOW_STUN = 2,
-  TOW_CFG = { wait: 1.4, waitHalf: 0.9, aim: 0.75, aimHalf: 0.55, half: 0.5, twin: 0.8, lead: 0.45, home: 1.6, out: 1.3, grab: 23, spread: 0.3, arm: 16, grip: 1.5, gripDuo: 0.6, soloHp: 1.5 };
 
 /**
  * Totenadmiral: hp Energie, Geschütze (gunHp, gunRespawn, Abstand der Salven gunT), Scheinwerfer (beamHalf halber
@@ -301,40 +278,12 @@ SEC_EXT.push({
         if (e.y > H + 40 || e.x < -40 || e.x > W + 40 || e.y < -120) e.dead = 1;
         return true;
       }
-      case 'tow':
-        updTow(e, dt);
-        return true;
-      case 'thook':
-        updHook(e, dt);
-        return true;
-    }
-    return false;
-  },
-
-  /** Abschleppkreuzer ist gepanzert, solange sein Haken eingeholt ist. true = Schuss verbraucht. */
-  hit(e, bl) {
-    if (e.k == 'tow' && !towOpen(e)) {
-      clink(bl);
-      return true;
-    }
-    // Gepackte Klaue: jeder Treffer sprüht Funken (höchstens alle 0,08 s, damit das Netz nicht überläuft)
-    if (e.k == 'thook' && e.st == 'pull' && !(e.sparkT > 0)) {
-      e.sparkT = 0.08;
-      pfxNet('sparks', e.x, e.y + 4, 5, '#fff08a', -Math.PI / 2, 1.2, 80, 220, 0.35);
     }
     return false;
   },
 
   /** Abgeschossen: Haken lähmt den Kreuzer, ein Kreuzer nimmt seinen Haken mit, Minen zünden (ohne Schaden). */
   kill(e) {
-    if (e.k == 'thook') {
-      const t = G.en.find(o => o.k == 'tow' && o.tid == e.tid && !o.dead);
-      if (t) {
-        t.stun = TOW_STUN;
-        sfx('powerdown');
-      }
-    }
-    if (e.k == 'tow') for (const h of G.en) if (h.k == 'thook' && h.tid == e.tid) h.dead = 1;
     if (e.k == 'dmine') pfxNet('burst', e.x, e.y, 0.6, '#ff7a4a');
   },
 
@@ -366,13 +315,6 @@ SEC_EXT.push({
         spr(S, e.x, e.y, { sh: 5, fl });
         hulkFx(e, x, y);
         return true;
-      case 'tow':
-        drawTow(e, x, y, fl);
-        return true;
-      case 'thook':
-        // Gepackt zeichnet ihn above() über dem Schiff (sonst verdeckt es die Klaue), hier nur die freie Klaue
-        if (e.st != 'pull' || e.tug) spr(nestSpr('en_towHook'), e.x, e.y, { sh: 4, fl });
-        return true;
     }
     return false;
   },
@@ -399,23 +341,6 @@ SEC_EXT.push({
       secExt('spawn', 'salv', new Set(['m']), Math.random() < 0.5 ? 1 : 0, 0);
     }
     return true;
-  },
-
-  /** Mini-Boss Abschleppkreuzer. */
-  mini(th) {
-    if (th != 'grave') return false;
-    const e = mkE('tow', { x: W / 2, y: -60, ty: 110, t: 0, tid: (Math.random() * 1e9) | 0, ph: 'move', pt: 0, fireT: 1.6, callT: 7, stun: 0, mini: 1 });
-    if (G.players.length == 1) e.hp *= TOW_CFG.soloHp; // allein zäher (zu zweit COOP_HP in sector.js)
-    G.en.push(e);
-    return true;
-  },
-
-  /** Am Haken: Das Schiff hängt am Haken und wird mitgezogen (nach updPlayers). */
-  post(p) {
-    const h = G.en.find(e => e.k == 'thook' && e.cp === p.i && !e.dead);
-    if (!h) return;
-    p.x = h.x;
-    p.y = h.y + 22; // etwas unter der Klaue, damit sie über dem Schiff sichtbar bleibt
   },
 
   reset() {},
@@ -458,8 +383,6 @@ SEC_EXT.push({
         if (fast) gxRing(x, y, lx(MINE_BLAST), lx(MINE_BLAST), '#ff3b48', 0.25 + 0.25 * Math.sin(tt * 30));
       }
       if (e.k == 'boarder') gxCircle(x, y - 6, 1.5, '#ffb02e', 0.9);
-      if (e.k == 'thook' && e.st == 'pull' && !e.tug) drawHookCaught(e, x, y);
-      if (e.k == 'tow' || e.k == 'thook') gxCircle(x, y + (e.k == 'tow' ? 10 : 0), 1.5, '#fffbe8', 0.8);
     }
     if (boss) drawAdmiralLights(b);
     if (alpha > 0.02) drawShotsInDark();
@@ -475,215 +398,7 @@ function mineBlast(e) {
   if (G.eb.length < waveShotCap()) ring(e.x, e.y, 6, 105, R(0, 1));
 }
 
-/* ---------- Mini-Boss Abschleppkreuzer ---------- */
-
-/** Der Kreuzer ist verwundbar, solange der Haken draußen ist oder er nach einem verlorenen Haken lahmliegt. */
-const towOpen = e => e.stun > 0 || G.en.some(h => h.k == 'thook' && h.tid == e.tid && !h.dead);
-
-/**
- * Pendelt oben über einem Piloten (2,6 s), zielt (0,8 s Leuchten und gestrichelte Linie), wirft den Haken.
- * Dazu Fächerschüsse und alle 7 s zwei Enterkapseln. Nach einem abgeschossenen Haken TOW_STUN Sekunden still.
- */
-function updTow(e, dt) {
-  e.t += dt;
-  e.pt += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-  if (e.stun > 0) {
-    e.stun -= dt;
-    return; // lahm: treibt nur, schießt nicht
-  }
-  towTrack(dt);
-  const C = TOW_CFG,
-    hooked = G.en.some(h => h.k == 'thook' && h.tid == e.tid && !h.dead),
-    late = towLate(e); // ab der Hälfte: kürzere Pausen (Doppelwurf schon früher, towTwin)
-  if (e.ph == 'move') {
-    const p = target(e.x, e.y);
-    e.x += clamp(clamp(p.x, 140, W - 140) - e.x, -120 * dt, 120 * dt);
-    if (e.pt > (late ? C.waitHalf : C.wait) && !hooked) {
-      e.ph = 'aim';
-      e.pt = 0;
-      e.aims = towAims(e, towTwin(e));
-      e.tx = e.aims[0].x; // Ziel für die gestrichelte Linie in drawTow
-      e.tyy = e.aims[0].y;
-      sfx('lock');
-    }
-  } else if (e.ph == 'aim') {
-    // Beim Zielen wandert die Linie mit dem Piloten mit (Vorhalt), erst beim Wurf steht sie fest
-    if (e.pt < (late ? C.aimHalf : C.aim) - 0.2) e.aims = towAims(e, towTwin(e));
-    if (e.pt > (late ? C.aimHalf : C.aim)) {
-      // Haken los: fliegt zum vorausberechneten Punkt (bei zwei Haken je einer vom linken und rechten Ausleger)
-      for (const a of e.aims) {
-        const ang = Math.atan2(a.y - (e.y + 30), a.x - (e.x + a.ox));
-        G.en.push(mkE('thook', { x: e.x + a.ox, y: e.y + 30, ox: a.ox, vx: Math.cos(ang) * TOW_THROW, vy: Math.sin(ang) * TOW_THROW, aim: a.i, tid: e.tid, st: 'out', t: 0 }));
-      }
-      sfx('creak');
-      e.ph = 'move';
-      e.pt = 0;
-    }
-  }
-  if ((e.fireT -= dt) <= 0) {
-    e.fireT = 1.8 / bal().fire + 0.7;
-    waveAim(e, 0.2, 3);
-  }
-  if ((e.callT -= dt) <= 0) {
-    e.callT = 7;
-    for (const s of [-1, 1]) G.en.push(mkE('boarder', { x: W / 2 + s * 280, y: -20, ty: R(90, 130), t: 0, st: 0 }));
-  }
-}
-
-/** Ab der Hälfte seiner Energie wird der Kreuzer hektisch: kürzere Pausen, zwei Haken zugleich. */
-const towLate = e => e.max > 0 && e.hp < e.max * TOW_CFG.half;
-/** Unter TOW_CFG.twin seiner Energie wirft er zwei Haken zugleich. */
-const towTwin = e => e.max > 0 && e.hp < e.max * TOW_CFG.twin;
-
-/**
- * Merkt sich die Flugrichtung jedes Piloten (Logikpixel je Sekunde, geglättet), damit der Haken vorhalten kann.
- * Steht nur im Spielzustand des Gastgebers; der Gast sieht ohnehin nur die fertigen Haken.
- */
-function towTrack(dt) {
-  for (const p of G.players) {
-    if (p.towX != null && dt > 0) {
-      const k = Math.min(1, dt * 6);
-      p.towVx = (p.towVx || 0) + ((p.x - p.towX) / dt - (p.towVx || 0)) * k;
-      p.towVy = (p.towVy || 0) + ((p.y - p.towY) / dt - (p.towVy || 0)) * k;
-    }
-    p.towX = p.x;
-    p.towY = p.y;
-  }
-}
-
-/**
- * Zielpunkte des nächsten Wurfs: {x, y, ox Ausleger-Versatz, i Pilot}. Vorhalt um TOW_CFG.lead Sekunden.
- * Ein Haken auf den nächsten Piloten; beim Doppelwurf (twin) zwei: zu zweit auf jeden Piloten einen, allein ein Fächer
- * (einer auf den Vorhaltepunkt, einer dorthin, wohin man ausweichen würde).
- */
-function towAims(e, twin) {
-  const C = TOW_CFG,
-    lead = p => ({ x: clamp(p.x + (p.towVx || 0) * C.lead, 30, W - 30), y: clamp(p.y + (p.towVy || 0) * C.lead, 60, H - 30) }),
-    live = G.players.filter(alive);
-  if (!live.length) return [{ ...target(e.x, e.y), ox: 0, i: -1 }];
-  const near = target(e.x, e.y);
-  if (!twin) return [{ ...lead(near), ox: 0, i: near.i }];
-  if (live.length > 1) return live.slice(0, 2).map((p, j) => ({ ...lead(p), ox: (j ? 1 : -1) * C.arm, i: p.i }));
-  // Allein: Fächer um den Vorhaltepunkt
-  const L = lead(near),
-    a = Math.atan2(L.y - (e.y + 30), L.x - e.x),
-    d = Math.hypot(L.x - e.x, L.y - (e.y + 30));
-  return [-1, 1].map(s => ({ x: e.x + Math.cos(a + s * C.spread * 0.5) * d, y: e.y + 30 + Math.sin(a + s * C.spread * 0.5) * d, ox: s * C.arm, i: near.i }));
-}
-
-/**
- * Haken: fliegt hinaus und dreht dabei langsam auf seinen Piloten nach (TOW_CFG.home), packt einen Piloten
- * (cp = sein Index) oder kehrt um und wird eingeholt.
- */
-function updHook(e, dt) {
-  const t = G.en.find(o => o.k == 'tow' && o.tid == e.tid && !o.dead);
-  if (!t) {
-    e.dead = 1;
-    return;
-  }
-  e.t += dt;
-  if (e.sparkT > 0) e.sparkT -= dt;
-  if (!e.hp0) e.hp0 = e.hp; // volle Energie merken (für die Risse in drawHook)
-  e.dmgK = e.st == 'pull' ? (coopDuo() ? TOW_CFG.gripDuo : TOW_CFG.grip) : 1; // gepackt: Klaue sitzt fest (main.js rechnet den Faktor ein)
-  const ax = t.x + (e.ox || 0),
-    ay = t.y + 30;
-  if (e.st == 'out') {
-    // Nachsteuern: Flugrichtung dreht höchstens TOW_CFG.home rad/s auf den anvisierten (freien) Piloten
-    const q = G.players[e.aim];
-    if (q && alive(q) && !G.en.some(h => h.k == 'thook' && h.cp === q.i && !h.dead)) {
-      const sp = Math.hypot(e.vx, e.vy),
-        cur = Math.atan2(e.vy, e.vx),
-        want = Math.atan2(q.y - e.y, q.x - e.x),
-        turn = clamp(Math.atan2(Math.sin(want - cur), Math.cos(want - cur)), -TOW_CFG.home * dt, TOW_CFG.home * dt);
-      e.vx = Math.cos(cur + turn) * sp;
-      e.vy = Math.sin(cur + turn) * sp;
-    }
-    e.x += e.vx * dt;
-    e.y += e.vy * dt;
-    for (const p of G.players)
-      if (alive(p) && !(p.inv > 0) && Math.hypot(p.x - e.x, p.y - e.y) < TOW_CFG.grab && !G.en.some(h => h.k == 'thook' && h.cp === p.i && !h.dead)) {
-        e.st = 'pull';
-        e.cp = p.i;
-        sfx('clink');
-        pfxNet('burst', p.x, p.y, 0.5, '#ffcf6a');
-        break;
-      }
-    if (e.st == 'out' && (e.t > TOW_CFG.out || e.y > H - 20 || e.x < 20 || e.x > W - 20)) e.st = 'back';
-  } else {
-    // Einholen: mit Pilot langsam, leer schneller
-    const sp = e.st == 'pull' ? TOW_PULL : 320,
-      d = Math.hypot(ax - e.x, ay - e.y);
-    e.x += ((ax - e.x) / (d || 1)) * Math.min(d, sp * dt);
-    e.y += ((ay - e.y) / (d || 1)) * Math.min(d, sp * dt);
-    if (d < 24) {
-      const p = G.players[e.cp];
-      if (e.st == 'pull' && p && alive(p)) {
-        hurt(p, TOW_DMG);
-        p.y = Math.min(H - 30, p.y + 90); // zurückgestoßen
-      }
-      e.dead = 1;
-    }
-  }
-}
-
-/**
- * Gepackte Klaue (aus above(), also über dem Schiff und auch im Stromausfall sichtbar): Sie ist die Schwachstelle.
- * Pulsierendes Grün wie die offene Winde (ohne Text), ein Lichtring, der sich zusammenzieht, und Risse, die mit dem
- * Schaden wachsen; kurz vor dem Bruch glüht sie hell. Nur Zeichnen, ändert den Zustand nicht.
- */
-function drawHookCaught(e, x, y) {
-  const dmg = e.hp0 ? clamp(1 - e.hp / e.hp0, 0, 1) : 0;
-  gxGlow(x, y + 2, 11 + 2 * Math.sin(tt * 12), dmg > 0.7 ? '#fff4c8' : '#7affc0', 0.55 + 0.2 * Math.sin(tt * 12));
-  spr(nestSpr('en_towHook'), e.x, e.y, { fl: e.flash > 0 });
-  // Risse: feste Zickzack-Linien vom Klauenkern nach außen, je mehr Schaden, desto mehr und länger
-  const CRACKS = [[-0.9, 4], [2.3, 4], [0.6, 3], [-2.4, 3], [1.5, 3], [-0.2, 4]],
-    n = Math.ceil(dmg * CRACKS.length);
-  for (let j = 0; j < n; j++) {
-    const [a, len] = CRACKS[j],
-      l = Math.max(1, Math.round(len * Math.min(1, dmg * 1.5)));
-    for (let k = 1; k <= l; k++) {
-      const wob = k % 2 ? 0.35 : -0.35; // Zickzack
-      gxRect(snap(x + Math.cos(a + wob * 0.5) * k * 1.4), snap(y + 2 + Math.sin(a + wob * 0.5) * k * 1.4), 1, 1, '#fff4c8', 0.85);
-    }
-  }
-  // Ring aus vier Lichtpunkten zieht sich zusammen: "hier hinschießen"
-  const r = 12 - 5 * ((tt * 2) % 1);
-  for (let j = 0; j < 4; j++) {
-    const a = (j * Math.PI) / 2 + tt;
-    gxRect(snap(x + Math.cos(a) * r) - 1, snap(y + 2 + Math.sin(a) * r) - 1, 2, 2, '#7affc0', 0.95);
-  }
-}
-
-/** Kreuzer mit Kette zum Haken; offene Winde glüht, lahmgelegt sprüht er Funken. */
-function drawTow(e, x, y, fl) {
-  for (const h of G.en) {
-    if (h.k != 'thook' || h.tid != e.tid || h.dead) continue;
-    // Kette: Glieder vom Ausleger (beim Doppelwurf links/rechts versetzt) bis zum Haken
-    const ox = x + lx(h.ox || 0),
-      hx = lx(h.x),
-      hy = lx(h.y) - 7,
-      n = Math.max(2, Math.round(Math.hypot(hx - ox, hy - y - 15) / 4));
-    for (let j = 0; j <= n; j++) gxRect(snap(ox + ((hx - ox) * j) / n), snap(y + 15 + ((hy - y - 15) * j) / n), 1, 1, j % 2 ? '#8a7a5a' : '#d8c89a');
-  }
-  if (e.ph == 'aim' && ((tt * 14) | 0) % 2) {
-    gxGlow(x, y + 14, 14, '#ffcf6a', 0.6);
-    // Je Haken eine gestrichelte Ziellinie (ab der Hälfte zwei)
-    for (const a of e.aims || [{ x: e.tx, y: e.tyy, ox: 0 }]) {
-      const ox = x + lx(a.ox || 0);
-      for (let j = 1; j < 14; j++) {
-        const k = j / 14;
-        gxRect(snap(ox + (lx(a.x) - ox) * k), snap(y + 15 + (lx(a.y) - y - 15) * k), 1, 1, '#ffcf6a', 0.6);
-      }
-    }
-  }
-  // Doppelwurf bereit: Ausleger glimmen rot, der Kreuzer ist in Rage (kein Text, nur Licht)
-  if (towTwin(e) && !(e.stun > 0)) for (const s of [-1, 1]) gxGlow(x + lx(s * TOW_CFG.arm), y + 15, 5, '#ff5a3a', 0.35 + 0.25 * Math.sin(tt * 10 + s));
-  if (towOpen(e)) gxGlow(x, y + 4, 18, '#7affc0', 0.45 + 0.2 * Math.sin(tt * 8)); // Winde offen = verwundbar
-  if (e.stun > 0 && ((tt * 10) | 0) % 2) gxRect(snap(x + R(-20, 20)), snap(y + R(-8, 8)), 1, 1, '#ffcf6a');
-  spr(nestSpr('en_tow'), e.x, e.y, { sh: 8, fl });
-  hulkFx(e, x, y); // flackernde Brücke, Funken aus den Flanken (js/hulkart.js)
-}
+/* Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js */
 
 /* ---------- Boss Totenadmiral ---------- */
 
