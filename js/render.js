@@ -1025,7 +1025,7 @@ function drawWorld() {
   // Pickups: Credits funkeln, Kapseln leuchten in ihrer Farbe
   for (const k of G.pk) {
     if (k.k == 'c') {
-      const s = SP.gem[((tt * 8 + k.x) | 0) % 4];
+      const s = SP.gem[((((tt * 8 + k.x) | 0) % 4) + 4) % 4]; // auch links vom Bildrand (x < 0) nie negativ
       spr(s, k.x, k.y, { sh: 4 });
       gxGlow(lx(k.x), lx(k.y), 7, '#ffd25e', 0.25);
       if (k.v >= 10 && ((tt * 6) | 0) % 2) gxRect(lx(k.x), lx(k.y) - 3, 1, 1, '#fff');

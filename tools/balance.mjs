@@ -224,11 +224,7 @@ function playInBrowser(cfg) {
         if (m.open > 0) return null;
         // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze
         return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + COOP_MINI.roller.hub * (duo ? side : -1), low];
-      case 'coupling': {
-        if (!duo || !G.train || G.train.squeeze > 0) return null;
-        const car = G.en.find(e => e.k == 'train' && !e.dead && e.j == (p.i ? 3 : 0));
-        return car ? [car.x, low] : null;
-      }
+      // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {
         const h = G.en.find(e => e.k == 'thook' && e.st == 'pull' && !e.dead);
         if (!duo || !h || h.cp == p.i) return null;

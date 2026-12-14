@@ -469,22 +469,16 @@ function updEvent(dt) {
  * Brutnest: Brutmutter. Gepanzert, öffnet alle 5 s für 1,8 s ihr Maul und spuckt Larven: nur dann verwundbar.
  * Tiefenschlund: Leitrochen. Gleitet in einer Acht, gepanzerter Rücken; alle 4,5 s bäumt er sich für 1,8 s auf
  *   (leuchtender Bauch = verwundbar) und stößt einen Ring aus. Ruft alle 8 s zwei Sturmrochen dazu.
- * Kerberos: Panzerzug. Vier Wagen fahren oben hin und her, nur die drei glühenden Kupplungen sind verwundbar.
+ * Kerberos: Panzerzug (ab v0.6.2 in eigener Datei js/train.js: Waffen je Wagen, Abkoppeln, Lok rammt allein).
  * Kern: Säurespeier. Saugt beim Einatmen die Schiffe an (Maul offen = verwundbar), dann speit er einen Fächer.
  */
 function spawnMini() {
   const th = PAL.th;
   if (secExt('mini', th)) {
-    // weitere Sektoren (js/frost.js, js/grave.js) haben ihren Mini-Boss schon erzeugt
+    // weitere Sektoren (js/frost.js, js/grave.js, der Panzerzug der Station Kerberos in js/train.js) haben ihren Mini-Boss schon erzeugt
   } else if (th == 'bio') G.en.push(mkE('mother', { x: W / 2, y: -60, ty: 150, t: 0, open: 0, mini: 1, max: 0 }));
   else if (th == 'deep') G.en.push(mkE('manta', { x: W / 2, y: -70, by: -70, hx: MANTA_HX, hy: MANTA_HY, t: 0, cyc: 0, rear: 0, dropT: 1.5, callT: 6, mini: 1 }));
-  else if (th == 'mech') {
-    const id = Math.random();
-    // Zug: vier Wagen in Reihe, Kupplungen dazwischen; alle hängen an derselben Fahrposition (G.trainX)
-    G.train = { x: -200, dir: 1, y: 110, id, fireT: 2 };
-    for (let j = 0; j < 4; j++) G.en.push(mkE('train', { x: 0, y: 110, j, tid: id }));
-    for (let j = 0; j < 3; j++) G.en.push(mkE('coupling', { x: 0, y: 110, j, tid: id, mini: 1 }));
-  } else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
+  else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
   // Zu zweit mehr Energie: Der Koop-Zug soll den Kampf entscheiden (COOP_HP, js/coop.js)
   if (G.players.length > 1) for (const e of G.en) if (e.mini && !e.max) e.hp *= COOP_HP;
   for (const e of G.en) if (e.mini && !e.max) e.max = e.hp;
@@ -807,9 +801,11 @@ function sectorUpdEnemy(e, dt) {
       if (e.x < -60 || e.x > W + 60) e.dead = 1;
       return true;
     case 'mine':
-      // Mine blinkt immer schneller und zerfällt nach 4 s in einen langsamen Ring
+      // Mine blinkt immer schneller und zerfällt nach 4 s in einen langsamen Ring. vy: Anfangsschwung nach unten
+      // (vom Schlusswagen des Panzerzugs abgeworfen, js/train.js), bremst gleichmäßig ab
       e.t += dt;
-      e.y += G.sv * 0.6 * dt;
+      e.y += (G.sv * 0.6 + (e.vy || 0)) * dt;
+      if (e.vy) e.vy = Math.max(0, e.vy - 90 * dt);
       if (e.t > 4) {
         e.dead = 1;
         explode(e.x, e.y, 10, '#ff5a2a', 0);
@@ -975,20 +971,6 @@ function sectorUpdEnemy(e, dt) {
       }
       if (e.t % 2.4 < dt && !e.open) waveAim(e, 0.3, 3);
       return true;
-    case 'train': {
-      const T = G.train;
-      if (!T) return true;
-      e.x = T.x - e.j * 76;
-      e.y = T.y;
-      return true;
-    }
-    case 'coupling': {
-      const T = G.train;
-      if (!T) return true;
-      e.x = T.x - e.j * 76 - 38;
-      e.y = T.y;
-      return true;
-    }
     case 'maw':
       e.t += dt;
       e.y += (e.ty - e.y) * Math.min(1, dt);
@@ -1007,28 +989,6 @@ function sectorUpdEnemy(e, dt) {
       return true;
   }
   return secExt('upd', e, dt); // weitere Sektoren
-}
-
-/** Bewegt den Panzerzug und lässt seine Wagen schießen (einmal pro Frame). */
-function updTrain(dt) {
-  const T = G.train;
-  if (!T) return;
-  // Gestaucht (Koop-Zug, js/coop.js): Der Zug steht still
-  if (!coopTrainHold(T, dt)) T.x += T.dir * 105 * dt; // 105 statt 120 px/s: die Kupplungen sollen sich verfolgen lassen
-  // Wendet, sobald die vorderste noch heile Kupplung nah an den Rand kommt. Vorher fuhr der ganze Zug aus dem
-  // Bild, und der Mini-Boss dauerte im Bot-Test 50–150 s, weil die Kupplungen lange unerreichbar waren.
-  // Der Zug fährt erst ein (T.x startet bei -200): gewendet wird nur in Fahrtrichtung.
-  const cx = G.en.filter(e => e.k == 'coupling' && !e.dead && e.tid == T.id).map(e => e.x);
-  if (cx.length) {
-    if (T.dir > 0 && Math.max(...cx) > W - 70) T.dir = -1;
-    if (T.dir < 0 && Math.min(...cx) < 70) T.dir = 1;
-  }
-  T.fireT -= dt;
-  if (T.fireT <= 0) {
-    T.fireT = 1.6 / bal().fire;
-    const cars = G.en.filter(e => e.k == 'train' && !e.dead && e.x > 20 && e.x < W - 20);
-    if (cars.length) waveAim(pick(cars), 0, 1);
-  }
 }
 
 /* ---------- Treffer: Panzerung und Schilde (aus der Trefferschleife in main.js) ---------- */
@@ -1076,8 +1036,6 @@ function sectorHit(e, bl) {
       return coopMantaOpen(e) ? false : bounce(); // eigentlich schon in coopHit entschieden
     case 'maw':
       return e.ph == 'suck' ? false : bounce();
-    case 'train':
-      return bounce();
     case 'nerve':
       return false;
   }
@@ -1168,7 +1126,6 @@ function sectorUpdate(dt) {
       s.links.push([Math.round(o.x), Math.round(o.y)]);
     }
   }
-  updTrain(dt);
   updObstacles(dt);
   // Feste Hindernisse sind auch Deckung: Gegnerkugeln bleiben daran hängen
   for (const b of G.eb) {
@@ -1525,18 +1482,6 @@ function drawSectorEnemy(e) {
     case 'mother':
       if (e.open > 0) gxGlow(x, y + 10, 22, '#ff3b30', 0.7);
       spr(e.open > 0 ? SP.en_motherOpen : S, e.x, e.y, { sh: 8, fl });
-      return true;
-    case 'train': {
-      // Lok (j 0) und Schlusswagen (j 3) mit Rammpflug nach außen, der Schlusswagen gespiegelt
-      const end = e.j == 0 || e.j == 3;
-      spr(end ? nestSpr('en_trainEnd') : S, e.x, e.y, { sh: 6, flip: e.j == 3 }); // Kerberos: Variante Z (js/kerbart.js)
-      gxGlow(x, y - 2, 7, '#ffb02e', 0.3);
-      return true;
-    }
-    case 'coupling':
-      gxRect(x - 6, y - 1, 12, 2, '#3d4859');
-      gxCircle(x, y, 4, fl ? '#ffffff' : '#ffb02e');
-      gxGlow(x, y, 9, '#ffb02e', 0.6 + 0.3 * Math.sin(tt * 6));
       return true;
     case 'maw':
       if (e.ph == 'suck') {

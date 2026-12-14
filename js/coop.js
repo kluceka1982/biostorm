@@ -14,8 +14,9 @@
                   sie ihn mit der Schere statt zuzuschlagen; der Panzer klafft weit offen, der Partner hat freie Bahn.
    - Feuerwalze   Bremsklötze: Zu zweit leuchten die Klötze an beiden Enden im Takt des Rollens auf; beide
                   im Leuchten treffen blockiert sie (ohne Feuersäule). Allein reicht ein Rad mit mehr Treffern.
-   - Panzerzug    Stauchen: Lok und Schlusswagen kurz nacheinander treffen (zu zweit von beiden) → der Zug
-                  staucht sich, steht und die Kupplungen glühen weiß (mehr Schaden). Allein mit längerem Fenster.
+   - Panzerzug    Stauchen: Bremslichter an Lok und letztem Wagen kurz nacheinander treffen (zu zweit von beiden)
+                  → der Zug staucht sich, steht und die hinterste Kupplung glüht weiß. Ab v0.6.2 Pflicht: Sonst sind
+                  die Kupplungen gepanzert (Phil: "viel zu leicht"). Allein mit längerem Fenster. Rest in js/train.js.
    - Abschleppkreuzer  Tauziehen: Hängt ein Pilot am Haken und der Partner fliegt dicht an ihn heran, stemmen
                   sich beide gegen die Kette, bis die Winde überhitzt; der Kreuzer liegt lange lahm.
    - Ereigniswächter  Köder und Zustechen: Zu zweit fängt sein Feld rundum. Ein gefangener Ladeschuss lockt es
@@ -75,7 +76,7 @@ const COOP_MINI = {
   },
   crab: { reachX: 70, reachY: 170, grip: 3.2, dmg: 1.6 },
   roller: { wheelX: 54, hub: 66, need: 2, fade: 0.6, heatSolo: 9, cool: 2.5, openDuo: 3.6, openSolo: 1.6, dmg: 1.6, swell: 0.5, lit: 1.1 },
-  train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 1.6, dmg: 1.4, dmgSolo: 1.5 },
+  train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 2.8, dmg: 1, dmgSolo: 1 },
   tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
   maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 },
@@ -432,8 +433,8 @@ function coopUpd(e, dt) {
       if (e.brk > 0) e.brk -= dt; // Aufblitzen des getroffenen Bremslichts
       return false;
     case 'coupling':
-      // Gestauchter Zug: Kupplungen pressen zusammen und nehmen mehr Schaden
-      e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : coopBase();
+      // Gestauchter Zug: die hinterste Kupplung nimmt Schaden (Faktor sqK); sonst prallt alles ab (coopHit, ab v0.6.2)
+      e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : 1;
       return false;
     case 'tow':
       if (e.over > 0) e.over -= dt;
@@ -914,23 +915,30 @@ function coopHit(e, bl) {
       }
       return undefined;
     case 'train': {
-      const T = G.train;
-      if (!T || (e.j != 0 && e.j != 3)) return undefined;
-      // Lok (j 0) und Schlusswagen (j 3) tragen Bremslichter: beide kurz nacheinander treffen staucht den Zug
+      // Lok und letzter angekoppelter Wagen tragen Bremslichter: beide kurz nacheinander treffen staucht den Zug
+      // (Mittelwagen, abgerissene Wagen und die Lok allein regelt js/train.js)
+      const T = G.train,
+        side = trainEndSide(e);
+      if (!T || side < 0) return undefined;
       const C = COOP_MINI.train,
         duo = coopDuo();
       clink(bl);
       e.brk = 0.15;
       if (T.squeeze > 0) return true;
-      if (coopPairHit(T, e.j ? 1 : 0, coopShooter(bl), duo ? C.win : C.winSolo)) {
+      if (coopPairHit(T, side, coopShooter(bl), duo ? C.win : C.winSolo)) {
         T.squeeze = duo ? C.hold : C.holdSolo;
         T.sqK = duo ? C.dmg : C.dmgSolo;
         sfx(sfxHas('scrape') ? 'scrape' : 'crack');
-        pfxNet('burst', T.x - 114, T.y, 1, '#ffffff');
+        pfxNet('burst', T.x - ((trainCars().length - 1) * TRAIN.gap) / 2, T.y, 1, '#ffffff');
         coopMark(e);
       }
       return true;
     }
+    case 'coupling':
+      // Gepanzert (ab v0.6.2): nur die hinterste Kupplung eines gestauchten Zugs nimmt Schaden (js/train.js)
+      if (trainCouplingOpen(e)) return undefined;
+      clink(bl);
+      return true;
     case 'roller': {
       if (e.open > 0) return undefined;
       const C = COOP_MINI.roller;
@@ -990,8 +998,10 @@ function coopTrainHold(T, dt) {
 /** Letzter Teil eines Mini-Bosses fällt: Abzeichen, wenn sein Koop-Zug zu zweit gelungen ist. */
 function coopMiniDown(e) {
   if (!e.mini || miniAlive()) return;
-  const kind = e.k == 'coupling' ? 'train' : e.k,
-    used = e.k == 'coupling' ? G.train && G.train.coopUsed : e.coopUsed;
+  // Panzerzug: Kupplungen und zuletzt die Lok allein gehören zum selben Mini-Boss, der Zug merkt sich den Koop-Zug
+  const isTrain = e.k == 'coupling' || e.k == 'train',
+    kind = isTrain ? 'train' : e.k,
+    used = isTrain ? G.train && G.train.coopUsed : e.coopUsed;
   if (!used || !COOP_MINI[kind] || G.players.length < 2) return;
   badgeGet('mini_duo');
   if (!G || G.noRank) return;
@@ -1047,15 +1057,17 @@ function coopDraw(e, x, y) {
       coopDrawManta(e, x, y);
       return;
     case 'train':
-      // Bremslichter an Lok und Schlusswagen
-      if (e.j == 0 || e.j == 3) {
+      // Bremslichter an Lok und letztem angekoppeltem Wagen (außen, js/train.js)
+      {
+        const side = trainEndSide(e);
+        if (side < 0) return;
         const T = G.train || {},
-          lit = T.pair && T.pair.t[e.j ? 1 : 0] > 0;
-        coopSpot(x + (e.j ? -12 : 12), y + 4, 2, lit || e.brk > 0 ? '#ffffff' : '#ff3b30', lit ? 1 : 0.6 + 0.25 * Math.sin(tt * 6));
+          lit = T.pair && T.pair.t[side] > 0;
+        coopSpot(x + (side ? -12 : 12), y + 4, 2, lit || e.brk > 0 ? '#ffffff' : '#ff3b30', lit ? 1 : 0.6 + 0.25 * Math.sin(tt * 6));
       }
       return;
     case 'coupling':
-      if (G.train && G.train.squeeze > 0) coopSpot(x, y, 5, '#ffffff', 0.6 + 0.3 * Math.sin(tt * 18));
+      if (trainCouplingOpen(e)) coopSpot(x, y, 5, '#ffffff', 0.6 + 0.3 * Math.sin(tt * 18));
       return;
     case 'roller': {
       if (e.open > 0) return;
