@@ -847,9 +847,11 @@ function flyParasol(dt) {
   }
   if (ps.lance > 0) {
     ps.lance -= dt;
+    // Mini-Bosse schont der Lichtspeer (ab v0.6.14): Die Glutmotte schluckt Licht mit ihren Segeln, und ihre Phasen
+    // dürfen nicht übersprungen werden (vorher fraß der Speer sie mitten im Kampf weg)
     for (const e of G.en)
-      if (!e.dead && !e.hid && Math.abs(e.x - ps.x) < hw && e.y < ps.y) {
-        e.hp -= PSOL.dps * dt * (e.mini ? 0.3 : 1);
+      if (!e.dead && !e.hid && !e.mini && Math.abs(e.x - ps.x) < hw && e.y < ps.y) {
+        e.hp -= PSOL.dps * dt;
         e.flash = 0.05;
         if (e.hp <= 0) killE(e);
       }

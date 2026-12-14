@@ -14,7 +14,8 @@
    eigenen Schüsse treffen dann nicht (er steht im Schatten), der Partner trifft voll.
    Solo-Ersatz "Felsschatten": Allein zieht sie dem Licht der Triebwerke nach (folgt dem Schiff). Zwei Schildfelsen
    schweben ein; lockt man sie über einen Fels, erlischt sie in seinem Schatten und klappt ein. Unter dem Fels prallen
-   die Schüsse am Stein ab, man muss also zur Seite, um den Leib zu treffen.
+   die Schüsse am Stein ab, man muss also zur Seite, um den Leib zu treffen. Beim Aufspringen speit sie Glut auf
+   diesen Fels (MOTH.rock.scorch), das nächste Mal muss es der andere sein.
    Ohne Zug klappt sie selten nach der Uhr ein (MOTH.lazy) und nimmt dann nur wenig Schaden: sehr zäh.
    An jeder Phasenschwelle wird die Energie festgehalten (Aufbäumen, unverwundbar), so überspringt man keine Phase.
    Alles liegt im Gegner-Datensatz e (läuft so über G.en auch beim Gast): st Phase, ph Zustand, pt Zustandszeit,
@@ -36,7 +37,7 @@
  * swallow: geschluckte Schüsse bis zum Glutstaub-Ausbruch, swoopY: Tiefe des Sturzflugs.
  * openK: Faktor auf die Zeit eingeklappt je Phase. lazy: Einklappen nach der Uhr (alter Weg, every s, open s,
  * dmg Schadensfaktor allein; zu zweit COOP_OLD). rock: Felsschatten allein (hold s im Schatten bis zum Einklappen,
- * open s eingeklappt, dmg Schadensfaktor), Felsen bei x (Anteil der Breite) und Höhe y, Radius r.
+ * open s eingeklappt, dmg Schadensfaktor, scorch s Glut auf dem Fels nach dem Aufspringen), Felsen bei x (Anteil der Breite) und Höhe y, Radius r.
  * scale: Schuppenregen (every s, n Schuppen, fall Tempo px/s, dmg Treffer), fleck: Glutflecken (r Radius, life s,
  * dps Schaden je Sekunde). ring: Feuerkranz (every s, warn s Vorlauf, n Kugeln, gap Breite der Lücke in rad, v Tempo).
  */
@@ -45,8 +46,8 @@ const MOTH = {
   st3: 0.25,
   rage: 1.4,
   dive: 2.2,
-  hp: 1.3,
-  duoHp: 3.2,
+  hp: 0.72,
+  duoHp: 3.6,
   ty: 135,
   sway: { ax: 220, sp: [0, 0.45, 0.6, 0.8] },
   follow: [0, 95, 115, 140],
@@ -54,8 +55,8 @@ const MOTH = {
   swallow: 16,
   swoopY: 380,
   openK: [0, 1, 0.9, 0.8],
-  lazy: { every: 12, open: 1.4, dmg: 0.4 },
-  rock: { hold: 0.6, open: 3.2, dmg: 1, x: [0.27, 0.73], y: 410, r: 48 },
+  lazy: { every: 14, open: 1.2, dmg: 0.2 },
+  rock: { hold: 0.7, open: 2.4, dmg: 1, scorch: 5, x: [0.27, 0.73], y: 410, r: 48 },
   scale: { every: 2.3, n: [0, 0, 5, 3], fall: 70, dmg: 16 },
   fleck: { r: 30, life: 5, dps: 26 },
   ring: { every: 3.4, warn: 0.7, n: 20, gap: 0.7, v: 0.72 }
@@ -190,6 +191,13 @@ function mothUpd(e, dt) {
       // Eingeklappt: hängt fast still und zittert; danach Flügel auf mit einem Glutstoß
       e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
       if ((e.fold -= dt) <= 0) {
+        // Im Felsschatten eingeklappt: beim Aufspringen speit sie Glut auf diesen Fels (er wirft eine Weile keinen
+        // Schatten), man muss sie also zum anderen Fels locken
+        const rock = e.foldBy == 'rock' ? G.ob[e.caster] : null;
+        if (rock && rock.hold == 'moth') {
+          rock.burn = MOTH.rock.scorch;
+          pfxNet('burst', rock.x, rock.y - 6, 0.8, '#ff8a3a');
+        }
         mothPhase(e, 'fly');
         e.foldBy = '';
         e.lazyT = MOTH.lazy.every;
