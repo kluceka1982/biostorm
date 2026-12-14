@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.13';
+const VERSION = '0.6.14';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.13';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.14',
+    date: '2026-12-14',
+    title: 'Das Netz singt',
+    notes: [
+      'Der Kristallweber kämpft jetzt in drei Phasen: Erst pendelt er an seinen klingenden Fäden, dann webt er ein Netz vor seinen Leib, an dem jeder Schuss abprallt – bis auf eine Masche, die im Takt unter die leuchtende Zinke wandert. Zuletzt reißt ein Faden, er stürzt sich mitten ins Feld und schreit.',
+      'Sein Panzer gibt nur der Stimmgabel nach: Trefft die leuchtende Zinke, links und rechts im Wechsel, und stellt euch dafür auf ihre Seite – zu zweit jeder seine. Wer nur draufhält, kratzt bloß am Kristall.'
+    ]
+  },
   {
     v: '0.6.13',
     date: '2026-12-14',

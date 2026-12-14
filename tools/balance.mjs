@@ -264,13 +264,9 @@ function playInBrowser(cfg) {
         if (!duo) return null;
         if (p.i == 0) return m.ph == 'fly' ? [m.x, m.y + COOP_MINI.moth.reachY - 50] : [m.x - 70, low];
         return [m.x + 30, low];
-      case 'weaver': {
-        // Kristallweber (js/echo.js): zu zweit je eine Zinke der Stimmgabel, allein immer unter die leuchtende;
-        // Vorhalt für das Pendeln, weil die Schüsse eine halbe Sekunde brauchen
-        if (m.open > 0 || m.lit < 0) return null;
-        const P = weaverProng(m, duo ? p.i : m.lit);
-        return [P.x + Math.cos(m.sw) * 40, low];
-      }
+      case 'weaver':
+        // Kristallweber (js/weaver.js): zu zweit je eine Zinke der Stimmgabel, allein immer unter die leuchtende
+        return weaverBotGoal(m, p, duo, low);
       case 'maw':
         // Säurespeier (js/acid.js): beim Einatmen unter die Kieferzangen, beim Säurestrahl in die Lücke
         return acidBotGoal(m, p, duo);
@@ -285,13 +281,11 @@ function playInBrowser(cfg) {
   function miniFire(p) {
     const m = G.en.find(e => e.mini && !e.dead && e.y > 0);
     if (!m) return null;
-    // Kristallweber: nur auf die leuchtende Zinke schießen und rechtzeitig aufhören, bevor sie dunkel wird (ein Treffer
-    // auf die dunkle Zinke kostet ein Glied der Kette); die Schüsse brauchen gut eine halbe Sekunde. Allein wie zu zweit.
-    if (m.k == 'weaver' && !cfg.nocoop && !(m.open > 0) && m.lit >= 0) {
-      const C = COOP_MINI.weaver,
-        mine = coopDuo() ? p.i : m.lit,
-        P = weaverProng(m, mine);
-      return m.lit == mine && m.litAge < ECHO_BEAT * C.litBeats - 0.55 && Math.abs(p.x - P.x) < 34;
+    // Kristallweber (js/weaver.js): nur auf die leuchtende Zinke, rechtzeitig vor dem Wechsel aufhören, mit Netz
+    // nur, wenn der Schuss am Netzrand eine Lücke findet. Allein wie zu zweit.
+    if (m.k == 'weaver' && !cfg.nocoop) {
+      const wf = weaverBotFire(m, p);
+      if (wf !== null) return wf;
     }
     // Brutmutter: Takt allein wie zu zweit (seit v0.5.2), Feuer nur beim Anschwellen und Leuchten
     if (m.k == 'mother' && !(m.open > 0) && !(m.sacRest > 0) && !matronShielded(m)) return m.bph == 'swell' || m.bph == 'lit';
