@@ -1038,6 +1038,9 @@ const I18N = {
     'Its couplings are armored. Only when you jam it at both brake lights does the rearmost one glow. Every car that tears loose tumbles burning through the field, and the rest races on in fury.',
   'Zuletzt bleibt die Lok allein. Sie richtet den Pflug auf euch und rammt senkrecht durch die Station.':
     'At the end only the engine remains. It turns its plough on you and rams straight down through the station.',
+  'Zwei Ketten, kein Entkommen': 'Two Chains, No Escape',
+  'Der Abschleppkreuzer schleudert seine zwei Ketten jetzt schon, kaum dass ihr ihn angekratzt habt. Wer ihn stellen will, muss fast den ganzen Kampf über zwei Haken zugleich ausweichen.':
+    'The Tow Cruiser now hurls both chains the moment you scratch its hull. Whoever wants to bring it down has to dodge two hooks at once for almost the entire fight.',
   'Die Winde hungert': 'The Winch Hungers',
   'Der Abschleppkreuzer wirft seinen Haken jetzt viel öfter, zielt dorthin, wohin ihr ausweicht, und lenkt ihn im Flug nach. Angeschlagen schleudert er zwei Ketten zugleich.':
     'The Tow Cruiser now throws its hook far more often, aims where you are about to dodge and steers it in flight. Once wounded, it hurls two chains at once.',

@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.6
+- Tow Cruiser throws two hooks at once already below 80 % energy (`TOW_CFG.twin`, before: 50 %); shorter pauses still start at 50 %. Bot: alone ~40 s, together ~79 s.
+
 ### 0.6.5
 - Acid Maw (Infested Core mini-boss) rebuilt in its own file `js/acid.js` (hooks in `js/sector.js`, `js/coop.js`, `tools/balance.mjs`). Three stages by energy (60 % / 25 %; a stage change closes the open maw, so no stage is skipped): 1 Hunger (sway, inhale with stronger pull, fan + two acid globs), 2 Molt (crawls onto a side wall, rotated, and sweeps an acid jet across the field; a gap at a fixed distance is shown as an arc beforehand, then returns to the top to inhale), 3 Frenzy (faster sway, weak constant pull, acid rain arcing onto marked spots every 3.2 s, corrosive puddles, larvae). New coop move "Jaw Lock" replaces "Choke": the maw is armored; while inhaling two jaw pincers glow and need damage; cracked they stay open for a moment, and with both cracked at once the maw tears open and takes damage (together: different pilots, shorter window; values in `COOP_MINI.maw`). Bot: alone 42 → 58 s, together 38 → 62 s.
 
