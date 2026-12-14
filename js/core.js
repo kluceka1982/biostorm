@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.10';
+const VERSION = '0.6.11';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.10';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.11',
+    date: '2026-12-14',
+    title: 'Der Wächter frisst sich satt',
+    notes: [
+      'Der Ereigniswächter kämpft jetzt in drei Phasen: Erst fängt er eure Schüsse und schleudert sie zurück, dann zieht er euch mit seinem Gezeitensog heran und wirft die Beute als Spirale, zuletzt stürzt er tiefer und lässt Glutarme um sich kreisen.',
+      'Sein Fangfeld hat zwei Hälften. Füllt beide, bevor er zurückwirft, und es platzt: Allein fliegt ihr von einer Seite zur anderen, zu zweit nimmt jeder eine Hälfte.'
+    ]
+  },
   {
     v: '0.6.10',
     date: '2026-12-14',
