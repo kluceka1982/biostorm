@@ -26,8 +26,8 @@
                   fällt sein Schatten auf die Sonnensegel; sie klappt die Flügel ein und der Leib liegt frei.
                   Der Werfer selbst trifft sie dann nicht (er steht im eigenen Schatten), der Partner umso härter.
                   Allein klappt sie regelmäßig länger von selbst ein.
-   - Säurespeier  Würgen: Sind beim Einatmen beide Schiffe dicht vor dem Maul, verschluckt er sich und bleibt
-                  lange offen; danach speit er einen breiteren Fächer. Allein löst ein Ladeschuss das Würgen aus.
+   - Säurespeier  Kiefersperre (ab v0.6.4, js/acid.js): Beim Einatmen leuchten zwei Kieferzangen; sind beide
+                  gleichzeitig geknackt (zu zweit von verschiedenen Piloten), bricht das Maul auf. Allein länger Zeit.
 
    Anbindung: kleine Haken in js/sector.js (sectorUpdEnemy, sectorHit, sectorKill, updTrain), Zeichnen über SEC_EXT.above,
    js/void.js (Fangfeld des Wächters) und js/main.js (Schadensfaktor e.dmgK). Der Zustand liegt in den Gegnern
@@ -81,7 +81,8 @@ const COOP_MINI = {
   train: { win: 1, winSolo: 1.8, hold: 3.2, holdSolo: 2.8, dmg: 1, dmgSolo: 1 },
   tow: { strain: 1.6, stun: 5.5, dmg: 1.2, drag: 45 },
   warden: { turn: 6, gapT: 3, gap: 6, back: 1.3 },
-  maw: { near: 120, choke: 3.5, dmg: 1.2, fan: 7 },
+  // Säurespeier: need Schaden je Zange, crack so lange bleibt sie geknackt, gape so lange bleibt das Maul offen
+  maw: { need: 6, needSolo: 5, crack: 0.8, crackSolo: 1.6, gape: 3.2, gapeSolo: 2.6 },
   moth: { reachX: 90, reachY: 190, hold: 0.45, open: 3.6, dmg: 2 }
 };
 /**
@@ -435,7 +436,7 @@ function coopUpd(e, dt) {
       if (e.brk > 0) e.brk -= dt; // Aufblitzen des getroffenen Bremslichts
       return false;
     case 'coupling':
-      // Gestauchter Zug: die hinterste Kupplung nimmt Schaden (Faktor sqK); sonst prallt alles ab (coopHit, ab v0.6.2)
+      // Gestauchter Zug: die hinterste Kupplung nimmt Schaden (Faktor sqK); sonst prallt alles ab (coopHit, ab v0.6.4)
       e.dmgK = G.train && G.train.squeeze > 0 ? G.train.sqK : 1;
       return false;
     case 'tow':
@@ -448,7 +449,7 @@ function coopUpd(e, dt) {
     case 'warden':
       return coopUpdWarden(e, dt);
     case 'maw':
-      return coopUpdMaw(e, dt);
+      return false; // Kiefersperre: Ablauf und Schadensfaktor in acidUpd (js/acid.js)
     case 'moth':
       return coopUpdMoth(e, dt);
   }
@@ -855,38 +856,6 @@ function coopWardenCatches(e, b) {
   return true;
 }
 
-/** Säurespeier: Würgen zu zweit (beide dicht vor dem Maul beim Einatmen), danach breiterer Fächer. */
-function coopUpdMaw(e, dt) {
-  const C = COOP_MINI.maw;
-  if (e.ph == 'choke') {
-    e.t += dt;
-    e.pt += dt;
-    e.dmgK = C.dmg;
-    if (e.pt > C.choke) {
-      // Ausgewürgt: breiter Säurefächer (das Risiko, so dicht davor zu stehen)
-      e.ph = 'spit';
-      e.pt = 0;
-      e.dmgK = coopBase();
-      waveAim(e, 0.18, C.fan);
-    }
-    return true;
-  }
-  e.dmgK = coopBase();
-  if (e.ph == 'suck' && coopDuo() && G.players.every(p => Math.hypot(p.x - e.x, p.y - (e.y + 20)) < C.near)) {
-    coopChoke(e);
-    coopMark(e);
-    return true;
-  }
-  return false;
-}
-/** Säurespeier beginnt zu würgen: Maul bleibt offen, kein Sog. */
-function coopChoke(e) {
-  e.ph = 'choke';
-  e.pt = 0;
-  sfx(sfxHas('split') ? 'split' : 'crack');
-  pfxNet('burst', e.x, e.y + 16, 0.8, '#9cff6a');
-}
-
 /* ---------- Zielpunkt für lenkende Schüsse ---------- */
 
 /**
@@ -966,7 +935,7 @@ function coopHit(e, bl) {
       return true;
     }
     case 'coupling':
-      // Gepanzert (ab v0.6.2): nur die hinterste Kupplung eines gestauchten Zugs nimmt Schaden (js/train.js)
+      // Gepanzert (ab v0.6.4): nur die hinterste Kupplung eines gestauchten Zugs nimmt Schaden (js/train.js)
       if (trainCouplingOpen(e)) return undefined;
       clink(bl);
       return true;
@@ -1005,13 +974,7 @@ function coopHit(e, bl) {
       coopMark(e);
       return false;
     case 'maw':
-      if (e.ph == 'choke') return false;
-      // Allein: ein Ladeschuss in den offenen Rachen löst das Würgen aus
-      if (e.ph == 'suck' && bl.k == 'C' && !coopDuo()) {
-        coopChoke(e);
-        return false;
-      }
-      return undefined;
+      return acidHit(e, bl); // Kiefersperre: Zangen knacken, Maul bricht auf (js/acid.js)
   }
   return undefined;
 }
@@ -1177,9 +1140,6 @@ function coopDraw(e, x, y) {
       }
       return;
     }
-    case 'maw':
-      if (e.ph == 'choke') coopSpot(x + Math.sin(tt * 40) * 1.5, y + 6, 7, '#e8ff6a', 0.8);
-      return;
   }
 }
 

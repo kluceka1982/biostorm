@@ -470,7 +470,7 @@ function updEvent(dt) {
  * Tiefenschlund: Leitrochen. Gleitet in einer Acht, gepanzerter Rücken; alle 4,5 s bäumt er sich für 1,8 s auf
  *   (leuchtender Bauch = verwundbar) und stößt einen Ring aus. Ruft alle 8 s zwei Sturmrochen dazu.
  * Kerberos: Panzerzug (ab v0.6.2 in eigener Datei js/train.js: Waffen je Wagen, Abkoppeln, Lok rammt allein).
- * Kern: Säurespeier. Saugt beim Einatmen die Schiffe an (Maul offen = verwundbar), dann speit er einen Fächer.
+ * Kern: Säurespeier. Drei Stadien, verwundbar nur nach geknackten Kieferzangen (ab v0.6.4 in js/acid.js).
  */
 function spawnMini() {
   const th = PAL.th;
@@ -972,21 +972,7 @@ function sectorUpdEnemy(e, dt) {
       if (e.t % 2.4 < dt && !e.open) waveAim(e, 0.3, 3);
       return true;
     case 'maw':
-      e.t += dt;
-      e.y += (e.ty - e.y) * Math.min(1, dt);
-      e.pt += dt;
-      if (e.ph == 'move') {
-        e.x = W / 2 + Math.sin(e.t * 0.6) * 220;
-        if (e.pt > 3) ((e.ph = 'suck'), (e.pt = 0), sfx('wake'));
-      } else if (e.ph == 'suck') {
-        // Einatmen (Maul offen, verwundbar): zieht die Schiffe an (in sectorPost)
-        if (e.pt > 2) {
-          e.ph = 'spit';
-          e.pt = 0;
-          waveAim(e, 0.2, 5);
-        }
-      } else if (e.pt > 0.8) ((e.ph = 'move'), (e.pt = 0));
-      return true;
+      return acidUpd(e, dt); // drei Stadien, Kieferzangen, Säurestrahl, Säureregen (js/acid.js)
   }
   return secExt('upd', e, dt); // weitere Sektoren
 }
@@ -1035,7 +1021,7 @@ function sectorHit(e, bl) {
     case 'manta':
       return coopMantaOpen(e) ? false : bounce(); // eigentlich schon in coopHit entschieden
     case 'maw':
-      return e.ph == 'suck' ? false : bounce();
+      return acidHit(e, bl); // eigentlich schon in coopHit entschieden (js/acid.js)
     case 'nerve':
       return false;
   }
@@ -1103,12 +1089,7 @@ function sectorPost(dt) {
     // Sturmfront: Böe schiebt seitlich (zwischen den Wänden gehalten wie bei der normalen Bewegung)
     if (G.ev && G.ev.gust) p.x = clamp(p.x + G.ev.gust * STORM_PUSH * dt, 14, W - 14);
     secAll('post', p, dt); // weitere Sektoren (Frostnetze bremsen …)
-    for (const m of G.en)
-      if (m.k == 'maw' && m.ph == 'suck' && !m.dead) {
-        const a = Math.atan2(m.y - p.y, m.x - p.x);
-        p.x += Math.cos(a) * 55 * dt;
-        p.y += Math.sin(a) * 55 * dt;
-      }
+    acidPost(p, dt); // Säurespeier: Sog und ätzende Pfützen (js/acid.js)
   }
 }
 
@@ -1145,7 +1126,8 @@ function sectorUpdate(dt) {
     g.t += dt;
     if (g.t >= g.T) {
       g.dead = 1;
-      G.pd.push({ x: g.tx, y: g.ty, t: 0 });
+      G.pd.push({ x: g.tx, y: g.ty, t: 0, a: g.a }); // a: Säure des Säurespeiers (ätzt, js/acid.js)
+      if (g.a) acidSplash(g);
       sfx('split');
     }
   }
@@ -1235,6 +1217,10 @@ function wavesDone() {
 function drawSectorBelow() {
   if (!G.ob) return; // Gast vor dem ersten Schnappschuss
   for (const d of G.pd) {
+    if (d.a) {
+      acidDrawPool(d); // Säurepfütze (js/acid.js)
+      continue;
+    }
     const a = Math.min(1, (3 - d.t) * 2);
     gxCircle(lx(d.x), lx(d.y), 19, '#6fae3a', 0.35 * a);
     gxCircle(lx(d.x) - 4, lx(d.y) - 2, 9, '#9cff6a', 0.25 * a);
@@ -1252,6 +1238,7 @@ function drawSectorBelow() {
     const k = g.t / g.T,
       x = g.x0 + (g.tx - g.x0) * k,
       y = g.y0 + (g.ty - g.y0) * k - Math.sin(k * Math.PI) * 90;
+    if (g.a) acidDrawGlob(g); // Säurebatzen: wachsender Schatten am Einschlagsort (js/acid.js)
     gxCircle(lx(x), lx(y), 3, '#9cff6a');
     gxGlow(lx(x), lx(y), 8, '#9cff6a', 0.5);
     gxRing(lx(g.tx), lx(g.ty), 19, 19, '#9cff6a', 0.5);
@@ -1484,16 +1471,7 @@ function drawSectorEnemy(e) {
       spr(e.open > 0 ? SP.en_motherOpen : S, e.x, e.y, { sh: 8, fl });
       return true;
     case 'maw':
-      if (e.ph == 'suck') {
-        // Sog sichtbar machen: Ringe ziehen sich zum Maul zusammen
-        for (let j = 0; j < 3; j++) {
-          const r = 60 - ((tt * 50 + j * 20) % 60);
-          gxRing(x, y + 6, r, r * 0.6, '#9cff6a', 0.4);
-        }
-        gxGlow(x, y + 6, 18, '#9cff6a', 0.6);
-      }
-      spr(e.ph == 'suck' ? SP.en_mawOpen : S, e.x, e.y, { sh: 8, fl });
-      nestMawFx(e, x, y); // pochende Pusteln, blinzelnde Augen, Säurefäden (js/nestart.js)
+      acidDraw(e, x, y, fl); // Sog, Stadien, Kieferzangen, Säurestrahl (js/acid.js)
       return true;
   }
   if (secExt('draw', e)) return true; // weitere Sektoren

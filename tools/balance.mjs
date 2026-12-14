@@ -262,9 +262,8 @@ function playInBrowser(cfg) {
         return [P.x + Math.cos(m.sw) * 40, low];
       }
       case 'maw':
-        // Rhythmus kennen: schon kurz vor dem Einatmen losfliegen (Gleiten dauert 3 s)
-        if (!duo || !(m.ph == 'suck' || (m.ph == 'move' && m.pt > 1.8))) return null;
-        return [m.x + side * 30, m.y + 90];
+        // Säurespeier (js/acid.js): beim Einatmen unter die Kieferzangen, beim Säurestrahl in die Lücke
+        return acidBotGoal(m, p, duo);
     }
     return null;
   }
@@ -339,7 +338,8 @@ function playInBrowser(cfg) {
       if (ev.k == 'lava' && y > H - lavaLevel(ev, x) - 40) d += 4e5;
     }
     d += forgeVoidDanger(x, y) + flyDanger(x, y); // Koop-Manöver: Presse, Sogzone (js/coopfly.js)
-    d += holoBotDanger(x, y); // Trugbild-Bastion: echte Holo-Platten, Suchkegel, Scanbalken (js/holo.js)
+    d += holoBotDanger(x, y);
+    d += acidBotDanger(x, y); // Säurespeier: Strahl, Einschläge, Pfützen (js/acid.js) // Trugbild-Bastion: echte Holo-Platten, Suchkegel, Scanbalken (js/holo.js)
     // Gefahren, die Sektordateien selbst melden (SEC_EXT[].botDanger, z. B. Vorläufergruft)
     for (const ext of SEC_EXT) if (ext.botDanger) d += ext.botDanger(x, y);
     const wl = wallL(y),
