@@ -8,8 +8,7 @@
    - Ereignis Lavaflut: Lava steigt von unten ins Bild, bleibt brodelnd stehen und sinkt wieder
    - zweites Ereignis Ascheregen (über EV2 in js/events.js gestartet): Dunst nimmt die Sicht von oben, glühende
      Ascheklumpen fallen senkrecht
-   - Mini-Boss Feuerwalze: rollt gepanzert quer über das Feld, hält an, gießt eine Feuersäule nach unten und öffnet
-     danach glühend ihre Naht (nur dann verwundbar)
+   - Mini-Boss Feuerwalze: ab v0.6.12 in js/roller.js (Walzgang, Doppelguss, Durchgehen; Bremsklötze als Pflicht)
    - Boss Ambossfürst: weißglühend und unverwundbar. An beiden Wänden sitzen Kühlventile; ein zerschossenes Ventil
      bläst einen Dampfstrahl quer über das Feld. Schwenkt der Fürst durch den Dampf, kühlt er ab, bis die Panzerung
      abgeschreckt aufreißt und der Kern offenliegt. Zu zweit nimmt jeder ein Ventil, allein bläst jeder Strahl länger.
@@ -277,18 +276,6 @@ SEC_EXT.push({
       case 'hammer':
         updHammer(e, dt);
         return true;
-      case 'roller':
-        updRoller(e, dt);
-        return true;
-    }
-    return false;
-  },
-
-  /** Feuerwalze: geschlossen prallen Schüsse ab. true = Schuss verbraucht. */
-  hit(e, bl) {
-    if (e.k == 'roller' && !(e.open > 0)) {
-      clink(bl);
-      return true;
     }
     return false;
   },
@@ -332,9 +319,6 @@ SEC_EXT.push({
         if (e.st == 1) for (let yy = y + 12; yy < LH; yy += 8) gxRect(snap(x), yy, 0.5, 3, '#ffc24a', 0.4);
         if (e.st == 2) gxLine(x, y - 14, x, y - 30, 3, '#ffb070', 0.35);
         spr(nestSpr('en_hammer'), e.x, e.y, { sh: 6, fl });
-        return true;
-      case 'roller':
-        drawRoller(e, x, y, fl);
         return true;
     }
     return false;
@@ -399,20 +383,10 @@ SEC_EXT.push({
     return false;
   },
 
-  /** Mini-Boss Feuerwalze. */
-  mini(th) {
-    if (th != 'forge') return false;
-    G.en.push(mkE('roller', { x: W / 2, y: -60, ty: 120, hx: ROLLER_HX, t: 0, ph: 'roll', pt: 0, dir: 1, open: 0, roll: 0, fireT: 1.2, pour: 0, mini: 1 }));
-    return true;
-  },
-
-  /** Funkenbögen fallen, Feuersäule der Walze brennt. */
+  /** Funkenbögen fallen (die Feuerwalze steht ab v0.6.12 in js/roller.js). */
   update(dt) {
     if (PAL.th != 'forge' && !(G.boss && G.boss.k == 'anvil')) return;
     forgeGravity(dt);
-    for (const e of G.en)
-      if (e.k == 'roller' && e.pour > 0)
-        for (const p of G.players) if (alive(p) && Math.abs(p.x - e.x) < 34 && p.y > e.y) hurt(p, 26);
   },
 
   /** Unter allem: glühender Boden der Lavaflut. */
@@ -426,10 +400,7 @@ SEC_EXT.push({
 
   /** Über allem: Lavaflut, Ascheregen und Feuersäulen. */
   above() {
-    for (const e of G.en) {
-      if (e.k == 'roller') drawRollerPour(e);
-      if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN) drawMagmaWarn(e);
-    }
+    for (const e of G.en) if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN) drawMagmaWarn(e);
     const ev = G.ev;
     if (ev && ev.k == 'lava') drawLava(ev);
     if (ev && ev.k == 'ash') drawAsh(ev);
@@ -501,81 +472,7 @@ function updHammer(e, dt) {
   }
 }
 
-/* ---------- Mini-Boss Feuerwalze ---------- */
-
-/**
- * Rollt gepanzert zwischen den Wänden hin und her (2,6 s, Glutbrocken fallen ab), hält an, glüht 0,8 s an der
- * Unterseite (Vorwarnung) und gießt 1,2 s lang eine Feuersäule senkrecht nach unten. Danach ist die Naht
- * 2,6 s offen und glüht: nur dann verwundbar. Alle 9 s kommen zwei Funkenwerfer dazu.
- */
-function updRoller(e, dt) {
-  e.t += dt;
-  e.pt += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-  if (e.open > 0) e.open -= dt;
-  if (e.pour > 0) e.pour -= dt;
-  if (e.ph == 'roll') {
-    const sp = (130 + lvStep() * 20) * (e.slowK ?? 1); // slowK: bremst im Koop-Takt (js/coop.js)
-    e.x += e.dir * sp * dt;
-    e.roll += e.dir * sp * dt;
-    if ((e.x < 150 && e.dir < 0) || (e.x > W - 150 && e.dir > 0)) e.dir = -e.dir;
-    if ((e.fireT -= dt) <= 0) {
-      e.fireT = 0.9 / bal().fire + 0.4;
-      G.en.push(mkE('ember', { x: e.x + R(-30, 30), y: e.y + 16, vx: R(-40, 40), vy: R(-120, -60), t: 0 }));
-    }
-    if (e.pt > 2.6) {
-      e.ph = 'warn';
-      e.pt = 0;
-      sfx('charge');
-    }
-  } else if (e.ph == 'warn') {
-    if (e.pt > 0.8) {
-      e.ph = 'pour';
-      e.pt = 0;
-      e.pour = 1.2;
-      sfx(sfxHas('magma') ? 'magma' : 'laser');
-    }
-  } else if (e.ph == 'pour') {
-    if (e.pt > 1.2) {
-      e.ph = 'vent';
-      e.pt = 0;
-      e.open = 2.6;
-      sfx(sfxHas('sizzle') ? 'sizzle' : 'open');
-      pfxNet('burst', e.x, e.y, 1, '#ffc24a');
-    }
-  } else if (e.pt > 2.6) {
-    e.ph = 'roll';
-    e.pt = 0;
-  }
-  if ((e.callT = (e.callT ?? 9) - dt) <= 0) {
-    e.callT = 9;
-    for (const s of [-1, 1]) G.en.push(mkE('sparker', { x: W / 2 + s * 280, y: -20, ty: R(170, 210), t: 0, fireT: 1.5, tel: 0 }));
-  }
-}
-/** Feuerwalze zeichnen: Panzerringe drehen sich mit (Bildversatz), Naht glüht offen, Vorwarnung an der Unterseite. */
-function drawRoller(e, x, y, fl) {
-  const S = e.open > 0 ? SP.en_rollerOpen : SP.en_roller;
-  if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y + 12, 22, '#ffc24a', 0.7);
-  if (e.open > 0) gxGlow(x, y, 30, '#ff9a3a', 0.55 + 0.2 * Math.sin(tt * 9));
-  spr(S, e.x, e.y, { sh: 8, fl });
-  // Rollbewegung: helle Querstreifen wandern über die Walze
-  if (!(e.open > 0))
-    for (let j = 0; j < 4; j++) {
-      const u = ((((e.roll / 40 + j / 4) % 1) + 1) % 1) - 0.5;
-      gxRect(snap(x + u * 60), y - 12, 1, 24, '#ffb070', 0.25);
-    }
-}
-/** Feuersäule unter der Walze: Vorwarnung als gestrichelte Linie, dann eine flackernde Glutsäule. */
-function drawRollerPour(e) {
-  const x = lx(e.x),
-    y = lx(e.y) + 12;
-  if (e.ph == 'warn' && ((tt * 12) | 0) % 2) for (let yy = y; yy < LH; yy += 8) gxRect(x - 8, yy, 16, 2, '#ffc24a', 0.3);
-  if (!(e.pour > 0)) return;
-  const k = Math.min(1, e.pour * 3);
-  gxGradRect('h', x - 18, y, 36, LH - y, [[0, 'rgba(255,90,30,0)'], [0.5, '#ffb070'], [1, 'rgba(255,90,30,0)']], 0.85 * k, true);
-  gxRect(x - 3, y, 6, LH - y, '#fff4c8', 0.8 * k);
-  gxHeat(x, (y + LH) / 2, 30, k);
-}
+/* Mini-Boss Feuerwalze: ab v0.6.12 in js/roller.js (drei Phasen, Bremsklötze als Pflicht). */
 
 /* ---------- Ereignisse zeichnen ---------- */
 

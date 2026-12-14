@@ -1,4 +1,4 @@
-/* Biostorm · Glutmotte (Mini-Boss der Sonnenkorona, LV 8), ab v0.6.11 "Schattenspiel"
+/* Biostorm · Glutmotte (Mini-Boss der Sonnenkorona, LV 8), ab v0.6.13 "Schattenspiel"
    Vorher kannte sie nur ein Muster: Ihre Segel schluckten jeden Schuss, und allein klappte sie nach der Uhr ein
    (man wartete nur). Jetzt kämpft sie in drei Phasen nach ihrer Energie:
    1. Segelflug (über MOTH.st2): pendelt oben, Glutstaub-Fächer, Fühlerschüsse, ab und zu ein Sturzflug zum Licht.
@@ -45,7 +45,7 @@ const MOTH = {
   st3: 0.25,
   rage: 1.4,
   dive: 2.2,
-  hp: 1.2,
+  hp: 1.3,
   duoHp: 3.2,
   ty: 135,
   sway: { ax: 220, sp: [0, 0.45, 0.6, 0.8] },

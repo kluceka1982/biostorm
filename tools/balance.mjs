@@ -231,9 +231,8 @@ function playInBrowser(cfg) {
         return m.ready ? [m.x, m.y + 110] : null;
       }
       case 'roller':
-        if (m.open > 0) return null;
-        // Vorhalt: Die Schüsse brauchen gut eine halbe Sekunde bis zur Walze
-        return [m.x + m.dir * 130 * (m.slowK ?? 1) * 0.6 + COOP_MINI.roller.hub * (duo ? side : -1), low];
+        // Feuerwalze (js/roller.js): zu zweit je ein Bremsklotz, allein erst der linke, dann der rechte im selben Leuchten
+        return rollerBotGoal(m, p, duo);
       // Panzerzug: Ziele kommen aus js/train.js (SEC_EXT botGoal), weil das Stauchen auch allein Pflicht ist
       case 'tow': {
         // Tauziehen (js/tow.js, js/coop.js): Der Partner bleibt schon beim Zielen dicht hinter dem Anvisierten und
@@ -247,9 +246,8 @@ function playInBrowser(cfg) {
         return [q.x + side * 30, q.y + 30];
       }
       case 'warden':
-        // Pilot 1 lockt links mit dem Ladeschuss, Pilot 2 trifft rechts durch die Lücke
-        if (!duo || m.ph == 'open') return null;
-        return [m.x + side * 26, low];
+        // Ereigniswächter (js/warden.js): Überladung, zu zweit je eine Hälfte des Fangfelds, allein nacheinander
+        return wardenBotGoal(m, p, duo, low);
       case 'prism':
         // Spiegelwächter: zu zweit an beide Seiten des Leibs (Kreuzfeuer aus zwei Winkeln), allein seitlich am Schild vorbei
         return holoBotPrism(m, p, low);
@@ -274,7 +272,6 @@ function playInBrowser(cfg) {
   /**
    * Feuerkontrolle für die Koop-Züge der Mini-Bosse (true/false), oder null = wie sonst Dauerfeuer.
    * Brutsäcke und Bremsklötze: im Dunkeln nicht schießen (sonst versiegeln sie), beim Anschwellen und Leuchten schon.
-   * Ereigniswächter: Pilot 1 feuert in Stößen (Ladeschuss als Köder), solange die Lücke zu ist.
    */
   function miniFire(p) {
     const m = G.en.find(e => e.mini && !e.dead && e.y > 0);
@@ -292,8 +289,7 @@ function playInBrowser(cfg) {
     if (!coopDuo()) return null;
     // Glutmotte: Der Schattenwerfer hält das Feuer, solange sie offen fliegt (Mündungslicht bricht den Schatten)
     if (m.k == 'moth' && p.i == 0 && m.ph == 'fly') return false;
-    if (m.k == 'roller' && !(m.open > 0) && m.ph == 'roll') return m.bph == 'swell' || m.bph == 'lit';
-    if (m.k == 'warden' && m.ph == 'shut' && !(m.gapT > 0) && p.i == 0) return frame % 70 >= 66;
+    if (m.k == 'roller') return rollerBotFire(m);
     return null;
   }
 
@@ -389,14 +385,13 @@ function playInBrowser(cfg) {
 
   /**
    * Gefahren der Glutschmiede und der Singularität (js/forge.js, js/void.js), die keine Kugeln sind:
-   * Feuersäule der Walze und des Ambossfürsten, Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
+   * Feuersäule des Ambossfürsten (die Feuerwalze meldet ihre Gefahren über SEC_EXT.botDanger, js/roller.js), Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
    * kleine Löcher des Horizontfressers.
    */
   function forgeVoidDanger(x, y) {
     let d = 0;
     for (const e of G.en) {
       if (e.dead) continue;
-      if (e.k == 'roller' && (e.ph == 'warn' || e.ph == 'pour') && Math.abs(x - e.x) < 50 && y > e.y) d += 4e5;
       if (e.k == 'hammer' && e.st >= 1 && e.st <= 2 && Math.abs(x - e.x) < 34 && y > e.y) d += 4e5;
       if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN && Math.abs(x - e.x0) < 70 && y > H - 220) d += 1e5;
     }

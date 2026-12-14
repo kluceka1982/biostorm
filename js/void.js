@@ -10,8 +10,8 @@
    - Ereignis Gravitationswelle: Wellenfronten laufen quer durchs Bild und stoßen Schiffe und Kugeln zur Seite
    - zweites Ereignis Zeitblase (über EV2 in js/events.js gestartet): zwei treibende Blasen, in denen Schiffe und
      Kugeln zäh werden; Kugeln stauen sich darin und schießen am Rand wieder schnell heraus
-   - Mini-Boss Ereigniswächter: fängt Schüsse in seiner Umlaufbahn und schleudert sie gesammelt zurück; nur danach,
-     mit offener Hülle, verwundbar (ein Ladeschuss knackt die Hülle sofort)
+   - Mini-Boss Ereigniswächter: ab v0.6.11 in eigener Datei js/warden.js (drei Phasen, Koop-Zug Überladung); hier nur
+     noch die Platzhalter-Sprites
    - Boss Horizontfresser: Eine Gravitationslinse lenkt alle Schüsse um ihn herum. Zwei Schwerkraftanker kreisen um ihn;
      nur wenn beide gleichzeitig zerstört sind, bricht die Linse und das Auge liegt offen. Zu zweit nimmt jeder einen
      Anker, allein wächst ein Anker langsamer nach. Keine Text-Hinweise: Leuchten, schmaler Zeitbalken, Klänge.
@@ -26,8 +26,7 @@ Object.assign(ENEMY, {
   orbiter: { r: 11, hp: 4, val: 9, pts: 250, drop: 0.04 },
   lens: { r: 14, hp: 8, val: 14, pts: 380, drop: 0.07 },
   rift: { r: 11, hp: 5, val: 12, pts: 320, drop: 0.06 },
-  collapsar: { r: 13, hp: 7, val: 12, pts: 320, drop: 0.06 },
-  warden: { r: 44, hp: 60, val: 120, pts: 3000, drop: 1 }
+  collapsar: { r: 13, hp: 7, val: 12, pts: 320, drop: 0.06 }
 });
 for (const k of ['lens', 'rift', 'collapsar']) ELITE_OK.add(k);
 
@@ -59,12 +58,6 @@ const GWAVE_DUR = 14,
 const TBUB_R = 110,
   TBUB_SHIP = 0.45,
   TBUB_SHOT = 0.4;
-/** Ereigniswächter: Fangradius (px), geschlossene Zeit (s), Vorwarnung (s), offene Zeit (s), höchstens so viele Rückwürfe. */
-const WARDEN_CATCH = 110,
-  WARDEN_SHUT = 4,
-  WARDEN_WARN = 0.6,
-  WARDEN_OPEN = 3,
-  WARDEN_MAX = 16;
 /** Abzeichen "Kurvenschütze": so stark (Bogenmaß) muss die Schwerkraft einen Schuss vor dem Treffer gedreht haben. */
 const CURVE_BADGE_A = 0.9;
 
@@ -275,19 +268,12 @@ SEC_EXT.push({
         if (Math.random() < dt * 0.2 * D) waveAim(e, 0);
         if (e.y > H + 30) e.dead = 1;
         return true;
-      case 'warden':
-        updWarden(e, dt);
-        return true;
     }
     return false;
   },
 
-  /** Ereigniswächter: geschlossen prallt alles ab. Dazu das Abzeichen "Kurvenschütze" für stark gekrümmte Treffer. */
+  /** Abzeichen "Kurvenschütze" für stark gekrümmte Treffer (der Ereigniswächter prüft seine Treffer in js/warden.js). */
   hit(e, bl) {
-    if (e.k == 'warden' && e.ph != 'open') {
-      clink(bl);
-      return true;
-    }
     if (PAL.th == 'void' && bl.a0 !== undefined) {
       const turn = Math.abs(((Math.atan2(bl.vy, bl.vx) - bl.a0 + 3 * Math.PI) % TAU) - Math.PI);
       if (turn > CURVE_BADGE_A) badgeGet('curve');
@@ -332,9 +318,6 @@ SEC_EXT.push({
         spr(nestSpr('en_collapsar'), e.x, e.y, { sh: 6, fl });
         spagFx(e, x, y);
         return true;
-      case 'warden':
-        drawWarden(e, x, y, fl);
-        return true;
     }
     return false;
   },
@@ -362,13 +345,6 @@ SEC_EXT.push({
       return true;
     }
     return false;
-  },
-
-  /** Mini-Boss Ereigniswächter. */
-  mini(th) {
-    if (th != 'void') return false;
-    G.en.push(mkE('warden', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'shut', pt: 0, cap: 0, callT: 9, mini: 1 }));
-    return true;
   },
 
   /** Nach der Steuerung: Zug des Lochs, Stoß der Gravitationswelle, Zähigkeit in der Zeitblase, Sog. */
@@ -408,7 +384,7 @@ SEC_EXT.push({
     evKeepIn(p);
   },
 
-  /** Schwerkraft auf die Schüsse, Implosionen, Ablenkung durch Linsenaugen, Fangfeld des Wächters. */
+  /** Schwerkraft auf die Schüsse, Implosionen, Ablenkung durch Linsenaugen (Fangfeld des Wächters: js/warden.js). */
   update(dt) {
     if (!voidActive()) return;
     voidBendShots(dt);
@@ -416,7 +392,6 @@ SEC_EXT.push({
     for (const e of G.en) {
       if (e.dead) continue;
       if (e.k == 'lens') lensDeflect(e.x, e.y, LENS_R, LENS_PUSH, dt);
-      if (e.k == 'warden') wardenCatch(e);
     }
   },
   reset() {
@@ -651,76 +626,6 @@ function drawTimeBubbles(ev) {
       gxLine(x + Math.cos(a) * rr, y + Math.sin(a) * rr, x + Math.cos(a) * r, y + Math.sin(a) * r, 1, '#e8f4ff', 0.6 * k);
     }
     gxLine(x, y, x + Math.cos(c.a) * r * 0.7, y + Math.sin(c.a) * r * 0.7, 1, '#e8f4ff', 0.35 * k);
-  }
-}
-
-/* ---------- Mini-Boss Ereigniswächter ---------- */
-
-/**
- * Schwebt pendelnd oben. Geschlossen ('shut', WARDEN_SHUT s) fängt er jeden Schuss in WARDEN_CATCH Reichweite
- * in seiner Umlaufbahn (zählt cap hoch). Dann blinkt er ('warn') und schleudert die gefangenen Schüsse als Fächer
- * zurück ('open', WARDEN_OPEN s): jetzt ist die Hülle offen und verwundbar. Ein Ladeschuss knackt die Hülle sofort.
- * Alle 9 s kommen zwei Umkreiser dazu.
- */
-function updWarden(e, dt) {
-  e.t += dt;
-  e.pt += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.2);
-  e.x = W / 2 + 200 * Math.sin(e.t * 0.45);
-  if (e.ph == 'shut' && e.pt > WARDEN_SHUT) wardenWarn(e);
-  else if (e.ph == 'warn' && e.pt > WARDEN_WARN) {
-    e.ph = 'open';
-    e.pt = 0;
-    // Gefangene Schüsse fliegen als Fächer zum nächsten Piloten zurück (mindestens sechs)
-    const n = clamp(e.cap, 6, WARDEN_MAX),
-      p = coopWardenFeeder(e) || target(e.x, e.y), // zurück an den Fütterer (js/coop.js)
-      a = Math.atan2(p.y - e.y, p.x - e.x);
-    for (let j = 0; j < n; j++) eShot(e.x, e.y + 10, a + (j - (n - 1) / 2) * 0.11, ebs() * 0.9);
-    e.cap = 0;
-    sfx(sfxHas('warp') ? 'warp' : 'laser');
-    pfxNet('burst', e.x, e.y, 1, '#c8b0ff');
-  } else if (e.ph == 'open' && e.pt > WARDEN_OPEN) {
-    e.ph = 'shut';
-    e.pt = 0;
-    sfx('lock');
-  }
-  if ((e.callT -= dt) <= 0) {
-    e.callT = 9;
-    voidOrbiters(e.x < W / 2 ? W * 0.75 : W * 0.25, 2);
-  }
-}
-/** Wächter geht in die Vorwarnung (Ende der geschlossenen Zeit oder Ladeschuss). */
-function wardenWarn(e) {
-  e.ph = 'warn';
-  e.pt = 0;
-  sfx('charge');
-}
-/** Fangfeld: eigene Schüsse in Reichweite verschwinden in der Umlaufbahn; der Ladeschuss knackt die Hülle. */
-function wardenCatch(e) {
-  if (e.ph == 'open') return;
-  for (const b of G.pb) {
-    if (b.dead || Math.hypot(b.x - e.x, b.y - e.y) > WARDEN_CATCH) continue;
-    if (!coopWardenCatches(e, b)) continue; // Koop-Zug: offene Hälfte nach dem Köder (js/coop.js)
-    b.dead = 1;
-    if (b.k == 'C' && e.ph == 'shut' && !coopDuo()) { // zu zweit ist der Ladeschuss der Köder (js/coop.js)
-      wardenWarn(e);
-      pfxNet('burst', b.x, b.y, 0.6, '#ffffff');
-    } else e.cap++;
-  }
-}
-/** Ereigniswächter zeichnen: Fangfeld, kreisende gefangene Schüsse, offen ein heller Kern. */
-function drawWarden(e, x, y, fl) {
-  const open = e.ph == 'open';
-  if (!open) gxRing(x, y, lx(WARDEN_CATCH), lx(WARDEN_CATCH), '#c8b0ff', 0.15 + 0.08 * Math.sin(tt * 4));
-  if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y, 34, '#ffffff', 0.6);
-  if (open) gxGlow(x, y, 30, '#ffc08a', 0.55 + 0.2 * Math.sin(tt * 9)); // offener Kern glüht wie die Scheibe
-  spr(open ? SP.en_wardenOpen : SP.en_warden, e.x, e.y, { sh: 8, fl });
-  // Gefangene Schüsse: helle Punkte auf zwei Bahnen, je mehr, desto dichter
-  const n = Math.min(24, e.cap);
-  for (let j = 0; j < n; j++) {
-    const a = tt * (j % 2 ? 3 : -2.4) + (j / Math.max(1, n)) * TAU,
-      r = j % 2 ? 38 : 44; // außerhalb der Dornen (Sprite ab v0.4.36 größer)
-    gxRect(snap(x + Math.cos(a) * r), snap(y + Math.sin(a) * r * 0.85), 1.5, 1.5, '#ffffff', 0.9);
   }
 }
 

@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.10';
+const VERSION = '0.6.13';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,33 @@ const VERSION = '0.6.10';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.13',
+    date: '2026-12-14',
+    title: 'Die Motte meidet den Schatten',
+    notes: [
+      'Die Glutmotte kämpft jetzt in drei Phasen: Erst segelt sie oben und schluckt jeden Schuss mit ihren leuchtenden Flügeln, dann streut sie glühende Schuppen, die als Glutflecken am Boden brennen, zuletzt stürzt sie sich in den Stern und kehrt brennend zurück, mit einem Feuerkranz, durch dessen Lücke ihr fliegen müsst.',
+      'Nur im Schatten erlischt sie und legt ihren Leib frei: Zu zweit stellt sich einer unter sie und hält das Feuer, bis sein Schatten die Flügel löscht, und der andere trifft. Allein folgt sie eurem Licht – lockt sie über einen Schildfels.'
+    ]
+  },
+  {
+    v: '0.6.12',
+    date: '2026-12-14',
+    title: 'Die Walze reißt sich los',
+    notes: [
+      'Die Feuerwalze kämpft jetzt in drei Phasen: Erst walzt sie oben quer und gießt ihre Feuersäule, dann rollt sie tiefer und lässt aus beiden Rädern zugleich Glut regnen, zuletzt reißt sie sich los und walzt quer durchs Feld auf euch zu. Ihre Bahn glüht noch lange nach.',
+      'Ihr Panzer bleibt zu, bis ihr sie bremst: Wenn die Bremsklötze aufleuchten, trefft beide – zu zweit jeder einen, allein schnell den einen und dann den anderen. Wer zu früh schießt, verbrennt den Klotz.'
+    ]
+  },
+  {
+    v: '0.6.11',
+    date: '2026-12-14',
+    title: 'Der Wächter frisst sich satt',
+    notes: [
+      'Der Ereigniswächter kämpft jetzt in drei Phasen: Erst fängt er eure Schüsse und schleudert sie zurück, dann zieht er euch mit seinem Gezeitensog heran und wirft die Beute als Spirale, zuletzt stürzt er tiefer und lässt Glutarme um sich kreisen.',
+      'Sein Fangfeld hat zwei Hälften. Füllt beide, bevor er zurückwirft, und es platzt: Allein fliegt ihr von einer Seite zur anderen, zu zweit nimmt jeder eine Hälfte.'
+    ]
+  },
   {
     v: '0.6.10',
     date: '2026-12-14',
