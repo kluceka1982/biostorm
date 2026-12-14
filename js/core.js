@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.12';
+const VERSION = '0.6.13';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.12';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.13',
+    date: '2026-12-14',
+    title: 'Der Käfer sieht sein Spiegelbild',
+    notes: [
+      'Der Skarabäuswächter kämpft jetzt in drei Phasen: Erst jagt euch sein Runenstrahl, dann gräbt er sich ein, ein Lichtriss kriecht euch unter dem Boden nach und er bricht dort hervor, wo ihr eben noch wart. Zuletzt spreizt er die Flügel und fegt mit einem zweiten Strahl übers Feld.',
+      'Links und rechts stehen nun Obsidianspiegel. Wer auf ihrer Rune steht, lässt den Spiegel glühen – lockt den Strahl darüber, und er schlägt in die eigene Scheibe zurück: Der Käfer stürzt auf den Rücken. Zu zweit hält einer die Rune, allein ladet ihr sie kurz an und lockt dann selbst.'
+    ]
+  },
   {
     v: '0.6.12',
     date: '2026-12-14',
