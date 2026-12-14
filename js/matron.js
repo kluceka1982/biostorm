@@ -1,4 +1,4 @@
-/* Biostorm · Brutmutter (Mini-Boss des Brutnests, LV 0), ab v0.6.8 "Brutzyklus"
+/* Biostorm · Brutmutter (Mini-Boss des Brutnests, LV 0), ab v0.6.9 "Brutzyklus"
    Vorher kannte sie nur ein Muster (oben schwingen, Brutsäcke im Takt, Larven, Zielschuss). Jetzt kämpft sie in drei
    Phasen nach Energie:
    1. Brüten (über MATRON.st2 der Energie): wie bisher. Sie schwingt oben hin und her, die Brutsäcke sitzen dicht an
