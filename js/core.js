@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.14';
+const VERSION = '0.6.15';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.14';
  */
 const CHANGELOG = [
   {
-    v: '0.6.14',
+    v: '0.6.15',
     date: '2026-12-14',
     title: 'Die Motte meidet den Schatten',
     notes: [
       'Die Glutmotte kämpft jetzt in drei Phasen: Erst segelt sie oben und schluckt jeden Schuss mit ihren leuchtenden Flügeln, dann streut sie glühende Schuppen, die als Glutflecken am Boden brennen, zuletzt stürzt sie sich in den Stern und kehrt brennend zurück, mit einem Feuerkranz, durch dessen Lücke ihr fliegen müsst.',
       'Nur im Schatten erlischt sie und legt ihren Leib frei: Zu zweit stellt sich einer unter sie und hält das Feuer, bis sein Schatten die Flügel löscht, und der andere trifft. Allein folgt sie eurem Licht – lockt sie über einen Schildfels.'
+    ]
+  },
+  {
+    v: '0.6.14',
+    date: '2026-12-14',
+    title: 'Das Netz singt',
+    notes: [
+      'Der Kristallweber kämpft jetzt in drei Phasen: Erst pendelt er an seinen klingenden Fäden, dann webt er ein Netz vor seinen Leib, an dem jeder Schuss abprallt – bis auf eine Masche, die im Takt unter die leuchtende Zinke wandert. Zuletzt reißt ein Faden, er stürzt sich mitten ins Feld und schreit.',
+      'Sein Panzer gibt nur der Stimmgabel nach: Trefft die leuchtende Zinke, links und rechts im Wechsel, und stellt euch dafür auf ihre Seite – zu zweit jeder seine. Wer nur draufhält, kratzt bloß am Kristall.'
     ]
   },
   {

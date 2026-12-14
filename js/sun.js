@@ -13,7 +13,7 @@
      Felsens steht, wird getroffen; auch Gegner und Kugeln im Licht verbrennen.
    - zweites Ereignis Magnetschlinge (EV2.sun): Plasmaschleifen legen sich um die Schiffe und ziehen sich zu.
      Innen fliegt man zäh wie durch Sirup; wer beim Zuschnappen noch drin ist, bekommt einen Schlag.
-   - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Ab v0.6.14 steht sie
+   - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Ab v0.6.15 steht sie
      samt Koop-Zug "Schattenwurf" und Solo-Ersatz "Felsschatten" in drei Phasen in js/moth.js.
    - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Die Rüssel
      glühen nur, solange er trinkt; ein zerschossener Rüssel lässt ihn würgen und das Sonnenherz liegt offen.

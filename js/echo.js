@@ -11,9 +11,8 @@
      nach und ist kurz weich), Drusenaugen (stecken in der Wand, nur über Bande zu treffen)
    - Ereignis Resonanzbeben: Kristalle an der Decke schwingen, Splitter regnen in Bahnen herab
    - zweites Ereignis Stille (über EV2 in js/events.js gestartet): Die Musik bricht ab, nur die Sonarringe zeigen die Grotte
-   - Mini-Boss Kristallweber: Spinne an klingenden Fäden, spannt Kristallfäden quer übers Feld (Schüsse prallen ab, nur
-     die Lücke ist frei). Koop-Zug Stimmgabel: Die beiden Zinken leuchten abwechselnd im Takt; abwechselnd getroffen
-     (zu zweit von beiden Piloten) sprengt die Schwingung den Panzer.
+   - Mini-Boss Kristallweber (ab v0.6.14 eigene Datei js/weaver.js): Spinne an klingenden Fäden, drei Phasen
+     (Pendeln, Netz, Abseilen), Koop-Zug Stimmgabel. Seine Querfäden liegen hier in G.ech.threads (WEB).
    - Boss Glockenwurm "Der singende Abgrund": Riesenwurm um eine Kristallglocke. Sein Lied schickt Ringwellen; in den
      Pausen leuchten Risse in der Glocke. Die Schulterrisse erreicht man nur von der Seite (über Bande), sie zählen doppelt.
      Zu zweit gleichzeitig getroffen = Gleichklang (doppelter Schaden). Passt zum geplanten Resonanz-Move.
@@ -28,7 +27,7 @@
    darum nach js/coopfly.js. Sprites, Hintergründe, Musik und Klänge stehen in js/echoart.js. Der Zustand der Grotte
    (Sonar, Ringwellen, Fäden, Druse) liegt in G.ech und geht mit jedem Schnappschuss an den Gast.
    Globale Namen beginnen mit echo/ECHO_ (Achtung: echoSide in js/game.js und echoBack/echoOut in js/audio.js sind
-   etwas anderes), bell/BELL_ (Glockenwurm), weaver (Kristallweber). */
+   etwas anderes), bell/BELL_ (Glockenwurm); weaver/WEAVER_ gehört js/weaver.js. */
 
 /* ---------- Werte ---------- */
 
@@ -37,8 +36,7 @@ Object.assign(ENEMY, {
   flutter: { r: 10, hp: 3, val: 9, pts: 260, drop: 0.04 },
   fork: { r: 14, hp: 8, val: 14, pts: 380, drop: 0.07 },
   snail: { r: 15, hp: 9, val: 14, pts: 380, drop: 0.07 },
-  geode: { r: 13, hp: 6, val: 16, pts: 420, drop: 0.08 },
-  weaver: { r: 30, hp: 60, val: 120, pts: 3000, drop: 1 }
+  geode: { r: 13, hp: 6, val: 16, pts: 420, drop: 0.08 }
 });
 for (const k of ['flutter', 'fork', 'snail']) ELITE_OK.add(k);
 
@@ -78,31 +76,6 @@ const CHORD = { times: [22, 64], r: 24, hp: 40, win: 0.3, blast: 230, dmg: 14, c
 const PAIR = { win: 0.22, mark: 2.6, soloMark: 1.6, dmgK: 1.6, feat: 4 };
 /** Kristallfäden des Webers: Vorwarnung (s), Lebensdauer (s), Lückenbreite (px), Schaden, Abstand (s), höchstens gleichzeitig. */
 const WEB = { warn: 0.9, live: 2.2, gap: 150, dmg: 22, every: 8, max: 1 };
-/**
- * Kristallweber: Singen (alter Weg) alle sing s, Vorwarnung singWarn, offen open s; Ruf zweier Flatterer alle call s;
- * armor = Schadensanteil, der geschlossen durch den Panzer geht.
- */
-const WEAVER = { sing: 6, singWarn: 0.7, open: 2, call: 10, armor: 0.4 };
-
-/* Koop-Zug des Kristallwebers (js/coop.js): prongX/prongY Lage der Zinken zur Körpermitte, prongR Trefferradius,
-   need abwechselnde Treffer, litBeats Schläge je Zinke, openDuo/openSolo Öffnung danach (s), dmg Schadensfaktor zu zweit, rest Pause der Zinken,
-   lapse: so lange (s) hält die Kette ohne zählenden Treffer, danach verklingt sie; grace: so lange nach dem Wechsel
-   klirren Treffer auf die nun dunkle Zinke ohne Folgen (die Schüsse waren schon unterwegs), danach kostet so ein
-   Treffer ein Glied der Kette. */
-COOP_MINI.weaver = {
-  prongX: 38,
-  prongY: -12,
-  prongR: 16,
-  need: 3,
-  litBeats: 3,
-  grace: 0.45,
-  openDuo: 4.5,
-  openSolo: 2.4,
-  dmg: 1.8,
-  rest: 1.5,
-  lapse: 5.5
-};
-COOP_KINDS.push('weaver');
 /* Koop-Manöver im Flug (js/coopfly.js): Klangdruse und Echopaar */
 FLY_MECH.echo = ['chord', 'pair'];
 FLY_ALL.push(...FLY_MECH.echo);
@@ -570,15 +543,12 @@ SEC_EXT.push({
         e.open = e.bc >= 4 ? 1 : 0;
         if (e.y > H + 30) e.dead = 1;
         return true;
-      case 'weaver':
-        updWeaver(e, dt);
-        return true;
     }
     return false;
   },
 
   /**
-   * Treffer: Kristallschnecke klingt an (erst danach weich), Drusenauge nur über Bande, Kristallweber nur offen.
+   * Treffer: Kristallschnecke klingt an (erst danach weich), Drusenauge nur über Bande.
    * Bandenschüsse, die mit dem zweiten Abpraller einen Gegner erledigen, zählen für das Abzeichen "Über Bande".
    * true = Schuss verbraucht (abgeprallt).
    */
@@ -595,17 +565,14 @@ SEC_EXT.push({
       clink(bl);
       return true;
     }
-    // Kristallweber geschlossen: Der Panzer schluckt den Großteil (WEAVER.armor, über e.dmgK), Funken zeigen es
-    if (e.k == 'weaver' && !(e.open > 0) && Math.random() < 0.3) pfxNet('clink', bl.x, bl.y);
     if (PAL.th == 'echo' && bl.bn >= 2 && e.hp - bl.d * (e.dmgK || 1) <= 0) badgeGet('bank');
     return false;
   },
 
-  /** Abschuss: Echopaar zählt markierte Gegner, mit dem Kristallweber reißen seine Fäden. */
+  /** Abschuss: Echopaar zählt markierte Gegner (die Fäden des Kristallwebers räumt js/weaver.js ab). */
   kill(e) {
     if (e.k == 'snail') sfx('shatter');
     if (e.pair && e.mark > 0 && G.ech && flyDuo() && ++G.ech.pairN >= PAIR.feat) flyFeat('pair');
-    if (e.k == 'weaver' && G.ech) G.ech.threads = [];
   },
 
   /** Zeichnen der Grotten-Gegner. */
@@ -642,9 +609,6 @@ SEC_EXT.push({
         } else gxRect(ex - 2, y, 4, 0.5, '#5a3a7a', 0.9); // geschlossenes Lid
         return true;
       }
-      case 'weaver':
-        drawWeaver(e, x, y, fl);
-        return true;
     }
     return false;
   },
@@ -669,15 +633,6 @@ SEC_EXT.push({
       return true;
     }
     return false;
-  },
-
-  /** Mini-Boss Kristallweber. */
-  mini(th) {
-    if (th != 'echo') return false;
-    G.en.push(
-      mkE('weaver', { x: W / 2, y: -90, ty: 125, t: 0, ph: 'move', pt: 0, sw: 0, open: 0, singT: 4, webT: 3, callT: WEAVER.call, beats: 3, mini: 1 })
-    );
-    return true;
   },
 
   /** Neuer Sektor: frischer Zustand (nur in der Grotte, sonst geht nichts Unnötiges über das Netz). */
@@ -751,182 +706,6 @@ function drawFlutter(e, x, y, fl) {
     gxRect(x - 2, y + 1, 1, 1, '#9fe8ff', 0.6);
     gxRect(x + 1, y + 1, 1, 1, '#9fe8ff', 0.6);
   }
-}
-
-/* ---------- Mini-Boss Kristallweber ---------- */
-
-/**
- * Kristallweber: hängt an zwei klingenden Fäden von der Decke und pendelt. Alle WEAVER.sing Sekunden singt er: der
- * Leib glüht vor und liegt WEAVER.open Sekunden offen (alter Weg). Spannt Kristallfäden quer über das Feld (über den
- * Piloten, nur die Lücke ist frei, Schüsse prallen ab), spuckt im Takt Splitterfächer und ruft Schallflatterer.
- * Koop-Zug Stimmgabel: siehe updWeaverFork.
- */
-function updWeaver(e, dt) {
-  const C = COOP_MINI.weaver,
-    S = G.ech;
-  e.t += dt;
-  e.y += (e.ty - e.y) * Math.min(1, dt * 1.1);
-  // Pendeln an den Fäden; offen schwingt er kaum (man soll ihn treffen können)
-  // Schwingt die Stimmgabel schon (Kette läuft), hält ihn die Schwingung fester
-  e.sw += dt * 0.55 * (e.open > 0 || e.ph == 'warn' ? 0.25 : e.chain ? 0.5 : 1);
-  e.x = W / 2 + Math.sin(e.sw) * 150;
-  if (e.open > 0) {
-    e.open -= dt;
-    if (e.open <= 0) {
-      e.res = 0;
-      e.ph = 'move';
-      e.singT = WEAVER.sing;
-      sfx('lock');
-    }
-  }
-  updWeaverFork(e, dt);
-  // Schaden: offen nach dem Koop-Zug dmg-fach, offen nach dem Singen wie sonst, geschlossen nur durch den Panzer
-  e.dmgK = e.open > 0 ? (e.resDuo ? C.dmg : coopBase()) : coopBase() * WEAVER.armor;
-  // Singen (alter Weg): Vorglühen, dann offen
-  if (e.ph == 'move' && !(e.open > 0) && (e.singT -= dt) <= 0) {
-    e.ph = 'warn';
-    e.pt = 0;
-    sfx('charge');
-  }
-  if (e.ph == 'warn' && (e.pt += dt) > WEAVER.singWarn) {
-    e.ph = 'sing';
-    e.open = WEAVER.open;
-    e.resDuo = 0;
-    sfx('toll');
-    pfxNet('burst', e.x, e.y, 0.8, '#ff8af0');
-  }
-  // Kristallfäden über den Piloten
-  if ((e.webT -= dt) <= 0 && S.threads.length < WEB.max && e.y > 60) {
-    e.webT = WEB.every / Math.min(1.4, bal().fire * 0.8);
-    const p = target(e.x, e.y);
-    S.threads.push({ y: clamp(p.y - 70, e.y + 90, H - 120), gx: R(130, W - 130), gw: WEB.gap, t: 0 });
-    sfx('charge');
-  }
-  // Splitterfächer im Takt (nicht, solange er offen ist)
-  if (echoBeat() && !(e.open > 0) && --e.beats <= 0 && e.y > 60) {
-    e.beats = 3;
-    if (G.eb.length < waveShotCap() + 10) {
-      const p = target(e.x, e.y),
-        a = Math.atan2(p.y - e.y, p.x - e.x);
-      for (let j = 0; j < 5; j++) eShot(e.x, e.y + 20, a + (j - 2) * 0.2, ebs() * 0.85);
-    }
-  }
-  // Ruft zwei Schallflatterer von den Seiten
-  if ((e.callT -= dt) <= 0) {
-    e.callT = WEAVER.call;
-    for (const s of [-1, 1])
-      G.en.push(mkE('flutter', { x: W / 2 + s * 260, x0: W / 2 + s * 260, y: -20, t: 0, ph: s, vy: 90, vis: 1, beats: 3 }));
-  }
-}
-
-/** Lage der Zinke s (0 links, 1 rechts) der Stimmgabel auf dem Rücken des Webers. */
-const weaverProng = (e, s) => ({ x: e.x + (s ? 1 : -1) * COOP_MINI.weaver.prongX, y: e.y + COOP_MINI.weaver.prongY });
-
-/**
- * Stimmgabel (Koop-Zug): Die Zinken leuchten abwechselnd je litBeats Schläge lang. Nur ein Treffer auf die leuchtende
- * Zinke zählt, und zwar nur, wenn er die Seite wechselt (links, rechts, links …) und zu zweit vom anderen Piloten
- * kommt als der vorige. need solche Treffer hintereinander sprengen den Panzer: Er liegt openDuo Sekunden offen und
- * nimmt dmg-fachen Schaden (allein openSolo ohne Zuschlag). Ein Treffer auf die dunkle Zinke kostet ein Glied der Kette
- * (außer kurz nach dem Wechsel, grace); kommt lapse Sekunden lang kein zählender Treffer, verklingt die Kette.
- * Die Zinken prüft diese Funktion selbst (sie liegen außerhalb des Leibs, main.js sähe sie nicht).
- */
-function updWeaverFork(e, dt) {
-  const C = COOP_MINI.weaver,
-    S = G.ech;
-  if (e.prRest > 0) e.prRest -= dt;
-  for (const j of [0, 1]) if (e.prF && e.prF[j] > 0) e.prF[j] -= dt;
-  // Welche Zinke leuchtet? Wechsel alle litBeats Schläge
-  const lit = Math.floor(S.beat / C.litBeats) % 2,
-    quiet = e.open > 0 || e.prRest > 0 || e.y < 60;
-  e.lit = quiet ? -1 : lit;
-  // Zeit seit dem letzten Wechsel (für die Nachsicht bei Schüssen, die noch unterwegs waren)
-  e.litAge = S.clock % (ECHO_BEAT * C.litBeats);
-  // Die Kette verklingt, wenn zu lange kein zählender Treffer kommt
-  if (e.chain && (e.chainT = (e.chainT || 0) + dt) > C.lapse) {
-    e.chain = 0;
-    e.last = -1;
-    e.lastBy = -1;
-    sfx('no');
-  }
-  for (const b of G.pb) {
-    if (b.dead) continue;
-    for (const s of [0, 1]) {
-      const P = weaverProng(e, s);
-      if (Math.hypot(b.x - P.x, b.y - P.y) > C.prongR + 3) continue;
-      b.dead = 1;
-      e.prF = e.prF || [0, 0];
-      e.prF[s] = 0.12;
-      // Ruhende Zinke: der Schuss klirrt nur ab. Dunkle Zinke: nach der Nachsicht kostet er ein Glied der Kette
-      if (quiet || s != lit) {
-        if (!quiet && e.chain > 0 && e.litAge > C.grace) {
-          e.chain--;
-          e.last = e.chain ? 1 - e.last : -1;
-          sfx('no');
-        }
-        pfxNet('clink', b.x, b.y);
-        break;
-      }
-      sfx('chime');
-      pfxNet('burst', P.x, P.y, 0.4, '#ff8af0');
-      // Zählt nur der erste Treffer je Seitenwechsel, zu zweit abwechselnd von beiden Piloten
-      const by = coopShooter(b);
-      if (s == e.last || (coopDuo() && by == e.lastBy)) break;
-      e.chain = (e.chain || 0) + 1;
-      e.chainT = 0;
-      e.last = s;
-      e.lastBy = by;
-      if (e.chain >= C.need) weaverResonate(e);
-      break;
-    }
-  }
-}
-
-/** Die Schwingung sprengt den Panzer: offen, zu zweit mit Schadenszuschlag; Zinken ruhen danach. */
-function weaverResonate(e) {
-  const C = COOP_MINI.weaver,
-    duo = coopDuo();
-  e.chain = 0;
-  e.last = -1;
-  e.lastBy = -1;
-  e.open = duo ? C.openDuo : C.openSolo;
-  e.resDuo = duo ? 1 : 0;
-  e.ph = 'sing';
-  e.prRest = e.open + C.rest;
-  sfx('shatter');
-  addShake(3);
-  pfxNet('burst', e.x, e.y, 1.4, '#ffd8f8');
-  coopMark(e);
-}
-
-/** Kristallweber zeichnen: Fäden zur Decke, Leib (offen glühend), Stimmgabel mit leuchtender Zinke, Vorglühen. */
-function drawWeaver(e, x, y, fl) {
-  // Zwei klingende Haltefäden zur Decke, die im Takt leicht flirren
-  for (const s of [-1, 1]) {
-    const bx = x + s * 10,
-      top = Math.max(0, y - 160);
-    gxLine(bx, y - 10, bx + s * 6, top, 1, '#e8d8ff', 0.55);
-    gxGlowLine(bx, y - 10, bx + s * 6, top, 2, '#c89aff', 0.25);
-  }
-  const open = e.open > 0;
-  if (e.ph == 'warn' && ((tt * 14) | 0) % 2) gxGlow(x, y + 4, 26, '#ff8af0', 0.7);
-  if (open) gxGlow(x, y, 34, e.resDuo ? '#ffffff' : '#ff8af0', 0.5 + 0.2 * Math.sin(tt * 9));
-  spr(nestSpr(open ? 'en_weaverOpen' : 'en_weaver'), e.x, e.y, { sh: 8, fl }); // Schreier-Variante: js/howlart.js
-  // Stimmgabel: Stiel und zwei Zinken; die leuchtende Zinke schwingt sichtbar
-  const C = COOP_MINI.weaver;
-  for (const s of [0, 1]) {
-    const P = weaverProng(e, s),
-      px = lx(P.x),
-      py = lx(P.y),
-      on = e.lit == s,
-      hitF = e.prF && e.prF[s] > 0,
-      wob = on ? Math.sin(tt * 70) * 0.7 : 0;
-    gxLine(x + (s ? 6 : -6), y - 8, px + wob, py + 4, 1.5, '#8a6ac0', 0.9);
-    gxRect(px - 1 + wob, py - 6, 2, 10, on ? '#ffd8f8' : '#6a4a9a', 1);
-    if (on) gxGlow(px, py - 1, 9 + (C.need ? (e.chain || 0) * 2 : 0), '#ff8af0', 0.8);
-    if (hitF) gxGlow(px, py, 10, '#ffffff', 0.9);
-  }
-  // Kette der Treffer: kleine Lichtpunkte am Stiel (ohne Text)
-  for (let j = 0; j < (e.chain || 0); j++) gxRect(x - 4 + j * 2.5, y - 14, 1.5, 1.5, '#ffd8f8', 0.95);
 }
 
 /* ---------- Ereignisse ---------- */
@@ -1607,7 +1386,6 @@ BOSS_SHOW.bell = {
     if (chance(2)) pfxSmoke(b.x + R(-70, 70), b.y + R(10, 60), 1, '#3a2a5a', 8, 0.5, 1.4);
   }
 };
-MINI_SHOW.weaver = { name: 'Kristallweber', col: '#c89aff', die: 'shatter' };
 
 /* ---------- Bonus-Etappe Klangtunnel ---------- */
 
