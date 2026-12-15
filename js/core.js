@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.24';
+const VERSION = '0.6.25';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.24';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.25',
+    date: '2026-12-15',
+    title: 'Der Schatten des Echten',
+    notes: [
+      'Der Vielgesichtige lässt sich nicht mehr einfach ins Auge schießen. Nur sein echter Körper wirft einen langen Schatten auf den Boden, und erst wenn die Maske fällt, liegt das Auge offen. Zu zweit kreuzt ihr eure Peilstrahlen auf dem Echten. Allein stellt ihr euch in seinen Schatten und nagelt ihn fest, bis die Maske bricht.',
+      'Er kämpft in drei Phasen: Erst spielt er mit drei Gesichtern. Dann füllt er den Spiegelsaal mit vier Körpern, und Scanbalken kommen paarweise. Zuletzt zerfällt sein Bild: Er sinkt tiefer, seine Körper springen, und ein Querscan fegt über das Feld.'
+    ]
+  },
   {
     v: '0.6.24',
     date: '2026-12-15',

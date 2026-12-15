@@ -156,8 +156,7 @@ function playInBrowser(cfg) {
     if (b && !b.dying) {
       const t = bossTargets(b);
       if (b.k == 'cryo') return cryoBotGoal(p, cfg.nocoop); // Kryokoloss (js/cryo.js): Nähte, offen der Kern; BAL_NOCOOP=1 nur Kern
-      if (b.k == 'mirage') tx = holoBotBossX(b, p, H - 90); // Kreuzpeilung zu zweit (js/holo.js)
-      else if (t.length) {
+      if (t.length) {
         t.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
         tx = t[p.i % t.length].x;
       } else tx = b.x + (p.i ? 120 : -120);
@@ -344,7 +343,7 @@ function playInBrowser(cfg) {
     }
     d += forgeVoidDanger(x, y) + flyDanger(x, y); // Koop-Manöver: Presse, Sogzone (js/coopfly.js)
     d += holoBotDanger(x, y);
-    d += acidBotDanger(x, y); // Säurespeier: Strahl, Einschläge, Pfützen (js/acid.js) // Trugbild-Bastion: echte Holo-Platten, Suchkegel, Scanbalken (js/holo.js)
+    d += acidBotDanger(x, y); // Säurespeier: Strahl, Einschläge, Pfützen (js/acid.js) // Trugbild-Bastion: echte Holo-Platten, Suchkegel (js/holo.js)
     // Gefahren, die Sektordateien selbst melden (SEC_EXT[].botDanger, z. B. Vorläufergruft)
     for (const ext of SEC_EXT) if (ext.botDanger) d += ext.botDanger(x, y);
     const wl = wallL(y),
@@ -429,9 +428,6 @@ function playInBrowser(cfg) {
       const f = x.botFire && x.botFire(p, frame);
       if (f !== null && f !== undefined) o.f = f;
     }
-    // Trugbild-Bastion allein: Ladeschuss zum Entlarven des Vielgesichtigen (js/holo.js)
-    const hc = holoBotCharge(frame);
-    if (hc !== null) o.f = hc;
     // Koop-Züge der Mini-Bosse: Feuerpausen im Takt der Schwachstellen, Ladeschuss als Köder (js/coop.js)
     const mf = cfg.nocoop ? null : miniFire(p);
     if (mf !== null) o.f = mf;
