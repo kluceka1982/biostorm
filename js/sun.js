@@ -18,7 +18,7 @@
    - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Ab v0.6.24
      steht er mit drei Phasen und dem Koop-Zug "Spiegelbrand" in js/helio.js (Brennstrahl auf einen
      ausgerichteten Sonnenspiegel locken, der ihn ins Sonnenherz zurückwirft).
-   - Bonus-Etappe Sonnenwind (BONUS_GAMES.solarwind)
+   - Bonus-Etappe Sonnenwind (BONUS_GAMES.solarwind, ab v0.6.32 Segel-Regatta durch Lichttore)
    Koop-Manöver (Sonnenschirm, Schattenbrücke) stehen in js/coopfly.js, die Glutmotte in js/moth.js, der Heliarch in js/helio.js,
    Auftritt/Abgang (Tod 'eclipse') in js/bossshow.js, Sprites in js/sectorart.js, Hintergründe in js/backgrounds.js,
    Musik lv8 und Klänge in js/audio.js. Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js).
@@ -685,115 +685,473 @@ function sunGoal(p) {
   return flyParasolGoal(p);
 }
 
-/* ---------- Bonus-Etappe Sonnenwind ---------- */
+/* ---------- Bonus-Etappe Sonnenwind (ab v0.6.32 "Sonnenregatta") ----------
+   Segeln statt Ringe: Jedes Schiff spannt ein Sonnensegel. Seine Fahrt (bo.ft je Pilot, 0 bis 1) ist der Antrieb
+   der Regatta: Goldene Böen aus der Tiefe (Landemarke, Signal-System in js/bonus.js) blähen das Segel, sonst flaut
+   es langsam ab. Die Regattabahn besteht aus Lichttoren (zwei Bojen mit einem Lichtband dazwischen), die nacheinander
+   aus der Tiefe kommen; eine Kurslinie verbindet sie in Reihenfolge. Wer beim Durchgang zwischen den Bojen ist,
+   bekommt Credits mal Fahrt, ein verpasstes Tor nimmt Wind aus dem Segel.
+   Der Seitenwind treibt die Schiffe und dreht alle paar Sekunden. Die Bahn kreuzt wie beim Segeln: gegen den Wind
+   liegt das nächste Tor nah, mit dem Wind weit.
+   Zu zweit Windschatten: Wer dicht hinter dem Partner fliegt, füllt sein Segel von selbst (ein Lichtkegel hinter dem
+   vorderen Schiff zeigt die Zone, leuchtet auf, wenn jemand drin ist). Allein blähen Böen das Segel stärker.
+   Protuberanzen schießen aus der Tiefe herauf (roter Zackenschatten am Einschlagsort), Treffer = trudeln.
+   Mode 7: Die Kamera legt sich in den Wind, der Boden zieht umso schneller vorbei, je voller die Segel sind (cam).
+   Ohne Waffen. Messung: node tools/balance.mjs bonus solarwind. */
+
+/** Werte des Sonnenwinds (Balance hier). Paare [a, b] = Anfang / Ende der Etappe bzw. solo / zu zweit. */
+const SOLW = {
+  dur: 50, // Dauer der Etappe (s): eine Regatta mit gut 25 Toren
+  fly: [2.7, 2.2], // Flugzeit eines Tors aus der Tiefe am Anfang / am Ende (s)
+  gateT: [1.9, 1.5], // Abstand zweier Tore am Anfang / am Ende (s)
+  gw: [62, 78], // halbe Torbreite (Abstand Mitte bis Boje), solo / zu zweit
+  gy: 95, // ein Tor zählt bis so weit über und unter seiner Torlinie (zu zweit passt ein Gespann hintereinander durch)
+  gyMin: 300, // Torlinien liegen zwischen dieser Höhe und gyMax (logisches y)
+  gyMax: 500, // (zu zweit fliegt das hintere Schiff im Windschatten noch bis 120 tiefer)
+  // Kurs: seitlicher Versatz zum nächsten Tor. Mit dem Wind weit, gegen den Wind kurz (Kreuzen). Erreichbar:
+  // Tempo 190 ± Wind 60 über den kürzesten Torabstand 1,5 s: mit dem Wind 375 px > 240, gegen den Wind 195 px > 130
+  down: [120, 240],
+  up: [60, 130],
+  wind: 60, // stärkster Seitenwind (px/s)
+  turn: [5, 7.5], // Abstand der Windwechsel (s)
+  gust: 44, // Fangradius einer Bö (logische Pixel)
+  gustSide: [50, 95], // eine Bö liegt so weit neben der Kurslinie (ein kleiner Umweg)
+  kick: [0.5, 0.4], // Fahrt je Bö, solo / zu zweit (allein blähen Böen stärker)
+  decay: 0.11, // Abflauen der Fahrt je Sekunde
+  miss: 0.3, // Fahrt-Verlust bei verpasstem Tor
+  ft0: 0.3, // Fahrt am Anfang
+  draft: 0.34, // Windschatten: Fahrt je Sekunde für das hintere Schiff
+  draftDx: 46, // Windschatten-Zone: seitlich höchstens so weit vom vorderen Schiff …
+  draftY: [24, 120], // … und so weit dahinter (unterhalb)
+  val: 4, // Credits je Tor und Pilot bei schlaffem Segel; volle Fahrt zählt das Dreifache
+  gustVal: 2, // Credits je Bö und Pilot
+  flareT: [1.9, 1.2], // Abstand zweier Protuberanzen am Anfang / am Ende (s)
+  flareFly: [1.7, 1.4], // ihre Flugzeit aus der Tiefe (s)
+  flareAim: 0.5, // Anteil, der auf einen Piloten zielt
+  clear: 80, // Protuberanzen landen nie so nah an einem Tor oder einer Bö, die ungefähr gleichzeitig ankommt
+  roll: 0.16, // Neigung der Kamera bei vollem Seitenwind (Bogenmaß)
+  boost: 380 // Zusatztempo des Bodens bei vollen Segeln (Bodenpixel/s)
+};
+/** Linear zwischen Anfangs- und Endwert eines Paars [a, b] nach Fortschritt k (0 bis 1). */
+const solwLerp = (ab, k) => ab[0] + (ab[1] - ab[0]) * k;
+/** Credits für einen Durchgang bei Fahrt ft (0 bis 1): einfach bei schlaffem, dreifach bei vollem Segel. */
+const solwGateVal = ft => Math.round(SOLW.val * (1 + 2 * clamp(ft, 0, 1)));
+/** Halbe Torbreite für die aktuelle Besatzung. */
+const solwGw = () => SOLW.gw[G.n > 1 ? 1 : 0];
 
 /**
- * Flug durch den Sonnenwind ohne Waffen: Der Wind treibt die Schiffe zur Seite und dreht alle paar Sekunden (helle
- * Schlieren zeigen die Richtung schon vorher). Aus der Tiefe kommen goldene Böen; wer beim Durchgang darin ist,
- * bekommt Credits, zu zweit in derselben Bö gibt es einen Zuschlag. Flares schießen aus der Tiefe herauf (glühender
- * Fleck am Landepunkt); wer getroffen wird, trudelt.
+ * Liegt Schiff q im Windschatten von Schiff p? Dicht hinter (unterhalb) und fast genau in seiner Spur.
+ * Gilt nur zu zweit; das vordere Schiff muss steuerbar sein (ein trudelndes Schiff gibt keinen Schatten).
  */
-const SOLW = {
-  gust: 62, // Fangradius einer Bö (logische Pixel)
-  fly: 2.9, // Flugzeit einer Bö aus der Tiefe (s, sinkt gegen Ende um 0,6)
-  val: 8, // Credits je Bö und Pilot
-  wind: 85, // stärkster Seitenwind (px/s)
-  turn: [4, 6.5] // Abstand der Windwechsel (s)
+function solwInDraft(p, q) {
+  if (!p || !q || p == q || !alive(p) || !alive(q) || p.stun > 0) return false;
+  const dy = q.y - p.y;
+  return Math.abs(q.x - p.x) < SOLW.draftDx && dy > SOLW.draftY[0] && dy < SOLW.draftY[1];
+}
+
+/**
+ * Nächstes Tor der Regattabahn: seitlich versetzt vom letzten, mit dem Wind weit, gegen den Wind kurz.
+ * Am Rand dreht der Kurs um. Jede zweite Torlücke bekommt eine Bö etwas neben der Kurslinie (halbe Strecke).
+ */
+function solwNextGate(bo, prog) {
+  const v = BONUS_Z / solwLerp(SOLW.fly, prog),
+    last = bo.course,
+    windDir = Math.sign(bo.windTo || 1),
+    gw = solwGw();
+  // Richtung: meist mit dem Wind (weit), jedes dritte Tor dagegen (kurz); am Rand immer zur Mitte
+  let dir = bo.gateN % 3 == 2 ? -windDir : windDir;
+  if (last.x + dir * SOLW.down[0] > W - 60 - gw) dir = -1;
+  if (last.x + dir * SOLW.down[0] < 60 + gw) dir = 1;
+  const span = dir == windDir ? SOLW.down : SOLW.up,
+    x = clamp(last.x + dir * R(span[0], span[1]), 60 + gw, W - 60 - gw),
+    y = clamp(last.y + R(-70, 70), SOLW.gyMin, SOLW.gyMax);
+  bo.it.push({ k: 'gate', x, y, z: BONUS_Z, v, n: bo.gateN });
+  bo.max += solwGateVal(1) * G.n;
+  // Bö auf halber Strecke, quer zur Kurslinie versetzt (wer sie holt, fliegt einen kleinen Umweg)
+  if (bo.gateN % 2 == 1) {
+    const mx = (last.x + x) / 2,
+      my = (last.y + y) / 2,
+      side = (Math.random() < 0.5 ? -1 : 1) * R(SOLW.gustSide[0], SOLW.gustSide[1]),
+      // Ankunft auf halbem Weg zwischen letztem und diesem Tor: fliegt etwas schneller als das Tor
+      tFly = BONUS_Z / v - solwLerp(SOLW.gateT, prog) / 2;
+    bo.it.push({ k: 'gust', x: clamp(mx + side, 60, W - 60), y: clamp(my + R(-30, 30), 200, H - 60), z: BONUS_Z, v: BONUS_Z / tFly, a: R(0, TAU) });
+    bo.max += SOLW.gustVal * G.n;
+  }
+  bo.course = { x, y };
+  bo.gateN++;
+  bonusCue(true);
+}
+
+/**
+ * Neue Protuberanz: oft auf einen Piloten gezielt, aber nie auf ein Tor oder eine Bö, die ungefähr gleichzeitig
+ * ankommt (sonst müsste man zwischen Ziel und Treffer wählen). Ohne Platz nach sechs Versuchen fällt sie aus.
+ */
+function solwFlare(bo, prog) {
+  const v = BONUS_Z / solwLerp(SOLW.flareFly, prog),
+    tLand = BONUS_Z / v,
+    live = G.players.filter(alive),
+    gw = solwGw();
+  for (let k = 0; k < 6; k++) {
+    const aim = live.length && Math.random() < SOLW.flareAim ? pick(live) : null,
+      x = aim ? clamp(aim.x + R(-30, 30), 60, W - 60) : R(60, W - 60),
+      y = aim ? clamp(aim.y + R(-30, 30), 160, H - 40) : R(180, H - 40),
+      blocked = bo.it.some(o => {
+        if (o.k == 'flare' || Math.abs(o.z / o.v - tLand) > 0.7) return false;
+        if (o.k == 'gate') return Math.abs(x - o.x) < gw + SOLW.clear * 0.5 && Math.abs(y - o.y) < SOLW.gy;
+        return Math.hypot(x - o.x, y - o.y) < SOLW.clear;
+      });
+    if (blocked) continue;
+    bo.it.push({ k: 'flare', x, y, z: BONUS_Z, v, size: R(30, 40) });
+    bonusCue(false);
+    return;
+  }
+}
+
+/** Ein Lichttor kommt auf der Ebene an: wer zwischen den Bojen ist, zählt mit seiner Fahrt, wer daneben fliegt, verliert Wind. */
+function solwGatePass(bo, o) {
+  const gw = solwGw();
+  let missed = false;
+  for (const p of G.players) {
+    if (!alive(p) || p.stun > 0) continue;
+    if (Math.abs(p.x - o.x) < gw && Math.abs(p.y - o.y) < SOLW.gy) {
+      bonusGain(solwGateVal(bo.ft[p.i]), p.x, p.y - 22, G.n > 1 ? bonusPilotCol(p.i) : BONUS_GOLD);
+      pfxNet('burst', p.x, p.y - 10, 0.35, '#fff2b0');
+    } else {
+      bo.ft[p.i] = Math.max(0, bo.ft[p.i] - SOLW.miss);
+      missed = true;
+    }
+  }
+  sfx(missed ? 'no' : 'coin');
+  bo.gl = 0.5; // Lichtband des Tors blitzt kurz über die ganze Breite
+  bo.gx = o.x;
+  bo.gyl = o.y;
+}
+
+/** Eine Bö kommt an: Segel blähen sich (allein stärker), kleine Gutschrift. */
+function solwGustPass(bo, o) {
+  const inside = G.players.filter(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < SOLW.gust);
+  for (const p of inside) {
+    bo.ft[p.i] = Math.min(1, bo.ft[p.i] + SOLW.kick[G.n > 1 ? 1 : 0]);
+    bonusGain(SOLW.gustVal, p.x, p.y - 22, '#ffd25a');
+    pfxNet('burst', p.x, p.y, 0.5, '#ffd25a');
+  }
+  if (inside.length) sfx('gust');
+}
+
+/* ---------- Zeichnen ---------- */
+
+/**
+ * Landemarke eines Lichttors auf der Spielebene: zwei Bojen bei x ± gw (kleine Lichtsäulen), ein kräftiges Lichtband
+ * dazwischen auf dunklem Grund (hebt sich vom glühenden Boden ab), zwei Klammern, die sich von außen auf die Bojen
+ * zuziehen (WANN man drin sein muss), und schwache Seitenlinien (wie weit vor und hinter dem Band es noch zählt).
+ * Kurz vorher blinkt das Band weiß.
+ */
+function solwGateMark(x, y, gw, near, col = BONUS_GOLD) {
+  const X = lx(x),
+    Y = lx(y),
+    hw = lx(gw),
+    gy = lx(SOLW.gy),
+    span = hw * (1 + (1 - near) * 0.9), // Klammern: 1,9 × halbe Breite → 1 ×
+    a = 0.35 + 0.65 * near;
+  gxRect(X - hw, Y - 2, hw * 2, 5, '#000000', 0.35 + 0.25 * near); // dunkler Grund unter dem Band
+  gxGlow(X, Y, hw * 0.9, col, 0.1 + 0.25 * near);
+  gxRect(X - hw, Y - 1, hw * 2, 3, col, 0.3 + 0.5 * near); // Lichtband
+  gxRect(X - hw, Y, hw * 2, 1, '#fff2b0', a); // heller Kern
+  // Seitenlinien: gestrichelt nach vorn und hinten (so weit zählt das Tor)
+  for (const s of [-1, 1])
+    for (let d = -gy * 0.5; d < gy * 0.5; d += 4) gxRect(snap(X + s * hw), snap(Y + d), 1, 2, col, (0.1 + 0.3 * near) * (1 - Math.abs(d) / (gy * 0.5)));
+  for (const s of [-1, 1]) {
+    const bx = X + s * hw;
+    gxRect(snap(bx) - 1, Y - 8, 3, 8, '#ffc040', a); // Boje als kleine Lichtsäule
+    gxCircle(bx, Y - 8, 2, '#ffffff', a);
+    gxGlow(bx, Y - 6, 6 + near * 6, '#ffd25a', 0.2 + 0.5 * near);
+    // Klammer zieht sich zur Boje
+    const kx = snap(X + s * span);
+    gxRect(kx, Y - 5, 1, 11, '#ffffff', 0.3 + 0.6 * near);
+    gxRect(kx - (s > 0 ? 3 : 0), Y - 5, 4, 1, '#ffffff', 0.3 + 0.6 * near);
+    gxRect(kx - (s > 0 ? 3 : 0), Y + 5, 4, 1, '#ffffff', 0.3 + 0.6 * near);
+  }
+  if (near > BONUS_BLINK && ((tt * 10) | 0) % 2) gxRect(X - hw, Y - 1, hw * 2, 3, '#ffffff', 0.8);
+}
+
+/**
+ * Kurslinie der Regattabahn: verbindet die Torlinien in der Reihenfolge ihrer Ankunft mit einer gepunkteten
+ * Goldlinie (von der Mitte des einen Tors zur Mitte des nächsten); die Punkte laufen in Flugrichtung.
+ */
+function solwDrawCourse(gates) {
+  const s = gates.filter(o => o.z < BONUS_Z).sort((a, b) => a.z / a.v - b.z / b.v);
+  for (let i = 0; i + 1 < s.length; i++) {
+    const A = s[i],
+      B = s[i + 1],
+      len = Math.hypot(B.x - A.x, B.y - A.y),
+      n = Math.max(2, Math.floor(len / 18)),
+      fade = 1 - i * 0.25; // fernere Abschnitte schwächer
+    for (let j = 0; j < n; j++) {
+      const u = (j + ((tt * 2) % 1)) / n;
+      gxRect(snap(lx(A.x + (B.x - A.x) * u)), snap(lx(A.y + (B.y - A.y) * u)), 2, 1, '#ffe9a8', 0.75 * fade);
+    }
+  }
+}
+
+/**
+ * Ein Lichttor im Flug: zwei Bojen (Lichtsäulen aus Sonnenkristall) mit einem flimmernden Lichtband dazwischen,
+ * projiziert aus der Tiefe. Die Säulen ragen über der Ebene auf, damit man das Tor schon von weitem erkennt.
+ */
+function solwDrawGate(o, gw) {
+  const near = 1 - o.z / BONUS_Z,
+    L = bonusProj(o.x - gw, o.y, o.z),
+    Rr = bonusProj(o.x + gw, o.y, o.z),
+    h = lx(70 * L.s),
+    a = 0.35 + 0.65 * near;
+  for (const q of [L, Rr]) {
+    const X = lx(q.x),
+      Y = lx(q.y);
+    gxRect(snap(X) - 1, Y - h, 2, h, '#ffc040', a);
+    gxRect(snap(X), Y - h, 1, h, '#fff2b0', a);
+    gxGlow(X, Y - h, 5 + near * 6, '#ffd25a', 0.3 + 0.4 * near);
+    gxCircle(X, Y - h, 1.5 + near, '#ffffff', a);
+  }
+  // Lichtband: drei Fäden, die zwischen den Bojen wehen (Wellen laufen in Windrichtung)
+  const X0 = lx(L.x),
+    X1 = lx(Rr.x),
+    Y = lx(L.y);
+  for (let j = 0; j < 3; j++) {
+    const yy = Y - h * (0.35 + j * 0.25),
+      seg = 8;
+    for (let i = 0; i < seg; i++) {
+      const u0 = i / seg,
+        u1 = (i + 1) / seg,
+        w0 = Math.sin(u0 * 6 + tt * 5 + j) * 1.5 * L.s,
+        w1 = Math.sin(u1 * 6 + tt * 5 + j) * 1.5 * L.s;
+      gxLine(X0 + (X1 - X0) * u0, yy + w0, X0 + (X1 - X0) * u1, yy + w1, 1, j == 1 ? '#fff2b0' : '#ffd25a', a * (0.4 + 0.2 * j));
+    }
+  }
+}
+
+/** Eine Bö im Flug: goldener Wirbel aus drei Ringen mit Windfäden, die sich drehen. */
+function solwDrawGust(o) {
+  const near = 1 - o.z / BONUS_Z,
+    P = bonusProj(o.x, o.y, o.z),
+    r = lx(SOLW.gust * P.s),
+    X = lx(P.x),
+    Y = lx(P.y);
+  for (let j = 0; j < 3; j++) {
+    const rr = r * (0.5 + j * 0.25);
+    gxRing(X, Y, rr, rr * 0.6, j ? '#ffd25a' : '#fff2b0', 0.3 + near * 0.5 - j * 0.1);
+  }
+  for (let j = 0; j < 5; j++) {
+    const a = o.a + tt * 4 + (j / 5) * TAU;
+    gxLine(X + Math.cos(a) * r * 0.4, Y + Math.sin(a) * r * 0.25, X + Math.cos(a + 0.8) * r, Y + Math.sin(a + 0.8) * r * 0.6, 1, '#fff2b0', 0.3 + near * 0.4);
+  }
+  gxGlow(X, Y, r * 1.3, '#ffc040', 0.15 + near * 0.25);
+}
+
+/**
+ * Sonnensegel über dem Schiff bei (x, y): ein Bogen aus Lichtfäden vor dem Bug, der sich mit der Fahrt ft (0 bis 1)
+ * bläht und vom Wind zur Seite gedrückt wird (wind −1 bis 1). Volle Segel glühen. Zeigt die Fahrt ohne Zahl.
+ */
+function solwDrawSail(x, y, ft, wind, col = '#ffd25a', a = 1) {
+  const X = lx(x),
+    Y = lx(y) - 9,
+    half = 8 + ft * 3,
+    bulge = 2 + ft * 6,
+    lean = wind * (2 + ft * 3),
+    seg = 8;
+  let px = X - half,
+    py = Y;
+  for (let i = 1; i <= seg; i++) {
+    const u = i / seg,
+      b = Math.sin(u * Math.PI),
+      nx = X - half + half * 2 * u + lean * b,
+      ny = Y - bulge * b;
+    gxLine(px, py, nx, ny, 1, i % 2 ? col : '#fff2b0', (0.35 + 0.6 * ft) * a);
+    px = nx;
+    py = ny;
+  }
+  // Leinen vom Segel zum Bug
+  gxLine(X - half, Y, X, Y + 5, 1, col, 0.25 * a);
+  gxLine(X + half, Y, X, Y + 5, 1, col, 0.25 * a);
+  if (ft > 0.05) gxGlow(X + lean * 0.6, Y - bulge * 0.6, 6 + ft * 10, col, 0.15 + 0.45 * ft * a);
+}
+
+/**
+ * Windschatten hinter dem vorderen Schiff p: ein schmaler Lichtkegel nach unten (die Zone), leuchtet auf, wenn der
+ * Partner drin ist. Zu zweit, nur hinter den Schiffen.
+ */
+function solwDrawDraft(p, lit, col, a = 1) {
+  const X = lx(p.x),
+    Y0 = lx(p.y + SOLW.draftY[0]),
+    Y1 = lx(p.y + SOLW.draftY[1]),
+    w = lx(SOLW.draftDx),
+    k = (lit ? 0.5 : 0.18) * a;
+  gxLine(X - 4, Y0, X - w, Y1, 1, col, k);
+  gxLine(X + 4, Y0, X + w, Y1, 1, col, k);
+  // Strömungsstriche im Kegel laufen nach unten (der Wind, den das vordere Segel abhält)
+  for (let j = 0; j < 4; j++) {
+    const u = (tt * 1.2 + j / 4) % 1,
+      y = Y0 + (Y1 - Y0) * u,
+      hw = 4 + (w - 4) * u;
+    gxRect(snap(X - hw * 0.5), snap(y), Math.max(1, hw), 1, col, k * (1 - u) * 1.2);
+  }
+  if (lit) gxGlow(X, (Y0 + Y1) / 2, w, col, 0.15 * a);
+}
+
+/** Vorführbild-Bahnen (logische Koordinaten), gemeinsam für demo und die Zusatzbilder in draw. */
+const SOLW_DEMO = {
+  gust: { x: W / 2 + 110, y: H - 210 },
+  gate: { x: W / 2 + 150, y: H - 300 },
+  flare: { x: W / 2 - 60, y: H - 230 }
 };
 
 BONUS_GAMES.solarwind = {
   name: 'Sonnenwind',
   fire: false,
-  medal: [0.25, 0.5, 0.72], // Schwellen wie Glutlauf und Strömungsritt
+  dur: SOLW.dur,
+  // Medaillen: Messbot (tools/balance.mjs bonus solarwind, 12 Läufe) Ø 79 % solo (76–80 %), 73 % zu zweit
+  // (69–75 %) = Silber, sehr gute Läufe Gold
+  medal: [0.45, 0.63, 0.81],
   tilt: 0.55,
-  demo: two => bonusDemoSimple(two, { k: 'gate', r: SOLW.gust, together: true }), // in die Bö, zu zweit in dieselbe
+  /** Mode-7-Kamera: legt sich in den Seitenwind, der Boden zieht mit vollen Segeln schneller vorbei. */
+  cam(bo) {
+    const live = G.players.filter(alive),
+      ft = live.length ? live.reduce((s, p) => s + (bo.ft ? bo.ft[p.i] : 0), 0) / live.length : 0;
+    return { rot: -(bo.wind / SOLW.wind) * SOLW.roll, boost: ft * SOLW.boost };
+  },
+  /**
+   * Vorführbild: allein holt der Geist eine Bö (das Segel bläht sich) und segelt durch das Lichttor, die
+   * Protuberanz mit Zackenschatten bleibt links liegen. Zu zweit fliegt der zweite Geist im Windschatten dahinter
+   * (das Tor und den Kegel zeichnet draw dazu).
+   */
+  demo(two) {
+    const y0 = H - 110,
+      g = SOLW_DEMO,
+      bad = [{ x: g.flare.x, y: g.flare.y, r: 30, at: 0.5, k: 'shadow' }];
+    if (!two)
+      return {
+        paths: [[[W / 2, y0], [g.gust.x, g.gust.y], [g.gate.x, g.gate.y]]],
+        good: [{ x: g.gust.x, y: g.gust.y, r: SOLW.gust, at: 0.55, k: 'mark' }],
+        bad
+      };
+    return {
+      paths: [
+        [[W / 2 - 20, y0], [g.gust.x, g.gust.y], [g.gate.x, g.gate.y - 30]],
+        [[W / 2 - 20, y0 + 70], [g.gust.x, g.gust.y + 70], [g.gate.x, g.gate.y + 40]]
+      ],
+      good: [{ x: g.gust.x, y: g.gust.y, r: SOLW.gust, at: 0.55, k: 'mark', who: 0 }],
+      bad
+    };
+  },
   start(bo) {
-    bo.gustT = 1;
     bo.wind = 0;
     bo.windTo = SOLW.wind * pick([-1, 1]) * 0.6;
     bo.windT = SOLW.turn[0];
+    bo.ft = [SOLW.ft0, SOLW.ft0]; // Fahrt je Pilot (Segel)
+    bo.dr = [0, 0]; // 1 = Pilot fliegt gerade im Windschatten (für die Anzeige beim Gast)
+    bo.course = { x: W / 2, y: H - 140 }; // letztes Tor der Bahn (nur Gastgeber)
+    bo.gateN = 0;
+    bo.gateT = 0.2;
+    bo.flT = 1.6;
+    bo.gl = 0; // Lichtblitz des zuletzt durchflogenen Tors
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
+    const prog = bonusProgress(bo),
+      two = G.n > 1;
     // Wind: gleitet zum Zielwert, wechselt alle paar Sekunden (gegen Ende stärker)
     if ((bo.windT -= dt) <= 0) {
       bo.windT = R(SOLW.turn[0], SOLW.turn[1]);
-      bo.windTo = SOLW.wind * (0.5 + prog * 0.5) * (bo.windTo > 0 ? -1 : 1) * R(0.7, 1);
+      bo.windTo = SOLW.wind * (0.6 + prog * 0.4) * (bo.windTo > 0 ? -1 : 1) * R(0.8, 1);
     }
     bo.wind += (bo.windTo - bo.wind) * Math.min(1, dt * 0.9);
-    for (const p of G.players) if (alive(p) && bonusSpawning(bo)) p.x = clamp(p.x + bo.wind * dt, 40, W - 40);
-    // Böen: alle 1,5 s (gegen Ende 1,1 s)
-    bo.gustT -= dt;
-    if (bonusSpawning(bo) && bo.gustT <= 0) {
-      bo.gustT = 1.5 - prog * 0.4;
-      bo.it.push({ k: 'gust', x: R(130, W - 130), y: R(220, H - 70), z: BONUS_Z, v: BONUS_Z / (SOLW.fly - prog * 0.6) });
-      bo.max += SOLW.val * G.n + (G.n > 1 ? 6 : 0);
-    }
-    // Flares aus der Tiefe, jedes zweite auf einen Piloten
-    bo.spawn -= dt;
-    if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = 1.25 - prog * 0.45;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.5 ? pick(live) : null;
-      bo.it.push({
-        k: 'flare',
-        x: aim ? aim.x + R(-30, 30) : R(60, W - 60),
-        y: aim ? clamp(aim.y + R(-30, 30), 140, H - 40) : R(160, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (1.6 - prog * 0.3),
-        size: R(30, 44)
-      });
+    bo.gl = Math.max(0, bo.gl - dt);
+    if (bonusSpawning(bo)) {
+      for (const p of G.players) if (alive(p)) p.x = clamp(p.x + bo.wind * dt, 40, W - 40);
+      // Segel: flauen ab; zu zweit füllt der Windschatten das hintere Segel
+      for (const p of G.players) {
+        const q = two ? G.players[1 - p.i] : null,
+          draft = two && solwInDraft(q, p);
+        bo.dr[p.i] = draft ? 1 : 0;
+        bo.ft[p.i] = clamp(bo.ft[p.i] + (draft ? SOLW.draft : -SOLW.decay) * dt, 0, 1);
+      }
+      if ((bo.gateT -= dt) <= 0) {
+        bo.gateT = solwLerp(SOLW.gateT, prog);
+        solwNextGate(bo, prog);
+      }
+      if ((bo.flT -= dt) <= 0) {
+        bo.flT = solwLerp(SOLW.flareT, prog);
+        solwFlare(bo, prog);
+      }
     }
     for (const o of bo.it) {
       o.z -= o.v * dt;
       if (o.z > 0) continue;
       o.dead = 1;
-      if (o.k == 'gust') {
-        const inside = G.players.filter(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < SOLW.gust);
-        for (const p of inside) bonusGain(SOLW.val, p.x, p.y - 20, '#ffd25a');
-        if (inside.length == 2) bonusGain(6, o.x, o.y - 40, '#fff2b0');
-        if (inside.length) sfx('coin');
-      } else {
-        explode(o.x, o.y, 14, '#fff2b0');
+      if (o.k == 'gate') solwGatePass(bo, o);
+      else if (o.k == 'gust') solwGustPass(bo, o);
+      else {
+        pfxNet('burst', o.x, o.y, 0.7, '#fff2b0');
         sfx('boom');
-        for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
+        for (const p of G.players) if (alive(p) && Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
       }
     }
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
-    // Windschlieren: helle Striche ziehen in Windrichtung über das Bild (zeigen auch den nächsten Wechsel)
+    const gw = solwGw(),
+      two = G.n > 1,
+      u = bonusDemoU(bo),
+      windK = bo.wind / SOLW.wind;
     if (front) {
-      const k = clamp(Math.abs(bo.wind) / SOLW.wind, 0, 1),
+      // Windschlieren: helle Striche ziehen in Windrichtung über das Bild
+      const k = clamp(Math.abs(windK), 0, 1),
         dir = Math.sign(bo.wind || 1);
       for (let j = 0; j < 22; j++) {
         const y = hash(j, 41) * LH,
           x = (((hash(j, 43) * LW + tt * dir * (60 + k * 140)) % LW) + LW) % LW,
           l = 4 + k * 12;
-        gxRect(snap(x), snap(y), l, 0.5, '#fff2b0', 0.12 + k * 0.25);
+        gxRect(snap(x), snap(y), l, 0.5, '#fff2b0', 0.1 + k * 0.2);
+      }
+      // Segel über den Schiffen (zeigen die Fahrt), zu zweit in Pilotenfarbe
+      if (!bo.end && u < 0)
+        for (const p of G.players) if (alive(p)) solwDrawSail(p.x, p.y, bo.ft[p.i], windK, two ? bonusPilotCol(p.i) : '#ffd25a');
+    } else {
+      // Kurslinie der Regattabahn: verbindet die Tore in der Reihenfolge ihrer Ankunft
+      solwDrawCourse(bo.it.filter(o => o.k == 'gate'));
+      // Windschatten-Kegel hinter jedem Schiff, zu zweit
+      if (two && !bo.end && u < 0)
+        for (const p of G.players) if (alive(p) && !(p.stun > 0)) solwDrawDraft(p, bo.dr[1 - p.i], bonusPilotCol(p.i));
+      // Lichtblitz des zuletzt durchflogenen Tors
+      if (bo.gl > 0) gxRect(lx(bo.gx - gw), lx(bo.gyl) - 1, lx(gw * 2), 3, '#ffffff', bo.gl * 1.6);
+      for (const o of bo.it) {
+        if (o.z >= BONUS_Z) continue; // gestaffelte Bö: noch nicht erschienen
+        const near = 1 - o.z / BONUS_Z;
+        if (o.k == 'gate') {
+          bonusThread(o.x, o.y, o.z);
+          solwGateMark(o.x, o.y, gw, near);
+        }
+        else if (o.k == 'gust') {
+          bonusThread(o.x, o.y, o.z, '#ffd25a');
+          bonusMark(o.x, o.y, SOLW.gust, near, '#ffd25a');
+        } else bonusShadow(o.x, o.y, o.size * 0.8, near);
+      }
+      // Vorführbild: Tor, Segel der Geister und (zu zweit) der Windschatten-Kegel
+      if (u >= 0) {
+        const d = BONUS_GAMES.solarwind.demo(two),
+          g = SOLW_DEMO.gate,
+          q = d.paths.map(pts => bonusPathAt(pts, u)),
+          ft = u < 0.55 ? 0.15 : 0.15 + clamp((u - 0.55) * 6, 0, 0.85), // Segel bläht sich nach der Bö
+          fade = Math.min(1, (bo.t - BONUS_DEMO.from) * 4, (BONUS_DEMO.to - bo.t) * 4);
+        if (u < 0.97) solwGateMark(g.x, g.y, gw, clamp(u / 0.97, 0, 1));
+        else gxRect(lx(g.x - gw), lx(g.y) - 1, lx(gw * 2), 3, '#ffffff', fade);
+        if (two) solwDrawDraft(q[0], u > 0.15, bonusPilotCol(0), fade);
+        q.forEach((p, i) => solwDrawSail(p.x, p.y, two && i ? clamp(u * 1.2, 0.15, 1) : ft, 0.5, two ? bonusPilotCol(i) : '#ffd25a', fade));
       }
     }
+    // Objekte im Flug (hinten, bis sie fast auf der Ebene sind, dann vorne)
     for (const o of bo.it) {
-      const near = 1 - o.z / BONUS_Z,
-        P = bonusProj(o.x, o.y, o.z);
-      if (o.k == 'gust') {
-        // Bö: goldener Wirbel aus drei Ringen, die Zielmarke zeigt, wo sie ankommt
-        if (!front) bonusGateMark(o.x, o.y, SOLW.gust, 1, '#ffd25a', near);
-        if (front != o.z < 25) continue;
-        const r = lx(SOLW.gust * P.s);
-        for (let j = 0; j < 3; j++) {
-          const rr = r * (0.6 + j * 0.2),
-            a = 0.3 + near * 0.5 - j * 0.1;
-          gxRing(lx(P.x), lx(P.y), rr, rr, j ? '#ffd25a' : '#fff2b0', a);
-        }
-        gxGlow(lx(P.x), lx(P.y), r * 1.3, '#ffc040', 0.15 + near * 0.25);
-      } else {
-        if (!front) {
-          gxGlow(lx(o.x), lx(o.y), (o.size / 2) * (0.4 + near * 0.6), '#ffc040', 0.15 + near * 0.5);
-          if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(lx(o.x), lx(o.y), lx(o.size * 0.4), lx(o.size * 0.28), '#fff2b0', 0.7);
-        }
-        if (front == o.z < 25) bonusImg(SP.en_scomet.img, o.x, o.y, o.z, o.size);
-      }
+      if (o.z >= BONUS_Z || front != o.z < 25) continue;
+      if (o.k == 'gate') solwDrawGate(o, gw);
+      else if (o.k == 'gust') solwDrawGust(o);
+      else bonusImg(SP.en_scomet.img, o.x, o.y, o.z, o.size);
     }
   }
 };

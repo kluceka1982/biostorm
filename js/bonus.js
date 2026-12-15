@@ -42,16 +42,16 @@ const BONUS_VP = { x: W / 2, y: 60 },
 const BONUS_Z = 100;
 
 /** Strömungsritt: Flugzeit eines Rings aus der Tiefe (s), Fangradius auf der Ebene (logische Pixel) und Stauchung der
- *  Ellipse. v0.4.32 (Phil: zu schwer): Flugzeit 1,9 → 2,8 s, Radius 46 → 60. RING_GAP ist seit v0.6.32 durch die
+ *  Ellipse. v0.4.32 (Phil: zu schwer): Flugzeit 1,9 → 2,8 s, Radius 46 → 60. RING_GAP ist seit v0.6.33 durch die
  *  Ketten (RIDE) ersetzt. */
 const RING_FLY = 2.8,
   RING_R = 60,
   RING_SQ = 0.62,
   RING_BOLT_WARN = 1.15; // Vorwarnzeit einer Blitzsäule (s; v0.4.32: 0,9 → 1,15, Abstand 2,6 → 3 s)
 
-/** Strömungsritt ab v0.6.32: Ringe kommen als Ketten entlang eines Strömungsbands, die Strömung schiebt die Schiffe. */
+/** Strömungsritt ab v0.6.33: Ringe kommen als Ketten entlang eines Strömungsbands, die Strömung schiebt die Schiffe. */
 const RIDE = {
-  medal: [0.4, 0.65, 0.9], // Medaillen (v0.6.32): Messbot Ø 85 % allein, 79 % zu zweit = Silber, gute Läufe Gold
+  medal: [0.4, 0.65, 0.9], // Medaillen (v0.6.33): Messbot Ø 85 % allein, 79 % zu zweit = Silber, gute Läufe Gold
   step: 0.75, // Abstand zweier Ringe einer Kette (s)
   stepEnd: 0.6, // ... gegen Ende der Etappe
   pause: 1.5, // Atempause zwischen zwei Ketten (s), dann dreht die Strömung
@@ -738,7 +738,7 @@ const BONUS_GAMES = {
     }
   },
 
-  /* ---------- Strömungsritt (Tiefenschlund, ab v0.6.32 als Strömungsband) ----------
+  /* ---------- Strömungsritt (Tiefenschlund, ab v0.6.33 als Strömungsband) ----------
      Werte in RIDE und RING_* (über BONUS_GAMES). Eine Strömung zieht quer durch den Schlund: Leuchtstreifen am Boden
      zeigen Richtung und Stärke, sie schiebt die Schiffe sichtbar zur Seite, und die Mode-7-Kamera neigt sich mit.
      Gasringe kommen als Ketten aus der Tiefe, jede Kette folgt der Strömung in einer weichen Kurve; eine Kettenlinie
@@ -750,7 +750,7 @@ const BONUS_GAMES = {
   rings: {
     name: 'Strömungsritt',
     fire: false,
-    // Medaillen (v0.6.32, tools/balance.mjs bonus rings): siehe RIDE.medal
+    // Medaillen (v0.6.33, tools/balance.mjs bonus rings): siehe RIDE.medal
     medal: RIDE.medal,
     tilt: 0.7,
     /** Mode-7-Kamera: neigt sich mit der Strömung (bo.cur ist synchron, beim Gast rollt der Boden genauso). */
@@ -1205,7 +1205,7 @@ const BONUS_GAMES = {
   }
 };
 
-/* ---------- Strömungsritt: Hilfen (ab v0.6.32) ---------- */
+/* ---------- Strömungsritt: Hilfen (ab v0.6.33) ---------- */
 
 /**
  * Nächster Ring der laufenden Kette (oder eine neue Kette beginnen). Die Kette folgt der Strömung: Jeder Ring liegt etwa

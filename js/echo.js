@@ -885,7 +885,7 @@ function drawStill(ev, S) {
   for (const e of G.en) if (e.mark > 0 && !e.dead) drawMark(e);
 }
 
-/* ---------- Bonus-Etappe Klangtunnel (ab v0.6.32 als Rhythmusspiel) ---------- */
+/* ---------- Bonus-Etappe Klangtunnel (ab v0.6.33 als Rhythmusspiel) ---------- */
 
 /**
  * Flug durch einen singenden Kristalltunnel, ganz im Takt der Bonus-Musik (Takt aus SONGS.bonus, js/audio.js; das Stück
@@ -914,7 +914,7 @@ const TUN = {
   shardFly: 3.5, // Flugzeit eines Splitters in Schlägen (halbe Zahl: landet auf dem "und")
   roll: 0.11, // Drehung des Tunnels im Takt (Bogenmaß, eine volle Schwingung über vier Schläge)
   kick: 0.035, // Zoom-Ruck auf jedem Schlag
-  medal: [0.4, 0.65, 0.88], // Medaillen (v0.6.32): Messbot Ø 85 % allein, 73 % zu zweit = Silber, gute Läufe Gold
+  medal: [0.4, 0.65, 0.88], // Medaillen (v0.6.33): Messbot Ø 85 % allein, 73 % zu zweit = Silber, gute Läufe Gold
   col: '#c89aff' // Farbe der Ringe allein (zu zweit Pilotenfarbe)
 };
 /** Melodie der Kombo: Töne echoTone0–4 (D-Dur-Pentatonik, js/echoart.js), eine Phrase je vier Treffer. */
@@ -979,7 +979,7 @@ function tunResolve(bo, o, two) {
 BONUS_GAMES.tunnel = {
   name: 'Klangtunnel',
   fire: false,
-  // Medaillen (v0.6.32, tools/balance.mjs bonus tunnel): siehe TUN.medal
+  // Medaillen (v0.6.33, tools/balance.mjs bonus tunnel): siehe TUN.medal
   medal: TUN.medal,
   tilt: 0.5,
   /** Mode-7-Kamera: der Tunnel schwingt im Takt um die Flugachse (vier Schläge hin und her), jeder Schlag ein Ruck. */

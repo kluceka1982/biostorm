@@ -687,7 +687,7 @@ Object.assign(SFX, {
     [3136, 4186, 3729, 4699, 5274].forEach((f, j) => bell(f, t + j * 0.035, 0.25, 0.06, rev));
   }
 });
-// Fünf Töne des Klangtunnels, weich mit Glockenoberton. Ab v0.6.32 D-Dur-Pentatonik (D, E, Fis, A, H), weil der Tunnel
+// Fünf Töne des Klangtunnels, weich mit Glockenoberton. Ab v0.6.33 D-Dur-Pentatonik (D, E, Fis, A, H), weil der Tunnel
 // jetzt im Takt der Bonus-Musik (D-Dur, js/audio.js) läuft und seine Melodie dazu passen soll; vorher Cis-Moll.
 ['D5', 'E5', 'F#5', 'A5', 'B5'].forEach((n, j) => {
   SFX['echoTone' + j] = (t, o, rev) => {
