@@ -117,8 +117,19 @@ function playBonus(cfg) {
       }
       return best;
     };
+    if (id == 'solarwind') {
+      // Sonnenwind (Segeln): zu zweit fliegt Pilot 1 im Windschatten hinter Pilot 0. Sonst erst die Bö, wenn sie vor
+      // dem nächsten Tor ankommt und erreichbar ist, dann zwischen die Bojen des nächsten Tors.
+      const lead = G.players[0];
+      if (two && p.i == 1 && alive(lead) && !(lead.stun > 0)) return [lead.x, lead.y + 70];
+      const byT = (a, b) => tz(a) - tz(b),
+        g = it.filter(o => o.k == 'gate').sort(byT)[0],
+        w = it.filter(o => o.k == 'gust').sort(byT)[0];
+      if (w && (!g || tz(w) < tz(g)) && reach(w, w.x, w.y)) return [w.x + J(w, 0.5)[0], w.y + J(w, 0.5)[1]];
+      return g ? [g.x + J(g, 0.8)[0], g.y + (two ? -30 : 0)] : null;
+    }
     if (id == 'glowrun') {
-      // Glutlauf (ab v0.6.32): über der Lava bleiben, ab etwa 60 % Hitze ins nächste erreichbare Kühlbecken;
+      // Glutlauf (ab v0.6.33): über der Lava bleiben, ab etwa 60 % Hitze ins nächste erreichbare Kühlbecken;
       // zu zweit hängt sich Pilot 1 in den Schatten von Pilot 0, solange der über der Lava fliegt
       const cx = glowC(bo, glowS(bo, p.y)),
         heat = bo.heat[p.i],

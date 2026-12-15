@@ -427,7 +427,7 @@ function bonusCue(good) {
                                          k = 'mark' (Landemarke) | 'gate' (Ring) | 'item' (schwebendes Ding)
                                          | 'lane' (Lichtbahn am Boden, r = halbe Breite, ab v0.6.29),
                                          who = Pilot (Farbe) oder weglassen (gold)
-                                         col = eigene Farbe (optional, ab v0.6.32, Vorrang vor who)
+                                         col = eigene Farbe (optional, ab v0.6.33, Vorrang vor who)
        bad: [{ x, y, r, at, k }]          Gefahren: k = 'shadow' (aus der Tiefe) | 'bolt' (senkrechte Säule)
        fire: true                         Geister schießen (Waffen-Spiele) }
    Ohne demo zeigt bonusDemoSimple das Grundmuster "Ziel holen, Gefahr meiden". */
@@ -513,7 +513,7 @@ function drawBonusDemo(bo, front) {
     fade = Math.min(1, (bo.t - BONUS_DEMO.from) * 4, (BONUS_DEMO.to - bo.t) * 4); // sanft ein- und ausblenden
   if (!front) {
     for (const g of d.good || []) {
-      // Eigene Farbe g.col (z. B. eisblaues Kühlbecken im Glutlauf, ab v0.6.32) vor Pilotenfarbe und Gold
+      // Eigene Farbe g.col (z. B. eisblaues Kühlbecken im Glutlauf, ab v0.6.33) vor Pilotenfarbe und Gold
       const col = g.col || (g.who !== undefined ? bonusPilotCol(g.who) : BONUS_GOLD),
         near = clamp(u / Math.max(0.01, g.at), 0, 1);
       if (u >= g.at) {
@@ -615,7 +615,7 @@ function drawBonusHUD() {
                                          Zoom, Zusatztempo des Bodens; boost ab v0.6.29)
    dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
    demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
-   noBand                                optional: true = Energieband zwischen den Schiffen nicht zeichnen (ab v0.6.32)
+   noBand                                optional: true = Energieband zwischen den Schiffen nicht zeichnen (ab v0.6.33)
    hold(bo, p, dt, c)                    optional: bewegt Schiff p selbst, true = normale Steuerung setzt aus (bonusHold)
    start(bo), update(bo, dt), draw(bo, front)
    ====================================================================================== */

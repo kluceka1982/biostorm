@@ -1016,6 +1016,11 @@ const I18N = {
     'Ember Run takes you over a glowing river of lava winding through the forge. Only above the lava do you gather embers, but there your hull heats up. Ice-blue cooling pools drift in along the bank: dip in before your plating starts to glow.',
   'Zu zweit wirft das vordere Schiff einen kühlen Schatten nach hinten. Wer darin fliegt, kühlt sogar über der Lava ab, also wechselt euch an der Spitze ab.':
     'Together, the leading ship casts a cool shadow behind it. Whoever flies inside it cools down even above the lava, so take turns at the front.',
+  'Regatta im Sonnenwind': 'Regatta in the Solar Wind',
+  'Im Sonnenwind spannt jedes Schiff ein Segel aus Licht. Goldene Böen blähen es, und je voller es steht, desto mehr bringt jedes Lichttor der Regattabahn. Wer ein Tor verfehlt, verliert Wind, und der Sturm dreht ständig.':
+    'In the solar wind every ship unfurls a sail of light. Golden gusts swell it, and the fuller it stands, the more each light gate of the regatta course pays. Miss a gate and you lose wind, while the storm keeps turning.',
+  'Zu zweit segelt ihr im Windschatten: Wer dicht hinter dem anderen fliegt, füllt sein Segel von selbst.':
+    'Together you sail in each other\'s wake: whoever flies close behind the other fills their sail on its own.',
   'Schotts und Schützenketten': 'Bulkheads and Gunner Chains',
   'Die Schleusenflucht jagt euch dicht über dem Stationsboden durch einen Korridor. Eine Lichtbahn am Boden zeigt schon früh, wo die Lücke im nächsten Schott liegt, und die Schlösser glühen, sobald das Schott auftaucht: Brecht beide zugleich, und es fährt ganz auf. Zu zweit hat jeder sein Schloss in seiner Farbe.':
     'Airlock Escape hurls you down a corridor skimming the station floor. A strip of light on the deck shows early where the gap in the next bulkhead lies, and the locks glow the moment the bulkhead appears: break both at once and it slides wide open. Together, each of you owns a lock in your own colour.',
