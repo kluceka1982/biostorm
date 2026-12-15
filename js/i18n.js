@@ -1011,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  Datenautobahn: 'Data Highway',
+  'Im Datenstrom rast ihr jetzt über eine Datenautobahn. Echte Pakete kommen als Züge auf einer Spur und werfen einen kräftigen Schatten; Fälschungen bleiben schattenlos und zerfallen erst im letzten Moment zu Splittern.':
+    'The Data Stream now races along a data highway. Real packets arrive as trains down a single lane and cast a heavy shadow; fakes stay shadowless and only shatter into splinters at the very last moment.',
+  'Zwischen euren Schiffen liegt eine Leitung: Fangt beide kurz nacheinander ein Paket eurer Farbe, schließt sich die Prüfsumme. Allein füllt ihr sie mit zwei eigenen Paketen.':
+    'A data link now runs between your ships: if you both catch a packet in your colour in quick succession, the checksum closes. Flying alone, two of your own packets fill it.',
   'Zeichen im Schacht': 'Signs in the Shaft',
   'Jede Bonus-Etappe beginnt jetzt mit einem Geisterschiff, das kurz vorfliegt, was zu tun ist. Gute Ziele zeigen schon beim Erscheinen ihre Landemarke am Boden, Gefahren einen roten Zackenschatten, und zu zweit leuchten eure Ziele in eurer Farbe.':
     'Every bonus stage now opens with a ghost ship that briefly flies what you have to do. Good targets show their landing mark on the floor the moment they appear, dangers cast a jagged red shadow, and when you fly together your targets glow in your own colour.',

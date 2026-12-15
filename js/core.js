@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.28';
+const VERSION = '0.6.29';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.28';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.29',
+    date: '2026-12-15',
+    title: 'Datenautobahn',
+    notes: [
+      'Im Datenstrom rast ihr jetzt über eine Datenautobahn. Echte Pakete kommen als Züge auf einer Spur und werfen einen kräftigen Schatten; Fälschungen bleiben schattenlos und zerfallen erst im letzten Moment zu Splittern.',
+      'Zwischen euren Schiffen liegt eine Leitung: Fangt beide kurz nacheinander ein Paket eurer Farbe, schließt sich die Prüfsumme. Allein füllt ihr sie mit zwei eigenen Paketen.'
+    ]
+  },
   {
     v: '0.6.28',
     date: '2026-12-15',
