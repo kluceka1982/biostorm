@@ -39,8 +39,8 @@
 BOSS_CFG.helio = {
   restY: 130,
   sway: 120,
-  hp: 300,
-  soloHp: 0.7,
+  hp: 280,
+  soloHp: 0.75,
   tubeX: [-96, 0, 96],
   tubeY: 118,
   coreR: 24,
@@ -97,12 +97,12 @@ const HELIO = {
     stepSolo: 0.09,
     tol: 0.13,
     tolSolo: 0.17,
-    drift: 0.35,
+    drift: 0.25,
     grace: 0.45,
     holdSolo: 4,
     scorch: 1.4
   },
-  open: 6,
+  open: 6.5,
   openSolo: 7,
   stunR: 1.5,
   chip: 0.06,
@@ -447,6 +447,11 @@ function helioMirUpd(b, dt) {
  */
 function helioMirShot(b, m, bl) {
   const M = HELIO.mir;
+  // Messung ohne Koop-Zug (tools/balance.mjs, BAL_NOCOOP=1): Streuschüsse sollen keinen Spiegel zufällig ausrichten
+  if (window.BAL_NOCOOP) {
+    clink(bl);
+    return;
+  }
   if (helioDuo() && b.ph == 'burn' && bl.o == G.players[b.lock]) {
     m.gl = 0.15;
     clink(bl);
