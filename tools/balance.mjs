@@ -69,6 +69,8 @@ function playInBrowser(cfg) {
   // Übliche Ausrüstung je Sektor für Boss/Mini-Boss allein: [Kanone, Flanke, Suchsporen] (aus ganzen Bot-Läufen)
   const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
 
+  // Für Sektor- und Bossdateien, die ihre Bot-Haken selbst mitbringen (z. B. Mutterkern in js/mcore.js)
+  window.BAL_NOCOOP = !!cfg.nocoop;
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {
