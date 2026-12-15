@@ -1016,6 +1016,11 @@ const I18N = {
     'Escape pods drift through the Graveyard Fleet. Touch one and it hangs from your tow line. Haul it into the salvage ship\'s bay before a mine from the depths snaps the line. Together, heavy pods drift in as well, and they only follow on two lines.',
   'Über dem Frostschweif hängen Vorhänge aus Polarlicht. Surft ihren Saum von Ende zu Ende entlang, bis der ganze Vorhang aufflammt. Wer zu langsam ist, sieht die Felder wieder erlöschen. Fliegt ihr zu zweit im selben Vorhang, färbt er sich golden und zählt doppelt.':
     'Curtains of aurora hang over the Frost Trail. Surf their hem from end to end until the whole curtain flares up. Too slow, and the lit stretches fade out again. Fly the same curtain together and it turns golden and counts double.',
+  'Lasso und Wrackbergung': 'Lasso and Salvage',
+  'Im Sporenregen treiben leuchtende Schwärme herab. Fliegt einmal ganz um einen Schwarm, dann zieht sich das Lasso zu und alle Kugeln gehören euch. Wo Sporen aufschlagen, keimt Gift, und der Boden atmet im Herzschlag des Nests.':
+    'In Spore Rain, glowing swarms drift down. Fly one full circle around a swarm and the lasso snaps shut, every orb is yours. Where spores strike, poison sprouts, and the floor breathes with the heartbeat of the nest.',
+  'Im Trümmerfeld zerbricht das Wrack des Bosses über euch und schleudert Splitter in hohen Bögen heran. Allein fegt ihr die Reihe mit eurem Traktorschweif ab, zu zweit spannt ihr das Bergungsnetz quer darüber, doch zu weit auseinander reißt es.':
+    'In the Debris Field, the boss wreck breaks apart above you and hurls shards in high arcs. Alone, you sweep the row with your tractor tail; together, you stretch the salvage net across it, but pull too far apart and it snaps.',
   'Der Strom aus Glut': 'The River of Embers',
   'Der Glutlauf führt euch über einen glühenden Lavastrom, der sich durch die Schmiede windet. Nur über der Lava sammelt ihr Glut, doch dort heizt sich das Schiff auf. Eisblaue Kühlbecken treiben am Ufer heran: kurz eintauchen, bevor die Hülle aufglüht.':
     'Ember Run takes you over a glowing river of lava winding through the forge. Only above the lava do you gather embers, but there your hull heats up. Ice-blue cooling pools drift in along the bank: dip in before your plating starts to glow.',

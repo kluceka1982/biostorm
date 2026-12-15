@@ -10,7 +10,7 @@
      gräbt sie sich ein und jagt mit einem Riss, am Ende rast sie im Krabbengang; ihr Schlag lässt Eissäulen wachsen
    - Boss Kryokoloss: ab v0.6.17 in eigener Datei js/cryo.js (drei Phasen, Koop-Zug Zangenhitze); hier nur die
      Platzhalter-Sprites und die Eiszapfen (updIcicles/drawIcicle), die er mitbenutzt.
-   - Bonus-Etappe Polarlicht-Ritt (BONUS_GAMES.aurora, ab v0.6.35 "Lichtvorhänge"): Lichtvorhänge von Ende zu Ende
+   - Bonus-Etappe Polarlicht-Ritt (BONUS_GAMES.aurora, ab v0.6.36 "Lichtvorhänge"): Lichtvorhänge von Ende zu Ende
      durchgleiten, bis sie aufflammen; zu zweit im selben Vorhang färbt er sich golden
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js
    (Grafik-Thread), hier gibt es nur einfache Platzhalter, falls dort einer fehlt. */
@@ -1015,7 +1015,7 @@ function crabBotDanger(x, y) {
   return d;
 }
 
-/* ---------- Bonus-Etappe Polarlicht-Ritt (ab v0.6.35 "Lichtvorhänge") ----------
+/* ---------- Bonus-Etappe Polarlicht-Ritt (ab v0.6.36 "Lichtvorhänge") ----------
    Vorhänge aus Polarlicht hängen über der Eisebene und ziehen langsam heran: ein gewellter Saum am Boden, darüber
    Lichtfäden bis weit in den Himmel. Jeder Vorhang besteht aus Feldern; wer den Saum entlangsurft, entzündet jedes
    Feld, über das er gleitet (kleine Gutschrift). Sind alle Felder von Ende zu Ende entzündet, flammt der Vorhang auf
@@ -1029,7 +1029,7 @@ function crabBotDanger(x, y) {
 /** Werte des Polarlicht-Ritts: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
 const AURORA = {
   dur: 45, // Dauer der Etappe (s): Konzept "45 s", Surfen bleibt so frisch
-  medal: [0.3, 0.55, 0.78], // Medaillen (v0.6.35): Messbot Ø 61 % allein, 75 % zu zweit (Silber, gute Läufe Gold)
+  medal: [0.3, 0.55, 0.78], // Medaillen (v0.6.36): Messbot Ø 61 % allein, 75 % zu zweit (Silber, gute Läufe Gold)
   tilt: 0.74, // steile Neigung: Vorhänge stehen bis zum Horizont
   w: 56, // Dicke des Saums (logische Pixel): darin zählt ein Schiff als "im Vorhang"
   seg: 40, // Breite eines Feldes (logische Pixel)

@@ -116,6 +116,55 @@ const GALLERY = {
   full: 10 // Zuschlag für eine ganz abgeräumte Formation
 };
 
+/** Sporenregen (ab v0.6.35): Leuchtkugel-Schwärme mit dem Lasso einkreisen, gelandete Sporen keimen zu Giftfeldern. */
+const LASSO = {
+  dur: 45, // Dauer der Etappe (s)
+  medal: [0.4, 0.6, 0.82], // Medaillen (v0.6.35): Messbot Ø 71 % allein, 78 % zu zweit = Silber, gute Läufe Gold
+  tilt: 0.6, // Grundneigung des Bodens
+  beat: 1.3, // Herzschlag des Bodens (s je Schlag): Neigung und Zoom schwingen mit (cam)
+  breathe: 0.05, // so weit kippt der Boden beim Schlag zusätzlich
+  gap: [5.2, 4], // Abstand zweier Schwärme am Anfang und am Ende (s)
+  first: 0.3, // erster Schwarm so bald nach dem Vorführbild (s)
+  n: [6, 8], // Leuchtkugeln je Schwarm (Spanne)
+  spread: 24, // Kugeln kreisen in diesem Radius um die Schwarmmitte
+  fall: [32, 44], // Schwarm treibt so schnell herab (logische Pixel/s, Anfang/Ende)
+  sway: 70, // seitliches Pendeln der Schwarmmitte (Ausschlag, logische Pixel)
+  rIn: 46, // innerer Rand des Lassobands: näher dran berührt man die Kugeln einzeln
+  rOut: 128, // äußerer Rand des Lassobands
+  slip: 2.2, // außerhalb des Bands rutscht das Lasso so schnell zurück (Bogenmaß/s)
+  share: 0.3, // zu zweit muss jeder Pilot mindestens diesen Anteil des Kreises ziehen
+  touch: 1, // Credits je einzeln berührter Kugel
+  orb: [4, 5], // Credits je eingefangener Kugel (allein, zu zweit)
+  full: [10, 14], // Zuschlag für einen ganzen Schwarm (allein, zu zweit)
+  spore: { gap: [1.15, 0.62], duo: 1.7, fly: [1.8, 1.35], r: 40, aim: 0.4, onRing: 0.35 }, // Sporen: Abstand (zu zweit × duo, zwei Schiffe = doppelt so viel Angriffsfläche), Flugzeit, Radius, Anteil auf Piloten / aufs Lassoband
+  germ: { t: 3.4, r: 36, grow: 0.5 } // Giftfeld nach der Landung: Dauer (s), Radius, Keimzeit (s, noch harmlos)
+};
+
+/** Trümmerfeld (ab v0.6.35): Das Wrack des Bosses taumelt in der Tiefe und zerbricht, Splitter fliegen in Bögen heran. */
+const SCRAP = {
+  dur: 45, // Dauer der Etappe (s)
+  medal: [0.32, 0.52, 0.8], // Medaillen (v0.6.35): Messbot Ø 65 % allein, 74 % zu zweit = Silber, gute Läufe Gold
+  tilt: 0.62,
+  spin: 0.55, // Taumeln des Wracks (Bogenmaß/s); die Kamera rollt mit
+  roll: 0.11, // so weit rollt die Kamera mit dem Wrack (Bogenmaß)
+  gap: [3.3, 2.5], // Abstand zweier Splitterfächer (s)
+  first: 0.2, // erster Fächer so bald nach dem Vorführbild (s)
+  fly: 2.0, // Flugzeit eines Splitters aus der Tiefe (s)
+  arc: 120, // Höhe des Flugbogens (logische Pixel auf der Ebene, schrumpft mit der Tiefe)
+  n: [5, 7], // Splitter je Fächer
+  len: [[150, 190], [210, 260]], // Länge der Fächerlinie (allein, zu zweit)
+  step: [0.17, 0.07], // Abstand der Landungen entlang der Linie (s, allein, zu zweit): allein fegt man sie ab
+  lie: 0.55, // so lange liegt ein gelandeter Splitter noch, bevor er zerspringt (s)
+  catchR: 24, // Fangradius des Schiffs
+  val: 3, // Credits je Splitter
+  full: [6, 12], // Zuschlag für einen ganzen Fächer (allein, zu zweit)
+  tail: 0.42, // allein: Traktorschweif, so viele Sekunden Flugweg fangen mit
+  tailR: 14, // Fangbreite des Schweifs und des Netzes (logische Pixel neben der Linie)
+  net: { rest: 170, max: 300, snap: 340, down: 1.6 }, // Bergungsnetz: ungespannt bis, voll gespannt bei, reißt ab (px), Ausfall (s)
+  chunk: { gap: [1.25, 0.8], fly: [1.8, 1.4], aim: 0.4 }, // Wrackbrocken aus der Tiefe
+  slab: { gap: [7, 4.6], warn: 1.3, v: 300, h: 56, w: 120 } // quer taumelnde Großteile: Abstand, Vorwarnung, Tempo, Höhe/Breite
+};
+
 /* ---------- Gemeinsame Hilfen ---------- */
 
 /**
@@ -632,8 +681,8 @@ function drawBonusHUD() {
                                          seit v0.6.28 nicht mehr, sie zeigt das Vorführbild (demo, siehe Signal-System)
    fire                                  true = Schiffe schießen (sonst reines Fliegen)
    tilt                                  Neigung des Mode-7-Bodens während der Etappe (js/mode7.js)
-   cam(bo)                               optional: { rot, zoom, boost } zusätzlich für die Mode-7-Kamera (Drehung,
-                                         Zoom, Zusatztempo des Bodens; boost ab v0.6.29)
+   cam(bo)                               optional: { rot, zoom, boost, tilt } zusätzlich für die Mode-7-Kamera (Drehung,
+                                         Zoom, Zusatztempo des Bodens, Neigung; boost ab v0.6.29, tilt ab v0.6.35)
    dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
    demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
    noBand                                optional: true = Energieband zwischen den Schiffen nicht zeichnen (ab v0.6.34)
@@ -642,100 +691,86 @@ function drawBonusHUD() {
    ====================================================================================== */
 
 const BONUS_GAMES = {
-  /* ---------- Sporenregen (Brutnest) ----------
-     Sporenkapseln stürzen aus der Tiefe auf die Spielebene. Ein Ring am Boden zeigt vorher,
-     wo sie aufschlagen. Leuchtkugeln treiben von oben herab: zu zweit zählen sie nur, wenn
-     beide Schiffe gleichzeitig nah dran sind (Leine zwischen den Schiffen), solo reicht eines. */
+  /* ---------- Sporenregen (Brutnest, ab v0.6.35 als Lassojagd) ----------
+     Werte in LASSO, Hilfen unter "Sporenregen: Hilfen". Schwärme aus Leuchtkugeln treiben pendelnd von oben herab,
+     um jeden liegt ein goldenes Lassoband. Wer im Band einmal ganz um den Schwarm fliegt, zieht das Lasso zu: alle Kugeln
+     auf einmal und ein Zuschlag. Wer mitten hineinfliegt, berührt die Kugeln nur einzeln (wenig wert). Der gezogene Bogen leuchtet in der Pilotenfarbe am Band. Zu zweit ist das Band ein gemeinsames
+     Lasso: Erst wenn die Bögen beider Piloten den Kreis schließen, zieht es zu, und jeder muss ein gutes Stück davon
+     ziehen (LASSO.share); am schnellsten geht es gegenläufig, jeder eine Hälfte. Allein fliegt man den Kreis selbst.
+     Sporenkapseln stürzen aus der Tiefe (roter Zackenschatten), ein Teil davon auf die Lassobänder; wo sie landen,
+     keimt kurz ein Giftfeld, das man umfliegen muss. Der Boden atmet im Herzschlag: Neigung und Zoom schwingen mit. */
   spores: {
     name: 'Sporenregen',
     fire: false,
-    tilt: 0.6,
-    demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.45, together: true }), // Leuchtkugel holen, zu zweit gemeinsam
+    dur: LASSO.dur,
+    // Medaillen (tools/balance.mjs bonus spores): siehe LASSO.medal
+    medal: LASSO.medal,
+    tilt: LASSO.tilt,
+    /** Mode-7-Kamera: Der Boden atmet im Herzschlag (zwei Schläge je Takt, aus der Etappenzeit, beim Gast genauso). */
+    cam(bo) {
+      const k = lassoBeat(bo.t);
+      return { tilt: k * LASSO.breathe, zoom: 1 + k * 0.025 };
+    },
+    demo: lassoDemo,
     start(bo) {
-      bo.orbT = 3; // Zeit bis zur nächsten Leuchtkugel
+      bo.swT = LASSO.first; // Zeit bis zum nächsten Schwarm (läuft erst nach dem Vorführbild)
+      bo.spawn = 1.2; // erste Spore
+      bo.sid = 0; // fortlaufende Nummer der Schwärme
     },
     update(bo, dt) {
-      const prog = bonusProgress(bo);
-      // Sporen: zuerst etwa jede Sekunde, gegen Ende fast doppelt so oft
-      bo.spawn -= dt;
-      if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = 1.0 - prog * 0.5;
-        // Jede zweite Spore zielt auf einen Piloten (mit Streuung), die anderen landen irgendwo
-        const live = G.players.filter(alive),
-          aim = live.length && Math.random() < 0.5 ? pick(live) : null;
-        bo.it.push({
-          k: 'spore',
-          x: aim ? clamp(aim.x + R(-50, 50), 50, W - 50) : R(50, W - 50),
-          y: aim ? clamp(aim.y + R(-40, 40), 120, H - 40) : R(140, H - 40),
-          z: BONUS_Z,
-          v: BONUS_Z / (1.7 - prog * 0.4) // Flugzeit 1,7 s, gegen Ende 1,3 s
-        });
+      const prog = bonusProgress(bo),
+        on = bonusSpawning(bo),
+        two = bonusDuo();
+      // Neuer Schwarm am oberen Rand (Randpfeil, bis er ganz im Bild ist)
+      if (on) bo.swT -= dt;
+      if (on && bo.swT <= 0 && bo.t < bo.dur - BONUS_TAIL - 4) {
+        bo.swT = locksLerp(LASSO.gap, prog);
+        lassoSpawn(bo, prog, two);
       }
-      // Leuchtkugeln: alle 3,5 s eine, treibt langsam von oben herab
-      bo.orbT -= dt;
-      if (bonusSpawning(bo) && bo.orbT <= 0) {
-        bo.orbT = 3.5;
-        const v = G.n > 1 ? 30 : 20;
-        bo.max += v;
-        bo.it.push({ k: 'orb', x: R(120, W - 120), y: 40, z: 0, v, near: 0 });
+      // Sporen aus der Tiefe: ein Teil auf die Piloten, ein Teil aufs Lassoband eines Schwarms, der Rest irgendwo
+      bo.spawn -= dt;
+      if (on && bo.spawn <= 0) {
+        bo.spawn = locksLerp(LASSO.spore.gap, prog) * (two ? LASSO.spore.duo : 1);
+        lassoSpore(bo, prog);
       }
       for (const o of bo.it) {
-        if (o.k == 'spore') {
+        if (o.k == 'swarm') lassoSwarm(bo, o, dt, two);
+        else if (o.k == 'spore') {
           o.z -= o.v * dt;
           if (o.z <= 0) {
-            // Aufschlag: alle Schiffe im Umkreis trudeln
+            // Aufschlag: alle Schiffe im Umkreis trudeln, dann keimt ein Giftfeld, das mit dem Boden treibt
             o.dead = 1;
-            explode(o.x, o.y, 14, '#9cff6a');
+            explode(o.x, o.y, 12, '#9cff6a');
             sfx('boom');
-            for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < 44) bonusHit(p);
+            for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < LASSO.spore.r) bonusHit(p);
+            bo.it.push({ k: 'germ', x: o.x, y: o.y, t: 0, v: locksLerp(LASSO.fall, prog) });
           }
-        } else if (o.k == 'orb') {
-          o.y += 38 * dt;
-          o.x += Math.sin(bo.t * 1.3 + o.v) * 20 * dt;
-          const live = G.players.filter(alive),
-            close = live.filter(p => Math.hypot(p.x - o.x, p.y - o.y) < (G.n > 1 ? 80 : 34));
-          // Wie viele Schiffe nötig sind: zu zweit beide (fällt einer aus, reicht der andere)
-          const need = Math.max(1, live.length);
-          o.near = close.length;
-          if (close.length >= need) {
-            o.dead = 1;
-            bonusGain(o.v, o.x, o.y);
-            sfx('pickPower');
-            pfxNet('hit', o.x, o.y);
-          }
-          if (o.y > H + 20) o.dead = 1;
-        }
+        } else if (o.k == 'germ') {
+          o.t += dt;
+          o.y += o.v * dt;
+          if (o.t > LASSO.germ.grow)
+            for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < lassoGermR(o)) bonusHit(p);
+          if (o.t > LASSO.germ.t || o.y > H + 60) o.dead = 1;
+        } else if (o.k == 'pull' && (o.t += dt) > 0.4) o.dead = 1; // Lichtring beim Zuziehen (nur Optik)
       }
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
+      if (!front) {
+        // Am Boden: Giftfelder, Lassobänder mit Bögen, Kugeln, dann die Schatten der Sporen (Gefahr liegt obenauf)
+        for (const o of bo.it) if (o.k == 'germ') drawLassoGerm(o);
+        for (const o of bo.it) if (o.k == 'swarm') drawLassoSwarm(bo, o);
+        drawLassoDemoBand(bo);
+      }
       for (const o of bo.it) {
-        if (o.k == 'spore') {
-          const near = 1 - o.z / BONUS_Z;
-          if (!front) {
-            // Aufschlagring am Boden: wird kräftiger und enger, je näher die Spore kommt
-            const r = 22 - near * 6,
-              blink = o.z < 30 && ((tt * 14) | 0) % 2;
-            gxRing(lx(o.x), lx(o.y), r, r * 0.55, blink ? '#ffffff' : '#9cff6a', 0.25 + near * 0.6);
-            gxGlow(lx(o.x), lx(o.y), 10 + near * 8, '#9cff6a', near * 0.35);
-            if (o.z > 25) bonusImg(SP.sporeB.img, o.x, o.y, o.z, 44);
-          } else if (o.z <= 25) {
-            const q = bonusImg(SP.sporeB.img, o.x, o.y, o.z, 44);
-            gxGlow(lx(q.x), lx(q.y), 14, '#c6ff5e', 0.4);
-          }
-        } else if (o.k == 'orb' && !front) {
-          const x = lx(o.x),
-            y = lx(o.y),
-            pulse = 0.5 + 0.5 * Math.sin(tt * 6 + o.x);
-          gxGlow(x, y, 16 + pulse * 6, '#ffd25e', 0.5 + pulse * 0.3);
-          gxCircle(x, y, 5, '#ffd25e');
-          gxCircle(x - 1, y - 1, 2, '#ffffff');
-          // Zu zweit: Leine zu jedem Schiff, das schon nah genug ist
-          if (G.n > 1)
-            for (const p of G.players)
-              if (alive(p) && Math.hypot(p.x - o.x, p.y - o.y) < 80) gxLine(x, y, lx(p.x), lx(p.y), 1, p.c, 0.7);
-          // Fangbereich andeuten
-          gxRing(x, y, G.n > 1 ? 40 : 17, G.n > 1 ? 40 : 17, '#ffd25e', 0.2 + o.near * 0.25);
+        if (o.k != 'spore') continue;
+        const near = 1 - o.z / BONUS_Z;
+        if (!front) {
+          bonusShadow(o.x, o.y, LASSO.spore.r * 0.8, near);
+          if (o.z > 25) bonusImg(SP.sporeB.img, o.x, o.y, o.z, 44);
+        } else if (o.z <= 25) {
+          const q = bonusImg(SP.sporeB.img, o.x, o.y, o.z, 44);
+          gxGlow(lx(q.x), lx(q.y), 14, '#c6ff5e', 0.4);
         }
       }
     }
@@ -1107,50 +1142,67 @@ const BONUS_GAMES = {
       }
     }
   },
-  /* ---------- Trümmerfeld (überall) ----------
-     Wrackteile des gerade besiegten Bosses stürzen aus der Tiefe auf die Ebene, manche treiben dabei
-     seitwärts; ein dunkler Schatten zeigt, wo sie landen. Dazwischen treiben Credit-Splitter.
-     Zu zweit spannt sich ein Bergungsnetz zwischen den Schiffen, das alle Splitter auf der Linie einfängt. */
+  /* ---------- Trümmerfeld (Brutnest, Kerberos, ab v0.6.35 als zerbrechendes Wrack) ----------
+     Werte in SCRAP, Hilfen unter "Trümmerfeld: Hilfen". Das Wrack des gerade besiegten Bosses taumelt in der Tiefe,
+     die Mode-7-Kamera rollt mit. Immer wieder bricht es auf und schleudert einen Fächer aus Credit-Splittern in hohen
+     Bögen heran; Landemarken in einer Reihe zeigen, wo und in welcher Folge sie aufschlagen (Kettenlinie). Ein
+     gelandeter Splitter liegt nur kurz, dann zerspringt er. Ein ganz geborgener Fächer gibt einen Zuschlag.
+     Zu zweit spannt sich ein elastisches Bergungsnetz zwischen den Schiffen: Es fängt alles, was auf der Linie landet;
+     die Fächer sind breiter und landen fast gleichzeitig, also spannt man das Netz quer über die Reihe (die Enden der
+     Reihe tragen die Pilotenfarben). Zu weit auseinander färbt sich das Netz rot und reißt kurz. Allein zieht das Schiff
+     einen Traktorschweif hinter sich her, die Splitter landen nacheinander: Man fegt die Reihe ab.
+     Gefahren: Wrackbrocken aus der Tiefe (Zackenschatten) und große Teile, die quer durchs Feld taumeln (vorher eine
+     rote Warnzeile über die ganze Breite). */
   debris: {
     name: 'Trümmerfeld',
     fire: false,
-    tilt: 0.65,
-    demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.5 }), // Splitter holen, Trümmerschatten meiden
+    dur: SCRAP.dur,
+    // Medaillen (tools/balance.mjs bonus debris): siehe SCRAP.medal
+    medal: SCRAP.medal,
+    tilt: SCRAP.tilt,
+    noBand: true, // das Bergungsnetz ersetzt das Energieband (beides zugleich wäre unlesbar)
+    /** Mode-7-Kamera: rollt mit dem taumelnden Wrack, kurzer Ruck, wenn es aufbricht. */
+    cam(bo) {
+      const jolt = Math.max(0, 1 - (bo.crack ?? 9) * 4);
+      return { rot: Math.sin(bo.wa || 0) * SCRAP.roll + jolt * 0.04, zoom: 1 + jolt * 0.05 };
+    },
+    demo: scrapDemo,
     start(bo) {
-      bo.gemT = 2;
+      bo.wa = 0; // Taumelwinkel des Wracks
+      bo.crack = 9; // Sekunden seit dem letzten Aufbrechen
+      bo.fanT = SCRAP.first; // nächster Splitterfächer (läuft erst nach dem Vorführbild)
+      bo.spawn = 1.4; // nächster Wrackbrocken
+      bo.slabT = 6; // erstes quer taumelndes Großteil
+      bo.fid = 0; // fortlaufende Nummer der Fächer
+      bo.snap = 0; // > 0: Netz gerissen, so lange (s)
+      bo.tail = G.players.map(() => []); // Traktorschweif je Pilot (allein): [[x, y, Zeit], …]
     },
     update(bo, dt) {
-      const prog = bonusProgress(bo);
+      const prog = bonusProgress(bo),
+        on = bonusSpawning(bo),
+        two = bonusDuo();
+      bo.wa += SCRAP.spin * dt;
+      bo.crack += dt;
+      if (on) bo.fanT -= dt;
+      if (on && bo.fanT <= 0 && bo.t < bo.dur - BONUS_TAIL - SCRAP.fly) {
+        bo.fanT = locksLerp(SCRAP.gap, prog);
+        scrapFan(bo, two);
+      }
       bo.spawn -= dt;
-      if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = 0.85 - prog * 0.4;
-        const big = Math.random() < 0.2,
-          live = G.players.filter(alive),
-          aim = live.length && Math.random() < 0.4 ? pick(live) : null;
-        bo.it.push({
-          k: 'chunk',
-          x: aim ? aim.x + R(-40, 40) : R(40, W - 40),
-          y: aim ? clamp(aim.y + R(-40, 40), 120, H - 40) : R(140, H - 40),
-          vx: Math.random() < 0.3 ? R(-70, 70) : 0, // manche treiben seitwärts (der Schatten wandert mit)
-          z: BONUS_Z,
-          v: BONUS_Z / (1.8 - prog * 0.4),
-          size: big ? 74 : R(34, 50),
-          f: (Math.random() * 4) | 0
-        });
+      if (on && bo.spawn <= 0) {
+        bo.spawn = locksLerp(SCRAP.chunk.gap, prog);
+        scrapChunk(bo, prog);
       }
-      // Credit-Splitter in Ketten zu fünft, treiben von oben herab
-      bo.gemT -= dt;
-      if (bonusSpawning(bo) && bo.gemT <= 0) {
-        bo.gemT = 2.5;
-        const x0 = R(120, W - 120),
-          tilt = R(-1, 1);
-        for (let k = 0; k < 5; k++) bo.it.push({ k: 'gem', x: x0 + (k - 2) * 34, y: 30 + (k - 2) * 20 * tilt, v: 4 });
-        bo.max += 20;
+      bo.slabT -= dt;
+      if (on && bo.slabT <= 0 && bo.t < bo.dur - BONUS_TAIL - 2) {
+        bo.slabT = locksLerp(SCRAP.slab.gap, prog);
+        scrapSlab(bo);
       }
-      // Bergungsnetz zu zweit: Linie zwischen beiden Schiffen, wenn sie nicht zu weit auseinander sind
-      const net = bonusNet();
+      scrapTailUpd(bo, two);
+      const net = scrapNetUpd(bo, two, dt);
       for (const o of bo.it) {
-        if (o.k == 'chunk') {
+        if (o.k == 'shard') scrapShard(bo, o, dt, two, net);
+        else if (o.k == 'chunk') {
           o.z -= o.v * dt;
           o.x = clamp(o.x + o.vx * dt, 30, W - 30);
           if (o.z <= 0) {
@@ -1160,52 +1212,43 @@ const BONUS_GAMES = {
             // size ist die Bildgröße in Spielpixeln (halbe logische Pixel): Trefferradius etwas kleiner als das Bild
             for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
           }
-        } else if (o.k == 'gem') {
-          o.y += 60 * dt;
-          let got = G.players.find(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < 30);
-          if (!got && net && segDist(o.x, o.y, net) < 14) got = G.players[0];
-          if (got) {
-            o.dead = 1;
-            bonusGain(o.v, o.x, o.y);
-            sfx('coin');
-          }
-          if (o.y > H + 20) o.dead = 1;
+        } else if (o.k == 'slab') {
+          o.t += dt;
+          if (o.t < SCRAP.slab.warn) continue;
+          o.x += o.dir * SCRAP.slab.v * dt;
+          for (const p of G.players)
+            if (Math.abs(p.y - o.y) < SCRAP.slab.h / 2 + 6 && Math.abs(p.x - o.x) < SCRAP.slab.w / 2) bonusHit(p);
+          if ((o.dir > 0 && o.x > W + 120) || (o.dir < 0 && o.x < -120)) o.dead = 1;
         }
       }
+      // Fächer abrechnen: alle Splitter geborgen = Zuschlag
+      for (const f of bo.it) if (f.k == 'fan' && f.got + f.miss >= f.n) scrapFanDone(bo, f, two);
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
       const set = SP[PAL.th == 'deep' ? 'debrisM' : pfxMat().debris]; // Trümmer im Material des Sektors (js/particles.js)
       if (!front) {
-        // Bergungsnetz
-        const net = bonusNet();
-        if (net) {
-          const pulse = 0.5 + 0.5 * Math.sin(tt * 8);
-          gxLine(lx(net[0]), lx(net[1]), lx(net[2]), lx(net[3]), 1, '#ffd25e', 0.45 + pulse * 0.3);
-          gxGlowLine(lx(net[0]), lx(net[1]), lx(net[2]), lx(net[3]), 6, '#ffd25e', 0.25);
-        }
+        drawScrapWreck(bo, set);
+        for (const o of bo.it) if (o.k == 'slab') drawScrapSlabWarn(o);
+        drawScrapMarks(bo);
+        drawScrapNet(bo);
+        drawScrapTail(bo);
+        drawScrapDemoNet(bo);
       }
       for (const o of bo.it) {
         if (o.k == 'chunk') {
           const near = 1 - o.z / BONUS_Z;
-          if (!front) {
-            // Schatten am Landepunkt: wächst und wird dunkler, je näher das Trümmerstück kommt
-            const r = (o.size / 2) * (0.5 + 0.5 * near) * 0.85;
-            gxCircle(lx(o.x), lx(o.y), r, '#000000', 0.15 + near * 0.35);
-            if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(lx(o.x), lx(o.y), r + 2, (r + 2) * 0.7, PAL.eb, 0.6);
-          }
+          if (!front) bonusShadow(o.x, o.y, (o.size / 2) * 0.85, near);
           if (front == o.z < 25) {
             const s = set[(o.f + ((bo.t * 6) | 0)) % 4]; // Durchwechseln der Formen wirkt wie Taumeln
             bonusImg(s.img, o.x, o.y, o.z, o.size);
           }
-        } else if (o.k == 'gem' && !front) {
-          const s = SP.gem[((tt * 8 + o.x) | 0) % 4];
-          spr(s, o.x, o.y);
-          gxGlow(lx(o.x), lx(o.y), 7, '#ffd25e', 0.3);
-        }
+        } else if (o.k == 'slab' && front && o.t >= SCRAP.slab.warn) drawScrapSlab(bo, o, set);
+        else if (o.k == 'shard' && front == o.z < 30) drawScrapShard(bo, o);
       }
     }
   }
+
 };
 
 /* ---------- Strömungsritt: Hilfen (ab v0.6.33) ---------- */
@@ -1319,12 +1362,643 @@ function drawRideStream(bo) {
   }
 }
 
-/** Bergungsnetz im Trümmerfeld: [x0, y0, x1, y1] zwischen beiden Schiffen, oder null (solo, zu weit, einer trudelt). */
-function bonusNet() {
-  if (G.n < 2) return null;
+/* ---------- Sporenregen: Hilfen (ab v0.6.35) ---------- */
+
+/** Mitte des Lassobands (logische Pixel vom Schwarm), dort kreist man am sichersten. */
+const LASSO_RM = (LASSO.rIn + LASSO.rOut) / 2;
+/** In so viele Abschnitte wird der Kreis zerlegt, um zu prüfen, ob die Bögen zu zweit ihn ganz schließen. */
+const LASSO_BINS = 36;
+
+/** Zwei Piloten im Spiel? (fällt einer aus, gilt alles wie allein; auch für das Trümmerfeld) */
+const bonusDuo = () => G.players.filter(alive).length > 1;
+
+/**
+ * Herzschlag des Bodens zur Etappenzeit t: 0 bis 1, zwei Schläge je Takt (kräftig, dann schwächer, wie "bum-bum").
+ * Nur Optik (Kamera), aus der Etappenzeit, also beim Gast im gleichen Takt.
+ */
+function lassoBeat(t) {
+  const ph = (t % LASSO.beat) / LASSO.beat,
+    lub = Math.exp(-ph * 16),
+    dub = ph > 0.24 ? 0.6 * Math.exp(-(ph - 0.24) * 16) : 0;
+  return Math.max(lub, dub);
+}
+
+/** Radius eines Giftfelds: wächst beim Keimen, schrumpft in der letzten halben Sekunde. */
+function lassoGermR(o) {
+  const g = LASSO.germ;
+  return g.r * clamp(o.t / g.grow, 0.3, 1) * clamp((g.t - o.t) / 0.5, 0, 1);
+}
+
+/** Lage der Kugel j eines Schwarms: kreist in drei Bahnen um die Mitte, leicht gestaucht. */
+function lassoOrb(bo, o, j) {
+  const a = o.ob[j] + bo.t * 1.6,
+    r = LASSO.spread * (0.55 + 0.45 * ((j % 3) / 2));
+  return { x: o.x + Math.cos(a) * r, y: o.y + Math.sin(a) * r * 0.8 };
+}
+
+/** Neuer Schwarm über dem oberen Rand; seine Kugeln (Winkel auf eine Nachkommastelle, wegen des Schnappschusses). */
+function lassoSpawn(bo, prog, two) {
+  const n = Math.round(R(LASSO.n[0], LASSO.n[1])),
+    x0 = R(LASSO.rOut + 60, W - LASSO.rOut - 60);
+  bo.it.push({
+    k: 'swarm',
+    id: bo.sid++,
+    x: x0,
+    x0,
+    y: -30,
+    ph: Math.round(R(0, TAU) * 10) / 10, // Phase des Pendelns
+    v: locksLerp(LASSO.fall, prog),
+    ob: Array.from({ length: n }, (_, j) => Math.round(((j / n) * TAU) * 10) / 10),
+    sw: [0, 0], // gezogener Bogen je Pilot (Bogenmaß, mit Vorzeichen = Richtung)
+    a0: [0, 0], // Anfang des Bogens je Pilot (Winkel um die Schwarmmitte)
+    la: [null, null] // letzter Winkel je Pilot im Band (null = gerade nicht im Band)
+  });
+  bo.max += n * LASSO.orb[two ? 1 : 0] + LASSO.full[two ? 1 : 0];
+  bonusCue(true);
+}
+
+/** Neue Spore aus der Tiefe: ein Teil auf einen Piloten, ein Teil aufs Lassoband eines Schwarms, der Rest irgendwo. */
+function lassoSpore(bo, prog) {
+  const fly = locksLerp(LASSO.spore.fly, prog),
+    live = G.players.filter(alive),
+    swarms = bo.it.filter(o => o.k == 'swarm' && o.y > 40 && o.y < H - 80),
+    r = Math.random();
+  let x, y;
+  if (live.length && r < LASSO.spore.aim) {
+    const p = pick(live);
+    x = p.x + R(-50, 50);
+    y = p.y + R(-40, 40);
+  } else if (swarms.length && r < LASSO.spore.aim + LASSO.spore.onRing) {
+    // Dorthin, wo das Band des Schwarms bei der Landung liegt
+    const o = pick(swarms),
+      a = R(0, TAU);
+    x = o.x + Math.cos(a) * LASSO_RM;
+    y = o.y + o.v * fly + Math.sin(a) * LASSO_RM;
+  } else {
+    x = R(50, W - 50);
+    y = R(140, H - 40);
+  }
+  bo.it.push({ k: 'spore', x: clamp(x, 40, W - 40), y: clamp(y, 110, H - 30), z: BONUS_Z, v: BONUS_Z / fly });
+}
+
+/** Außerhalb des Bands rutscht das Lasso von Pilot i langsam zurück (der Bogen schrumpft zum Anfang hin). */
+function lassoSlip(o, i, dt) {
+  const s = o.sw[i];
+  o.sw[i] = s > 0 ? Math.max(0, s - LASSO.slip * dt) : Math.min(0, s + LASSO.slip * dt);
+  o.la[i] = null;
+}
+
+/** Welche Abschnitte des Kreises deckt der Bogen von Pilot i? (Liste aus true/false, LASSO_BINS lang) */
+function lassoBins(o, i) {
+  const out = new Array(LASSO_BINS).fill(false),
+    s = o.sw[i];
+  if (!s) return out;
+  const steps = Math.ceil((Math.abs(s) / TAU) * LASSO_BINS * 2) + 1;
+  for (let k = 0; k <= steps; k++) {
+    const a = (((o.a0[i] + (s * k) / steps) % TAU) + TAU) % TAU;
+    out[Math.floor((a / TAU) * LASSO_BINS) % LASSO_BINS] = true;
+  }
+  return out;
+}
+
+/**
+ * Ist das Lasso zu? Allein: ein Pilot hat den ganzen Kreis gezogen. Zu zweit: Die Bögen beider Piloten decken
+ * zusammen den ganzen Kreis, und jeder hat mindestens LASSO.share davon gezogen.
+ */
+function lassoClosed(o, two) {
+  const s0 = Math.abs(o.sw[0]),
+    s1 = Math.abs(o.sw[1]);
+  if (!two) return Math.max(s0, s1) >= TAU - 0.05;
+  if (Math.min(s0, s1) < TAU * LASSO.share) return false;
+  const b0 = lassoBins(o, 0),
+    b1 = lassoBins(o, 1);
+  return b0.every((v, k) => v || b1[k]);
+}
+
+/**
+ * Ein Bild für einen Schwarm: herabtreiben und pendeln, Lasso der Piloten mitzählen, Kugeln einzeln berühren
+ * (mitten im Schwarm), zuziehen. Fällt der Schwarm unten aus dem Bild, ist er verloren.
+ */
+function lassoSwarm(bo, o, dt, two) {
+  o.y += o.v * dt;
+  o.x = clamp(o.x0 + Math.sin(bo.t * 0.6 + o.ph) * LASSO.sway, LASSO.rIn + 20, W - LASSO.rIn - 20);
+  G.players.forEach((p, i) => {
+    if (!alive(p) || p.stun > 0) return lassoSlip(o, i, dt);
+    const d = Math.hypot(p.x - o.x, p.y - o.y),
+      a = Math.atan2(p.y - o.y, p.x - o.x);
+    if (d < LASSO.rIn) {
+      // Mitten im Schwarm: Kugeln nur einzeln und wenig wert (eingefangen wären sie mehr wert)
+      for (let j = o.ob.length - 1; j >= 0; j--) {
+        const q = lassoOrb(bo, o, j);
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 20) {
+          o.ob.splice(j, 1);
+          bonusGain(LASSO.touch, q.x, q.y);
+          sfx('coin');
+        }
+      }
+      return lassoSlip(o, i, dt);
+    }
+    if (d > LASSO.rOut) return lassoSlip(o, i, dt);
+    // Im Band: Winkeländerung seit dem letzten Bild zum Bogen zählen (Rückwärtsfliegen nimmt ihn zurück)
+    if (o.la[i] !== null) {
+      let da = a - o.la[i];
+      if (da > Math.PI) da -= TAU;
+      if (da < -Math.PI) da += TAU;
+      o.sw[i] = clamp(o.sw[i] + da, -TAU, TAU);
+    }
+    o.la[i] = a;
+    o.a0[i] = a - o.sw[i]; // der Bogen endet immer am Schiff
+  });
+  if (!o.ob.length) o.dead = 1;
+  else if (lassoClosed(o, two)) lassoCatch(bo, o, two);
+  if (o.y - LASSO.rIn > H) o.dead = 1;
+}
+
+/** Das Lasso zieht zu: alle übrigen Kugeln auf einmal und der Zuschlag (einzeln berührte Kugeln sind nur wenig wert gewesen). */
+function lassoCatch(bo, o, two) {
+  const t = two ? 1 : 0,
+    v = o.ob.length * LASSO.orb[t] + LASSO.full[t];
+  bonusGain(v, o.x, o.y - 20, '#ffd25e');
+  sfx('pickPower');
+  pfxNet('burst', o.x, o.y, 0.8, BONUS_GOLD);
+  bo.it.push({ k: 'pull', x: o.x, y: o.y, t: 0 }); // Lichtring, der sich zusammenzieht (nur Optik)
+  o.dead = 1;
+}
+
+/** Giftfeld zeichnen: kränklich grüner, wabernder Fleck; sobald er gekeimt ist, mit rotem Zackenrand (Gefahr). */
+function drawLassoGerm(o) {
+  const r = lassoGermR(o),
+    X = lx(o.x),
+    Y = lx(o.y),
+    rr = lx(r),
+    ripe = o.t > LASSO.germ.grow;
+  if (ripe) bonusShadow(o.x, o.y, r, 0.7);
+  gxCircle(X, Y, rr * 0.85, '#2c4a14', 0.6);
+  for (let j = 0; j < 5; j++) {
+    const a = j * 1.26 + o.t * 0.9,
+      d = rr * 0.45;
+    gxCircle(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.6, rr * (0.3 + 0.08 * Math.sin(o.t * 5 + j)), '#7fd13a', ripe ? 0.45 : 0.2);
+  }
+  gxGlow(X, Y, rr + 4, '#9cff6a', ripe ? 0.3 : 0.12);
+}
+
+/**
+ * Schwarm zeichnen: Lassoband (zwei schwache Ränder, gepunktete Mitte, die langsam dreht), die gezogenen Bögen in
+ * Pilotenfarbe, die Kugeln; solange er über dem Bild hängt, ein Randpfeil. Zuziehen: Lichtring (k 'pull').
+ */
+function drawLassoSwarm(bo, o) {
+  const X = lx(o.x),
+    Y = lx(o.y),
+    rm = lx(LASSO_RM),
+    ri = lx(LASSO.rIn),
+    ro = lx(LASSO.rOut);
+  gxCircle(X, Y, ro, BONUS_GOLD, 0.04);
+  gxRing(X, Y, ro, ro, BONUS_GOLD, 0.16);
+  gxRing(X, Y, ri, ri, BONUS_GOLD, 0.16);
+  for (let k = 0; k < 28; k++) {
+    const a = (k / 28) * TAU + bo.t * 0.4;
+    gxRect(snap(X + Math.cos(a) * rm) - 1, snap(Y + Math.sin(a) * rm) - 1, 2, 2, BONUS_GOLD, 0.5);
+  }
+  // Gezogene Bögen: dicke Linie in Pilotenfarbe am Band, die Spitze glüht am Schiff
+  G.players.forEach((p, i) => {
+    const s = o.sw[i];
+    if (!s) return;
+    const col = bonusPilotCol(i),
+      steps = Math.max(2, Math.ceil(Math.abs(s) * 6));
+    let px = X + Math.cos(o.a0[i]) * rm,
+      py = Y + Math.sin(o.a0[i]) * rm;
+    for (let k = 1; k <= steps; k++) {
+      const a = o.a0[i] + (s * k) / steps,
+        nx = X + Math.cos(a) * rm,
+        ny = Y + Math.sin(a) * rm;
+      gxLine(px, py, nx, ny, 2, col, 0.9);
+      px = nx;
+      py = ny;
+    }
+    gxGlow(px, py, 8, col, 0.6);
+  });
+  // Kugeln, und ein Schein in der Mitte, der mit dem gezogenen Anteil wächst
+  const full = Math.min(1, (Math.abs(o.sw[0]) + Math.abs(o.sw[1])) / TAU);
+  gxGlow(X, Y, 14 + full * 18, BONUS_GOLD, 0.2 + full * 0.4);
+  for (let j = 0; j < o.ob.length; j++) {
+    const q = lassoOrb(bo, o, j),
+      qx = lx(q.x),
+      qy = lx(q.y);
+    gxGlow(qx, qy, 9, BONUS_GOLD, 0.45);
+    gxCircle(qx, qy, 3, BONUS_GOLD);
+    gxCircle(qx - 1, qy - 1, 1, '#ffffff');
+  }
+  if (o.y < 30) bonusEdgeArrow(o.x, clamp((o.y + 40) / 70, 0, 1));
+}
+
+/** Vorführbild: Der Geist fliegt einmal ganz um einen Schwarm (zu zweit gegenläufig, jeder eine Hälfte). */
+function lassoDemo(two) {
+  const cx = W / 2,
+    cy = H * 0.42,
+    r = LASSO_RM,
+    y0 = H - 110,
+    circ = (a0, a1) => Array.from({ length: 17 }, (_, k) => [cx + Math.cos(a0 + ((a1 - a0) * k) / 16) * r, cy + Math.sin(a0 + ((a1 - a0) * k) / 16) * r]),
+    good = [{ x: cx, y: cy, r: 24, at: 1, k: 'item' }],
+    bad = [{ x: W / 2 - 240, y: H - 200, r: 30, at: 0.4, k: 'shadow' }];
+  if (!two) return { paths: [[[cx, y0], ...circ(Math.PI / 2, Math.PI / 2 + TAU)]], good, bad };
+  return {
+    paths: [
+      [[cx - 50, y0], ...circ(Math.PI / 2, Math.PI * 1.5)],
+      [[cx + 50, y0], ...circ(Math.PI / 2, -Math.PI / 2)]
+    ],
+    good,
+    bad
+  };
+}
+
+/** Im Vorführbild: das Lassoband um den vorgeführten Schwarm und die Lichtringe beim Zuziehen. */
+function drawLassoDemoBand(bo) {
+  for (const o of bo.it)
+    if (o.k == 'pull') {
+      // Zuziehen: goldener Ring schnurrt auf die Schwarmmitte zusammen
+      const k = clamp(o.t / 0.4, 0, 1),
+        r = lx(LASSO_RM) * (1 - k);
+      gxRing(lx(o.x), lx(o.y), r, r, BONUS_GOLD, 1 - k);
+      gxGlow(lx(o.x), lx(o.y), 10 + 20 * k, BONUS_GOLD, 0.6 * (1 - k));
+    }
+  const u = bonusDemoU(bo);
+  if (u < 0) return;
+  const X = lx(W / 2),
+    Y = lx(H * 0.42),
+    a = Math.min(1, u * 4) * 0.8;
+  gxRing(X, Y, lx(LASSO.rOut), lx(LASSO.rOut), BONUS_GOLD, 0.16 * a);
+  gxRing(X, Y, lx(LASSO.rIn), lx(LASSO.rIn), BONUS_GOLD, 0.16 * a);
+  for (let k = 0; k < 28; k++) {
+    const b = (k / 28) * TAU + bo.t * 0.4;
+    gxRect(snap(X + Math.cos(b) * lx(LASSO_RM)) - 1, snap(Y + Math.sin(b) * lx(LASSO_RM)) - 1, 2, 2, BONUS_GOLD, 0.5 * a);
+  }
+  // Der Bogen, den die Geister schon gezogen haben, in Pilotenfarbe (nur der Teil der Bahn auf dem Band)
+  const two = G.n > 1;
+  lassoDemo(two).paths.forEach((pts, i) => {
+    const col = two ? bonusPilotCol(i) : bonusPilotCol(0);
+    let prev = null;
+    for (let k = 0; k <= 40; k++) {
+      const q = bonusPathAt(pts, (u * k) / 40),
+        on = Math.abs(Math.hypot(q.x - W / 2, q.y - H * 0.42) - LASSO_RM) < 6;
+      if (on && prev) gxLine(lx(prev.x), lx(prev.y), lx(q.x), lx(q.y), 2, col, 0.85 * a);
+      prev = on ? q : null;
+    }
+  });
+}
+
+/* ---------- Trümmerfeld: Hilfen (ab v0.6.35) ---------- */
+
+/** Bildlage des taumelnden Wracks in der Tiefe (logische Koordinaten und Maßstab, wie bonusProj). */
+function scrapWreckPos(bo) {
+  return bonusProj(W / 2 + Math.sin(bo.t * 0.35) * 140, H * 0.55, 88);
+}
+
+/**
+ * Das Wrack bricht auf: ein Fächer aus Splittern, die nacheinander entlang einer Linie landen (Landemarken in Reihe).
+ * Allein ist die Linie kürzer und die Landungen liegen weiter auseinander (man fegt sie mit dem Schweif ab), zu zweit
+ * ist sie breiter und alles landet fast gleichzeitig (Netz quer über die Reihe spannen).
+ */
+function scrapFan(bo, two) {
+  const t = two ? 1 : 0,
+    n = Math.round(R(SCRAP.n[0], SCRAP.n[1])),
+    L = R(SCRAP.len[t][0], SCRAP.len[t][1]),
+    side = Math.random() < 0.5 ? -1 : 1,
+    ang = Math.random() < 0.25 ? R(0.9, 1.3) * side : R(-0.45, 0.45), // meist quer, manchmal steil
+    dx = (Math.cos(ang) * L) / 2,
+    dy = (Math.sin(ang) * L) / 2,
+    cx = R(80 + Math.abs(dx), W - 80 - Math.abs(dx)),
+    cy = R(220 + Math.abs(dy), H - 70 - Math.abs(dy)),
+    dir = Math.random() < 0.5 ? 1 : -1, // von welchem Ende her die Splitter landen
+    id = bo.fid++;
+  bo.it.push({ k: 'fan', id, n, got: 0, miss: 0, x: cx, y: cy });
+  for (let j = 0; j < n; j++) {
+    const u = n > 1 ? j / (n - 1) - 0.5 : 0,
+      fly = SCRAP.fly + j * SCRAP.step[t];
+    bo.it.push({ k: 'shard', f: id, j, x: cx + dir * u * 2 * dx, y: cy + dir * u * 2 * dy, z: BONUS_Z, v: BONUS_Z / fly, lie: 0 });
+  }
+  bo.max += n * SCRAP.val + SCRAP.full[t];
+  bo.crack = 0;
+  sfx('crack');
+  bonusCue(true);
+}
+
+/** Wrackbrocken aus der Tiefe (Gefahr): ein Teil zielt auf einen Piloten, manche treiben dabei seitwärts. */
+function scrapChunk(bo, prog) {
+  const big = Math.random() < 0.2,
+    live = G.players.filter(alive),
+    aim = live.length && Math.random() < SCRAP.chunk.aim ? pick(live) : null;
+  bo.it.push({
+    k: 'chunk',
+    x: aim ? aim.x + R(-40, 40) : R(40, W - 40),
+    y: aim ? clamp(aim.y + R(-40, 40), 120, H - 40) : R(140, H - 40),
+    vx: Math.random() < 0.3 ? R(-70, 70) : 0,
+    z: BONUS_Z,
+    v: BONUS_Z / locksLerp(SCRAP.chunk.fly, prog),
+    size: big ? 74 : R(34, 50),
+    f: (Math.random() * 4) | 0
+  });
+}
+
+/** Großes Wrackteil, das quer durchs Feld taumelt: erst die Warnzeile, dann rast es von einer Seite herein. */
+function scrapSlab(bo) {
+  const live = G.players.filter(alive),
+    y = live.length ? clamp(pick(live).y + R(-30, 30), 170, H - 50) : R(200, H - 60),
+    dir = Math.random() < 0.5 ? 1 : -1;
+  bo.it.push({ k: 'slab', y, dir, x: dir > 0 ? -110 : W + 110, t: 0, f: (Math.random() * 4) | 0 });
+  sfx('warn');
+}
+
+/** Traktorschweif allein: der Flugweg der letzten SCRAP.tail Sekunden als Punktliste (Punkt nur alle 6 Pixel). */
+function scrapTailUpd(bo, two) {
+  G.players.forEach((p, i) => {
+    const tl = bo.tail[i] || (bo.tail[i] = []);
+    if (two || !alive(p) || p.stun > 0) {
+      tl.length = 0;
+      return;
+    }
+    const last = tl[tl.length - 1];
+    if (!last || Math.hypot(p.x - last[0], p.y - last[1]) > 6) tl.push([Math.round(p.x), Math.round(p.y), Math.round(bo.t * 100) / 100]);
+    while (tl.length && bo.t - tl[0][2] > SCRAP.tail) tl.shift();
+  });
+}
+
+/** Liegt (x, y) auf dem Traktorschweif von Pilot i? (Schweif endet am Schiff) */
+function scrapInTail(bo, i, x, y) {
+  const tl = bo.tail[i],
+    p = G.players[i];
+  if (!tl || !tl.length || !p) return false;
+  const pts = [...tl, [p.x, p.y]];
+  for (let k = 1; k < pts.length; k++) if (segDist(x, y, [pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]]) < SCRAP.tailR) return true;
+  return false;
+}
+
+/**
+ * Bergungsnetz zu zweit (reine Abfrage, auch fürs Zeichnen): { seg: [x0, y0, x1, y1], d: Länge, k: Spannung 0 bis 1 }
+ * oder null (allein, einer trudelt, Netz gerissen).
+ */
+function scrapNet(bo, two) {
+  if (!two || bo.snap > 0) return null;
   const [a, b] = G.players;
   if (!alive(a) || !alive(b) || a.stun > 0 || b.stun > 0) return null;
-  return Math.hypot(a.x - b.x, a.y - b.y) < 260 ? [a.x, a.y, b.x, b.y] : null;
+  const d = Math.hypot(a.x - b.x, a.y - b.y);
+  return { seg: [a.x, a.y, b.x, b.y], d, k: clamp((d - SCRAP.net.rest) / (SCRAP.net.max - SCRAP.net.rest), 0, 1) };
+}
+
+/** Netz im Spiel: reißt, wenn die Schiffe zu weit auseinander sind (dann SCRAP.net.down Sekunden Pause). */
+function scrapNetUpd(bo, two, dt) {
+  if (bo.snap > 0) {
+    bo.snap -= dt;
+    return null;
+  }
+  const n = scrapNet(bo, two);
+  if (!n) return null;
+  if (n.d > SCRAP.net.snap) {
+    bo.snap = SCRAP.net.down;
+    sfx('crack');
+    pfxNet('sparks', (n.seg[0] + n.seg[2]) / 2, (n.seg[1] + n.seg[3]) / 2, 10, BONUS_WARN, null, 0, 80, 220);
+    return null;
+  }
+  return n.seg;
+}
+
+/**
+ * Ein Bild für einen Splitter: Flug aus der Tiefe, dann liegt er kurz. Gefangen wird er erst kurz vor der Landung
+ * oder am Boden: vom Schiff, allein vom Traktorschweif, zu zweit vom Netz.
+ */
+function scrapShard(bo, o, dt, two, net) {
+  if (o.z > 0) {
+    o.z = Math.max(0, o.z - o.v * dt);
+    if (o.z > 6) return;
+  } else o.lie += dt;
+  const f = bo.it.find(q => q.k == 'fan' && q.id == o.f);
+  let got = G.players.find(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < SCRAP.catchR);
+  if (!got && !two) got = G.players.find(p => alive(p) && scrapInTail(bo, p.i, o.x, o.y));
+  if (!got && net && segDist(o.x, o.y, net) < SCRAP.tailR) got = G.players[0];
+  if (got) {
+    o.dead = 1;
+    bonusGain(SCRAP.val, o.x, o.y);
+    sfx('coin');
+    if (f) f.got++;
+  } else if (o.lie > SCRAP.lie) {
+    // Zu lange gelegen: zerspringt
+    o.dead = 1;
+    pfxNet('clink', o.x, o.y);
+    if (f) f.miss++;
+  }
+}
+
+/** Fächer abgerechnet: alle Splitter geborgen = Zuschlag mit hellem Klang. */
+function scrapFanDone(bo, f, two) {
+  f.dead = 1;
+  if (f.miss) return;
+  bonusGain(SCRAP.full[two ? 1 : 0], f.x, f.y - 24, '#ffd25e');
+  sfx('pickPower');
+}
+
+/** Wrack in der Tiefe: Haufen aus großen Trümmern, der sich langsam dreht; beim Aufbrechen glüht er auf. */
+function drawScrapWreck(bo, set) {
+  const q = scrapWreckPos(bo),
+    X = lx(q.x),
+    Y = lx(q.y),
+    flash = Math.max(0, 1 - bo.crack / 0.4);
+  gxGlow(X, Y, 46, PAL.rim, 0.12 + 0.5 * flash);
+  gxGroup({ x: X, y: Y, rot: bo.wa });
+  const parts = [[-26, -8, 46], [22, -16, 40], [0, 12, 52], [-20, 22, 34], [30, 14, 36], [6, -26, 30]];
+  parts.forEach(([dx, dy, s], k) => {
+    const img = set[k % 4].img;
+    gxImg(img, dx - s / 2, dy - s / 2, { w: s, h: s, tint: '#9a9aa8', a: 0.9 });
+  });
+  gxEndGroup();
+  // Glimmende Bruchstellen
+  for (let k = 0; k < 3; k++) {
+    const a = bo.wa + k * 2.1;
+    gxGlow(X + Math.cos(a) * 18, Y + Math.sin(a) * 14, 6 + 6 * flash, '#ffb060', 0.35 + 0.4 * flash);
+  }
+}
+
+/**
+ * Farbe der Landemarke eines Splitters: allein Gold; zu zweit tragen die beiden äußersten Splitter der Reihe die
+ * Pilotenfarben (linkes Ende Wolf, rechtes Rabe), so sieht man, wo jeder sein Ende des Netzes halten soll.
+ */
+function scrapEndCol(bo, o, two) {
+  if (!two) return BONUS_GOLD;
+  const fs = bo.it.filter(q => q.k == 'shard' && q.f == o.f),
+    lastJ = Math.max(...fs.map(q => q.j));
+  if (o.j != 0 && o.j != lastJ) return BONUS_GOLD;
+  const other = fs.find(q => q.j == (o.j == 0 ? lastJ : 0));
+  return bonusPilotCol(!other || o.x <= other.x ? 0 : 1);
+}
+
+/** Landemarken der fliegenden Splitter (in Reihe verbunden) und die schon gelandeten Splitter am Boden. */
+function drawScrapMarks(bo) {
+  const two = bonusDuo(),
+    byFan = {};
+  for (const o of bo.it) {
+    if (o.k != 'shard') continue;
+    (byFan[o.f] = byFan[o.f] || []).push(o);
+    if (o.z > 0) bonusMark(o.x, o.y, 16, 1 - o.z / BONUS_Z, scrapEndCol(bo, o, two));
+    else {
+      // Gelandet: Splitter liegt und blinkt, ein Ring schrumpft bis zum Zerspringen
+      const left = 1 - o.lie / SCRAP.lie,
+        r = lx(16) * left;
+      gxRing(lx(o.x), lx(o.y), r, r * 0.6, '#ffffff', 0.7);
+      spr(SP.gem[((tt * 12 + o.x) | 0) % 4], o.x, o.y);
+      gxGlow(lx(o.x), lx(o.y), 9, BONUS_GOLD, 0.5);
+    }
+  }
+  for (const f in byFan) bonusChainLine(byFan[f], BONUS_GOLD, 140);
+}
+
+/** Splitter im Flug: aus dem Wrack in hohem Bogen zur Landemarke, wächst mit der Nähe. */
+function drawScrapShard(bo, o) {
+  if (o.z <= 0) return;
+  const q = bonusProj(o.x, o.y, o.z),
+    wp = scrapWreckPos(bo),
+    near = 1 - o.z / BONUS_Z,
+    w = (1 - near) * (1 - near), // am Anfang noch beim Wrack, dann auf der Bahn zur Marke
+    x = q.x * (1 - w) + wp.x * w,
+    y = q.y * (1 - w) + wp.y * w - Math.sin(Math.PI * near) * SCRAP.arc * Math.sqrt(q.s),
+    s = SP.gem[((tt * 10 + o.j * 3) | 0) % 4],
+    size = 0.5 + 1.1 * q.s;
+  gxGlow(lx(x), lx(y), 6 + 6 * near, BONUS_GOLD, 0.35 + 0.3 * near);
+  gxImg(s.img, lx(x) - (s.w * size) / 2, lx(y) - (s.h * size) / 2, { w: s.w * size, h: s.h * size });
+}
+
+/** Bergungsnetz zeichnen: zwei Seile mit Maschen, leicht durchhängend; gespannt färbt es sich rot und flackert. */
+function drawScrapNetLine(x0, y0, x1, y1, k) {
+  const X0 = lx(x0),
+    Y0 = lx(y0),
+    X1 = lx(x1),
+    Y1 = lx(y1),
+    d = Math.hypot(X1 - X0, Y1 - Y0) || 1,
+    nx = -(Y1 - Y0) / d,
+    ny = (X1 - X0) / d,
+    sag = (1 - k) * 6 + Math.sin(tt * 5) * 1.5 * (1 - k), // locker hängt es durch und schwingt
+    col = k > 0.75 ? BONUS_WARN : k > 0.4 ? '#ffb040' : BONUS_GOLD,
+    a = k > 0.9 && ((tt * 12) | 0) % 2 ? 0.4 : 0.85,
+    N = Math.max(4, Math.round(d / 10)),
+    pt = (u, off) => {
+      const b = 4 * u * (1 - u) * sag;
+      return [X0 + (X1 - X0) * u + nx * (off + b), Y0 + (Y1 - Y0) * u + ny * (off + b) + b * 0.5];
+    };
+  gxGlowLine(X0, Y0, X1, Y1, 5, col, 0.2);
+  for (let j = 0; j < N; j++) {
+    const u0 = j / N,
+      u1 = (j + 1) / N,
+      a0 = pt(u0, -2),
+      a1 = pt(u1, -2),
+      b0 = pt(u0, 2),
+      b1 = pt(u1, 2);
+    gxLine(a0[0], a0[1], a1[0], a1[1], 1, col, a);
+    gxLine(b0[0], b0[1], b1[0], b1[1], 1, col, a);
+    gxLine(j % 2 ? a0[0] : b0[0], j % 2 ? a0[1] : b0[1], j % 2 ? b1[0] : a1[0], j % 2 ? b1[1] : a1[1], 1, col, a * 0.6); // Maschen
+  }
+}
+
+/** Bergungsnetz im Spiel zeichnen (zu zweit); gerissen: kurz zwei rote Fetzen an den Schiffen. */
+function drawScrapNet(bo) {
+  const two = bonusDuo();
+  if (!two || bo.end) return;
+  const n = scrapNet(bo, two);
+  if (n) return drawScrapNetLine(...n.seg, n.k);
+  if (bo.snap > SCRAP.net.down - 0.4)
+    for (const p of G.players) gxLine(lx(p.x), lx(p.y), lx(p.x) + 6, lx(p.y) + 8, 1, BONUS_WARN, 0.8);
+}
+
+/** Traktorschweif (allein): Lichtspur hinter dem Schiff, die zum Ende hin verblasst. */
+function drawScrapTail(bo) {
+  if (bonusDuo() || bo.end) return;
+  G.players.forEach((p, i) => {
+    const tl = bo.tail[i];
+    if (!tl || !alive(p)) return;
+    const pts = [...tl, [p.x, p.y, bo.t]],
+      col = bonusPilotCol(i);
+    for (let k = 1; k < pts.length; k++) {
+      const a = clamp(1 - (bo.t - pts[k][2]) / SCRAP.tail, 0, 1);
+      gxLine(lx(pts[k - 1][0]), lx(pts[k - 1][1]), lx(pts[k][0]), lx(pts[k][1]), 2, col, 0.25 + 0.55 * a);
+      // Nur mit spürbarer Stärke: gxGlowLine streckt sonst das zuletzt benutzte Licht (gxGlow bricht bei a ≈ 0 ab)
+      if (a > 0.1) gxGlowLine(lx(pts[k - 1][0]), lx(pts[k - 1][1]), lx(pts[k][0]), lx(pts[k][1]), 4, col, 0.2 * a);
+    }
+  });
+}
+
+/** Warnzeile eines quer taumelnden Großteils: rote Zacken über die ganze Breite, ein Pfeil an der Eintrittsseite. */
+function drawScrapSlabWarn(o) {
+  const warn = clamp(o.t / SCRAP.slab.warn, 0, 1),
+    moving = o.t >= SCRAP.slab.warn,
+    a = moving ? 0.25 : (0.35 + 0.5 * warn) * (((tt * 10) | 0) % 2 ? 1 : 0.6),
+    hy = SCRAP.slab.h / 2,
+    Y0 = lx(o.y - hy),
+    Y1 = lx(o.y + hy);
+  gxRect(0, Y0, LW, Y1 - Y0, '#000000', 0.12 + 0.12 * warn);
+  for (let x = 0; x < LW; x += 12) {
+    gxLine(x, Y0, x + 6, Y0 + 4, 1, BONUS_WARN, a);
+    gxLine(x, Y1, x + 6, Y1 - 4, 1, BONUS_WARN, a);
+  }
+  if (!moving) {
+    // Pfeil an der Seite, von der es kommt
+    const X = o.dir > 0 ? 6 : LW - 6,
+      Y = lx(o.y);
+    for (let j = 0; j < 4; j++) gxRect(X + (o.dir > 0 ? j : -j - 1), Y - 3 + j, 1, 7 - j * 2, BONUS_WARN, 0.9);
+  }
+}
+
+/** Großteil im Flug: zwei schwere Brocken, die sich beim Queren überschlagen. */
+function drawScrapSlab(bo, o, set) {
+  const s = lx(SCRAP.slab.h) * 1.15;
+  [-1, 1].forEach((side, k) => {
+    const x = lx(o.x + side * SCRAP.slab.w * 0.25),
+      y = lx(o.y);
+    gxGroup({ x, y, rot: o.x * 0.03 * o.dir + k * 1.3 });
+    gxImg(set[(o.f + k) % 4].img, -s / 2, -s / 2, { w: s, h: s });
+    gxEndGroup();
+  });
+}
+
+/** Vorführbild: Splitterreihe; allein fegt der Geist sie mit dem Schweif ab, zu zweit spannen zwei Geister das Netz. */
+function scrapDemo(two) {
+  const y = H * 0.5,
+    xs = [-100, -50, 0, 50, 100].map(d => W / 2 + d),
+    y0 = H - 110;
+  if (!two) {
+    const p0 = [W / 2 - 130, y0],
+      p1 = [W / 2 - 120, y],
+      p2 = [W / 2 + 120, y],
+      l1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]),
+      L = l1 + 240;
+    return {
+      paths: [[p0, p1, p2]],
+      good: xs.map(x => ({ x, y, r: 14, at: (l1 + (x - p1[0])) / L, k: 'mark' })),
+      bad: [{ x: W / 2 + 190, y: y0 - 40, r: 28, at: 0.5, k: 'shadow' }]
+    };
+  }
+  return {
+    paths: [
+      [[W / 2 - 90, y0], [W / 2 - 112, y + 6]],
+      [[W / 2 + 90, y0], [W / 2 + 112, y + 6]]
+    ],
+    good: xs.map((x, k) => ({ x, y, r: 14, at: 1, k: 'mark', ...(k == 0 ? { who: 0 } : k == 4 ? { who: 1 } : {}) })),
+    bad: [{ x: W / 2, y: y0 - 30, r: 28, at: 0.5, k: 'shadow' }]
+  };
+}
+
+/** Im Vorführbild: zu zweit das Netz zwischen den Geistern, allein der Schweif hinter dem Geist. */
+function drawScrapDemoNet(bo) {
+  const u = bonusDemoU(bo);
+  if (u < 0) return;
+  const two = G.n > 1,
+    d = scrapDemo(two);
+  if (two) {
+    const a = bonusPathAt(d.paths[0], u),
+      b = bonusPathAt(d.paths[1], u);
+    drawScrapNetLine(a.x, a.y, b.x, b.y, 0.2);
+    return;
+  }
+  for (let k = 1; k <= 6; k++) {
+    const a = bonusPathAt(d.paths[0], Math.max(0, u - k * 0.03)),
+      b = bonusPathAt(d.paths[0], Math.max(0, u - (k - 1) * 0.03));
+    gxLine(lx(a.x), lx(a.y), lx(b.x), lx(b.y), 2, BONUS_GHOST, 0.6 * (1 - k / 7));
+  }
 }
 
 /** Abstand von Punkt (x, y) zur Strecke s = [x0, y0, x1, y1]. */

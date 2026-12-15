@@ -79,6 +79,8 @@ function playBonus(cfg) {
       }
       else if (o.k == 'bolt') list.push(['col', o.x, 22, RING_BOLT_WARN - o.t]);
       else if (o.k == 'well') list.push([o.x, o.y, SLING.core + 12, 0]); // Kern (der Sog zieht nur zur Bahn, nie hinein)
+      else if (o.k == 'germ') list.push([o.x, o.y + o.v * 0.4, LASSO.germ.r, Math.max(0, LASSO.germ.grow - o.t)]); // Giftfeld (Sporenregen)
+      else if (o.k == 'slab') list.push(['row', o.y, SCRAP.slab.h / 2, SCRAP.slab.warn - o.t, o]); // quer taumelndes Großteil (Trümmerfeld)
     }
     return list;
   }
@@ -86,6 +88,13 @@ function playBonus(cfg) {
   function danger(x, y, list) {
     let d = 0;
     for (const h of list) {
+      if (h[0] == 'row') {
+        // Waagerechte Gefahr: die ganze Zeile, kurz bevor es losrast, bis es am Schiff vorbei ist
+        const o = h[4],
+          past = h[3] <= 0 && (o.dir > 0 ? o.x - SCRAP.slab.w > x : o.x + SCRAP.slab.w < x);
+        if (h[3] < 0.9 && !past && Math.abs(y - h[1]) < h[2] + 18) d += 1e6;
+        continue;
+      }
       if (h[0] == 'col') {
         if (h[3] < 1 && h[3] > -0.4 && Math.abs(x - h[1]) < h[2] + 14) d += 1e6;
         continue;
@@ -186,19 +195,31 @@ function playBonus(cfg) {
       return first(mine, o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]) || first(rs, o => [o.x, o.y]);
     }
     if (id == 'spores') {
-      const o = it.filter(o => o.k == 'orb').sort((a, b) => b.y - a.y)[0];
-      return o ? [o.x + (two ? (p.i ? 30 : -30) : 0), o.y + 20] : null;
+      // Sporenregen (Lasso): zum untersten Schwarm, der noch gut im Bild ist, dann im Band um ihn kreisen;
+      // zu zweit beide um denselben Schwarm, gegenläufig (jeder etwa eine Hälfte)
+      const o = it.filter(o => o.k == 'swarm' && o.ob.length && o.y > -40 && o.y < H - 110).sort((a, b) => b.y - a.y)[0];
+      if (!o) return null;
+      const cy = o.y + o.v * 0.3,
+        d = Math.hypot(p.x - o.x, p.y - cy),
+        a = Math.atan2(p.y - cy, p.x - o.x),
+        dir = two && p.i ? -1 : 1,
+        b = d < LASSO.rIn || d > LASSO.rOut + 10 ? a : a + dir * 0.8;
+      return [o.x + Math.cos(b) * LASSO_RM, cy + Math.sin(b) * LASSO_RM];
     }
     if (id == 'debris') {
-      const g = it.filter(o => o.k == 'gem' && o.y < H - 60).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
-      if (!g.length) return null;
-      if (two) {
-        // Zu zweit: links und rechts der Kette, das Netz dazwischen fängt die Splitter
-        const xs = g.slice(0, 5).map(o => o.x),
-          c = xs.reduce((a, b) => a + b, 0) / xs.length;
-        return [c + (p.i ? 90 : -90), Math.max(g[0].y + 60, 300)];
-      }
-      return [g[0].x, g[0].y + 10];
+      // Trümmerfeld: der Fächer, der als Nächstes landet. Allein zum nächsten Splitter der Reihe (der Schweif fegt
+      // den Rest), zu zweit spannt jeder sein Ende des Netzes quer über die Reihe
+      const sh = it.filter(o => o.k == 'shard').sort((a, b) => tz(a) - tz(b));
+      if (!sh.length) return null;
+      if (!two) return [sh[0].x + J(sh[0], 0.4)[0], sh[0].y + J(sh[0], 0.4)[1]];
+      const fs = sh.filter(o => o.f == sh[0].f).sort((a, b) => a.j - b.j),
+        e0 = fs[0],
+        e1 = fs[fs.length - 1],
+        [l, r] = e0.x <= e1.x ? [e0, e1] : [e1, e0],
+        e = p.i ? r : l,
+        q = p.i ? l : r,
+        dl = Math.hypot(e.x - q.x, e.y - q.y) || 1;
+      return [e.x + ((e.x - q.x) / dl) * 14, e.y + ((e.y - q.y) / dl) * 14];
     }
     if (id == 'aurora') {
       // Polarlicht-Ritt (ab v0.6.35): im Vorhang, in dem man gerade gleitet, sonst im untersten noch dunklen Vorhang

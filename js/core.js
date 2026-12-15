@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.35';
+const VERSION = '0.6.36';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.35';
  */
 const CHANGELOG = [
   {
-    v: '0.6.35',
+    v: '0.6.36',
     date: '2026-12-15',
     title: 'Seile und Lichtvorhänge',
     notes: [
       'Im Schiffsfriedhof treiben Rettungskapseln durchs Wrackfeld. Berührt eine, und sie hängt an eurem Zugseil. Schleppt sie in die Schleuse des Bergungsschiffs, bevor eine Mine aus der Tiefe das Seil zerreißt. Zu zweit treiben auch schwere Kapseln heran, die nur an zwei Seilen folgen.',
       'Über dem Frostschweif hängen Vorhänge aus Polarlicht. Surft ihren Saum von Ende zu Ende entlang, bis der ganze Vorhang aufflammt. Wer zu langsam ist, sieht die Felder wieder erlöschen. Fliegt ihr zu zweit im selben Vorhang, färbt er sich golden und zählt doppelt.'
+    ]
+  },
+  {
+    v: '0.6.35',
+    date: '2026-12-15',
+    title: 'Lasso und Wrackbergung',
+    notes: [
+      'Im Sporenregen treiben leuchtende Schwärme herab. Fliegt einmal ganz um einen Schwarm, dann zieht sich das Lasso zu und alle Kugeln gehören euch. Wo Sporen aufschlagen, keimt Gift, und der Boden atmet im Herzschlag des Nests.',
+      'Im Trümmerfeld zerbricht das Wrack des Bosses über euch und schleudert Splitter in hohen Bögen heran. Allein fegt ihr die Reihe mit eurem Traktorschweif ab, zu zweit spannt ihr das Bergungsnetz quer darüber, doch zu weit auseinander reißt es.'
     ]
   },
   {

@@ -9,7 +9,7 @@
    - Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js (Haken, Abrissbirne, Absturz; Tauziehen in js/coop.js)
    - Boss Totenadmiral: ab v0.6.22 in js/admiral.js (drei Phasen, Koop-Zug Kreuzlicht). Hier bleiben nur die
      Dunkelheit im Bosskampf (above) und das zustandslose Wrackleben (drawAdmiralCables, drawAdmiralWreck).
-   - Bonus-Etappe Bergung (BONUS_GAMES.salvage, ab v0.6.35 "Zugseil"): Rettungskapseln an einem Seil zur Bergungsschleuse
+   - Bonus-Etappe Bergung (BONUS_GAMES.salvage, ab v0.6.36 "Zugseil"): Rettungskapseln an einem Seil zur Bergungsschleuse
      schleppen, Minen aus der Tiefe zerreißen das Seil; zu zweit schwere Kapseln an zwei Seilen
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js. */
 
@@ -425,7 +425,7 @@ function drawAdmiralWreck(b, X, Y) {
   hulkAdmiralLamps(X, Y); // flackernde Bernsteinlichter wie bei den Wiedergängern (js/hulkart.js)
 }
 
-/* ---------- Bonus-Etappe Bergung (ab v0.6.35 "Zugseil") ----------
+/* ---------- Bonus-Etappe Bergung (ab v0.6.36 "Zugseil") ----------
    Rettungskapseln treiben durchs Wrackfeld nach unten (Randpfeil, bevor sie oben ins Bild kommen). Wer eine Kapsel
    berührt, hängt sie an ein Zugseil; sie schleift hinter dem Schiff her und muss in die Bergungsschleuse am unteren
    Rand gebracht werden (goldene Landemarke im Rumpf des Bergungsschiffs, die Schleuse gleitet langsam hin und her).
@@ -441,7 +441,7 @@ function drawAdmiralWreck(b, X, Y) {
 /** Werte der Bergung: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
 const RESCUE = {
   dur: 60, // Dauer der Etappe (s): Schleppen braucht Wege, das trägt eine volle Minute
-  medal: [0.35, 0.6, 0.76], // Medaillen (v0.6.35): Messbot Ø 68 % allein, 73 % zu zweit (Silber, gute Läufe Gold)
+  medal: [0.35, 0.6, 0.76], // Medaillen (v0.6.36): Messbot Ø 68 % allein, 73 % zu zweit (Silber, gute Läufe Gold)
   tilt: 0.62, // Neigung des Bodens
   spin: 0.32, // Kamera kreist: größter Drehwinkel (Bogenmaß) ...
   spinW: 0.19, // ... und Kreisfrequenz der langsamen Drehung (rad/s)
