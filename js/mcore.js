@@ -133,7 +133,7 @@ function mcoreEyeK(b, o) {
   if (b.surge > 0) return 0;
   if (b.cramp > 0) return 1; // Krampf: alle, voller Schaden (Solo-Ersatz)
   if (b.gz && mcoreDuo() && o && o.i != b.gz.who) return 1; // Blickfang: nur der Partner des Köders
-  if (b.twitch > 0) return MCORE.twitchK; // alter Weg: kurz und schwach
+  if (b.twitch > 0) return diffChip(MCORE.twitchK); // alter Weg: kurz und schwach, × Stufe (js/diff.js)
   return 0;
 }
 

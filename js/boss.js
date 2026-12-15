@@ -117,7 +117,8 @@ function bossTargets(b) {
 
 /** Erzeugt den Boss des aktuellen Sektors (bk in LV: Mutterkern, Leviathan, Bastion-7, Schwarmherz).
     Trefferpunkte wachsen mit der Schwierigkeitsstufe (lvStep, js/game.js).
-    Solo: weniger Trefferpunkte (hk, Faktor soloHp: allgemein 0,75, je Boss überschreibbar) und 60 % längere Zeitfenster (tw). */
+    Stufe (js/diff.js): Solo weniger Trefferpunkte (hk, Faktor soloHp: allgemein 0,75, je Boss überschreibbar) und 60 %
+    längere Zeitfenster (tw), Koop Hart mehr Trefferpunkte (bossHp) und kürzere Fenster. */
 function mkBoss() {
   const b = mkBossBody();
   // Bosse mit eigenem Auftritt (BOSS_EXT[k].ownIntro) brüllen und beben erst, wenn ihr Auftritt es will
@@ -135,10 +136,12 @@ function mkBoss() {
 function mkBossBody() {
   const k = PAL.bk,
     np = G.players.filter(p => !p.out).length,
-    solo = np < 2,
+    solo = np < 2, // Mechanik: wer gerade fliegt (Solo-Ersatz der Koop-Züge)
     soloHp = BOSS_CFG[k].soloHp || BOSS_CFG.soloHp,
-    hk = (1 + lvStep() * 0.35) * (solo ? soloHp : 1), // v0.3.13: 0,35 statt 0,3 je Stufe
-    tw = solo ? 1.6 : 1;
+    // Energie nach Schwierigkeitsstufe (js/diff.js), nicht nach den gerade lebenden Piloten (Phil: "Stufe bleibt")
+    diffHp = G.diff == 'solo' ? soloHp : diffK('bossHp'),
+    hk = (1 + lvStep() * 0.35) * diffHp, // v0.3.13: 0,35 statt 0,3 je Stufe
+    tw = diffK('tw'); // Zeitfenster: Solo 1,6, Koop Normal 1, Koop Hart kürzer
   const b = {
     k,
     x: W / 2,

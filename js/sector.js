@@ -480,6 +480,15 @@ function spawnMini() {
   } else G.en.push(mkE('maw', { x: W / 2, y: -60, ty: 140, t: 0, ph: 'move', pt: 0, mini: 1 }));
   // Zu zweit mehr Energie: Der Koop-Zug soll den Kampf entscheiden (COOP_HP, js/coop.js)
   if (G.players.length > 1) for (const e of G.en) if (e.mini && !e.max) e.hp *= COOP_HP;
+  // Schwierigkeitsstufe (js/diff.js): Koop Hart gibt allen Mini-Bossen noch etwas mehr Energie (auch eigener Energie wie
+  // der Gletscherkrabbe, deshalb einmal je Gegner über das Merkmal dk)
+  const mk = diffK('miniHp');
+  for (const e of G.en)
+    if (e.mini && !e.dk) {
+      e.dk = 1;
+      e.hp *= mk;
+      if (e.max) e.max *= mk;
+    }
   for (const e of G.en) if (e.mini && !e.max) e.max = e.hp;
   setSong('boss');
   sfx('bossRoar');

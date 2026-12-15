@@ -330,7 +330,7 @@ function leviPartDown(b, p, by) {
   } else {
     // Alter Weg: Er japst nur kurz
     b.open = LEVI.old.open * b.tw;
-    b.dmgK = leviDuo() ? LEVI.old.dmgDuo : LEVI.old.dmgK;
+    b.dmgK = diffChip(leviDuo() ? LEVI.old.dmgDuo : LEVI.old.dmgK); // alter Weg × Stufe (js/diff.js)
     b.choke = 0;
     sfx('open');
     pfxNet('burst', b.x, b.y + BOSS_CFG.levi.mouthDy, 1, '#7ff0e0');

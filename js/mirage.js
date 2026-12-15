@@ -41,7 +41,7 @@ BOSS_CFG.mirage = {
   restY: 150,
   sway: 140,
   hp: 300,
-  soloHp: 0.7,
+  soloHp: 0.56, // v0.6.37: allein × 0,8, Phil: Solo etwas zu schwer (vorher 0,7)
   bodyR: 50,
   eyeR: 26,
   lock: 0.4,
@@ -507,7 +507,7 @@ BOSS_EXT.mirage = {
         if ((bl.x - c.x) ** 2 + (bl.y - c.y - 6) ** 2 < C.eyeR ** 2) {
           if (b.rev > 0) return mirageDamage(b, bl, 1);
           c.fl = 0.06; // geschlossene Maske: nur Kratzer
-          return mirageDamage(b, bl, MIRAGE.chip);
+          return mirageDamage(b, bl, diffChip(MIRAGE.chip)); // alter Weg × Stufe (js/diff.js)
         }
         if (inShotLane(bl, c.x, c.y + 6, C.eyeR)) return 0; // Schusskanal zum Auge
         if (d2(c) < (C.bodyR + 2) ** 2) {

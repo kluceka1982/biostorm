@@ -42,6 +42,7 @@ const TITLE_ITEMS = () => [
     : []),
   { grp: 'Spielen', ic: 'ship', n: 'Ein Pilot', a: () => newGame(1) },
   { grp: 'Spielen', ic: 'two', n: 'Zwei Piloten · lokal', a: () => newGame(2) },
+  diffMenuItem('Spielen'), // Koop Normal oder Koop Hart für alle Läufe zu zweit (js/diff.js)
   { grp: 'Online', ic: 'host', n: 'Spiel hosten', a: hostGame },
   {
     grp: 'Online',
@@ -72,6 +73,7 @@ function savedRunInfo() {
     k = s.route && s.route[stage];
   if (k != null && LV[k]) parts.push(tr(LV[k].name));
   parts.push(s.n == 2 ? tr('2 Piloten') : tr('1 Pilot'));
+  if (s.diff == 'hard') parts.push(tr(DIFF_NAME.hard)); // Schwierigkeitsstufe (js/diff.js)
   if (s.conts != null) parts.push(s.conts + ' ' + tr('Continues übrig'));
   return parts.join(' · ');
 }
@@ -417,7 +419,7 @@ function update(dt) {
         }
         // Lanze und Ladeschuss schlagen durch, treffen aber jeden Gegner nur einmal (js/weapons.js)
         if (!shotStrikes(b, e)) continue;
-        e.hp -= b.d * (e.dmgK || 1); // dmgK: Schadensfaktor nach einem Koop-Zug (js/coop.js)
+        e.hp -= b.d * diffDmgK(e.dmgK || 1); // dmgK: Schadensfaktor nach einem Koop-Zug (js/coop.js), alter Weg × Stufe (js/diff.js)
         e.flash = 0.06;
         sfx('hit');
         pfxNet('hit', b.x, b.y);
@@ -514,8 +516,8 @@ function collect(p, k) {
     }
   }
   if (k.k == 'P') {
-    // Kapseln heben bis POWER_PICK_MAX (js/game.js), eine selbst verlorene Stufe bis zum Maximum 5
-    if (p.power < (k.own ? 5 : POWER_PICK_MAX)) {
+    // Kapseln heben bis pickMax der Stufe (js/diff.js, Grundwert POWER_PICK_MAX in js/game.js), eine selbst verlorene Stufe bis zum Maximum 5
+    if (p.power < (k.own ? 5 : diffK('pickMax'))) {
       p.power++;
       fText(k.x, k.y, 'Kanone +1', p.c);
     } else {

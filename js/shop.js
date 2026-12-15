@@ -39,7 +39,7 @@ const THX = [
 /** Gekaufte Stufe eines Angebots mit mehreren Stufen (die Kanone beginnt bei Stufe 1). */
 const itemLevel = (p, it) => p[it.id] - (it.id == 'power' ? 1 : 0);
 /** Preis nach Medaillen-Rabatt der letzten Sektor-Wertung (js/weapons.js), auf 10 gerundet. */
-const discounted = c => Math.round((c * (1 - (G.disc || 0))) / 10) * 10;
+const discounted = c => Math.round((c * diffK('price') * (1 - (G.disc || 0))) / 10) * 10; // × Stufe (js/diff.js)
 /** Preis eines Angebots für Pilot p (null = ausverkauft), steigt mit jeder Stufe. */
 function price(p, it) {
   if (!it.cost) return null;
@@ -138,6 +138,7 @@ function shopConfirm(i) {
   if (it.id == 'energy') p.energy = 100;
   else if (it.id == 'life') {
     p.lives++;
+    diffShareGain(p); // Koop Hart: das Ersatzschiff gilt für den gemeinsamen Vorrat (js/diff.js)
     if (p.out) {
       p.out = false;
       p.energy = 100;

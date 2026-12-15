@@ -317,7 +317,7 @@ BOSS_EXT.bell = {
           // Weg ohne Zug: nur ein Kratzer, kleiner Funke statt Blinken
           pfxNet('clink', bl.x, bl.y);
           sfx('tick');
-          bellDamage(b, bl.d * BELL.chip, bl.o, 0);
+          bellDamage(b, bl.d * diffChip(BELL.chip), bl.o, 0); // alter Weg × Stufe (js/diff.js)
           return 1;
         }
       }

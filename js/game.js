@@ -92,6 +92,9 @@ function mkP(i, n) {
  */
 function newGame(n, mode = '', start = true) {
   G = { n, mode, level: 0, cash: 0, players: [], conts: CONTINUES, contUsed: 0, note: [] };
+  // Schwierigkeitsstufe des Laufs (js/diff.js): allein Solo, zu zweit die im Titel gewählte Koop-Stufe.
+  // Flugschule fliegt nie auf Hart.
+  G.diff = mode == 'school' ? (n < 2 ? 'solo' : 'duo') : diffPick(n);
   // Geflogener Weg (Sektor-Indizes je Ebene): normal ab Brutnest, die Sternenkarte trägt die Wahl ein;
   // die Bossjagd fliegt sechs zufällige Sektoren (rushRoute, js/meta.js)
   G.route = mode == 'rush' ? rushRoute() : [0];
@@ -102,6 +105,7 @@ function newGame(n, mode = '', start = true) {
     metaPilot(p);
     G.players.push(p);
   }
+  diffSetup(); // Leben und Continues nach Stufe (js/diff.js)
   G.tasks = mode == 'school' || mode == 'arcade' ? [] : pickTasks();
   TAGIN = null;
   if (!start) return; // Bossjagd und Fortsetzen beginnen stattdessen beim Händler
@@ -121,6 +125,7 @@ function startLevel() {
   G.cash0 = G.cash;
   Object.assign(G, {
     t: 0,
+    revUsed: 0, // Rettungen aus der Kapsel in diesem Sektor (Koop Hart: nur eine, js/diff.js)
     D: 1 + lvStep() * 0.4, // nur noch für die Bosse (v0.3.13: 0,4 statt 0,3 je Stufe für eine spürbare Steigerung)
     script: waveScript(),
     wi: 0, // nächster Eintrag im Wellenskript
@@ -283,13 +288,18 @@ const ENEMY = {
   mini: { r: 8, hp: 1, val: 2, pts: 50, drop: 0, fixedHp: true }
 };
 
+/**
+ * Energiefaktor der Schwierigkeitsstufe für Wellen-Gegner (js/diff.js): Mini-Bosse (mini-Flag beim Anlegen) und ihre
+ * Teile bleiben außen vor, deren Energie regeln COOP_HP und miniHp in spawnMini (js/sector.js).
+ */
+const mkEWaveK = (k, extra) => (extra.mini || DIFF_NOWAVE.has(k) ? 1 : diffK('waveHp'));
 /** Legt einen Gegner der Art k an; extra überschreibt oder ergänzt Werte (Position, Bewegung …). */
 function mkE(k, extra = {}) {
   const d = ENEMY[k];
   return {
     k,
     r: d.r,
-    hp: d.fixedHp ? d.hp : d.hp * bal().hp,
+    hp: d.fixedHp ? d.hp : d.hp * bal().hp * mkEWaveK(k, extra),
     val: d.val,
     pts: d.pts,
     flash: 0,
@@ -297,7 +307,7 @@ function mkE(k, extra = {}) {
   };
 }
 
-/* ---------- Balance: ein Schwierigkeitsgrad, an einer Stelle einstellbar ---------- */
+/* ---------- Balance je Sektor-Ebene an einer Stelle (die Schwierigkeitsstufen Solo/Koop Normal/Koop Hart stehen in js/diff.js) ---------- */
 
 /**
  * Balance-Tabelle je Sektor (Phil: ein gut abgestimmter Grad, keine Auswahl).
@@ -336,8 +346,10 @@ function lvStep() {
 }
 /** Balance-Werte des aktuellen Sektors; nach dem Sieg (zweite Runde) wird jede Runde etwas härter. */
 function bal() {
-  const b = starXtraBal(BAL[stageOf() % BAL.length]), // Extra von der Sternenkarte (js/starmap.js)
-    round = Math.floor(G.level / runStages());
+  const b0 = starXtraBal(BAL[stageOf() % BAL.length]), // Extra von der Sternenkarte (js/starmap.js)
+    round = Math.floor(G.level / runStages()),
+    // Feuerrate und Kugeltempo nach Schwierigkeitsstufe (js/diff.js); die Energie regelt mkE nur für Wellen-Gegner
+    b = { ...b0, fire: b0.fire * diffK('fire'), shot: b0.shot * diffK('shot') };
   if (!round) return b;
   return {
     hp: b.hp * (1 + 0.3 * round),
@@ -519,7 +531,7 @@ function echoSide(o) {
 }
 
 /** Größe einer Grund-Formation: n Gegner, mit dem Faktor count aus der Balance-Tabelle gerundet. */
-const formation = n => Math.round(n * bal().count);
+const formation = n => Math.round(n * bal().count * diffK('count')); // Anzahl auch nach Stufe (js/diff.js)
 
 /** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
 function spawnWave(k, o = new Set()) {

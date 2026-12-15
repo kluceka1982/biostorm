@@ -304,7 +304,7 @@ function anvilUpdArmor(b, dt) {
  */
 function anvilHeat(b, bl) {
   const big = bl.k == 'C';
-  anvilDamage(b, bl.d * ANVIL.chip, bl.o);
+  anvilDamage(b, bl.d * diffChip(ANVIL.chip), bl.o); // alter Weg × Stufe (js/diff.js)
   if (b.white > 0) {
     // Weißglühend: Funken sprühen, mehr Hitze geht nicht
     pfxNet('sparks', bl.x, bl.y, 2, '#fff4c8', -Math.PI / 2, 1.2, 50, 140, 0.3);

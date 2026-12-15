@@ -556,7 +556,7 @@ function helioHit(b, bl) {
     if (d2(vx, vy) >= (C.ventR + 4) ** 2) continue;
     if (helioVentOpen(b, i) && b.surge <= 0) {
       b.vfl[i] = 0.08;
-      return helioDamage(b, bl, HELIO.chip);
+      return helioDamage(b, bl, diffChip(HELIO.chip)); // alter Weg × Stufe (js/diff.js)
     }
     clink(bl);
     return 1;

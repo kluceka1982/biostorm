@@ -38,7 +38,7 @@ BOSS_CFG.bastion = {
   restY: 160,
   sway: 170,
   hp: 260,
-  soloHp: 0.69,
+  soloHp: 0.55, // v0.6.37: allein × 0,8, Phil: Solo etwas zu schwer (vorher 0,69)
   pylonHp: 30,
   coreR: 40,
   ringIn: 100,
@@ -476,7 +476,7 @@ function bastHit(b, bl) {
       clink(bl);
       return 1;
     }
-    bastDamage(b, bl.d * (b.melt > 0 ? 1 : C.gapDamage), bl.o);
+    bastDamage(b, bl.d * (b.melt > 0 ? 1 : diffChip(C.gapDamage)), bl.o); // alter Weg × Stufe (js/diff.js)
     b.flash = 0.05;
     sfx('hit');
     pfxNet('bhit', bl.x, bl.y);

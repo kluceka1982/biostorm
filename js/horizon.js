@@ -392,7 +392,7 @@ function horLensDeflect(b, dt) {
     if (d > R0 || d < 1) continue;
     if (!s.lc && !(b.sg > 0)) {
       s.lc = 1;
-      horDamage(b, s.d * HOR.chip, s.o, 0);
+      horDamage(b, s.d * diffChip(HOR.chip), s.o, 0); // alter Weg × Stufe (js/diff.js)
       if (b.dying) return;
     }
     const k = (1 - d / R0) * (s.k == 'C' ? 0.4 : 1),

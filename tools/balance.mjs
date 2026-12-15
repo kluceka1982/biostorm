@@ -15,6 +15,7 @@
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
+//           --hard (zu zweit auf Koop Hart statt Koop Normal, js/diff.js; allein gilt immer Solo)
 // Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) und der Endbosse (z. B. js/cryo.js, js/helio.js) auslassen (nur alter Weg),
 //           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
@@ -82,6 +83,8 @@ function playInBrowser(cfg) {
   if (cfg.nocoop) window.BAST_BOT_OLD = 1;
   // Für Sektor- und Bossdateien, die ihre Bot-Haken selbst mitbringen (z. B. Mutterkern in js/mcore.js)
   window.BAL_NOCOOP = !!cfg.nocoop;
+  // Schwierigkeitsstufe (js/diff.js): --hard spielt zu zweit Koop Hart, sonst wählt diffPick nach Pilotenzahl
+  window.BAL_DIFF = cfg.n > 1 && cfg.hard ? 'hard' : '';
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {
@@ -598,11 +601,11 @@ for (const n of crews) {
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, nocoop: !!process.env.BAL_NOCOOP, noreso: !!process.env.BAL_NORESO }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, hard: args.includes('--hard'), nocoop: !!process.env.BAL_NOCOOP, noreso: !!process.env.BAL_NORESO }));
     await page.close();
   }
 
-  const crew = n == 1 ? 'solo' : 'zu zweit';
+  const crew = n == 1 ? 'solo' : args.includes('--hard') ? 'zu zweit (Koop Hart)' : 'zu zweit';
   const ok = results.filter(r => r.result == 'geschafft').length;
   console.log(`\n=== ${{ run: 'Ganzer Lauf', rush: 'Bossjagd', boss: 'Boss', mini: 'Mini-Boss' }[mode]} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
   for (const r of results) if (r.result != 'geschafft') console.log('  ' + r.result);

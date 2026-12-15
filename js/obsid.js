@@ -252,7 +252,7 @@ BOSS_EXT.obsid = {
       }
       // Geschlossene Maske: nur Splitter (der Weg ohne Zug)
       clink(bl);
-      obsDamage(b, bl.d * OBS.chip, bl.o, 0);
+      obsDamage(b, bl.d * diffChip(OBS.chip), bl.o, 0); // alter Weg × Stufe (js/diff.js)
       return 1;
     }
     if (Math.abs(bl.x - b.x) < OBS.bodyW && Math.abs(bl.y - b.y) < OBS.bodyH) {

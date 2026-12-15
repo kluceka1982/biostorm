@@ -30,6 +30,7 @@ function killP(p) {
   explode(p.x, p.y, 50, p.c, 1);
   sfx('down');
   p.lives--;
+  diffShareLoss(p); // Koop Hart: gemeinsamer Vorrat, der Partner verliert mit (js/diff.js)
   p.energy = 0;
   p.rapid = 0;
   // Abschuss kostet eine Kanonenstufe (Phil, 2026-12-09): Sie treibt als Pickup davon und kann zurückgeholt werden
@@ -87,14 +88,18 @@ const REVIVE_TIME = 2,
  */
 function updCapsule(p, dt) {
   if (G.n < 2 || G.phase == 'clear') return;
+  // Koop Hart: nur eine Rettung je Sektor (js/diff.js); danach treibt die Kapsel nur noch
+  const canRev = diffMayRevive();
   p.cy = Math.min(H - 70, p.cy + 14 * dt);
   p.cx = clamp(p.cx + Math.sin(tt * 0.8 + p.i) * 20 * dt, 40, W - 40);
   const mate = G.players[1 - p.i];
-  const near = alive(mate) && Math.hypot(mate.x - p.cx, mate.y - p.cy) < REVIVE_DIST;
+  const near = canRev && alive(mate) && Math.hypot(mate.x - p.cx, mate.y - p.cy) < REVIVE_DIST;
   p.rev = near ? p.rev + dt : Math.max(0, p.rev - dt * 0.5);
   if (p.rev < REVIVE_TIME) return;
   p.out = false;
-  p.lives = 1;
+  // Gemeinsame Leben (Koop Hart): zurück mit dem Vorrat des Partners, mindestens einem Leben
+  p.lives = diffK('shared') ? Math.max(1, mate.lives) : 1;
+  G.revUsed = (G.revUsed || 0) + 1;
   p.energy = 50;
   p.inv = 2.5;
   p.x = p.cx;

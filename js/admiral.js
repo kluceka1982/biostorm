@@ -38,7 +38,7 @@ BOSS_CFG.admiral = {
   restY: 150,
   sway: 110,
   hp: 700,
-  soloHp: 0.36, // allein dauert jedes Kreuzlicht länger (erst die Boje zünden)
+  soloHp: 0.29, // allein dauert jedes Kreuzlicht länger (erst die Boje zünden); v0.6.37: allein × 0,8, Phil: Solo etwas zu schwer (vorher 0,36)
   gunHp: 34,
   gunRespawn: 16,
   gunT: 2.6,
@@ -424,7 +424,7 @@ function admiralHit(b, bl) {
       clink(bl);
       return 1;
     }
-    const k = b.open > 0 ? 1 : admiralDuo() ? ADMIRAL.old.dmgDuo : ADMIRAL.old.dmgK;
+    const k = b.open > 0 ? 1 : diffChip(admiralDuo() ? ADMIRAL.old.dmgDuo : ADMIRAL.old.dmgK); // alter Weg × Stufe (js/diff.js)
     admiralDamage(b, bl.d * k, bl.o);
     b.flash = 0.05;
     b.hf = b.open > 0 ? 0.1 : 0.05;

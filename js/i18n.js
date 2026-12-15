@@ -1505,6 +1505,31 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Schwierigkeitsstufen (js/diff.js, ab v0.6.37)
+  'Drei Wege in den Schwarm': 'Three Paths into the Swarm',
+  'Wer allein fliegt, hat jetzt ein Ersatzschiff mehr im Hangar, und die zähesten Wächter geben früher nach.':
+    'Flying alone, you now have one more spare ship in the hangar, and the toughest guardians give way sooner.',
+  'Zu zweit wählt ihr eure Stufe vor dem Start. Koop Normal schickt dichtere Schwärme gegen eure doppelte Feuerkraft.':
+    'Together you pick your difficulty before launch. Co-op Normal sends denser swarms against your doubled firepower.',
+  'Koop Hart ist für eingespielte Paare: ein gemeinsamer Vorrat an Schiffen, nur eine Bergung je Sektor, ein einziges Continue, und ohne euer Zusammenspiel kratzen die Waffen kaum am Panzer der Bosse. Wer es übersteht, trägt eigene Abzeichen.':
+    'Co-op Hard is for pilots who fly as one: a shared pool of ships, a single rescue per sector, one continue only, and without teamwork your guns barely scratch the bosses\' armour. Survive it and you earn badges of your own.',
+  'Koop-Stufe': 'Co-op difficulty',
+  Hart: 'Hard',
+  Solo: 'Solo',
+  'Koop Normal': 'Co-op Normal',
+  'Koop Hart': 'Co-op Hard',
+  STUFE: 'DIFFICULTY',
+  'Bossjagd · Solo': 'Boss rush · Solo',
+  'Bossjagd · Koop Normal': 'Boss rush · Co-op Normal',
+  'Bossjagd · Koop Hart': 'Boss rush · Co-op Hard',
+  Feuertaufe: 'Baptism of Fire',
+  'Auf Koop Hart durchspielen': 'Beat the game on Co-op Hard',
+  Unzertrennlich: 'Inseparable',
+  'Auf Koop Hart ohne Continue durchspielen': 'Beat the game on Co-op Hard without a continue',
+  Blutsbund: 'Blood Pact',
+  'Die Bossjagd auf Koop Hart überstehen': 'Survive the Boss Rush on Co-op Hard',
+  Glutpakt: 'Ember Pact',
+  Blutmond: 'Blood Moon',
 };
 
 /** Übersetzung u in Großbuchstaben, wenn das Original s großgeschrieben war (Menüs). */

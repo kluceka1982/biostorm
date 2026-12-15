@@ -52,7 +52,7 @@ const PRISM = {
   st2: 0.6,
   st3: 0.25,
   surge: 1.5,
-  hp: 1.7,
+  hp: 1.45, // v0.6.37: allein × 0,85, Phil: Solo etwas zu schwer (vorher 1,7)
   duoHp: 4.2,
   ty: [0, 150, 150, 165],
   sway: [0, 170, 150, 110],

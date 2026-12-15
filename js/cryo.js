@@ -50,7 +50,7 @@ const CRYO = {
   sway: 110,
   swaySp: 0.2,
   hp: 750,
-  soloHp: 0.19,
+  soloHp: 0.15, // v0.6.37: allein × 0,8, Phil: Solo etwas zu schwer (vorher 0,19)
   st2: 0.6,
   st3: 0.2,
   surge: 1.6,
@@ -223,7 +223,7 @@ BOSS_EXT.cryo = {
     if (dc < CRYO.coreR) {
       // Geschlossener Panzer: Eis splittert, ein Hauch Schaden
       clink(bl);
-      cryoDamage(b, bl.d * CRYO.chip, bl.o);
+      cryoDamage(b, bl.d * diffChip(CRYO.chip), bl.o); // alter Weg × Stufe (js/diff.js)
       return 1;
     }
     // Schusskanal unter Nähten und Kern

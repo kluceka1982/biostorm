@@ -46,7 +46,7 @@ const WEAVER = {
   st2: 0.6,
   st3: 0.25,
   surge: 1.5,
-  hp: 2.2,
+  hp: 1.9, // v0.6.37: allein × 0,85, Phil: Solo etwas zu schwer (vorher 2,2)
   duoHp: 4.2,
   armor: 0.05,
   armorDuo: 0.04,

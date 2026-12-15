@@ -16,7 +16,8 @@ const SAVE_KEY = 'biostorm-save';
     tut Flugschule abgeschlossen. */
 function metaDefault() {
   return {
-    hs: { solo: [], coop: [], rush: [] },
+    hs: { solo: [], coop: [], hard: [], rush: [], rushCoop: [], rushHard: [] }, // je Stufe (js/diff.js), ab v0.6.37
+    coopHard: false, // gewählte Koop-Stufe im Titelmenü: false Koop Normal, true Koop Hart
     bonus: {},
     badges: {},
     bosses: {},
@@ -61,9 +62,23 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 const HS_MAX = 10,
   BONUS_HS_MAX = 5;
 /** Anzeigenamen der Lauf-Listen. */
-const HS_NAME = { solo: 'Ein Pilot', coop: 'Zwei Piloten', rush: 'Bossjagd' };
-/** Welche Liste gilt für den laufenden Lauf? */
-const hsKey = () => (G.mode == 'rush' ? 'rush' : G.n == 1 ? 'solo' : 'coop');
+const HS_NAME = {
+  solo: 'Ein Pilot',
+  coop: 'Koop Normal',
+  hard: 'Koop Hart',
+  rush: 'Bossjagd · Solo',
+  rushCoop: 'Bossjagd · Koop Normal',
+  rushHard: 'Bossjagd · Koop Hart'
+};
+/**
+ * Welche Liste gilt für den laufenden Lauf? Je Schwierigkeitsstufe getrennt (js/diff.js, Phil 2026-12-15).
+ * Die alte gemeinsame Bossjagd-Liste (bis v0.6.36 solo und zu zweit) läuft als "Bossjagd · Solo" weiter.
+ */
+function hsKey() {
+  const d = G.diff || (G.n == 1 ? 'solo' : 'duo');
+  if (G.mode == 'rush') return { solo: 'rush', duo: 'rushCoop', hard: 'rushHard' }[d];
+  return { solo: 'solo', duo: 'coop', hard: 'hard' }[d];
+}
 /** Bester Wert aller Lauf-Listen (für die Zeile im Titelbild). */
 const hsBest = () => Math.max(0, ...Object.values(META.hs).map(l => (l[0] ? l[0].s : 0)));
 
@@ -99,6 +114,11 @@ function metaRunEnd(win) {
     badgeGet('win');
     if (G.n == 1) badgeGet('solo');
     if (!G.contUsed) badgeGet('iron');
+    // Koop Hart (js/diff.js): eigene Abzeichen für Sieg, Sieg ohne Continue und die Bossjagd
+    if (diffHard()) {
+      badgeGet(G.mode == 'rush' ? 'hard_rush' : 'hard_win');
+      if (G.mode != 'rush' && !G.contUsed) badgeGet('hard_iron');
+    }
   }
   if (!G.final) return;
   const key = hsKey(),
@@ -210,7 +230,7 @@ function metaBonusEnd(bo) {
   if (G.noRank) return;
   // Liste anlegen, auch ohne Eintrag: das Minispiel gilt damit als gesehen (Bonus-Arcade, Abzeichen "Rundreise")
   const list = META.bonus[bo.id] || (META.bonus[bo.id] = []);
-  bo.rank = bo.cash <= 0 ? -1 : hsInsert(list, { s: bo.cash, m: bo.medal, n: META.tag, p: G.n, d: todayStr() }, BONUS_HS_MAX);
+  bo.rank = bo.cash <= 0 ? -1 : hsInsert(list, { s: bo.cash, m: bo.medal, n: META.tag, p: G.n, h: diffHard() ? 1 : 0, d: todayStr() }, BONUS_HS_MAX);
   if (Object.keys(BONUS_GAMES).every(id => META.bonus[id])) badgeGet('ball');
   metaSave();
 }
@@ -271,6 +291,10 @@ const BADGES = [
   { id: 'win', n: 'Schwarmbrecher', d: 'Das Spiel durchspielen' },
   { id: 'solo', n: 'Einzelkämpfer', d: 'Das Spiel allein durchspielen' },
   { id: 'iron', n: 'Eiserner Wille', d: 'Das Spiel ohne Continue durchspielen' },
+  // Koop Hart (js/diff.js, ab v0.6.37, Phil: eigene Hart-Abzeichen)
+  { id: 'hard_win', n: 'Feuertaufe', d: 'Auf Koop Hart durchspielen' },
+  { id: 'hard_iron', n: 'Unzertrennlich', d: 'Auf Koop Hart ohne Continue durchspielen' },
+  { id: 'hard_rush', n: 'Blutsbund', d: 'Die Bossjagd auf Koop Hart überstehen' },
   { id: 'loop', n: 'Zweite Welle', d: 'Einen Sektor im zweiten Durchgang säubern' }
 ];
 /** Abzeichen nach Kennung. */
@@ -558,6 +582,9 @@ const PAINTS = [
   { n: 'Lichtbogen', tint: '#ffe6f0', acc: '#fff4c8', need: 'handinhand' },
   // Koop-Manöver im Flug (js/coopfly.js): alle Manöver aller Sektoren einmal geschafft
   { n: 'Zwillingsstern', tint: '#d8f4ff', acc: '#9fe8ff', need: 'flyall' },
+  // Koop Hart (js/diff.js): Sieg bzw. Bossjagd auf der harten Stufe
+  { n: 'Glutpakt', tint: '#ffb8a8', acc: '#ff5a4a', need: 'hard_win' },
+  { n: 'Blutmond', tint: '#d8a8b8', acc: '#ff2860', need: 'hard_rush' },
   { n: 'Gespann', tint: '#ffe0c8', acc: '#7ff0e0', need: 'mini_all' },
   // Resonanz (js/reso.js): Gleichklang in allen Sektoren
   { n: 'Resonanz', tint: '#e6dcff', acc: '#b8a0ff', need: 'reso_all' }
@@ -658,7 +685,7 @@ const CONTINUES = 3;
  */
 function saveRun() {
   if (!G || G.noRank || (G.mode && G.mode != 'rush') || (NET && NET.role == 'guest')) return;
-  const keep = ['n', 'mode', 'cash', 'loop', 'tasks', 'conts', 'contUsed', 'golds', 'disc', 'bonusUsed', 'route', 'xtraNext'];
+  const keep = ['n', 'mode', 'diff', 'cash', 'loop', 'tasks', 'conts', 'contUsed', 'golds', 'disc', 'bonusUsed', 'route', 'xtraNext']; // diff: Stufe bleibt (js/diff.js)
   const s = { v: VERSION, level: G.level - 1, players: G.players, d: todayStr() };
   for (const k of keep) s[k] = G[k];
   try {
@@ -757,6 +784,7 @@ let XPILOTS = 1;
 const EXTRA_ITEMS = () => [
   // grp/ic: Gruppen und Icons der gegliederten Liste (groupList, js/titlemenu.js)
   { grp: 'Spielmodi', ic: 'two', n: 'Piloten', val: () => String(XPILOTS), a: () => (XPILOTS = 3 - XPILOTS) },
+  ...(XPILOTS > 1 ? [diffMenuItem('Spielmodi')] : []), // Koop-Stufe für Bossjagd und Bonus-Arcade (js/diff.js)
   { grp: 'Spielmodi', ic: 'star', n: 'Flugschule', a: () => startSchool(XPILOTS) },
   { grp: 'Spielmodi', ic: 'two', n: 'Koop-Training', a: () => startSchool(XPILOTS, 'coop') }, // js/school.js, allein mit Solo-Ersatz
   { grp: 'Spielmodi', ic: 'skull', n: 'Bossjagd', val: () => (modeOpen('rush') ? '' : '🔒'), a: () => lockedOr('rush', () => startRush(XPILOTS)) },
@@ -1113,7 +1141,7 @@ function hangarTip(name, need, open) {
 /** Reiter der offenen Übersicht. */
 function viewTabs() {
   if (XVIEW.kind == 'badges') return ['Abzeichen'];
-  return ['solo', 'coop', 'rush', ...Object.keys(BONUS_GAMES)];
+  return [...Object.keys(HS_NAME), ...Object.keys(BONUS_GAMES)];
 }
 /** Übersicht zeichnen: Bestenliste mit Reitern (Läufe und Minispiele) oder Abzeichen mit Freischaltungen. */
 function drawView() {
@@ -1157,7 +1185,7 @@ function drawView() {
       // Lauf: erreichter Sektor, Sieg, Continues · Minispiel: Medaille und Pilotenzahl
       const info = HS_NAME[tab]
         ? (e.w ? '★ ' : '') + tr('Sektor') + ' ' + e.lv + (e.c ? ' · ' + e.c + ' ' + tr('Continues') : '')
-        : (e.m >= 0 ? tr(MEDAL[e.m].n) + ' · ' : '') + e.p + 'P';
+        : (e.m >= 0 ? tr(MEDAL[e.m].n) + ' · ' : '') + e.p + 'P' + (e.h ? ' ' + tr('Hart') : '');
       txt(info, px + 390, y, 13, '#93a8b2', 'left', 600);
       // Geflogener Weg über die Sternenkarte: ein Punkt je Sektor in dessen Farbe (ab v0.4.1)
       String(e.r || '')
@@ -1217,6 +1245,7 @@ function joinPilot2(h) {
   p.y = H - 90;
   p.inv = 3;
   G.n = 2;
+  G.diff = 'duo'; // aus einem Solo-Lauf wird Koop Normal (js/diff.js); Hart nur, wenn zu zweit gestartet
   G.players.push(p);
   if (G.shop) {
     // Beim Händler bekommt der Neue eine eigene Spalte

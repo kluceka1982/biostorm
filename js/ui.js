@@ -396,9 +396,14 @@ function sideNet() {
   );
 }
 
-/** Lauf-Karte (nur im Flug): Route, Aufträge und online die Verbindung. Steht unten in der Leiste. */
+/** Schwierigkeitsstufe des Laufs (js/diff.js) als kleine Zeile in ihrer Farbe. */
+function sideDiff() {
+  const d = G.diff || (G.n > 1 ? 'duo' : 'solo');
+  return `<div class="sec"><span class="lab">${tr('STUFE')}</span><span style="color:${DIFF_COL[d]}">${tr(DIFF_NAME[d])}</span></div>`;
+}
+/** Lauf-Karte (nur im Flug): Stufe, Route, Aufträge und online die Verbindung. Steht unten in der Leiste. */
 function sideRun() {
-  return `<div class="card run">${sideRoute()}${sideTasks()}${sideNet()}</div>`;
+  return `<div class="card run">${sideDiff()}${sideRoute()}${sideTasks()}${sideNet()}</div>`;
 }
 
 /**

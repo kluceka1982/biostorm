@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.36';
+const VERSION = '0.6.37';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.36';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.37',
+    date: '2026-12-15',
+    title: 'Drei Wege in den Schwarm',
+    notes: [
+      'Wer allein fliegt, hat jetzt ein Ersatzschiff mehr im Hangar, und die zähesten Wächter geben früher nach.',
+      'Zu zweit wählt ihr eure Stufe vor dem Start. Koop Normal schickt dichtere Schwärme gegen eure doppelte Feuerkraft.',
+      'Koop Hart ist für eingespielte Paare: ein gemeinsamer Vorrat an Schiffen, nur eine Bergung je Sektor, ein einziges Continue, und ohne euer Zusammenspiel kratzen die Waffen kaum am Panzer der Bosse. Wer es übersteht, trägt eigene Abzeichen.'
+    ]
+  },
   {
     v: '0.6.36',
     date: '2026-12-15',
