@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.20';
+const VERSION = '0.6.21';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.20';
  */
 const CHANGELOG = [
   {
-    v: '0.6.20',
+    v: '0.6.21',
     date: '2026-12-15',
     title: 'Glühen und Abschrecken',
     notes: [
       'Der Ambossfürst lässt sich nicht mehr einfach in den Dampf locken. Heizt seinen Panzer, bis er weiß glüht, und sprengt genau dann ein Dampfventil an der Wand: Das glühende Eisen springt, und sein Kern liegt offen. Zu zweit schmiedet einer, der andere löscht. Allein glüht er länger nach, und ein Ladeschuss hält die Weißglut lange.',
       'Er kämpft in drei Phasen: Erst die Esse mit Funkenringen und Feuersäulen. Dann reißt er seine Hämmer los, schlägt nach euch und hinterlässt Glutpfützen. Zuletzt gießt er flüssiges Eisen in Rinnen über das Feld, nur eine Bahn bleibt frei.'
+    ]
+  },
+  {
+    v: '0.6.20',
+    date: '2026-12-15',
+    title: 'Kurzschluss im Zwinger',
+    notes: [
+      'Bastion-7 hängt jetzt an zwei Pylonen, deren Strahlen ihren Schildring speisen. Wer sich in einen Strahl wirft, lässt den Pylon glühen, und nur glühend lässt er sich zerschießen. Fallen beide kurz nacheinander, schmilzt der Kern frei und liegt offen für euer Feuer.',
+      'Sie kämpft in drei Phasen: Erst Belagerung mit Salven, dann Sperrfeuer aus Mörsern und einem Laserzaun mit nur einer Lücke. Zuletzt entfesselt sie sich, rückt näher und fegt mit einem Dauerstrahl über das Feld.'
     ]
   },
   {

@@ -1,4 +1,4 @@
-/* Biostorm · Ambossfürst (Endboss der Glutschmiede, LV 6), ab v0.6.20 "Härtebruch"
+/* Biostorm · Ambossfürst (Endboss der Glutschmiede, LV 6), ab v0.6.21 "Härtebruch"
 
    Vorher kannte er nur ein Muster (Ventil zerschießen, er schwenkt in den Dampf, kühlt ab, Kern offen) und wurde
    nicht stärker. Jetzt kämpft er in drei Phasen nach seiner Energie:
@@ -61,7 +61,7 @@ const ANVIL = {
   sway: 150,
   swaySp: [0, 0.5, 0.55, 0.62],
   hp: 240,
-  soloHp: 0.38,
+  soloHp: 0.31,
   st2: 0.6,
   st3: 0.25,
   surge: 1.6,
