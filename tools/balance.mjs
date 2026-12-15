@@ -69,6 +69,8 @@ function playInBrowser(cfg) {
   // Übliche Ausrüstung je Sektor für Boss/Mini-Boss allein: [Kanone, Flanke, Suchsporen] (aus ganzen Bot-Läufen)
   const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
 
+  // BAL_NOCOOP=1: auch der Leviathan (js/levi.js) wird nur auf dem alten Weg gespielt, ohne Würgegriff
+  if (cfg.nocoop) window.LEVI_BOT_OLD = 1;
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {
