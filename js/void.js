@@ -582,7 +582,7 @@ function drawTimeBubbles(ev) {
 
 /* ---------- Boss Horizontfresser: eigene Datei js/horizon.js (drei Phasen, Koop-Zug Brennpunkt, ab v0.6.23) ---------- */
 
-/* ---------- Bonus-Etappe Schleuderbahn (ab v0.6.29 neu) ----------
+/* ---------- Bonus-Etappe Schleuderbahn (ab v0.6.30 neu) ----------
    Schwerkraftbrunnen treiben von oben durchs Bild. Um jeden liegt eine goldene Umlaufbahn: Wer sie berührt, rastet
    ein und kreist sicher mit, Sternsplitter auf der Bahn sammeln sich dabei von selbst ein. Steuert man nach außen,
    lässt die Bahn los und schleudert das Schiff entlang der Bahn weiter; eine gepunktete Linie in Pilotenfarbe zeigt
@@ -871,7 +871,7 @@ BONUS_GAMES.sling = {
   name: 'Schleuderbahn',
   fire: false,
   dur: SLING.dur,
-  // Medaillen (v0.6.29): Messbot (tools/balance.mjs bonus sling, 12 Läufe) Ø 66 % solo (56–73 %), 69 % zu zweit
+  // Medaillen (v0.6.30): Messbot (tools/balance.mjs bonus sling, 12 Läufe) Ø 66 % solo (56–73 %), 69 % zu zweit
   // (57–87 %), beide im Mittel Silber; Gold nur mit vielen Sprüngen
   medal: [0.3, 0.55, 0.78],
   tilt: 0.55,

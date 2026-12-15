@@ -71,7 +71,10 @@ function playBonus(cfg) {
       if (['spore', 'chunk', 'mine', 'jet', 'flare', 'shard', 'rock'].includes(o.k))
         list.push([o.x + (o.vx || 0) * tz(o), o.y, o.k == 'spore' ? 44 : o.size * 0.8, tz(o)]);
       else if (o.k == 'spike') list.push([o.x, o.y, o.size * 0.55, tz(o)]);
-      else if (o.k == 'fake') list.push([o.x, o.y, STREAM_R, tz(o)]);
+      else if (o.k == 'fake') {
+        // Datenstrom: Fälschungen erkennt man erst am Zackenschatten, wenn sie zerfallen
+        if (1 - o.z / BONUS_Z > STREAM.decay) list.push([o.x, o.y, STREAM.fakeR, tz(o)]);
+      }
       else if (o.k == 'bolt') list.push(['col', o.x, 22, RING_BOLT_WARN - o.t]);
       else if (o.k == 'well') list.push([o.x, o.y, SLING.core + 12, 0]); // Kern (der Sog zieht nur zur Bahn, nie hinein)
     }
@@ -129,7 +132,12 @@ function playBonus(cfg) {
         mine = two ? cs.filter(o => o.who == p.i) : cs;
       return first(mine, o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]) || first(cs, o => [o.x, o.y]);
     }
-    if (id == 'stream') return first(it.filter(o => o.k == 'real'), o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]);
+    if (id == 'stream') {
+      // Zu zweit nimmt jeder bevorzugt die Pakete seiner Farbe (Prüfsumme), sonst das früheste erreichbare
+      const rs = it.filter(o => o.k == 'real'),
+        mine = two ? rs.filter(o => o.who == p.i) : rs;
+      return first(mine, o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]) || first(rs, o => [o.x, o.y]);
+    }
     if (id == 'spores') {
       const o = it.filter(o => o.k == 'orb').sort((a, b) => b.y - a.y)[0];
       return o ? [o.x + (two ? (p.i ? 30 : -30) : 0), o.y + 20] : null;

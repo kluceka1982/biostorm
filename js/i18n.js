@@ -1016,6 +1016,11 @@ const I18N = {
     'On the Slingshot every gravity well wears a golden orbit. Touch it and it sweeps you along, and the star shards on it fly to you on their own. Below you the floor sinks away like a funnel into the deep.',
   'Lenkt nach außen, und die Bahn schleudert euch los; eine Leuchtspur zeigt vorher, wohin. Wer so von Bahn zu Bahn springt, wird belohnt. Nur wer ohne Bahn in den glühenden Kern fliegt, gerät ins Trudeln. Zu zweit kreist ihr gegenläufig, dann zählt jeder Splitter mehr.':
     'Steer outward and the orbit flings you loose; a trail of light shows where beforehand. Leap from orbit to orbit like that and you are rewarded. Only those who fly into the glowing core without an orbit go spinning. Together, circle in opposite directions and every shard is worth more.',
+  Datenautobahn: 'Data Highway',
+  'Im Datenstrom rast ihr jetzt über eine Datenautobahn. Echte Pakete kommen als Züge auf einer Spur und werfen einen kräftigen Schatten; Fälschungen bleiben schattenlos und zerfallen erst im letzten Moment zu Splittern.':
+    'The Data Stream now races along a data highway. Real packets arrive as trains down a single lane and cast a heavy shadow; fakes stay shadowless and only shatter into splinters at the very last moment.',
+  'Zwischen euren Schiffen liegt eine Leitung: Fangt beide kurz nacheinander ein Paket eurer Farbe, schließt sich die Prüfsumme. Allein füllt ihr sie mit zwei eigenen Paketen.':
+    'A data link now runs between your ships: if you both catch a packet in your colour in quick succession, the checksum closes. Flying alone, two of your own packets fill it.',
   'Zeichen im Schacht': 'Signs in the Shaft',
   'Jede Bonus-Etappe beginnt jetzt mit einem Geisterschiff, das kurz vorfliegt, was zu tun ist. Gute Ziele zeigen schon beim Erscheinen ihre Landemarke am Boden, Gefahren einen roten Zackenschatten, und zu zweit leuchten eure Ziele in eurer Farbe.':
     'Every bonus stage now opens with a ghost ship that briefly flies what you have to do. Good targets show their landing mark on the floor the moment they appear, dangers cast a jagged red shadow, and when you fly together your targets glow in your own colour.',
