@@ -7,7 +7,7 @@
      Treibminen (piepen und blinken, dann zünden sie), Enterkapseln (zielen mit einer Warnlinie, dann Sturzflug)
    - Ereignis Stromausfall: Das Bild wird dunkel, nur die Schiffe tragen ein kleines Licht; Bergungsdrohnen kommen
    - Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js (Haken, Abrissbirne, Absturz; Tauziehen in js/coop.js)
-   - Boss Totenadmiral: ab v0.6.20 in js/admiral.js (drei Phasen, Koop-Zug Kreuzlicht). Hier bleiben nur die
+   - Boss Totenadmiral: ab v0.6.22 in js/admiral.js (drei Phasen, Koop-Zug Kreuzlicht). Hier bleiben nur die
      Dunkelheit im Bosskampf (above) und das zustandslose Wrackleben (drawAdmiralCables, drawAdmiralWreck).
    - Bonus-Etappe Bergung (BONUS_GAMES.salvage): Rettungskapseln einsammeln, Minen aus der Tiefe ausweichen
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js. */
@@ -361,7 +361,7 @@ function mineBlast(e) {
 
 /* Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js */
 
-/* ---------- Boss Totenadmiral: Logik ab v0.6.20 in js/admiral.js, hier nur das zustandslose Wrackleben ---------- */
+/* ---------- Boss Totenadmiral: Logik ab v0.6.22 in js/admiral.js, hier nur das zustandslose Wrackleben ---------- */
 
 /**
  * Baumelnde Kabel (ab v0.5.9, ändert keinen Zustand): hängen von den Enden der Spanten und vom Antennenmast

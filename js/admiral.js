@@ -1,4 +1,4 @@
-/* Biostorm · Totenadmiral, Endboss des Schiffsfriedhofs (LV 5), ab v0.6.20 "Kreuzlicht" (Phils Wahl 2026-12-15)
+/* Biostorm · Totenadmiral, Endboss des Schiffsfriedhofs (LV 5), ab v0.6.22 "Kreuzlicht" (Phils Wahl 2026-12-15)
    Vorher kannte er ein Muster: Ein Pilot trägt den Suchscheinwerfer (zu zweit Wechsel alle 15 s), zwei wandernde
    Schwachstellen nehmen nur im Licht Schaden, drei Geschütze und Breitseiten. Jetzt kämpft er in drei Phasen
    nach seiner Energie:
@@ -37,8 +37,8 @@
 BOSS_CFG.admiral = {
   restY: 150,
   sway: 110,
-  hp: 760,
-  soloHp: 0.33, // allein dauert jedes Kreuzlicht länger (erst die Boje zünden)
+  hp: 700,
+  soloHp: 0.36, // allein dauert jedes Kreuzlicht länger (erst die Boje zünden)
   gunHp: 34,
   gunRespawn: 16,
   gunT: 2.6,
