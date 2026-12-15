@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.34';
+const VERSION = '0.6.35';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.34';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.35',
+    date: '2026-12-15',
+    title: 'Lasso und Wrackbergung',
+    notes: [
+      'Im Sporenregen treiben leuchtende Schwärme herab. Fliegt einmal ganz um einen Schwarm, dann zieht sich das Lasso zu und alle Kugeln gehören euch. Wo Sporen aufschlagen, keimt Gift, und der Boden atmet im Herzschlag des Nests.',
+      'Im Trümmerfeld zerbricht das Wrack des Bosses über euch und schleudert Splitter in hohen Bögen heran. Allein fegt ihr die Reihe mit eurem Traktorschweif ab, zu zweit spannt ihr das Bergungsnetz quer darüber, doch zu weit auseinander reißt es.'
+    ]
+  },
   {
     v: '0.6.34',
     date: '2026-12-15',

@@ -1011,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Lasso und Wrackbergung': 'Lasso and Salvage',
+  'Im Sporenregen treiben leuchtende Schwärme herab. Fliegt einmal ganz um einen Schwarm, dann zieht sich das Lasso zu und alle Kugeln gehören euch. Wo Sporen aufschlagen, keimt Gift, und der Boden atmet im Herzschlag des Nests.':
+    'In Spore Rain, glowing swarms drift down. Fly one full circle around a swarm and the lasso snaps shut, every orb is yours. Where spores strike, poison sprouts, and the floor breathes with the heartbeat of the nest.',
+  'Im Trümmerfeld zerbricht das Wrack des Bosses über euch und schleudert Splitter in hohen Bögen heran. Allein fegt ihr die Reihe mit eurem Traktorschweif ab, zu zweit spannt ihr das Bergungsnetz quer darüber, doch zu weit auseinander reißt es.':
+    'In the Debris Field, the boss wreck breaks apart above you and hurls shards in high arcs. Alone, you sweep the row with your tractor tail; together, you stretch the salvage net across it, but pull too far apart and it snaps.',
   'Der Strom aus Glut': 'The River of Embers',
   'Der Glutlauf führt euch über einen glühenden Lavastrom, der sich durch die Schmiede windet. Nur über der Lava sammelt ihr Glut, doch dort heizt sich das Schiff auf. Eisblaue Kühlbecken treiben am Ufer heran: kurz eintauchen, bevor die Hülle aufglüht.':
     'Ember Run takes you over a glowing river of lava winding through the forge. Only above the lava do you gather embers, but there your hull heats up. Ice-blue cooling pools drift in along the bank: dip in before your plating starts to glow.',
