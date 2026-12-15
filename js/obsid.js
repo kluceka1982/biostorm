@@ -1,4 +1,4 @@
-/* Biostorm · Obsidiankoloss (Endboss der Vorläufergruft, LV 10), ab v0.6.25 "Faustfalle"
+/* Biostorm · Obsidiankoloss (Endboss der Vorläufergruft, LV 10), ab v0.6.26 "Faustfalle"
 
    Vorher kannte er nur ein Muster (vier Runensteine in gezeigter Folge treffen, dann war das Gesicht offen) und
    wurde nicht stärker. Jetzt kämpft er in drei Phasen nach seiner Energie:

@@ -664,6 +664,16 @@ Object.assign(SFX, {
     tone(98 * 2.76, t, 0.9, 'sine', 0.12, rev, 0, 0.002);
     tone(98 * 5.4, t, 0.4, 'sine', 0.05, o, 0, 0.002);
   },
+  /**
+   * Anstoß des Klöppels (Glockenwurm, ab v0.6.25): dumpfer Holzschlag auf Kristall, dazu ein aufsteigender
+   * Zweiklang, deutlich anders als der helle Abpraller (chime).
+   */
+  clapper: (t, o, rev) => {
+    noise(t, 0.04, 0.3, 'bandpass', 900, o);
+    tone(392, t, 0.5, 'sine', 0.22, rev, 0, 0.003);
+    tone(587, t + 0.06, 0.6, 'sine', 0.16, rev, 0, 0.003);
+    bell(1175, t + 0.06, 0.4, 0.06, rev);
+  },
   /** Sonar-Ping in der Stille: hoher, lang verhallender Ton mit leisem Echo. */
   echoPing: (t, o, rev) => {
     tone(1568, t, 0.9, 'sine', 0.16, rev, 0, 0.003);
@@ -687,6 +697,7 @@ Object.assign(SFX, {
 // Pegel gemessen wie in js/audio.js (lautestes 50-ms-Stück, Ziel etwa -14,5 dB)
 Object.assign(SFX_TRIM, {
   chime: 6, // häufig (jeder Abpraller), darum etwas leiser als die übrigen (~-16 dB)
+  clapper: 0,
   toll: -7.5, // tiefer Boss-Glockenschlag, darf etwas lauter bleiben (~-12 dB)
   echoPing: 2.5,
   shatter: 4,
