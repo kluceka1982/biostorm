@@ -1011,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Regatta im Sonnenwind': 'Regatta in the Solar Wind',
+  'Im Sonnenwind spannt jedes Schiff ein Segel aus Licht. Goldene Böen blähen es, und je voller es steht, desto mehr bringt jedes Lichttor der Regattabahn. Wer ein Tor verfehlt, verliert Wind, und der Sturm dreht ständig.':
+    'In the solar wind every ship unfurls a sail of light. Golden gusts swell it, and the fuller it stands, the more each light gate of the regatta course pays. Miss a gate and you lose wind, while the storm keeps turning.',
+  'Zu zweit segelt ihr im Windschatten: Wer dicht hinter dem anderen fliegt, füllt sein Segel von selbst.':
+    'Together you sail in each other\'s wake: whoever flies close behind the other fills their sail on its own.',
   'Schotts und Schützenketten': 'Bulkheads and Gunner Chains',
   'Die Schleusenflucht jagt euch dicht über dem Stationsboden durch einen Korridor. Eine Lichtbahn am Boden zeigt schon früh, wo die Lücke im nächsten Schott liegt, und die Schlösser glühen, sobald das Schott auftaucht: Brecht beide zugleich, und es fährt ganz auf. Zu zweit hat jeder sein Schloss in seiner Farbe.':
     'Airlock Escape hurls you down a corridor skimming the station floor. A strip of light on the deck shows early where the gap in the next bulkhead lies, and the locks glow the moment the bulkhead appears: break both at once and it slides wide open. Together, each of you owns a lock in your own colour.',

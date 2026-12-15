@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.31';
+const VERSION = '0.6.32';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.31';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.32',
+    date: '2026-12-15',
+    title: 'Regatta im Sonnenwind',
+    notes: [
+      'Im Sonnenwind spannt jedes Schiff ein Segel aus Licht. Goldene Böen blähen es, und je voller es steht, desto mehr bringt jedes Lichttor der Regattabahn. Wer ein Tor verfehlt, verliert Wind, und der Sturm dreht ständig.',
+      'Zu zweit segelt ihr im Windschatten: Wer dicht hinter dem anderen fliegt, füllt sein Segel von selbst.'
+    ]
+  },
   {
     v: '0.6.31',
     date: '2026-12-15',
