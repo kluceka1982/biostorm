@@ -15,7 +15,7 @@
      Innen fliegt man zäh wie durch Sirup; wer beim Zuschnappen noch drin ist, bekommt einen Schlag.
    - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Ab v0.6.15 steht sie
      samt Koop-Zug "Schattenwurf" und Solo-Ersatz "Felsschatten" in drei Phasen in js/moth.js.
-   - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Ab v0.6.23
+   - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Ab v0.6.24
      steht er mit drei Phasen und dem Koop-Zug "Spiegelbrand" in js/helio.js (Brennstrahl auf einen
      ausgerichteten Sonnenspiegel locken, der ihn ins Sonnenherz zurückwirft).
    - Bonus-Etappe Sonnenwind (BONUS_GAMES.solarwind)
@@ -60,7 +60,7 @@ const SUN_SPEW = { charge: 0.7, speed: 230, fuse: 1.1, shards: 5 };
 /** Segelmotte: so viele geschluckte Schüsse speit sie als Fächer zurück. */
 const SUN_SAIL_SWALLOW = 6;
 
-/* Heliarch (Endboss): Werte, Ablauf, Spiegelbrand und Optik stehen ab v0.6.23 in js/helio.js. */
+/* Heliarch (Endboss): Werte, Ablauf, Spiegelbrand und Optik stehen ab v0.6.24 in js/helio.js. */
 /* ---------- Wellenskript und Bauplan (eigene Einträge statt der geliehenen der Glutschmiede) ---------- */
 
 /**

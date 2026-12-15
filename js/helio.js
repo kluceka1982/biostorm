@@ -1,4 +1,4 @@
-/* Biostorm · Heliarch, Endboss der Sonnenkorona (LV 8), ab v0.6.23 "Spiegelbrand" (Phils Wahl 2026-12-15)
+/* Biostorm · Heliarch, Endboss der Sonnenkorona (LV 8), ab v0.6.24 "Spiegelbrand" (Phils Wahl 2026-12-15)
    Vorher kannte er ein Muster: einen der drei Saugrüssel zerschießen, dann lag das Sonnenherz offen, dazwischen ein
    Brennstrahl, der sich schneller drehte, als ein Schiff fliegen kann (in der Bossjagd zu zweit oft Game Over).
    Jetzt kämpft er in drei Phasen nach seiner Energie:
