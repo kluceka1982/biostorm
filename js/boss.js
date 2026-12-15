@@ -66,7 +66,7 @@ const BOSS_CFG = {
 };
 
 /**
- * Bosse in eigenen Dateien (Schwarmherz in js/heart.js, Kryokoloss in js/frost.js, Totenadmiral in js/grave.js).
+ * Bosse in eigenen Dateien (Schwarmherz in js/heart.js, Kryokoloss in js/cryo.js, Totenadmiral in js/grave.js).
  * BOSS_EXT[bk] = { mk(b), upd(b, dt), hit(b, bl), draw(b), targets(b, list)?, touch(b, p, hit)?, partDown(b, p)? };
  * ihre Werte stehen wie hier in BOSS_CFG[bk].
  */

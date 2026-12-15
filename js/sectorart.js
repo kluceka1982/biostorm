@@ -394,6 +394,18 @@ function buildIceSprites() {
     if (r > 0.97) return null;
     return Pt(artFacet(u, v, 7, 1.05, 0.2) * 10, RAMP.ice, { t: -1 });
   });
+  // Eisfaust (ab v0.6.17, js/cryo.js): wächst aus der Pranke und schlägt ins Feld. Facettenblock aus Raureif
+  // mit dunklen Fugen und drei Eiskrallen nach unten, Spitzen fast weiß.
+  SP.cryoFist = mkSpr(28, 30, (u, v) => {
+    let claw = 0;
+    for (const k of [-1, 0, 1]) claw = Math.max(claw, artShard(u, v, k * 0.42, 0.3, Math.PI / 2 + k * 0.25, 0.62 - Math.abs(k) * 0.12, 0.13, 20));
+    const blk = artFacet(u, v + 0.18, 6, 0.78, 0.4) * 40,
+      seam = Math.abs(vnoise(u * 4 + 3, v * 4 + 7) - 0.5) < 0.04;
+    return Un(
+      blk > 0 ? Pt(blk, seam ? RAMP.ice : RAMP.frost, { t: seam ? -2 : u < 0 ? 0 : -1 }) : null,
+      claw ? Pt(claw + 6, v > 0.62 ? RAMP.frost : RAMP.ice, { t: v > 0.7 ? 1 : 0 }) : null
+    );
+  });
 
   // Hindernisse (ab v0.5.25 Schwarzeis): Eisbrocken (klein und groß), Fracht im Eisblock, Schrankenglied
   SP.rockI = mkSpr(24, 24, rimeRock(1.3, 11));

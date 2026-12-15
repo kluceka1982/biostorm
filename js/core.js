@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.16';
+const VERSION = '0.6.17';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.16';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.17',
+    date: '2026-12-15',
+    title: 'Zangenhitze',
+    notes: [
+      'Der Kryokoloss trägt zwei Schmelznähte in seinem Eispanzer. Nur wenn beide zugleich glühen, platzt das Eis und sein Herz liegt offen. Zu zweit hält jeder seine Seite heiß. Allein brennt ein Ladeschuss eine Naht so tief an, dass ihr Zeit für die andere habt.',
+      'Er kämpft jetzt in drei Phasen: erst ein Wall aus Eiszapfen und Frostnetzen, dann reißt er sich Eisfäuste aus den Pranken und schmettert sie euch entgegen. Zuletzt rücken Eiswände heran, und sein Frostatem fegt quer über das Feld.'
+    ]
+  },
   {
     v: '0.6.16',
     date: '2026-12-14',

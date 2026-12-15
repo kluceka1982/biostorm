@@ -13,7 +13,7 @@
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
-// Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) auslassen (nur alter Weg),
+// Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) und des Kryokolosses (js/cryo.js) auslassen (nur alter Weg),
 //           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
@@ -149,8 +149,8 @@ function playInBrowser(cfg) {
     const b = G.boss;
     if (b && !b.dying) {
       const t = bossTargets(b);
-      if (b.k == 'cryo' && twoActive()) tx = b.x + (p.i ? 32 : -32); // dicht beieinander für den Verbundschuss
-      else if (b.k == 'admiral') {
+      if (b.k == 'cryo') return cryoBotGoal(p, cfg.nocoop); // Kryokoloss (js/cryo.js): Nähte, offen der Kern; BAL_NOCOOP=1 nur Kern
+      if (b.k == 'admiral') {
         // Totenadmiral: beide unter dieselbe Schwachstelle (der Bot kennt ihre Plätze, Menschen suchen mit dem Licht)
         const w = b.weak.slice().sort((a, c) => Math.abs(a.x - b.x) - Math.abs(c.x - b.x))[0];
         tx = w.x + (twoActive() ? (p.i == b.lamp ? 0 : p.i ? 24 : -24) : 0);
@@ -420,10 +420,9 @@ function playInBrowser(cfg) {
       const waitMate = pal && alive(pal) && !(pal.ro > 0) && pal.rs >= RESO.max * 0.75 && pal.rs < RESO.max;
       if (!waitMate) o.x = o.px = true;
     }
-    // Kryokoloss (js/frost.js): Panzer taut nur durch Hitze. Allein feuert der Bot in Stößen (1,1 s Pause, dann
-    // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
-    const bz = G.boss;
-    if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
+    // Kryokoloss (js/cryo.js): allein erst ein Ladeschuss auf eine Naht (Restglut), dann Dauerfeuer auf die andere
+    const cf = cryoBotFire(p, frame, cfg.nocoop);
+    if (cf !== null) o.f = cf;
     // Trugbild-Bastion allein: Ladeschuss zum Entlarven des Vielgesichtigen (js/holo.js)
     const hc = holoBotCharge(frame);
     if (hc !== null) o.f = hc;
