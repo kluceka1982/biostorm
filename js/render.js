@@ -456,8 +456,7 @@ function reticle(p, c) {
 /** Zeichnet den Boss: verteilt auf eine Funktion je Bosstyp, dazu Wut-Rauch für alle. */
 function drawBoss(b) {
   if (b.k == 'mother') drawMother(b);
-  else if (b.k == 'bastion') drawBastion(b);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Schwarmherz (js/heart.js), Leviathan (js/levi.js), Kryokoloss, Totenadmiral
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Schwarmherz (js/heart.js), Leviathan (js/levi.js), Bastion-7 (js/bastion.js), Kryokoloss, Totenadmiral
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
   if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
 }
@@ -875,50 +874,6 @@ function drawLeviGore(b, X, Y) {
       }
 }
 
-/** Bastion-7: Schienen, Pylone mit Energiestrahl, Rumpf, Linse, Schildring, Zielmarkierung. */
-function drawBastion(b) {
-  const C = BOSS_CFG.bastion,
-    fl = b.flash > 0 || rageBlink(b);
-  // Schienen an beiden Rändern (y 180 bis 620)
-  for (const s of [0, 1]) {
-    const x = lx(s ? W - C.railX : C.railX);
-    gxRect(x - 3, lx(180), 7, lx(440), '#1d2430');
-    for (let y = lx(180); y < lx(620); y += 6) gxRect(x - 3, y, 7, 1, '#3d4859');
-  }
-  for (const p of b.parts) {
-    if (p.alive) {
-      // Flackernder Energiestrahl vom Pylon zum Schild, solange er speist
-      if (b.shield && ((tt * 20) | 0) % 3) {
-        gxLine(lx(p.x) + 0.5, lx(p.y) + 0.5, lx(b.x) + 0.5, lx(b.y) + 0.5, 1, '#7fd8ff', 0.45);
-        gxGlowLine(lx(p.x), lx(p.y), lx(b.x), lx(b.y), 6, '#7fd8ff', 0.35);
-      }
-      spr(SP.pylon, p.x, p.y, { fl: p.flash > 0, sh: 5 });
-      gxGlow(lx(p.x), lx(p.y), 14, '#38e8ff', 0.45);
-    } else {
-      // Zerstörter Pylon: abgedunkelt, sprüht Funken
-      const s = SP.pylon,
-        X = lx(p.x) - (s.w >> 1),
-        Y = lx(p.y) - (s.h >> 1);
-      spr(s, p.x, p.y);
-      gxImg(s.sh, X, Y);
-      gxImg(s.sh, X, Y);
-      if (Math.random() < 0.3) {
-        const sx = snap(lx(p.x) + R(-5, 5)),
-          sy = snap(lx(p.y) + R(-8, 8));
-        gxRect(sx, sy, 1, 1, '#ffc24a');
-        gxGlow(sx, sy, 6, '#ffc24a', 0.6);
-      }
-    }
-  }
-  spr(SP.bossM, b.x, b.y, { sh: 12, fl });
-  drawBastionMech(b, lx(b.x), lx(b.y));
-  spr(SP.lens, b.x, b.y);
-  gxGlow(lx(b.x), lx(b.y), 20, '#ff3b30', 0.45 + 0.15 * Math.sin(tt * 5));
-  if (((tt * 6) | 0) % 3 == 0) gxRect(lx(b.x) - 1, lx(b.y) - 1, 3, 3, '#ffd0a0');
-  drawBastionShield(b, (C.ringIn + C.ringOut) / 4); // Ringradius in Welt-Pixeln
-  if (!b.dying) reticle(lockTarget(b), ((tt * 4) | 0) % 2 ? '#ff3b30' : '#ffb02e');
-}
-
 /**
  * Bewegte Teile der Bastion (ab v0.5.9, ändert keinen Zustand): rote Glut in den Lüftungsgittern, die im
  * Takt der Maschinen atmet, eine Blende aus dunklen Lamellen, die sich um die Linse dreht, das Radar auf dem
@@ -971,42 +926,6 @@ function drawBastionMech(b, X, Y) {
     const [x, y] = P(u, v);
     gxRect(snap(x) - 1, snap(y) - 1, 2, 1, '#ffb02e', 0.6 + 0.3 * Math.sin(tt * 4 + u * 20));
     gxGlow(x, y, 5, '#ff6a2a', 0.35);
-  }
-}
-
-/** Schildring aus feinen Pixeln mit heller Kante an der Lücke; ohne Schild nur verstreute Reste. */
-function drawBastionShield(b, rr) {
-  const cx = lx(b.x),
-    cy = lx(b.y),
-    gap = BOSS_CFG.bastion.gap,
-    q = 1 / PXS; // ein feines Pixel
-  if (!b.shield) {
-    for (let k = 0; k < 12; k++) {
-      const a = R(0, TAU);
-      gxRect(snap(cx + Math.cos(a) * rr), snap(cy + Math.sin(a) * rr), q, q, '#0f6680');
-    }
-    return;
-  }
-  for (let a = 0; a < TAU; a += 0.015) {
-    let r = a - b.spin;
-    r = Math.atan2(Math.sin(r), Math.cos(r));
-    if (Math.abs(r) < gap) continue;
-    const edge = Math.abs(r) < gap + 0.07;
-    gxRect(
-      snap(cx + Math.cos(a) * rr),
-      snap(cy + Math.sin(a) * rr),
-      2 * q,
-      2 * q,
-      edge ? '#ffffff' : ((a * 20 + tt * 12) | 0) % 3 ? '#2fb4d6' : '#9cf0ff'
-    );
-    if (!edge && ((a * 7) | 0) % 2 == 0)
-      gxRect(snap(cx + Math.cos(a) * (rr - 2)), snap(cy + Math.sin(a) * (rr - 2)), q, q, '#0f668088');
-  }
-  // Schild leuchtet als Ganzes leicht, die Kanten der Lücke hell
-  gxGlow(cx, cy, rr + 14, '#2fb4d6', 0.18);
-  for (const s of [-1, 1]) {
-    const a = b.spin + s * (gap + 0.03);
-    gxGlow(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 9, '#e0fbff', 0.7);
   }
 }
 

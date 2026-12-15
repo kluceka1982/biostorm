@@ -71,6 +71,8 @@ function playInBrowser(cfg) {
 
   // BAL_NOCOOP=1: auch der Leviathan (js/levi.js) wird nur auf dem alten Weg gespielt, ohne Würgegriff
   if (cfg.nocoop) window.LEVI_BOT_OLD = 1;
+  // … und Bastion-7 (js/bastion.js) nur durch die Lücke im Schildring, ohne Kurzschluss
+  if (cfg.nocoop) window.BAST_BOT_OLD = 1;
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {

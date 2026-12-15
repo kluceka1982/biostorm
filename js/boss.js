@@ -1,4 +1,4 @@
-/* Biostorm · Endbosse mit Taktik-Phasen: Mutterkern, Leviathan, Bastion-7, Schwarmherz
+/* Biostorm · Endbosse mit Taktik-Phasen: Mutterkern und Schwarmherz-Helfer; Leviathan (js/levi.js) und Bastion-7 (js/bastion.js) in eigenen Dateien
 
    Grundidee: Kein Boss fällt durch reines Dauerfeuer. Jeder hat eine Schwachstelle, die erst durch
    eine Taktik frei wird (Nährstränge kappen, Kiemen zerstören, Pylone zerstören, Kühlschläuche kappen). Zu zweit lassen
@@ -31,22 +31,7 @@ const BOSS_CFG = {
   // Mutterkern solo mit 0,55: ein Pilot kappt alle vier Stränge an beiden Wänden allein und hat den Laserblick
   // immer auf sich (Bot-Test: solo dreimal so lang wie zu zweit, bei den anderen Bossen etwa 1,5-mal)
   mother: { restY: 150, sway: 120, hp: 180, veinHp: 22, soloHp: 0.55, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
-  bastion: {
-    restY: 160,
-    sway: 170,
-    hp: 340,
-    pylonHp: 38,
-    pylonRespawn: 12,
-    downTime: 8,
-    coreR: 40,
-    ringIn: 100, // Innen- und Außenradius des Schildrings
-    ringOut: 132,
-    gap: 0.55, // halbe Lückenbreite im Schildring (Bogenmaß)
-    gapDamage: 0.12, // Schaden durch die Lücke bei aktivem Schild (Anteil)
-    hullW: 100, // halbe Rumpfbreite und -höhe (gepanzert)
-    hullH: 76,
-    railX: 70 // Abstand der Pylon-Schienen vom Rand
-  },
+  // Bastion-7: Werte in js/bastion.js (BOSS_CFG.bastion, ab v0.6.19)
   // Leviathan: Werte in js/levi.js (BOSS_CFG.levi, ab v0.6.17)
   // Schwarmherz: Werte in js/heart.js (BOSS_CFG.heart)
 };
@@ -124,7 +109,6 @@ const inShotLane = (bl, cx, cy, r) => Math.abs(bl.x - cx) < r && bl.y > cy;
 function bossTargets(b) {
   const t = b.parts.filter(p => p.alive && !p.shut);
   if (b.k == 'mother' && b.open > 0) t.push({ x: b.x, y: b.y + BOSS_CFG.mother.eyeDy });
-  if (b.k == 'bastion' && !b.shield) t.push(b);
   if (b.halves) b.halves.forEach(h => h.alive && t.push(h));
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].targets) BOSS_EXT[b.k].targets(b, t);
   return t;
@@ -185,7 +169,6 @@ function mkBossBody() {
     bt: 0
   };
   if (k == 'mother') mkMother(b);
-  if (k == 'bastion') mkBastion(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
   return b;
 }
@@ -214,7 +197,6 @@ function updBoss(dt) {
     return;
   }
   if (b.k == 'mother') updMother(b, dt);
-  else if (b.k == 'bastion') updBastion(b, dt);
   else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Schwarmherz, Kryokoloss, Totenadmiral
 
   // Doppelspirale aus der Mitte (wird vom Schwarmherz ausgelöst)
@@ -461,140 +443,7 @@ function hitMother(b, bl) {
 
 /* ---------- 4b. Leviathan: eigene Datei js/levi.js (drei Phasen und Würgegriff, ab v0.6.17) ---------- */
 
-/* ---------- 4c. Bastion-7 (Sektor 3, Militärstation) ----------
-   Ein rotierender Schildring mit einer Lücke schützt den Kern. Zwei Reaktor-Pylone fahren auf Schienen
-   an den Rändern und speisen den Schild. Beide zerstört: Schild 8 s (solo 13 s) aus. Ein einzelner
-   zerstörter Pylon lädt sich nach 12 s neu, beide müssen also kurz nacheinander fallen.
-   Koop: Bastion-7 markiert immer einen Spieler als Ziel und feuert Salven auf ihn, der andere hat Ruhe. */
-
-/** Bastion-7 anlegen: Lebensenergie, Schild an, zwei Pylone auf den Schienen. */
-function mkBastion(b) {
-  const C = BOSS_CFG.bastion;
-  b.hp = b.max = C.hp * b.hk;
-  b.r = C.coreR;
-  b.shield = 1;
-  b.down = 0;
-  b.parts = [0, 1].map(i => ({
-    k: 'pylon',
-    x: i ? W - C.railX : C.railX,
-    y: 300,
-    r: 22,
-    hp: C.pylonHp * b.hk,
-    max: C.pylonHp * b.hk,
-    alive: 1,
-    i,
-    ph: i * Math.PI, // Gegenphase: ein Pylon oben, einer unten
-    fire: R(1, 2),
-    re: 0, // Zeit bis zum Neuladen nach der Zerstörung
-    flash: 0
-  }));
-}
-
-/** Bastion-7 pro Frame: Pylone fahren und schießen, Schild an/aus, Zielmarkierung, Salven. */
-function updBastion(b, dt) {
-  const C = BOSS_CFG.bastion;
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.4);
-  b.spin += dt * (b.rage ? 1.7 : 1.15);
-  for (const p of b.parts) {
-    if (p.alive) {
-      p.y = 400 + 190 * Math.sin(b.t * 0.55 + p.ph); // fahren auf der Schiene zwischen y 210 und 590
-      p.fire -= dt;
-      if (p.fire <= 0) {
-        p.fire = (R(1.5, 2.5) / Math.min(1.6, G.D)) * rageK(b);
-        aim(p, 0);
-      }
-    } else if (b.shield) {
-      p.re -= dt;
-      if (p.re <= 0) {
-        p.alive = 1;
-        p.hp = p.max;
-        sfx('shieldUp');
-      }
-    }
-  }
-  if (!b.shield) {
-    b.down -= dt;
-    gauge(b, b.down);
-    if (b.down <= 0) {
-      b.shield = 1;
-      b.parts.forEach(p => {
-        p.alive = 1;
-        p.hp = p.max;
-      });
-      sfx('shieldUp');
-    }
-  } else {
-    if (b.parts.every(p => !p.alive)) {
-      b.shield = 0;
-      b.down = C.downTime * b.tw;
-      addShake(4);
-      sfx('shieldDown');
-      pfxNet('burst', b.x, b.y, 2, '#7fd8ff');
-    }
-  }
-  checkRage(b);
-
-  // Zielmarkierung wechselt alle 4 s zum anderen Spieler
-  b.lockT -= dt;
-  if (b.lockT <= 0) {
-    b.lockT = 4;
-    nextLock(b);
-    sfx('lock');
-  }
-  b.atk -= dt;
-  if (b.atk <= 0) {
-    b.atk = (b.solo ? 1.6 : 1.15) * rageK(b);
-    b.burst = b.rage ? 5 : 3;
-    b.bt = 0;
-    if (b.shield && Math.random() < 0.35) ring(b.x, b.y, b.rage ? 14 : 10, 110, b.t);
-  }
-  // Salve auf den markierten Spieler, Schuss für Schuss
-  if (b.burst > 0) {
-    b.bt -= dt;
-    if (b.bt <= 0) {
-      b.bt = 0.13;
-      b.burst--;
-      const t = lockTarget(b);
-      eShot(b.x, b.y + 44, Math.atan2(t.y - b.y - 44, t.x - b.x), ebs() + 80);
-    }
-  }
-}
-
-/** Treffer auf Bastion-7: Schildring (Lücke lässt durch), gepanzerter Rumpf, Kern. */
-function hitBastion(b, bl) {
-  const C = BOSS_CFG.bastion,
-    d = Math.hypot(bl.x - b.x, bl.y - b.y);
-  // Schildring: nur durch die Lücke kommt man hindurch. Merken, ob der Schuss sie passiert hat.
-  if (b.shield && d > C.ringIn && d < C.ringOut) {
-    let r = Math.atan2(bl.y - b.y, bl.x - b.x) - b.spin;
-    r = Math.atan2(Math.sin(r), Math.cos(r)); // Winkelabstand zur Lückenmitte, auf -π..π
-    if (Math.abs(r) > C.gap) {
-      clink(bl);
-      return 1;
-    }
-    bl.gap = 1;
-  }
-  if (d < b.r + 4) {
-    // Bei aktivem Schild nur Schüsse durch die Lücke, und die mit verringertem Schaden
-    if (b.shield && !bl.gap) {
-      clink(bl);
-      return 1;
-    }
-    b.hp -= bl.d * (b.shield ? C.gapDamage : 1);
-    b.flash = 0.05;
-    sfx('hit');
-    pfxNet('bhit', bl.x, bl.y);
-    if (b.hp <= 0) bossDie(b, bl.o);
-    return 1;
-  }
-  // Gepanzerter Rumpf, außer im Schusskanal direkt unter dem Kern
-  const inHull = d < C.hullW + 4 && Math.abs(bl.x - b.x) < C.hullW && Math.abs(bl.y - b.y) < C.hullH;
-  if (inHull && !inShotLane(bl, b.x, b.y, b.r)) {
-    clink(bl);
-    return 1;
-  }
-  return 0;
-}
+/* ---------- 4c. Bastion-7: eigene Datei js/bastion.js (drei Phasen, ab v0.6.19) ---------- */
 
 /* ---------- 4d. Schwarmherz: eigene Datei js/heart.js (drei Phasen, ab v0.4.10) ---------- */
 
@@ -625,7 +474,6 @@ function bossHit(b, bl) {
     return 1;
   }
   if (b.k == 'mother') return hitMother(b, bl);
-  if (b.k == 'bastion') return hitBastion(b, bl);
   if (BOSS_EXT[b.k]) return BOSS_EXT[b.k].hit(b, bl);
   return 0;
 }
@@ -638,7 +486,6 @@ function destroyPart(b, p, by) {
   addShake(3);
   sfx('node');
   if (by) by.score += 500; // Gasblasen-Treffer haben nicht immer einen Schützen
-  if (p.k == 'pylon') p.re = BOSS_CFG.bastion.pylonRespawn * b.tw;
   if (p.k == 'gill') p.re = BOSS_CFG.levi.regrow * b.tw;
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].partDown) BOSS_EXT[b.k].partDown(b, p, by);
 }
@@ -648,5 +495,5 @@ function bossTouch(b, p) {
   const hit = (x, y, r) => (x - p.x) ** 2 + (y - p.y) ** 2 < (r + 9) ** 2;
   if (b.halves) return b.halves.some(h => h.alive && hit(h.x, h.y, BOSS_CFG.heart.halfR - 4));
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].touch) return BOSS_EXT[b.k].touch(b, p, hit);
-  return hit(b.x, b.y, b.k == 'bastion' ? 72 : b.r - 6);
+  return hit(b.x, b.y, b.r - 6);
 }
