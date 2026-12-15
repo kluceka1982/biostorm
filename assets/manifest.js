@@ -628,6 +628,7 @@ window.BIOSTORM_ASSETS = {
     flutter: 'sfx/flutter.wav',
     chime: 'sfx/chime.wav',
     toll: 'sfx/toll.wav',
+    clapper: 'sfx/clapper.wav',
     echoPing: 'sfx/echoPing.wav',
     shatter: 'sfx/shatter.wav',
     echoTone0: 'sfx/echoTone0.wav',

@@ -1,4 +1,4 @@
-/* Biostorm · Der Vielgesichtige, Endboss der Trugbild-Bastion (LV 11), ab v0.6.25 "Schattenpeilung" (Phils Wahl 2026-12-15)
+/* Biostorm · Der Vielgesichtige, Endboss der Trugbild-Bastion (LV 11), ab v0.6.26 "Schattenpeilung" (Phils Wahl 2026-12-15)
    Vorher stand er in js/holo.js: Er teilte sich in drei Körper, das Auge des echten nahm aber immer vollen Schaden,
    die Kreuzpeilung war nur eine Abkürzung (Bot ohne Zug gleich schnell). Jetzt gilt die Regel des Sektors ganz:
    Nur Echtes wirft einen Schatten, und nur Entlarvtes lässt sich verwunden.

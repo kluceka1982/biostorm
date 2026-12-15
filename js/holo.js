@@ -15,7 +15,7 @@
      Gegner bekommt ein Trugbild auf der anderen Seite
    - Mini-Boss Spiegelwächter: steht ab v0.6.14 in einer eigenen Datei (js/prism.js, drei Phasen, Koop-Zug
      "Kreuzfeuer" auf zwei Facettenlinsen)
-   - Boss Der Vielgesichtige: steht ab v0.6.25 in einer eigenen Datei (js/mirage.js, drei Phasen, Koop-Zug
+   - Boss Der Vielgesichtige: steht ab v0.6.26 in einer eigenen Datei (js/mirage.js, drei Phasen, Koop-Zug
      "Schattenpeilung"); hier bleiben seine Optik (drawMirageExtras), die Boss-Bühne und die Peilstrahlen.
    - Koop-Manöver im Flug (FLY_MECH.holo): Kreuzpeilung entlarvt Trugbilder und Spiegelschiffe, im Spiegelsaal
      bricht spiegelbildliches Fliegen den Spiegel (allein: genau auf der Spiegelachse fliegen)
@@ -62,7 +62,7 @@ const HOLO_PROJ = { every: 2.6, max: 3 };
 const HOLO_SCAN = { len: 430, half: 0.2, lock: 0.3, cd: 1.6 };
 /** Spiegelsaal: so lange (s) spiegelbildlich fliegen bricht den Spiegel; Credits je zerfallenem Trugbild. */
 const HOLO_MIRROR = { hold: 1.2, coin: 5, tol: 42 };
-// Der Vielgesichtige (Endboss, BOSS_CFG.mirage/MIRAGE) steht ab v0.6.25 in js/mirage.js ("Schattenpeilung").
+// Der Vielgesichtige (Endboss, BOSS_CFG.mirage/MIRAGE) steht ab v0.6.26 in js/mirage.js ("Schattenpeilung").
 
 /* Farben und Material des Themas in den gemeinsamen Tabellen (Abschuss, Kapseln, Felsen, Partikel) */
 KILL_COL.holo = '#ff5ad8';

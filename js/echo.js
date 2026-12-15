@@ -13,9 +13,8 @@
    - zweites Ereignis Stille (über EV2 in js/events.js gestartet): Die Musik bricht ab, nur die Sonarringe zeigen die Grotte
    - Mini-Boss Kristallweber (ab v0.6.14 eigene Datei js/weaver.js): Spinne an klingenden Fäden, drei Phasen
      (Pendeln, Netz, Abseilen), Koop-Zug Stimmgabel. Seine Querfäden liegen hier in G.ech.threads (WEB).
-   - Boss Glockenwurm "Der singende Abgrund": Riesenwurm um eine Kristallglocke. Sein Lied schickt Ringwellen; in den
-     Pausen leuchten Risse in der Glocke. Die Schulterrisse erreicht man nur von der Seite (über Bande), sie zählen doppelt.
-     Zu zweit gleichzeitig getroffen = Gleichklang (doppelter Schaden). Passt zum geplanten Resonanz-Move.
+   - Boss Glockenwurm "Der singende Abgrund" (ab v0.6.25 eigene Datei js/bell.js): Riesenwurm um eine Kristallglocke,
+     drei Phasen (Läuten, Kanon, Totenglocke), Koop-Zug Klöppelschlag. Seine Ringwellen laufen hier über echoWaveAdd.
    - Koop-Manöver (js/coopfly.js, FLY_MECH.echo): Klangdruse (beide Sonarringe erreichen sie im selben Moment, sie
      zerspringt und reißt Gegner und Kugeln mit) und Echopaar (in der Stille markiert der Schnittpunkt beider Ringe
      Gegner, die dann mehr Schaden nehmen)
@@ -27,7 +26,7 @@
    darum nach js/coopfly.js. Sprites, Hintergründe, Musik und Klänge stehen in js/echoart.js. Der Zustand der Grotte
    (Sonar, Ringwellen, Fäden, Druse) liegt in G.ech und geht mit jedem Schnappschuss an den Gast.
    Globale Namen beginnen mit echo/ECHO_ (Achtung: echoSide in js/game.js und echoBack/echoOut in js/audio.js sind
-   etwas anderes), bell/BELL_ (Glockenwurm); weaver/WEAVER_ gehört js/weaver.js. */
+   etwas anderes); bell/BELL_ gehört js/bell.js (Glockenwurm), weaver/WEAVER_ js/weaver.js. */
 
 /* ---------- Werte ---------- */
 
@@ -79,48 +78,6 @@ const WEB = { warn: 0.9, live: 2.2, gap: 150, dmg: 22, every: 8, max: 1 };
 /* Koop-Manöver im Flug (js/coopfly.js): Klangdruse und Echopaar */
 FLY_MECH.echo = ['chord', 'pair'];
 FLY_ALL.push(...FLY_MECH.echo);
-
-/**
- * Glockenwurm: restY Ruhehöhe, hp/soloHp Energie, bodyR Glocke, singT Dauer des Liedes (s), restT Pause mit leuchtenden
- * Rissen (solo × tw), tollEvery Schläge zwischen zwei Glockentönen (Wut: jeder Schlag), Ringwellen (Tempo, Reichweite,
- * Schaden), Wurmwindungen (Halbachsen, Lage unter der Glocke im Lied und in der Pause, Zahl, Anteil des Kreises,
- * Trefferradius, Drehung), Risse (Radius, Lage, Faktor der Schulterrisse), Gleichklang (Fenster, Faktor),
- * Schallstrahl (Vorwarnung, Dauer, halbe Breite, Schaden).
- */
-BOSS_CFG.bell = {
-  restY: 140,
-  hp: 240,
-  soloHp: 0.7,
-  bodyR: 66,
-  singT: 3.8,
-  restT: 3.8,
-  tollEvery: 2,
-  waveV: 140,
-  waveMax: 560,
-  waveDmg: 12,
-  coilRX: 108,
-  coilRY: 34,
-  coilSing: 40, // Windungen hängen im Lied tief vor der Glocke ...
-  coilRest: -14, // ... und ziehen sich in der Pause hinter die Glocke zurück (die Risse liegen frei)
-  coilN: 12,
-  coilSpan: 0.72,
-  segR: 13,
-  spinSing: 1.6,
-  spinRest: 0.5,
-  crackR: 14,
-  cracks: [
-    [-46, -8],
-    [0, 68],
-    [46, -8]
-  ],
-  shoulderK: 2,
-  gleichWin: 0.15,
-  gleichK: 2,
-  beamWarn: 0.85,
-  beamT: 0.5,
-  beamW: 16,
-  beamDmg: 26
-};
 
 /* Farben und Material des Themas in den gemeinsamen Tabellen (Abschuss, Kapseln, Felsen, Partikel) */
 KILL_COL.echo = '#d8b8ff';
@@ -325,9 +282,23 @@ function echoMarks(dt) {
 
 /* ---------- Ringwellen (Stimmgabeltürme, Glockenwurm) ---------- */
 
-/** Neue Ringwelle von (x, y): Tempo v, Reichweite max, Schaden dmg; trifft jedes Schiff höchstens einmal. */
-function echoWaveAdd(x, y, v, max, dmg) {
-  G.ech.waves.push({ x, y, r: 8, v, max, dmg, hit: [0, 0] });
+/**
+ * Neue Ringwelle von (x, y): Tempo v, Reichweite max, Schaden dmg; trifft jedes Schiff höchstens einmal.
+ * Wahlweise mit Lücke (ab v0.6.25, Glockenwurm): ga Winkel der Lückenmitte, gw halbe Breite der Lücke (rad).
+ */
+function echoWaveAdd(x, y, v, max, dmg, ga, gw) {
+  const w = { x, y, r: 8, v, max, dmg, hit: [0, 0] };
+  if (gw) Object.assign(w, { ga, gw });
+  G.ech.waves.push(w);
+  return w;
+}
+
+/** Liegt der Punkt (x, y) in der Lücke der Ringwelle w? (Wellen ohne Lücke: nie) */
+function echoInGap(w, x, y) {
+  if (!w.gw) return false;
+  let d = Math.atan2(y - w.y, x - w.x) - w.ga;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return Math.abs(d) < w.gw;
 }
 
 /** Ringwellen wachsen; im lauten Teil des Takts trifft ihre Front jedes Schiff, das darin steht. */
@@ -338,7 +309,7 @@ function echoWaves(dt) {
     w.r += w.v * dt;
     if (!loud) continue;
     for (const p of G.players)
-      if (alive(p) && !w.hit[p.i] && Math.abs(Math.hypot(p.x - w.x, p.y - w.y) - w.r) < FORK.band) {
+      if (alive(p) && !w.hit[p.i] && Math.abs(Math.hypot(p.x - w.x, p.y - w.y) - w.r) < FORK.band && !echoInGap(w, p.x, p.y)) {
         w.hit[p.i] = 1;
         hurt(p, w.dmg);
       }
@@ -418,26 +389,16 @@ function echoChordBurst(D, by, duo) {
 
 SEC_EXT.push({
   /**
-   * Ziel für den Balance-Bot (tools/balance.mjs): beim Glockenwurm in der Pause unter den Riss im Mund (die Schulterrisse
-   * erreicht man nur über Bande), zu zweit leicht versetzt, damit beide fast gleichzeitig treffen (Gleichklang).
-   */
-  botGoal(p) {
-    const b = G.boss;
-    if (PAL.th != 'echo' || !b || b.k != 'bell' || b.dying || b.ph != 'rest') return null;
-    return [b.x + (twoActive() ? (p.i ? 10 : -10) : 0), H - 90];
-  },
-
-  /**
    * Gefahren der Grotte für den Balance-Bot, die keine Kugeln sind: Ringwellen (nur, wenn sie den Punkt im lauten
-   * Halbtakt erreichen, der Bot hört den Takt), gespannte Kristallfäden außerhalb der Lücke, Bahnen des Resonanzbebens,
-   * Schallstrahl des Glockenwurms.
+   * Halbtakt erreichen, der Bot hört den Takt), gespannte Kristallfäden außerhalb der Lücke, Bahnen des Resonanzbebens.
+   * Die Gefahren des Glockenwurms bringt js/bell.js selbst mit.
    */
   botDanger(x, y) {
     const S = G.ech;
     if (!S || PAL.th != 'echo') return 0;
     let d = 0;
     for (const w of S.waves) {
-      if (!w.dmg) continue;
+      if (!w.dmg || echoInGap(w, x, y)) continue;
       const dist = Math.hypot(x - w.x, y - w.y);
       for (let t = 0; t <= 0.4; t += 0.05)
         if (Math.abs(dist - (w.r + w.v * t)) < FORK.band + 10 && (S.clock + t) % ECHO_BEAT < ECHO_BEAT * 0.5)
@@ -448,13 +409,6 @@ SEC_EXT.push({
     const ev = G.ev;
     if (ev && ev.k == 'reso')
       for (const L of ev.lanes) if (L.t < ECHO_QUAKE.warn + 1 && Math.abs(x - L.x) < ECHO_QUAKE.lane / 2 + 16) d += 1e5;
-    const b = G.boss;
-    if (b && b.k == 'bell' && b.sb) {
-      const dx = Math.cos(b.sb.a),
-        dy = Math.sin(b.sb.a),
-        s = (x - b.sb.x) * dx + (y - b.sb.y) * dy;
-      if (s > 0 && Math.abs((x - b.sb.x) * dy - (y - b.sb.y) * dx) < BOSS_CFG.bell.beamW + 30) d += 4e5;
-    }
     return d;
   },
 
@@ -762,13 +716,15 @@ function updStill(ev, dt) {
 
 /* ---------- Zeichnen ---------- */
 
-/** Ring aus kurzen Linien um (x, y) mit Radius r (Spielpixel); dash = gestrichelt (leiser Teil der Welle). */
-function echoArc(x, y, r, col, a, w = 1, dash) {
+/** Ring aus kurzen Linien um (x, y) mit Radius r (Spielpixel); dash = gestrichelt (leiser Teil der Welle), ga/gw Lücke. */
+function echoArc(x, y, r, col, a, w = 1, dash, ga = 0, gw = 0) {
   const n = clamp(Math.round(r * 0.5), 20, 90);
   for (let k = 0; k < n; k++) {
     if (dash && k % 2) continue;
     const a0 = (k / n) * TAU,
       a1 = ((k + 1) / n) * TAU;
+    // Lücke (Ringwellen des Glockenwurms): Stücke in der Lücke auslassen
+    if (gw && Math.abs(Math.atan2(Math.sin((a0 + a1) / 2 - ga), Math.cos((a0 + a1) / 2 - ga))) < gw) continue;
     gxLine(x + Math.cos(a0) * r, y + Math.sin(a0) * r, x + Math.cos(a1) * r, y + Math.sin(a1) * r, w, col, a);
   }
 }
@@ -827,10 +783,12 @@ function drawEchoWaves(S) {
       echoArc(x, y, r, '#ffffff', 0.8 * k, 1.5);
       continue;
     }
+    const ga = w.ga || 0,
+      gw = w.gw || 0;
     if (loud) {
-      echoArc(x, y, r, '#ff8af0', 0.9 * k, 2);
-      echoArc(x, y, r - 1.5, '#ffd8f8', 0.5 * k, 1);
-    } else echoArc(x, y, r, '#c89aff', 0.35 * k, 1, true);
+      echoArc(x, y, r, '#ff8af0', 0.9 * k, 2, false, ga, gw);
+      echoArc(x, y, r - 1.5, '#ffd8f8', 0.5 * k, 1, false, ga, gw);
+    } else echoArc(x, y, r, '#c89aff', 0.35 * k, 1, true, ga, gw);
   }
 }
 
@@ -926,466 +884,6 @@ function drawStill(ev, S) {
   drawEchoRings(S);
   for (const e of G.en) if (e.mark > 0 && !e.dead) drawMark(e);
 }
-
-/* ---------- Boss Glockenwurm ---------- */
-
-/** Lage von Riss j der Glocke (Logik-Koordinaten). */
-/**
- * Liegt der Punkt (x, y) in der Glocke (Form aus echoBellHalfW, js/echoart.js)? pad verbreitert (Logik-Pixel). Die Glocke
- * ist oben schmal und unten weit, ein Kreis würde die Risse am Rand und im Mund verdecken.
- */
-function bellInside(b, x, y, pad) {
-  const k = 2 * ECHO_BELL_K, // Logik-Pixel je Entwurfspixel
-    w = echoBellHalfW((y - b.y) / k);
-  return w > 0 && Math.abs(x - b.x) < w * k + pad;
-}
-
-const bellCrack = (b, j) => ({ x: b.x + BOSS_CFG.bell.cracks[j][0], y: b.y + BOSS_CFG.bell.cracks[j][1] });
-
-/**
- * Windungen des Wurms um die Glocke: Liste { x, y, front, a } (front = vor der Glocke, blockt Schüsse und wird darüber
- * gezeichnet). Reine Rechnung aus dem Zustand, ändert nichts (darf auch beim Zeichnen laufen).
- */
-function bellCoil(b) {
-  const C = BOSS_CFG.bell,
-    out = [];
-  for (let j = 0; j < C.coilN; j++) {
-    const a = (b.coilA || 0) + (j / C.coilN) * TAU * C.coilSpan,
-      s = Math.sin(a);
-    out.push({ x: b.x + Math.cos(a) * C.coilRX, y: b.y + (b.coilDy ?? C.coilSing) + s * C.coilRY, front: s > 0, a, j });
-  }
-  return out;
-}
-/** Kopf des Wurms: am Ende der Windungen, etwas weiter außen. */
-function bellHead(b) {
-  const C = BOSS_CFG.bell,
-    a = (b.coilA || 0) + TAU * C.coilSpan + 0.25;
-  return { x: b.x + Math.cos(a) * (C.coilRX + 10), y: b.y + (b.coilDy ?? C.coilSing) + Math.sin(a) * (C.coilRY + 6), a };
-}
-
-BOSS_EXT.bell = {
-  /** Anlegen: das Lied beginnt, Windungen tief vor der Glocke, kein Schallstrahl. */
-  mk(b) {
-    const C = BOSS_CFG.bell;
-    b.hp = b.max = C.hp * b.hk;
-    b.r = C.bodyR;
-    b.ph = 'sing';
-    b.pt = 0;
-    b.coilA = 0;
-    b.coilDy = C.coilSing;
-    b.tb = 0; // Schläge seit dem letzten Glockenton
-    b.sb = null; // Schallstrahl { x, y, a, t, hit }
-    b.lc = null; // letzter Risstreffer { t, o } für den Gleichklang
-    b.gl = 0; // Aufleuchten nach einem Gleichklang
-    b.toll = 0; // Nachschwingen des Glockentons (Bild)
-  },
-
-  /** Pro Bild: Lied (Ringwellen im Takt) und Pause (Risse offen) im Wechsel, Windungen, Schallstrahl, Splitter. */
-  upd(b, dt) {
-    const C = BOSS_CFG.bell,
-      S = G.ech;
-    b.x = W / 2 + Math.sin(b.t * 0.3) * 60;
-    b.pt += dt;
-    b.gl = Math.max(0, b.gl - dt);
-    b.toll = Math.max(0, b.toll - dt);
-    const sing = b.ph == 'sing';
-    b.coilA += (sing ? C.spinSing * (b.rage ? 1.3 : 1) : C.spinRest) * dt;
-    b.coilDy += ((sing ? C.coilSing : C.coilRest) - b.coilDy) * Math.min(1, dt * 3);
-    if (sing) {
-      // Glockenton auf den Schlag: Ringwelle von der Glockenmündung
-      if (S && S.bt && ++b.tb >= (b.rage ? 1 : C.tollEvery)) {
-        b.tb = 0;
-        b.toll = 0.35;
-        echoWaveAdd(b.x, b.y + 40, C.waveV * (b.rage ? 1.15 : 1), C.waveMax, C.waveDmg);
-        sfx('toll');
-      }
-      if (b.pt > C.singT) {
-        b.ph = 'rest';
-        b.pt = 0;
-        sfx('open');
-      }
-    } else {
-      const restT = C.restT * b.tw;
-      gauge(b, restT - b.pt);
-      if (b.pt > restT) {
-        b.ph = 'sing';
-        b.pt = 0;
-        b.tb = C.tollEvery - 1; // gleich mit einem Ton einsetzen
-        sfx('lock');
-      }
-    }
-    checkRage(b);
-    updBellBeam(b, dt);
-    b.atk -= dt;
-    if (b.atk > 0) return;
-    b.atk = (2.4 / Math.min(1.6, G.D)) * rageK(b);
-    const m = pick(sing ? ['beam', 'fan', 'fan'] : ['beam', 'beam', 'fan']);
-    if (m == 'beam' && !b.sb) {
-      // Schallstrahl aus dem Maul auf den markierten Piloten (wechselt jedes Mal)
-      nextLock(b);
-      const h = bellHead(b),
-        p = lockTarget(b);
-      b.sb = { x: h.x, y: h.y, a: Math.atan2(p.y - h.y, p.x - h.x), t: 0, hit: [0, 0] };
-      sfx('charge');
-    }
-    if (m == 'fan') {
-      // Splitterfächer aus der Mündung (Wut: zwei versetzte Fächer); im Lied prallen sie an den Wänden ab
-      const p = target(b.x, b.y),
-        a = Math.atan2(p.y - b.y - 40, p.x - b.x),
-        n = b.rage ? 7 : 5;
-      for (let j = 0; j < n; j++) {
-        eShot(b.x, b.y + 40, a + (j - (n - 1) / 2) * 0.22, ebs() * 0.8);
-        G.eb[G.eb.length - 1].ec = sing ? 1 : 0;
-      }
-    }
-  },
-
-  /**
-   * Treffer: In der Pause zählen die leuchtenden Risse (Schulterrisse doppelt, Gleichklang zu zweit doppelt).
-   * Die Windungen vor der Glocke und die Glocke selbst lassen alles abprallen.
-   */
-  hit(b, bl) {
-    const C = BOSS_CFG.bell;
-    if (b.ph == 'rest')
-      for (let j = 0; j < 3; j++) {
-        const c = bellCrack(b, j);
-        if ((bl.x - c.x) ** 2 + (bl.y - c.y) ** 2 < C.crackR ** 2) {
-          bellCrackHit(b, bl, j);
-          return 1;
-        }
-      }
-    for (const s of bellCoil(b))
-      if (s.front && (bl.x - s.x) ** 2 + (bl.y - s.y) ** 2 < (C.segR + 2) ** 2) {
-        clink(bl);
-        return 1;
-      }
-    if (bellInside(b, bl.x, bl.y, 2)) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  },
-
-  /** Ziele für Suchsporen und den Balance-Bot: in der Pause die drei Risse. */
-  targets(b, t) {
-    if (b.ph == 'rest') for (let j = 0; j < 3; j++) t.push(bellCrack(b, j));
-  },
-
-  /** Körperkontakt: Glocke und die Windungen vor ihr. */
-  touch(b, p, hit) {
-    const C = BOSS_CFG.bell;
-    return bellInside(b, p.x, p.y, 2) || bellCoil(b).some(s => s.front && hit(s.x, s.y, C.segR - 3));
-  },
-
-  /** Abgang: ein letzter, langer Glockenton, dann zerspringt die Glocke (Todesart 'shatter', js/bossshow.js). */
-  death(b) {
-    if (!b.lastToll) {
-      b.lastToll = 1;
-      sfx('toll');
-    }
-    return false;
-  },
-
-  /** Zeichnen: hintere Windungen, Glocke, Risse, vordere Windungen, Kopf, Schallstrahl, Gleichklang. */
-  draw(b) {
-    const C = BOSS_CFG.bell,
-      fl = b.flash > 0 || rageBlink(b),
-      x = lx(b.x),
-      y = lx(b.y),
-      coil = bellCoil(b),
-      head = bellHead(b);
-    const seg = s => {
-      const S = SP.bellSeg,
-        sx = lx(s.x),
-        sy = lx(s.y),
-        k = 0.82 + 0.18 * Math.sin(s.a);
-      gxImg(S.img, sx - (S.w * k) / 2, sy - (S.h * k) / 2, { w: S.w * k, h: S.h * k });
-      if (fl) gxImg(S.wh, sx - (S.w * k) / 2, sy - (S.h * k) / 2, { w: S.w * k, h: S.h * k, a: 0.5 });
-    };
-    // Glocke: schwingt beim Ton kurz nach, leuchtet von innen
-    const sw = Math.sin(b.toll * 40) * b.toll * 3;
-    drawBellChain(b, x + lx(sw), y);
-    drawBellShards(b, x, y, false);
-    drawBellSinew(coil, false);
-    for (const s of coil) if (!s.front) seg(s);
-    gxGlow(x, y + 10, 52, '#c89aff', 0.1 + b.toll * 0.5);
-    spr(SP.bellBody, b.x + sw, b.y, { sh: 12, fl });
-    drawBellRunes(b, x + lx(sw), y);
-    if (b.ph == 'rest' || b.dying) for (let j = 0; j < 3; j++) drawBellCrack(b, j);
-    if (b.gl > 0) echoArc(x, y + 10, 40 + (0.35 - b.gl) * 120, '#ffffff', b.gl * 2.5, 2);
-    drawBellSinew(coil, true);
-    for (const s of coil) if (s.front) seg(s);
-    drawBellShards(b, x, y, true);
-    // Kopf am Ende der Windungen, zum markierten Piloten gedreht, Maul glüht beim Laden
-    const H2 = SP.bellHead,
-      hx = lx(head.x),
-      hy = lx(head.y),
-      charging = b.sb && b.sb.t < C.beamWarn;
-    if (charging) gxGlow(hx, hy + 6, 16, '#ff8af0', 0.5 + 0.5 * (b.sb.t / C.beamWarn));
-    drawBellJaws(b, hx, hy, Math.cos(head.a) < 0 ? -1 : 1, charging);
-    gxImg(H2.img, hx - H2.w / 2, hy - H2.h / 2, { flip: Math.cos(head.a) < 0 });
-    if (fl) gxImg(H2.wh, hx - H2.w / 2, hy - H2.h / 2, { a: 0.5, flip: Math.cos(head.a) < 0 });
-    drawBellBeam(b);
-    if (b.sb && b.sb.t < C.beamWarn && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#ff8af0' : '#c89aff');
-  }
-};
-
-/* ---------- Glockenwurm: bewegte Zierde (ab v0.5.9, nur Optik, ändert keinen Zustand) ---------- */
-
-/** Schlag im Takt der Grotte (0..1, 1 genau auf dem Schlag, klingt schnell ab), aus der Spielzeit tt abgeleitet. */
-const bellPulse = () => Math.max(0, 1 - ((tt / ECHO_BEAT) % 1) * 3);
-
-/**
- * Aufhängung: eine Kette aus Kristallgliedern hängt von der Grottendecke an der Krone und schwingt beim Glockenton
- * mit. Abwechselnd liegende und stehende Glieder, an jedem dritten ein funkelnder Splitter.
- */
-function drawBellChain(b, x, y) {
-  const top = y - 37 * ECHO_BELL_K; // Oberkante der Krone
-  for (let k = 0, yy = top; yy > -12; k++, yy -= 5) {
-    const sx = x + Math.sin(b.toll * 40 + k * 0.4) * b.toll * (1 + k * 0.4),
-      flat = k % 2 == 0;
-    gxRing(sx, yy, flat ? 2.6 : 1.3, flat ? 1.3 : 2.6, '#1e1036', 1);
-    gxRing(sx, yy, flat ? 2 : 0.8, flat ? 0.8 : 2, '#9070c8', 0.9);
-    if (k % 3 == 1) gxCircle(sx + 2, yy, 0.7, '#e8f6ff', 0.4 + bellPulse() * 0.6);
-  }
-}
-
-/**
- * Splitter, die langsam um die Glocke kreisen (hinten dunkler, vorn hell). front = nur die vorderen zeichnen.
- * Auf jedem Schlag blitzen sie auf; im Lied kreisen sie schneller.
- */
-function drawBellShards(b, x, y, front) {
-  const sp = b.ph == 'sing' ? 0.7 : 0.3,
-    pul = bellPulse();
-  for (let j = 0; j < 7; j++) {
-    const a = tt * sp + (j / 7) * TAU,
-      s = Math.sin(a);
-    if (s > 0 != front) continue;
-    const px = x + Math.cos(a) * 62,
-      py = y + 14 + s * 16 + Math.sin(j * 2.3) * 4,
-      tilt = a * 2 + j,
-      len = 3 + (j % 3),
-      dx = Math.cos(tilt) * len,
-      dy = Math.sin(tilt) * len,
-      k = front ? 1 : 0.45;
-    gxLine(px - dx, py - dy, px + dx, py + dy, 2, '#1e1036', k);
-    gxLine(px - dx, py - dy, px + dx, py + dy, 1, j % 2 ? '#9fc8f0' : '#d8c4ff', k);
-    if (front && pul > 0.3) gxGlow(px, py, 8, '#e8f6ff', pul * 0.6);
-  }
-}
-
-/**
- * Sehnen zwischen den Wurmgliedern: ein dunkler Strang mit violettem Kern, über den auf jedem Schlag ein Lichtpuls
- * vom Schwanz zum Kopf läuft. front = Abschnitte vor der Glocke (sonst die dahinter).
- */
-function drawBellSinew(coil, front) {
-  const pos = ((tt / ECHO_BEAT) % 1) * coil.length;
-  for (let j = 0; j < coil.length - 1; j++) {
-    const a = coil[j],
-      c = coil[j + 1];
-    if (a.front != front) continue;
-    const x0 = lx(a.x),
-      y0 = lx(a.y),
-      x1 = lx(c.x),
-      y1 = lx(c.y);
-    gxLine(x0, y0, x1, y1, 5, '#0c0618', 1);
-    gxLine(x0, y0, x1, y1, 2, '#3a1f5e', 1);
-    const hit = Math.max(0, 1 - Math.abs(pos - j) * 1.2);
-    if (hit > 0) gxGlowLine(x0, y0, x1, y1, 6, '#ff8af0', hit * 0.7);
-  }
-}
-
-/**
- * Runen in den Zierbändern der Glocke: die eingelassenen Lichter leuchten im Takt der Reihe nach auf, im Lied
- * kräftig rosa, in der Pause (Risse frei) nur noch schwach. Wird ein Ton geschlagen, glühen alle auf.
- */
-function drawBellRunes(b, x, y) {
-  const K = ECHO_BELL_K,
-    step = Math.floor(tt / ECHO_BEAT),
-    sing = b.ph == 'sing' && !b.dying;
-  for (const by of [-14, 8])
-    for (let i = -4; i <= 4; i++) {
-      const dx = i * 8 * K,
-        w = echoBellHalfW(by) * K;
-      if (Math.abs(dx) > w - 2) continue;
-      const lit = (((i + step) % 4) + 4) % 4 == 0 || b.toll > 0.15,
-        a = lit ? (sing ? 0.9 : 0.4) : 0.15;
-      gxRect(x + dx - 1, y + by * K - 1, 2, 2, lit ? '#ffd8f8' : '#ff8af0', a);
-      if (lit && sing) gxGlow(x + dx, y + by * K, 6, '#ff8af0', 0.5);
-    }
-  // Im dunklen Mund der Glocke lauern Augen (die Brut des Wurms): sie blinzeln einzeln und folgen dem Ziel
-  const tg = target(b.x, b.y + 200),
-    lk = tg ? clamp((tg.x - b.x) / 300, -1, 1) : 0,
-    my = y + 29 * K;
-  for (const [ex, ey, r, ph] of [
-    [-14, 0.6, 1.3, 0],
-    [-8, -0.8, 1, 0.37],
-    [8, -0.6, 1.1, 0.71],
-    [15, 0.8, 1.4, 0.18],
-    [-19, 1.6, 0.8, 0.55]
-  ]) {
-    if ((tt * 0.3 + ph) % 1 < 0.06 || b.dying) continue; // Lidschlag
-    const px = x + ex * K,
-      py = my + ey;
-    gxCircle(px, py, r + 0.5, '#12061e', 1);
-    gxCircle(px, py, r, sing ? '#ff8af0' : '#c89aff', 1);
-    gxRect(px + lk * r * 0.4 - 0.25, py - r * 0.8, 0.5, r * 1.6, '#12061e', 1);
-    gxGlow(px, py, 5, '#ff8af0', 0.35);
-  }
-  // Nachschwingen: der Umriss der Glocke flirrt beim Ton seitlich nach (zwei blasse Abbilder)
-  if (b.toll > 0.05) {
-    const S = SP.bellBody,
-      o = b.toll * 5;
-    for (const s of [-1, 1]) gxImg(S.img, x - S.w / 2 + s * o, y - S.h / 2, { a: b.toll * 0.35 });
-  }
-}
-
-/**
- * Kiefer des Wurmkopfs: zwei Kristallzangen vor dem Maul, die im Lied schnappen und beim Laden des Schallstrahls
- * weit aufklaffen; dazu Fühlerfäden, die nach hinten wehen. dir = Blickrichtung (1 rechts, -1 links).
- */
-function drawBellJaws(b, hx, hy, dir, charging) {
-  const open = charging ? 0.9 : 0.25 + Math.max(0, Math.sin(tt * 9)) * 0.35;
-  for (const s of [-1, 1]) {
-    const bx = hx + dir * 9,
-      by = hy + 1 + s * 2,
-      a = s * open,
-      mx = bx + dir * Math.cos(a) * 6,
-      my = by + Math.sin(a) * 6,
-      ex = mx + dir * 4,
-      ey = my - s * 2.5;
-    gxLine(bx, by, mx, my, 2.4, '#0c0618', 1);
-    gxLine(mx, my, ex, ey, 1.8, '#0c0618', 1);
-    gxLine(bx, by, mx, my, 1.2, '#9fc8f0', 1);
-    gxLine(mx, my, ex, ey, 0.9, '#e8f6ff', 1);
-  }
-  for (let j = 0; j < 3; j++) {
-    let x = hx - dir * 6,
-      y = hy - 4 + j * 2;
-    for (let k = 0; k < 6; k++) {
-      const nx = x - dir * 2,
-        ny = y + Math.sin(tt * 5 + j * 1.7 + k * 0.8) * 0.9;
-      gxLine(x, y, nx, ny, 0.6, '#d8c4ff', 0.7 - k * 0.1);
-      x = nx;
-      y = ny;
-    }
-  }
-}
-
-/** Risstreffer: Schulterrisse doppelt; trifft der andere Pilot binnen gleichWin, ist es Gleichklang (noch einmal doppelt). */
-function bellCrackHit(b, bl, j) {
-  const C = BOSS_CFG.bell,
-    S = G.ech,
-    by = coopShooter(bl),
-    now = S ? S.clock : b.t;
-  let k = j == 1 ? 1 : C.shoulderK;
-  if (b.lc && by >= 0 && b.lc.o >= 0 && b.lc.o != by && now - b.lc.t < C.gleichWin) {
-    k *= C.gleichK;
-    b.gl = 0.35;
-    sfx('chime');
-    const c = bellCrack(b, j);
-    pfxNet('burst', c.x, c.y, 0.7, '#ffffff');
-  }
-  b.lc = { t: now, o: by };
-  b.hp -= bl.d * k;
-  b.flash = 0.05;
-  sfx('hit');
-  pfxNet('bhit', bl.x, bl.y);
-  if (b.hp <= 0) bossDie(b, bl.o);
-}
-
-/** Schallstrahl: Vorwarnung, dann trifft er jedes Schiff einmal, das nahe an seiner Linie steht. */
-function updBellBeam(b, dt) {
-  const C = BOSS_CFG.bell,
-    B = b.sb;
-  if (!B) return;
-  const before = B.t;
-  B.t += dt;
-  if (before < C.beamWarn && B.t >= C.beamWarn) sfx('laser');
-  if (B.t >= C.beamWarn)
-    for (const p of G.players) {
-      if (!alive(p) || B.hit[p.i]) continue;
-      const dx = p.x - B.x,
-        dy = p.y - B.y,
-        s = dx * Math.cos(B.a) + dy * Math.sin(B.a),
-        q = Math.abs(-dx * Math.sin(B.a) + dy * Math.cos(B.a));
-      if (s > 0 && q < C.beamW) {
-        B.hit[p.i] = 1;
-        hurt(p, C.beamDmg);
-      }
-    }
-  if (B.t > C.beamWarn + C.beamT) b.sb = null;
-}
-
-/** Schallstrahl zeichnen: gepunktete Linie als Warnung, dann ein flirrender Strahl mit Ringen. */
-function drawBellBeam(b) {
-  const C = BOSS_CFG.bell,
-    B = b.sb;
-  if (!B) return;
-  const x0 = lx(B.x),
-    y0 = lx(B.y),
-    L = 700,
-    x1 = x0 + Math.cos(B.a) * L,
-    y1 = y0 + Math.sin(B.a) * L;
-  if (B.t < C.beamWarn) {
-    if (((tt * 12) | 0) % 2)
-      for (let d = 10; d < L; d += 8) gxRect(x0 + Math.cos(B.a) * d, y0 + Math.sin(B.a) * d, 1.5, 1.5, '#ff8af0', 0.5);
-    return;
-  }
-  const k = clamp((C.beamWarn + C.beamT - B.t) * 4, 0, 1),
-    w = lx(C.beamW);
-  gxLine(x0, y0, x1, y1, w * 1.2, '#c89aff', 0.35 * k, true);
-  gxLine(x0, y0, x1, y1, w * 0.35, '#ffffff', 0.9 * k);
-  gxGlowLine(x0, y0, x1, y1, w, '#ff8af0', 0.6 * k);
-  for (let d = (tt * 400) % 30; d < L; d += 30) {
-    const px = x0 + Math.cos(B.a) * d,
-      py = y0 + Math.sin(B.a) * d;
-    gxRing(px, py, w * 0.6, w * 0.6, '#ffd8f8', 0.4 * k);
-  }
-}
-
-/** Ein Riss der Glocke: gezackte, leuchtende Linie, pulsiert im Takt (Schulterrisse etwas heller). */
-function drawBellCrack(b, j) {
-  const c = bellCrack(b, j),
-    x = lx(c.x),
-    y = lx(c.y),
-    pulse = 0.6 + 0.4 * Math.sin(tt * 10 + j),
-    col = j == 1 ? '#ff8af0' : '#ffd8f8';
-  gxGlow(x, y, 12, col, 0.7 * pulse);
-  let px = x - 4,
-    py = y - 3;
-  for (let k = 1; k <= 4; k++) {
-    const nx = x - 4 + k * 2,
-      ny = y - 3 + k * 1.5 + (k % 2 ? -1.5 : 1.5);
-    gxLine(px, py, nx, ny, 1, '#ffffff', 0.9);
-    px = nx;
-    py = ny;
-  }
-}
-
-/* ---------- Boss-Bühne (js/bossshow.js) ---------- */
-
-/** Aura des Glockenwurms: Schallringe, die langsam von der Glocke wegwandern, dazu ein kalter Lichthof. */
-function bossShowAuraEcho(b, x, y, s) {
-  gxGlow(x, y, s * 1.3, '#6a3ac0', 0.12);
-  for (let k = 0; k < 4; k++) {
-    const f = (tt * 0.35 + k / 4) % 1;
-    echoArc(x, y + 6, s * (0.7 + f * 1.1), k % 2 ? '#c89aff' : '#ff8af0', 0.35 * (1 - f), 1, k % 2 == 1);
-  }
-}
-
-BOSS_SHOW.bell = {
-  sub: 'Der singende Abgrund',
-  col: '#c89aff',
-  hot: '#f0d8ff',
-  size: 92,
-  die: 'shatter',
-  aura: (b, x, y, s) => bossShowAuraEcho(b, x, y, s),
-  amb: (b, chance) => {
-    if (chance(8)) pfxEmbers(b.x + R(-90, 90), b.y + R(-50, 60), 1, pick(['#e8d8ff', '#ff8af0', '#9fe8ff']), 40);
-    if (chance(2)) pfxSmoke(b.x + R(-70, 70), b.y + R(10, 60), 1, '#3a2a5a', 8, 0.5, 1.4);
-  }
-};
 
 /* ---------- Bonus-Etappe Klangtunnel ---------- */
 
