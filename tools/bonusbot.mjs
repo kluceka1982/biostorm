@@ -201,15 +201,34 @@ function playBonus(cfg) {
       return [g[0].x, g[0].y + 10];
     }
     if (id == 'aurora') {
-      const bs = it.filter(o => o.k == 'band' && o.y > 80 && o.y < H - 40).sort((a, b) => a.y - b.y),
-        b = bs[bs.length - 1];
+      // Polarlicht-Ritt (ab v0.6.35): im Vorhang, in dem man gerade gleitet, sonst im untersten noch dunklen Vorhang
+      // auf dem Bild, zum nächsten dunklen Feld; zu zweit im selben Vorhang, Pilot 0 von links, Pilot 1 von rechts
+      const open = it.filter(o => o.k == 'band' && !o.done && o.lit.some(v => !v) && o.y > 70 && o.y < H - 60);
+      let b = auroraBandOf(bo, p);
+      if (!b || !open.includes(b)) b = open.sort((a, c) => c.y - a.y)[0];
       if (!b) return null;
-      const x = two ? W / 2 + (p.i ? 70 : -70) : p.x;
-      return [x, auroraY(b, x) + 10];
+      const segs = b.lit.map((v, s) => (v ? -1 : s)).filter(s => s >= 0),
+        here = auroraSeg(b, p.x),
+        s = two ? (p.i ? segs[segs.length - 1] : segs[0]) : segs.sort((a, c) => Math.abs(a - here) - Math.abs(c - here))[0],
+        x = b.x0 + (s + 0.5) * AURORA.seg;
+      return [x, auroraY(b, x) + J(b, 0.4)[1]];
     }
     if (id == 'salvage') {
-      const o = it.filter(o => o.k == 'pod' && o.y > 40 && o.y < H - 40).sort((a, b) => b.y - a.y)[0];
-      return o ? [o.x, o.y + 10] : null;
+      // Bergung (ab v0.6.35): Kapsel am Seil → so über die Schleuse, dass die Kapsel hineinhängt (schwer: beide
+      // nebeneinander). Sonst die nächste freie Kapsel; zu zweit zuerst eine schwere, die der Partner schon hält
+      // oder die gerade frei treibt, leichte Kapseln teilen sich die Piloten nach Seite.
+      const bx = rescueBayX(bo),
+        tow = rescueTowOf(bo, p.i);
+      if (tow) {
+        const side = tow.hv ? (p.i ? 22 : -22) : 0;
+        return [bx + side + (tow.x - p.x) * -0.3, RESCUE.bay.y - RESCUE.rope * 0.85];
+      }
+      const free = it.filter(o => o.k == 'pod' && o.y > 40 && o.y < H - 70 && o.who.length < (o.hv ? 2 : 1));
+      const heavy = two && free.find(o => o.hv && (o.who.length || o.y < H - 200));
+      if (heavy) return [heavy.x + (p.i ? 14 : -14), heavy.y + 8];
+      const lights = free.filter(o => !o.hv && (!two || (o.x < W / 2) == (p.i == 0) || free.length == 1));
+      const o = (lights.length ? lights : free.filter(o => !o.hv)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      return o ? [o.x + J(o, 0.3)[0], o.y + 6] : null;
     }
     if (id == 'sling') {
       // Frei: zum nächsten Punkt auf der Bahn eines Brunnens, der noch Splitter trägt (kreisend steuert slingBot)

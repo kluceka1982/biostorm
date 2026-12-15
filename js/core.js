@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.34';
+const VERSION = '0.6.35';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.34';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.35',
+    date: '2026-12-15',
+    title: 'Seile und Lichtvorhänge',
+    notes: [
+      'Im Schiffsfriedhof treiben Rettungskapseln durchs Wrackfeld. Berührt eine, und sie hängt an eurem Zugseil. Schleppt sie in die Schleuse des Bergungsschiffs, bevor eine Mine aus der Tiefe das Seil zerreißt. Zu zweit treiben auch schwere Kapseln heran, die nur an zwei Seilen folgen.',
+      'Über dem Frostschweif hängen Vorhänge aus Polarlicht. Surft ihren Saum von Ende zu Ende entlang, bis der ganze Vorhang aufflammt. Wer zu langsam ist, sieht die Felder wieder erlöschen. Fliegt ihr zu zweit im selben Vorhang, färbt er sich golden und zählt doppelt.'
+    ]
+  },
   {
     v: '0.6.34',
     date: '2026-12-15',

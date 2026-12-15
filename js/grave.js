@@ -9,7 +9,8 @@
    - Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js (Haken, Abrissbirne, Absturz; Tauziehen in js/coop.js)
    - Boss Totenadmiral: ab v0.6.22 in js/admiral.js (drei Phasen, Koop-Zug Kreuzlicht). Hier bleiben nur die
      Dunkelheit im Bosskampf (above) und das zustandslose Wrackleben (drawAdmiralCables, drawAdmiralWreck).
-   - Bonus-Etappe Bergung (BONUS_GAMES.salvage): Rettungskapseln einsammeln, Minen aus der Tiefe ausweichen
+   - Bonus-Etappe Bergung (BONUS_GAMES.salvage, ab v0.6.35 "Zugseil"): Rettungskapseln an einem Seil zur Bergungsschleuse
+     schleppen, Minen aus der Tiefe zerreißen das Seil; zu zweit schwere Kapseln an zwei Seilen
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js. */
 
 /* ---------- Werte ---------- */
@@ -424,101 +425,378 @@ function drawAdmiralWreck(b, X, Y) {
   hulkAdmiralLamps(X, Y); // flackernde Bernsteinlichter wie bei den Wiedergängern (js/hulkart.js)
 }
 
-/* ---------- Bonus-Etappe Bergung ---------- */
+/* ---------- Bonus-Etappe Bergung (ab v0.6.35 "Zugseil") ----------
+   Rettungskapseln treiben durchs Wrackfeld nach unten (Randpfeil, bevor sie oben ins Bild kommen). Wer eine Kapsel
+   berührt, hängt sie an ein Zugseil; sie schleift hinter dem Schiff her und muss in die Bergungsschleuse am unteren
+   Rand gebracht werden (goldene Landemarke im Rumpf des Bergungsschiffs, die Schleuse gleitet langsam hin und her).
+   Minen fallen aus der Tiefe (roter Zackenschatten), bevorzugt auf gespannte Seile: Ein Einschlag am Seil zerreißt
+   es, die Kapsel treibt wieder frei und kann neu angehängt werden. Ein Treffer am Schiff lässt es trudeln und reißt
+   das Seil ebenfalls. Die Mode-7-Kamera kreist langsam über dem Wrackfeld.
+   Zu zweit kommen dazu schwere Kapseln (Doppelring in beiden Pilotenfarben): An einem Seil allein rührt sich eine
+   schwere Kapsel kaum und hält das Schiff an der kurzen Leine fest, erst mit zwei Seilen folgt sie. Allein gibt es
+   nur leichte Kapseln, dafür öfter. Ohne Waffen.
+   Alles Gezeichnete leitet sich aus G.bo ab (Kapseln, Seile über die Pilotennummer, Schleuse aus der Zeit) und läuft
+   beim Gast genauso. */
+
+/** Werte der Bergung: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
+const RESCUE = {
+  dur: 60, // Dauer der Etappe (s): Schleppen braucht Wege, das trägt eine volle Minute
+  medal: [0.35, 0.6, 0.76], // Medaillen (v0.6.35): Messbot Ø 68 % allein, 73 % zu zweit (Silber, gute Läufe Gold)
+  tilt: 0.62, // Neigung des Bodens
+  spin: 0.32, // Kamera kreist: größter Drehwinkel (Bogenmaß) ...
+  spinW: 0.19, // ... und Kreisfrequenz der langsamen Drehung (rad/s)
+  rope: 46, // Länge eines Zugseils (logische Pixel)
+  hook: 28, // so nah muss ein Schiff an eine Kapsel, damit das Seil greift
+  drift: 38, // Kapseln am Seil schleifen mit diesem Tempo nach unten (hängen hinter dem Schiff)
+  damp: 3.2, // Dämpfung des Pendelns am Seil (je Sekunde)
+  bay: { y: H - 44, rx: 52, ry: 24, sway: 150, w: 0.27 }, // Schleuse: Mitte, Halbachsen, Ausschlag, Kreisfrequenz
+  pod: { gap: [[2.7, 2.2], [3.0, 2.4]], vy: [30, 46], val: 30, lead: 1 }, // leichte Kapsel: Abstand solo/zu zweit, Tempo, Credits, Vorlauf (s)
+  heavy: { gap: [9, 7], vy: 24, val: 80, slack: 1.25, drag: 0.1 }, // schwere Kapsel (nur zu zweit): an einem Seil nur drag, Leine höchstens slack × rope
+  mine: { fly: [1.7, 1.3], gap: [1.5, 1.0], size: [30, 42], rope: 0.6, aim: 0.55 } // Minen: Flugzeit, Abstand, Größe, Anteil auf Seile/Schiffe
+};
+
+/** Mitte der Bergungsschleuse (gleitet ab dem Ende des Vorführbilds hin und her). */
+const rescueBayX = bo => W / 2 + RESCUE.bay.sway * Math.sin(RESCUE.bay.w * Math.max(0, bo.t - BONUS_LEAD));
+/** Liegt der Punkt (x, y) in der Schleuse? */
+function rescueInBay(bo, x, y) {
+  const dx = (x - rescueBayX(bo)) / RESCUE.bay.rx,
+    dy = (y - RESCUE.bay.y) / RESCUE.bay.ry;
+  return dx * dx + dy * dy < 1;
+}
+/** Die Kapsel, die Pilot i gerade am Seil hat (oder undefined). */
+const rescueTowOf = (bo, i) => bo.it.find(o => o.k == 'pod' && o.who.includes(i));
+
+/** Seil von Pilot i an Kapsel o reißt: Kapsel treibt frei weiter, mit kleinem Ruck zur Seite. */
+function rescueSnap(o, i) {
+  o.who = o.who.filter(w => w != i);
+  o.vx += R(-60, 60);
+  o.vy -= 20;
+  sfx('crack');
+}
 
 /**
- * Rettungskapseln treiben durchs Wrackfeld nach unten. Wer eine Weile über ihr schwebt, birgt sie (Ring füllt sich);
- * zu zweit über derselben Kapsel geht es doppelt so schnell. Dazwischen fallen Minen aus der Tiefe (Schatten am
- * Landepunkt). Ohne Waffen.
+ * Eine Kapsel am Seil: Sie schleift nach unten und pendelt; jedes Seil hält sie höchstens RESCUE.rope vom Schiff.
+ * Schwere Kapsel an nur einem Seil: Sie folgt kaum (drag), dafür hält sie das Schiff an der kurzen Leine fest.
  */
-const SALVAGE_TIME = 1, // Sekunden Schweben bis zur Bergung (allein)
-  SALVAGE_R = 34, // Abstand zur Kapsel, der zählt
-  SALVAGE_PAY = 30; // Credits je Kapsel
+function rescueTow(bo, o, dt) {
+  const ropes = o.who.map(i => G.players[i]).filter(p => p && alive(p));
+  o.vx *= 1 - Math.min(1, RESCUE.damp * dt);
+  o.vy += (RESCUE.drift - o.vy) * Math.min(1, RESCUE.damp * dt);
+  const ox = o.x,
+    oy = o.y;
+  o.x += o.vx * dt;
+  o.y += o.vy * dt;
+  const stuck = o.hv && ropes.length < 2, // schwere Kapsel an nur einem Seil
+    k = stuck ? RESCUE.heavy.drag : 1;
+  if (stuck) {
+    // Allein am schweren Ende: kaum Schleifen, fast an Ort und Stelle
+    o.x = ox + (o.x - ox) * 0.2;
+    o.y = oy + (o.y - oy) * 0.2;
+  }
+  for (const p of ropes) {
+    const dx = o.x - p.x,
+      dy = o.y - p.y,
+      d = Math.hypot(dx, dy) || 1;
+    if (d > RESCUE.rope) {
+      // Kapsel aufs Seilende ziehen (schwer an einem Seil nur ein kleiner Teil davon)
+      const c = (d - RESCUE.rope) * k;
+      o.x -= (dx / d) * c;
+      o.y -= (dy / d) * c;
+    }
+    if (stuck) {
+      // Kurze Leine: das Schiff kommt nicht weiter als slack × Seillänge von der Kapsel weg
+      const e = Math.hypot(p.x - o.x, p.y - o.y) || 1,
+        max = RESCUE.rope * RESCUE.heavy.slack;
+      if (e > max) {
+        p.x = o.x + ((p.x - o.x) / e) * max;
+        p.y = o.y + ((p.y - o.y) / e) * max;
+      }
+    }
+  }
+  // Geschwindigkeit aus der tatsächlichen Bewegung (so pendelt die Kapsel nach, wenn das Schiff abbremst)
+  o.vx = (o.x - ox) / dt;
+  o.vy = (o.y - oy) / dt;
+  o.x = clamp(o.x, 16, W - 16);
+  o.y = Math.min(o.y, H - 10);
+}
+
+/** Vorführbild: Bahnen der Geister. Allein: Kapsel anhängen, nach unten in die Schleuse. Zu zweit: schwere Kapsel. */
+function rescueDemo(two) {
+  const y0 = H - 110,
+    pod = { x: W / 2 + 140, y: H * 0.42, r: RESCUE.hook, at: 0.45, k: 'mark', col: '#7affc0' },
+    bay = { x: W / 2, y: RESCUE.bay.y, r: RESCUE.bay.rx - 8, at: 1, k: 'mark' },
+    mine = { x: W / 2 + 40, y: H * 0.6, r: 24, at: 0.75, k: 'shadow' };
+  if (!two) return { paths: [[[W / 2, y0], [pod.x, pod.y + 10], [W / 2 + 30, H - 150], [W / 2, RESCUE.bay.y - RESCUE.rope]]], good: [pod, bay], bad: [mine] };
+  // Zu zweit: beide Geister greifen die schwere Kapsel von links und rechts und ziehen sie gemeinsam hinunter
+  return {
+    paths: [
+      [[W / 2 - 60, y0], [pod.x - 26, pod.y + 6], [W / 2 - 26, H - 150], [W / 2 - 26, RESCUE.bay.y - RESCUE.rope]],
+      [[W / 2 + 60, y0], [pod.x + 26, pod.y + 6], [W / 2 + 26, H - 150], [W / 2 + 26, RESCUE.bay.y - RESCUE.rope]]
+    ],
+    good: [
+      { ...pod, col: bonusPilotCol(0) },
+      { ...pod, r: pod.r + 4, col: bonusPilotCol(1) },
+      bay
+    ],
+    bad: [mine]
+  };
+}
 
 BONUS_GAMES.salvage = {
   name: 'Bergung',
   fire: false,
-  tilt: 0.6,
-  demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.5, together: true }), // über der Kapsel schweben, zu zweit gemeinsam
+  noBand: true, // kein Energieband: zwischen den Schiffen hängen zu zweit schon die Seile
+  dur: RESCUE.dur,
+  medal: RESCUE.medal,
+  tilt: RESCUE.tilt,
+  /** Mode-7-Kamera kreist langsam über dem Wrackfeld; beim Bergen ein kurzer Ruck heran. */
+  cam(bo) {
+    const bump = Math.max(0, 1 - (bo.t - (bo.dlv ?? -9)) * 3);
+    return { rot: RESCUE.spin * Math.sin(bo.t * RESCUE.spinW), zoom: 1 + bump * 0.06 };
+  },
+  demo: rescueDemo,
   start(bo) {
-    bo.podT = 0.6;
+    bo.podT = 0.2; // erste Kapsel gleich nach dem Vorführbild
+    bo.heavyT = 5; // erste schwere Kapsel (zu zweit)
+    bo.spawn = 1.2; // erste Mine
+    bo.nid = 0;
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
-    // Kapseln: zu zweit öfter, gegen Ende schneller
+    const prog = bonusProgress(bo),
+      live = G.players.filter(alive),
+      two = G.n > 1,
+      on = bonusSpawning(bo);
+    // Kapseln: über dem oberen Rand erzeugt, damit der Randpfeil sie ankündigt; nicht mehr kurz vor Schluss
+    const late = bo.t > bo.dur - BONUS_TAIL - 5; // danach reicht die Zeit nicht mehr bis zur Schleuse
     bo.podT -= dt;
-    if (bonusSpawning(bo) && bo.podT <= 0) {
-      bo.podT = (G.n > 1 ? 1.5 : 2.1) - prog * 0.5;
-      bo.it.push({ k: 'pod', x: R(70, W - 70), y: -20, vy: 55 + prog * 35, sway: R(0, TAU), got: 0 });
-      bo.max += SALVAGE_PAY;
+    if (on && !late && bo.podT <= 0) {
+      bo.podT = locksLerp(RESCUE.pod.gap[two ? 1 : 0], prog);
+      const vy = R(RESCUE.pod.vy[0], RESCUE.pod.vy[1]);
+      bo.it.push({ k: 'pod', id: bo.nid++, hv: 0, x: R(60, W - 60), y: -16 - vy * RESCUE.pod.lead, vx: 0, vy, sw: R(0, TAU), who: [] });
+      bo.max += RESCUE.pod.val;
+      bonusCue(true);
     }
-    // Minen aus der Tiefe, teils gezielt auf einen Piloten
+    bo.heavyT -= dt;
+    if (two && on && !late && bo.heavyT <= 0) {
+      bo.heavyT = locksLerp(RESCUE.heavy.gap, prog);
+      const vy = RESCUE.heavy.vy;
+      bo.it.push({ k: 'pod', id: bo.nid++, hv: 1, x: R(110, W - 110), y: -20 - vy * RESCUE.pod.lead, vx: 0, vy, sw: R(0, TAU), who: [] });
+      bo.max += RESCUE.heavy.val;
+      bonusCue(true);
+    }
+    // Minen aus der Tiefe: bevorzugt auf die Mitte eines gespannten Seils, sonst auf ein Schiff oder irgendwohin
     bo.spawn -= dt;
-    if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = 1.2 - prog * 0.5;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.45 ? pick(live) : null;
-      bo.it.push({
-        k: 'mine',
-        x: aim ? aim.x + R(-30, 30) : R(40, W - 40),
-        y: aim ? clamp(aim.y + R(-30, 30), 100, H - 40) : R(120, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (1.6 - prog * 0.35),
-        size: R(28, 40)
-      });
+    if (on && bo.spawn <= 0) {
+      bo.spawn = locksLerp(RESCUE.mine.gap, prog);
+      const ropes = [];
+      for (const o of bo.it) if (o.k == 'pod') for (const i of o.who) if (G.players[i]) ropes.push([G.players[i], o]);
+      let x = R(40, W - 40),
+        y = R(120, H - 80);
+      if (ropes.length && Math.random() < RESCUE.mine.rope) {
+        const [p, o] = pick(ropes);
+        x = (p.x + o.x) / 2 + R(-14, 14);
+        y = (p.y + o.y) / 2 + R(-10, 10);
+      } else if (live.length && Math.random() < RESCUE.mine.aim) {
+        const p = pick(live);
+        x = p.x + R(-30, 30);
+        y = p.y + R(-30, 30);
+      }
+      const fly = locksLerp(RESCUE.mine.fly, prog);
+      bo.it.push({ k: 'mine', x: clamp(x, 30, W - 30), y: clamp(y, 100, H - 70), z: BONUS_Z, v: BONUS_Z / fly, size: R(RESCUE.mine.size[0], RESCUE.mine.size[1]) });
+    }
+    // Seile greifen: Schiff ohne Kapsel berührt eine Kapsel, an der es noch nicht hängt
+    for (const p of live) {
+      if (p.stun > 0) {
+        // Trudeln reißt das Seil
+        const o = rescueTowOf(bo, p.i);
+        if (o) rescueSnap(o, p.i);
+        continue;
+      }
+      if (rescueTowOf(bo, p.i)) continue;
+      const o = bo.it.find(q => q.k == 'pod' && q.y > 30 && q.who.length < (q.hv ? 2 : 1) && Math.hypot(p.x - q.x, p.y - q.y) < RESCUE.hook * (q.hv ? 1.3 : 1));
+      if (o) {
+        o.who.push(p.i);
+        sfx('clink');
+      }
     }
     for (const o of bo.it) {
       if (o.k == 'pod') {
-        o.y += o.vy * dt;
-        o.sway += dt;
-        o.x = clamp(o.x + Math.sin(o.sway * 1.4) * 20 * dt, 40, W - 40);
-        const near = G.players.filter(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < SALVAGE_R).length;
-        if (near) {
-          o.got += (dt / SALVAGE_TIME) * near;
-          if (o.got >= 1) {
-            o.dead = 1;
-            bonusGain(SALVAGE_PAY, o.x, o.y, '#7affc0');
-            sfx('coin');
-            pfxNet('burst', o.x, o.y, 0.6, '#7affc0');
-          }
-        } else o.got = Math.max(0, o.got - dt * 0.4);
-        if (o.y > H + 30) o.dead = 1;
-      } else {
-        o.z -= o.v * dt;
-        if (o.z <= 0) {
-          o.dead = 1;
-          explode(o.x, o.y, 14, '#ff7a4a', 0, 'M');
-          sfx('boom');
-          for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
+        o.sw += dt;
+        if (o.who.length) rescueTow(bo, o, dt);
+        else {
+          // Frei: treibt nach unten, schaukelt leicht, Restschwung vom gerissenen Seil klingt ab
+          o.vx *= 1 - Math.min(1, dt * 2);
+          o.vy += ((o.hv ? RESCUE.heavy.vy : 38) - o.vy) * Math.min(1, dt * 1.5);
+          o.x = clamp(o.x + (o.vx + Math.sin(o.sw * 1.3) * 16) * dt, 30, W - 30);
+          o.y += o.vy * dt;
+          // Unten unter den Rumpf des Bergungsschiffs getrieben: verloren
+          if (o.y > H - 30) o.dead = 1;
         }
+        // In der Schleuse geborgen (nur am Seil, schwere Kapsel nur an zwei Seilen)
+        if (o.who.length >= (o.hv ? 2 : 1) && rescueInBay(bo, o.x, o.y)) {
+          o.dead = 1;
+          const val = o.hv ? RESCUE.heavy.val : RESCUE.pod.val;
+          bonusGain(val, o.x, o.y - 18, '#7affc0');
+          bo.dlv = bo.t;
+          sfx('coin');
+          sfx('lock');
+          pfxNet('burst', o.x, o.y, o.hv ? 1 : 0.6, '#7affc0');
+        }
+      } else if (o.k == 'mine') {
+        o.z -= o.v * dt;
+        if (o.z > 0) continue;
+        o.dead = 1;
+        explode(o.x, o.y, 14, '#ff7a4a', 0, 'M');
+        sfx('boom');
+        const rr = o.size * 0.8;
+        for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < rr) bonusHit(p);
+        // Seile im Explosionsradius reißen
+        for (const q of bo.it)
+          if (q.k == 'pod')
+            for (const i of [...q.who]) {
+              const p = G.players[i];
+              if (p && segDist(o.x, o.y, [p.x, p.y, q.x, q.y]) < o.size * 0.55) rescueSnap(q, i);
+            }
       }
     }
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
+    if (!front) {
+      drawRescueBay(bo);
+      // Kapseln mit Seilen und Marken
+      for (const o of bo.it) if (o.k == 'pod') drawRescuePod(bo, o);
+      drawRescueDemoPod(bo);
+    }
     for (const o of bo.it) {
-      const x = lx(o.x),
-        y = lx(o.y);
-      if (o.k == 'pod' && !front) {
-        // Kapsel mit grünem Notlicht, Fortschritt als Ring aus Punkten
-        gxGlow(x, y, 16, '#7affc0', 0.4 + 0.2 * Math.sin(tt * 5 + o.sway));
-        gxCircle(x, y, 10, '#7affc0', 0.12); // heller Hof, auch bei Grafik "Klassisch" gut zu sehen
-        spr(SP.crategrave, o.x, o.y, { sh: 4 });
-        if (((tt * 3 + o.sway) | 0) % 2) gxCircle(x, y - 6, 1.2, '#7affc0');
-        const n = 12;
-        for (let j = 0; j < n; j++) {
-          const a = -Math.PI / 2 + (j / n) * TAU;
-          gxRect(snap(x + Math.cos(a) * 12), snap(y + Math.sin(a) * 12), 1, 1, j / n < o.got ? '#7affc0' : '#3a4a40', j / n < o.got ? 1 : 0.5);
-        }
-      } else if (o.k == 'mine') {
-        const near = 1 - o.z / BONUS_Z;
-        if (!front) {
-          const r = (o.size / 2) * (0.5 + 0.5 * near) * 0.85;
-          gxCircle(x, y, r, '#000000', 0.15 + near * 0.35);
-          if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(x, y, r + 2, (r + 2) * 0.7, '#ff3b48', 0.6);
-        }
-        if (front == o.z < 25) bonusImg(SP.en_dmine.img, o.x, o.y, o.z, o.size);
+      if (o.k != 'mine') continue;
+      const near = 1 - o.z / BONUS_Z;
+      // Gefahr nach dem Signal-System: roter Zackenschatten, Fallfaden aus der Tiefe
+      if (!front) {
+        bonusShadow(o.x, o.y, o.size * 0.8, near);
+        bonusThread(o.x, o.y, o.z, BONUS_WARN);
       }
+      if (front == o.z < 25) bonusImg(SP.en_dmine.img, o.x, o.y, o.z, o.size);
     }
   }
 };
+
+/**
+ * Bergungsschiff am unteren Rand: dunkler Rumpf über die ganze Breite mit Bernstein-Positionslichtern, darin die
+ * offene Schleuse (gleitet hin und her) mit goldener Landemarke. Hängt eine Kapsel am Seil, zieht sich die Marke
+ * zusammen und Leitstrahlen steigen auf (wohin man sie bringen muss).
+ */
+function drawRescueBay(bo) {
+  const bx = rescueBayX(bo),
+    by = RESCUE.bay.y,
+    top = H - 30,
+    towing = bo.it.some(o => o.k == 'pod' && o.who.length >= (o.hv ? 2 : 1));
+  // Rumpf: Platten mit Fugen und Nieten, Oberkante hell
+  gxRect(0, lx(top), LW, lx(H - top), '#0b0f12', 0.92);
+  gxRect(0, lx(top), LW, 1, '#4a5a52', 0.9);
+  for (let x = 0; x < W; x += 48) {
+    gxRect(lx(x), lx(top) + 2, 1, lx(H - top) - 2, '#1c2428', 0.9);
+    gxRect(lx(x + 24), lx(top) + 3, 1, 1, '#3a4a40', 0.8);
+  }
+  // Positionslichter blinken der Reihe nach zur Schleuse hin
+  for (let j = 0; j < 10; j++) {
+    const x = (j + 0.5) * (W / 10),
+      on = ((tt * 6 - Math.abs(x - bx) / 60) | 0) % 4 == 0;
+    gxRect(lx(x), lx(top) - 1, 2, 1, on ? '#ffcf6a' : '#5a4420', on ? 1 : 0.6);
+    if (on) gxGlow(lx(x), lx(top), 6, '#ffb02e', 0.4);
+  }
+  // Offene Schleuse: dunkler Schacht, Rand aus Warnstreifen, Landemarke darauf
+  gxCircle(lx(bx), lx(by), lx(RESCUE.bay.rx), '#020405', 0.85);
+  for (let j = 0; j < 16; j++) {
+    const a = (j / 16) * TAU;
+    gxRect(snap(lx(bx + Math.cos(a) * RESCUE.bay.rx)), snap(lx(by + Math.sin(a) * RESCUE.bay.ry)), 2, 1, j % 2 ? '#ffcf6a' : '#1a1a10', 0.9);
+  }
+  const near = towing ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(tt * 6)) : 0.35;
+  bonusMark(bx, by, RESCUE.bay.rx - 8, near, BONUS_GOLD, RESCUE.bay.ry / RESCUE.bay.rx);
+  if (towing)
+    // Leitstrahlen: drei Lichtstriche steigen aus der Schleuse auf
+    for (let j = 0; j < 3; j++) {
+      const c = (tt * 1.2 + j / 3) % 1;
+      gxRect(lx(bx) - 10 + j * 10, lx(by - 20 - c * 90), 1, 6, BONUS_GOLD, 0.6 * (1 - c));
+    }
+}
+
+/**
+ * Eine Rettungskapsel: Seile zu den Schiffen (in Pilotenfarbe, mit leichtem Durchhang), Notlicht und Ring.
+ * Frei: grüne Landemarke um die Kapsel (hier hin!), schwere Kapsel mit zwei Halbringen in beiden Pilotenfarben.
+ * Schwere Kapsel an nur einem Seil: Seil gespannt und rot blinkend (der Partner fehlt). Oben: Randpfeil.
+ */
+function drawRescuePod(bo, o) {
+  if (o.y < 4) {
+    bonusEdgeArrow(o.x, clamp(1 + o.y / ((o.hv ? RESCUE.heavy.vy : 40) * RESCUE.pod.lead), 0, 1), '#7affc0');
+    return;
+  }
+  const X = lx(o.x),
+    Y = lx(o.y),
+    stuck = o.hv && o.who.length == 1;
+  // Seile: Durchhang zur Seite, je straffer desto gerader
+  for (const i of o.who) {
+    const p = G.players[i];
+    if (!p) continue;
+    const d = Math.hypot(o.x - p.x, o.y - p.y),
+      sag = Math.max(0, RESCUE.rope - d) * 0.5 + 3,
+      mx = (o.x + p.x) / 2 + sag,
+      my = (o.y + p.y) / 2 + sag * 0.3,
+      col = stuck && ((tt * 8) | 0) % 2 ? BONUS_WARN : bonusPilotCol(i);
+    // Seil als kräftige Linie aus acht Stücken (quadratische Kurve über den Durchhangpunkt)
+    let px = lx(p.x),
+      py = lx(p.y) + 4;
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8,
+        u = 1 - t,
+        qx = u * u * lx(p.x) + 2 * u * t * lx(mx) + t * t * X,
+        qy = u * u * (lx(p.y) + 4) + 2 * u * t * lx(my) + t * t * Y;
+      gxLine(px, py, qx, qy, 2, '#05080a', 0.6); // dunkle Kante, damit das Seil auf dem Wrackboden lesbar bleibt
+      gxLine(px, py, qx, qy, 1, col, 0.95);
+      px = qx;
+      py = qy;
+    }
+    gxGlowLine(lx(p.x), lx(p.y), X, Y, 4, col, 0.25);
+  }
+  // Notlicht und heller Hof (auch bei "Klassisch" gut zu sehen)
+  gxGlow(X, Y, o.hv ? 22 : 16, '#7affc0', 0.4 + 0.2 * Math.sin(tt * 5 + o.sw));
+  gxCircle(X, Y, o.hv ? 14 : 10, '#7affc0', 0.12);
+  if (o.hv) {
+    // Schwere Kapsel: zwei Kisten nebeneinander, mit Stahlband verbunden
+    spr(SP.crategrave, o.x - 7, o.y, { sh: 4 });
+    spr(SP.crategrave, o.x + 7, o.y, { sh: 4 });
+    gxRect(X - 9, Y - 1, 18, 2, '#8a9a90', 0.9);
+  } else spr(SP.crategrave, o.x, o.y, { sh: 4 });
+  if (((tt * 3 + o.sw) | 0) % 2) gxCircle(X, Y - 6, 1.2, '#7affc0');
+  if (!o.who.length || stuck) {
+    // Hier hin: Landemarke um die Kapsel, pulsiert
+    const near = 0.55 + 0.35 * Math.sin(tt * 4 + o.sw),
+      r = RESCUE.hook * (o.hv ? 1.3 : 1);
+    if (!o.hv) bonusMark(o.x, o.y, r, near, '#7affc0');
+    else {
+      // Zwei Halbringe in den Pilotenfarben: links Wolf, rechts Rabe (beide gebraucht)
+      for (const [i, a0] of [[0, Math.PI / 2], [1, -Math.PI / 2]]) {
+        const held = o.who.includes(i);
+        for (let j = 0; j <= 14; j++) {
+          const a = a0 + (j / 14) * Math.PI;
+          gxRect(snap(lx(o.x + Math.cos(a) * r)), snap(lx(o.y + Math.sin(a) * r * 0.6)), held ? 2 : 1, 1, bonusPilotCol(i), held ? 1 : 0.5 + 0.4 * near);
+        }
+      }
+      gxGlow(X, Y, lx(r) + 4, BONUS_GOLD, 0.15 + 0.2 * near);
+    }
+  }
+}
+
+/** Im Vorführbild: Kapsel am Seil hinter dem Geist, sobald er sie erreicht hat (allein eine, zu zweit die schwere). */
+function drawRescueDemoPod(bo) {
+  const u = bonusDemoU(bo);
+  if (u < 0.45) return;
+  const two = G.n > 1,
+    d = rescueDemo(two),
+    qs = d.paths.map(pts => bonusPathAt(pts, u)),
+    cx = qs.reduce((a, q) => a + q.x, 0) / qs.length,
+    cy = qs.reduce((a, q) => a + q.y, 0) / qs.length + RESCUE.rope * 0.8;
+  qs.forEach((q, i) => gxLine(lx(q.x), lx(q.y) + 4, lx(cx), lx(cy), 1, two ? bonusPilotCol(i) : BONUS_GHOST, 0.7));
+  gxCircle(lx(cx), lx(cy), two ? 9 : 6, '#7affc0', 0.6);
+  gxGlow(lx(cx), lx(cy), 14, '#7affc0', 0.4);
+}

@@ -10,7 +10,8 @@
      gräbt sie sich ein und jagt mit einem Riss, am Ende rast sie im Krabbengang; ihr Schlag lässt Eissäulen wachsen
    - Boss Kryokoloss: ab v0.6.17 in eigener Datei js/cryo.js (drei Phasen, Koop-Zug Zangenhitze); hier nur die
      Platzhalter-Sprites und die Eiszapfen (updIcicles/drawIcicle), die er mitbenutzt.
-   - Bonus-Etappe Polarlicht-Ritt (BONUS_GAMES.aurora)
+   - Bonus-Etappe Polarlicht-Ritt (BONUS_GAMES.aurora, ab v0.6.35 "Lichtvorhänge"): Lichtvorhänge von Ende zu Ende
+     durchgleiten, bis sie aufflammen; zu zweit im selben Vorhang färbt er sich golden
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js
    (Grafik-Thread), hier gibt es nur einfache Platzhalter, falls dort einer fehlt. */
 
@@ -1014,70 +1015,201 @@ function crabBotDanger(x, y) {
   return d;
 }
 
-/* ---------- Bonus-Etappe Polarlicht-Ritt ---------- */
+/* ---------- Bonus-Etappe Polarlicht-Ritt (ab v0.6.35 "Lichtvorhänge") ----------
+   Vorhänge aus Polarlicht hängen über der Eisebene und ziehen langsam heran: ein gewellter Saum am Boden, darüber
+   Lichtfäden bis weit in den Himmel. Jeder Vorhang besteht aus Feldern; wer den Saum entlangsurft, entzündet jedes
+   Feld, über das er gleitet (kleine Gutschrift). Sind alle Felder von Ende zu Ende entzündet, flammt der Vorhang auf
+   und zahlt einen großen Zuschlag. Ungezündete Felder zeigen eine gepunktete Spur auf dem Saum (hier entlang),
+   ein Randpfeil kündigt neue Vorhänge an. Kometensplitter stürzen aus der Tiefe (roter Zackenschatten).
+   Die Mode-7-Kamera steht steil und rollt mit der Welle des Saums, auf dem die Schiffe surfen.
+   Zu zweit leuchten die Felder in der Farbe des Piloten, der sie entzündet hat; sind beide zugleich im selben
+   Vorhang, färbt er sich golden und zählt doppelt (auch die schon entzündeten Felder). Am schnellsten von beiden
+   Enden aufeinander zu. Allein sind die Vorhänge kürzer. Ohne Waffen. */
 
-/**
- * Bänder aus Polarlicht ziehen gewellt über die Ebene. Wer darin fliegt, sammelt laufend Credits; zu zweit
- * gibt es einen Zuschlag, solange beide im selben Band sind. Dazwischen stürzen Kometensplitter aus der Tiefe
- * (dunkler Schatten am Landepunkt). Ohne Waffen.
- */
-const AURORA_TICK = 0.25, // Sekunden je Gutschrift
-  AURORA_W = 70; // Dicke eines Bandes (logische Pixel)
-/** Mitte eines Bandes o an der Stelle x (Wellenlinie, zieht nach unten). */
-const auroraY = (o, x) => o.y + o.amp * Math.sin(x * o.f + o.ph);
+/** Werte des Polarlicht-Ritts: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
+const AURORA = {
+  dur: 45, // Dauer der Etappe (s): Konzept "45 s", Surfen bleibt so frisch
+  medal: [0.3, 0.55, 0.78], // Medaillen (v0.6.35): Messbot Ø 61 % allein, 75 % zu zweit (Silber, gute Läufe Gold)
+  tilt: 0.74, // steile Neigung: Vorhänge stehen bis zum Horizont
+  w: 56, // Dicke des Saums (logische Pixel): darin zählt ein Schiff als "im Vorhang"
+  seg: 40, // Breite eines Feldes (logische Pixel)
+  len: [[240, 320], [400, 480]], // Länge eines Vorhangs allein / zu zweit (Spanne)
+  gap: [2.4, 1.8], // Abstand zweier Vorhänge (s): mehrere hängen zugleich im Bild, man muss wählen
+  vy: [70, 96], // so schnell ziehen die Vorhänge heran (logische Pixel/s)
+  hold: [2.4, 1.6], // so lange glimmt ein entzündetes Feld, bevor es wieder erlischt (allein / zu zweit, s)
+  amp: [20, 60], // Ausschlag der Welle (wächst über die Etappe)
+  f: [0.008, 0.014], // Wellenzahl (je logischem Pixel)
+  val: 2, // Credits je entzündetem Feld
+  fire: 14, // Zuschlag, wenn ein Vorhang ganz aufflammt
+  gold: 2, // Faktor, wenn beide Piloten zugleich im Vorhang waren
+  curtain: 110, // Höhe der Lichtfäden über dem Saum
+  flare: 0.9, // so lange flammt ein entzündeter Vorhang auf und verglüht (s)
+  roll: 0.55, // wie stark die Kamera mit der Welle rollt (Bogenmaß je Einheit Steigung)
+  lead: 1, // Vorlauf über dem oberen Rand (s), in dem der Randpfeil den Vorhang ankündigt
+  chunk: { fly: [1.7, 1.35], gap: [1.4, 0.95], size: [30, 44], aim: 0.45 } // Kometensplitter
+};
+/** Mitte des Saums eines Vorhangs o an der Stelle x (Wellenlinie, zieht nach unten). */
+const auroraY = (o, x) => o.y + o.amp * Math.sin((x * o.fk) / 1e4 + o.ph);
+/** Steigung des Saums an der Stelle x (für die Kamera). */
+const auroraSlope = (o, x) => ((o.amp * o.fk) / 1e4) * Math.cos((x * o.fk) / 1e4 + o.ph);
+/** Feld des Vorhangs o unter x (−1 = außerhalb). */
+function auroraSeg(o, x) {
+  const s = Math.floor((x - o.x0) / AURORA.seg);
+  return s >= 0 && s < o.lit.length ? s : -1;
+}
+/** Vorhang, in dessen Saum Pilot p gerade gleitet (nur noch nicht aufgeflammte), oder undefined. */
+const auroraBandOf = (bo, p) =>
+  bo.it.find(o => o.k == 'band' && !o.done && auroraSeg(o, p.x) >= 0 && Math.abs(p.y - auroraY(o, p.x)) < AURORA.w / 2);
+/** Farbe eines Feldes: 0 dunkel, 1/2 Pilot (allein Polarlicht-Grün), 3 Gold. */
+const auroraCol = v => (v == 3 ? BONUS_GOLD : v && G.n > 1 ? bonusPilotCol(v - 1) : '#7affc0');
+
+/** Vorhang des Vorführbilds (fest, Mitte des Bildes) und die Bahnen der Geister darauf. */
+const AURORA_DEMO = { x0: W / 2 - 180, y: H * 0.5, amp: 28, fk: 120, ph: 0.6 };
+function auroraDemo(two) {
+  const b = { ...AURORA_DEMO, lit: new Array(9).fill(0) },
+    y0 = H - 110,
+    along = (a, c) => {
+      const pts = [];
+      for (let k = 0; k <= 12; k++) {
+        const x = a + ((c - a) * k) / 12;
+        pts.push([x, auroraY(b, x)]);
+      }
+      return pts;
+    },
+    x1 = b.x0 + 360,
+    shard = { x: W / 2 + 40, y: H * 0.5 + 95, r: 24, at: 0.6, k: 'shadow' };
+  if (!two) return { paths: [[[W / 2, y0], ...along(b.x0 + 6, x1 - 6)]], good: [], bad: [shard] };
+  // Zu zweit: von beiden Enden aufeinander zu, in der Mitte treffen
+  return {
+    paths: [
+      [[W / 2 - 60, y0], ...along(b.x0 + 6, W / 2 - 14)],
+      [[W / 2 + 60, y0], ...along(x1 - 6, W / 2 + 14)]
+    ],
+    good: [],
+    bad: [shard]
+  };
+}
 
 BONUS_GAMES.aurora = {
   name: 'Polarlicht-Ritt',
   fire: false,
-  tilt: 0.6,
-  demo: two => bonusDemoSimple(two, { k: 'item', together: true }), // ins Lichtband, zu zweit im selben
+  dur: AURORA.dur,
+  medal: AURORA.medal,
+  tilt: AURORA.tilt,
+  /** Mode-7-Kamera: rollt mit der Welle des Saums unter den Schiffen (surfen), beim Aufflammen kurz heran. */
+  cam(bo) {
+    let s = 0,
+      n = 0;
+    for (const p of G.players) {
+      if (!alive(p)) continue;
+      const o = auroraBandOf(bo, p);
+      if (o) {
+        s += auroraSlope(o, p.x);
+        n++;
+      }
+    }
+    const bump = Math.max(0, 1 - (bo.t - (bo.fl ?? -9)) * 2.5);
+    bo.roll = (bo.roll || 0) + ((n ? -s / n : 0) * AURORA.roll - (bo.roll || 0)) * 0.05; // weich nachführen
+    return { rot: clamp(bo.roll, -0.3, 0.3), zoom: 1 + bump * 0.05 };
+  },
+  demo: auroraDemo,
   start(bo) {
-    bo.bandT = 1; // Zeit bis zum nächsten Band
-    bo.tick = 0;
+    bo.bandT = 0.3; // erster Vorhang gleich nach dem Vorführbild
+    bo.spawn = 1.4; // erster Splitter
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
-    // Bänder: alle 4,5 s eines, gegen Ende etwas schmaler und schneller
+    const prog = bonusProgress(bo),
+      two = G.n > 1,
+      on = bonusSpawning(bo),
+      live = G.players.filter(p => alive(p) && !(p.stun > 0));
+    // Neue Vorhänge über dem oberen Rand (Randpfeil), nicht mehr, wenn die Zeit bis unten nicht reicht
     bo.bandT -= dt;
-    if (bonusSpawning(bo) && bo.bandT <= 0) {
-      bo.bandT = 4.5 - prog * 1.2;
-      bo.it.push({ k: 'band', y: -60, amp: R(40, 110), f: R(0.005, 0.011), ph: R(0, TAU), vy: 70 + prog * 40, hue: R(0, 1) });
+    if (on && bo.bandT <= 0 && bo.t < bo.dur - BONUS_TAIL - 4) {
+      bo.bandT = locksLerp(AURORA.gap, prog);
+      const [l0, l1] = AURORA.len[two ? 1 : 0],
+        n = Math.round(R(l0, l1) / AURORA.seg),
+        len = n * AURORA.seg,
+        amp = Math.round(locksLerp(AURORA.amp, prog) * R(0.7, 1)),
+        vy = locksLerp(AURORA.vy, prog);
+      bo.it.push({
+        k: 'band',
+        x0: Math.round(R(24, W - 24 - len)),
+        y: Math.round(-amp - AURORA.w / 2 - vy * AURORA.lead),
+        amp,
+        fk: Math.round(R(AURORA.f[0], AURORA.f[1]) * 1e4), // Wellenzahl × 10 000 als ganze Zahl: der Schnappschuss rundet auf eine Nachkommastelle
+        ph: Math.round(R(0, TAU) * 10) / 10,
+        vy,
+        lit: new Array(n).fill(0),
+        lt: new Array(n).fill(0), // Zeitpunkt, zu dem das Feld zuletzt entzündet wurde (es erlischt nach hold s)
+        pd: new Array(n).fill(0), // 1 = Feld hat schon einmal gezahlt (wieder entzünden zahlt nichts mehr)
+        gold: 0,
+        done: 0
+      });
+      bo.max += (n * AURORA.val + AURORA.fire) * (two ? AURORA.gold : 1);
+      bonusCue(true);
     }
-    // Kometensplitter aus der Tiefe
+    // Kometensplitter aus der Tiefe, teils gezielt auf einen Piloten
     bo.spawn -= dt;
-    if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = 1.1 - prog * 0.45;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.45 ? pick(live) : null;
+    if (on && bo.spawn <= 0) {
+      bo.spawn = locksLerp(AURORA.chunk.gap, prog);
+      const aim = live.length && Math.random() < AURORA.chunk.aim ? pick(live) : null,
+        fly = locksLerp(AURORA.chunk.fly, prog);
       bo.it.push({
         k: 'chunk',
         x: aim ? aim.x + R(-40, 40) : R(40, W - 40),
         y: aim ? clamp(aim.y + R(-40, 40), 120, H - 40) : R(140, H - 40),
         z: BONUS_Z,
-        v: BONUS_Z / (1.7 - prog * 0.35),
-        size: R(30, 46)
+        v: BONUS_Z / fly,
+        size: R(AURORA.chunk.size[0], AURORA.chunk.size[1])
       });
     }
-    // Gutschrift alle AURORA_TICK Sekunden: solo 3 im Band, zu zweit je 2 und +2, wenn beide im selben Band sind
-    bo.tick += dt;
-    const bands = bo.it.filter(o => o.k == 'band' && o.y > 0 && o.y < H);
-    if (bo.tick >= AURORA_TICK) {
-      bo.tick -= AURORA_TICK;
-      if (bands.length) bo.max += G.n > 1 ? 6 : 3;
-      const live = G.players.filter(p => alive(p) && !(p.stun > 0)),
-        inBand = p => bands.find(o => Math.abs(p.y - auroraY(o, p.x)) < AURORA_W / 2);
-      let gain = 0;
-      for (const p of live) if (inBand(p)) gain += G.n > 1 ? 2 : 3;
-      if (live.length == 2 && inBand(live[0]) && inBand(live[0]) == inBand(live[1])) gain += 2;
-      if (gain) {
-        bo.cash += gain;
-        if (Math.random() < 0.25) sfx('coin');
+    // Felder entzünden; zu zweit im selben Vorhang: Gold
+    const inside = live.map(p => [p, auroraBandOf(bo, p)]).filter(([, o]) => o);
+    if (inside.length == 2 && inside[0][1] == inside[1][1] && !inside[0][1].gold) {
+      const o = inside[0][1],
+        lit = o.pd.filter(v => v).length; // schon bezahlte Felder
+      o.gold = 1;
+      o.lit = o.lit.map(v => (v ? 3 : 0));
+      // Schon entzündete Felder zählen nachträglich doppelt
+      if (lit) bonusGain(lit * AURORA.val * (AURORA.gold - 1), (inside[0][0].x + inside[1][0].x) / 2, inside[0][0].y - 30, BONUS_GOLD);
+      sfx('chime');
+      pfxNet('burst', (inside[0][0].x + inside[1][0].x) / 2, (inside[0][0].y + inside[1][0].y) / 2, 0.6, BONUS_GOLD);
+    }
+    // Entzündete Felder erlöschen wieder, wenn der Vorhang nicht rechtzeitig ganz durchglitten ist
+    const hold = AURORA.hold[two ? 1 : 0];
+    for (const o of bo.it) if (o.k == 'band' && !o.done) for (let s = 0; s < o.lit.length; s++) if (o.lit[s] && bo.t - o.lt[s] > hold) o.lit[s] = 0;
+    for (const [p, o] of inside) {
+      const s = auroraSeg(o, p.x),
+        v = o.gold ? 3 : p.i + 1;
+      o.lt[s] = bo.t; // auch schon entzündete Felder: wer darüber gleitet, frischt sie auf
+      if (o.lit[s]) continue;
+      o.lit[s] = v;
+      if (!o.pd[s]) {
+        // Gutschrift still (ohne schwebende Zahl, sonst flattern beim Surfen Zahlen); die Summe zeigt das Aufflammen
+        o.pd[s] = 1;
+        bo.cash += AURORA.val * (o.gold ? AURORA.gold : 1);
+      }
+      sfx('glow');
+      if (o.lit.every(v => v)) {
+        // Ganz durchgeglitten: der Vorhang flammt auf
+        o.done = bo.t;
+        bo.fl = bo.t;
+        const k = o.gold ? AURORA.gold : 1;
+        bo.cash += AURORA.fire * k;
+        // Als Zahl die Summe des ganzen Vorhangs zeigen (Felder plus Zuschlag)
+        fText(p.x, p.y - 40, '+' + (AURORA.fire + o.lit.length * AURORA.val) * k, o.gold ? BONUS_GOLD : '#c8ffe8');
+        sfx('coin');
+        sfx('ready');
+        for (let k = 0; k < o.lit.length; k += 2) {
+          const x = o.x0 + (k + 0.5) * AURORA.seg;
+          pfxNet('burst', x, auroraY(o, x), 0.4, auroraCol(o.gold ? 3 : 1));
+        }
       }
     }
     for (const o of bo.it) {
       if (o.k == 'band') {
         o.y += o.vy * dt;
-        if (o.y - o.amp > H + 60) o.dead = 1;
+        if (o.y - o.amp - AURORA.w > H + 20 || (o.done && bo.t - o.done > AURORA.flare)) o.dead = 1;
       } else {
         o.z -= o.v * dt;
         if (o.z <= 0) {
@@ -1091,33 +1223,111 @@ BONUS_GAMES.aurora = {
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
-    for (const o of bo.it) {
-      if (o.k == 'band' && !front) {
-        // Band aus senkrechten Lichtfäden in Grün, Türkis und Violett, die sanft flackern
-        const c1 = o.hue < 0.5 ? '#7affc0' : '#9fd8ff',
-          c2 = o.hue < 0.5 ? '#b08aff' : '#7affc0';
-        for (let x = 0; x <= W; x += 12) {
-          const yc = auroraY(o, x),
-            sh = 0.5 + 0.5 * Math.sin(tt * 3 + x * 0.05 + o.ph),
-            top = lx(yc - AURORA_W / 2),
-            bot = lx(yc + AURORA_W / 2);
-          gxLine(lx(x), top, lx(x), bot, 3, x % 24 ? c1 : c2, 0.12 + sh * 0.14, true);
-        }
-        for (let x = 0; x < W; x += 24) gxGlowLine(lx(x), lx(auroraY(o, x)), lx(x + 24), lx(auroraY(o, x + 24)), 10, c1, 0.18);
-      } else if (o.k == 'chunk') {
-        const near = 1 - o.z / BONUS_Z;
-        if (!front) {
-          const r = (o.size / 2) * (0.5 + 0.5 * near) * 0.85;
-          gxCircle(lx(o.x), lx(o.y), r, '#000000', 0.15 + near * 0.35);
-          if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(lx(o.x), lx(o.y), r + 2, (r + 2) * 0.7, '#dff6ff', 0.6);
-        }
-        if (front == o.z < 25) bonusImg(SP.en_comet.img, o.x, o.y, o.z, o.size);
-      }
+    if (!front) {
+      for (const o of bo.it) if (o.k == 'band') drawAuroraBand(bo, o);
+      drawAuroraDemoBand(bo);
     }
-    // Schiffe im Band funkeln
-    if (!front)
-      for (const p of G.players)
-        if (alive(p) && bo.it.some(o => o.k == 'band' && Math.abs(p.y - auroraY(o, p.x)) < AURORA_W / 2))
-          gxGlow(lx(p.x), lx(p.y), 14, '#7affc0', 0.3 + 0.15 * Math.sin(tt * 10));
+    for (const o of bo.it) {
+      if (o.k != 'chunk') continue;
+      const near = 1 - o.z / BONUS_Z;
+      // Gefahr nach dem Signal-System: roter Zackenschatten am Einschlagort, Fallfaden aus der Tiefe
+      if (!front) {
+        bonusShadow(o.x, o.y, o.size * 0.8, near);
+        bonusThread(o.x, o.y, o.z, BONUS_WARN);
+      }
+      if (front == o.z < 25) bonusImg(SP.en_comet.img, o.x, o.y, o.z, o.size);
+    }
+    // Schiffe im Saum funkeln in der Farbe ihres Vorhangs
+    if (front)
+      for (const p of G.players) {
+        if (!alive(p)) continue;
+        const o = auroraBandOf(bo, p);
+        if (o) gxGlow(lx(p.x), lx(p.y), 14, o.gold ? BONUS_GOLD : '#7affc0', 0.3 + 0.15 * Math.sin(tt * 10));
+      }
   }
 };
+
+/**
+ * Ein Lichtvorhang: senkrechte Lichtfäden vom Saum bis hoch in den Himmel (oben verblassend), Feld für Feld in der
+ * Farbe dessen, der es entzündet hat; ungezündete Felder blass mit gepunkteter Spur auf der Saummitte (hier
+ * entlang) und Pfeilspitzen an den Enden. Aufflammen: alles hell, die Fäden steigen auf und verglühen.
+ * Klassisch: Fäden und Punkte bleiben, nur das Glühen fällt weg.
+ */
+function drawAuroraBand(bo, o) {
+  const n = o.lit.length,
+    x1 = o.x0 + n * AURORA.seg,
+    fl = o.done ? clamp((bo.t - o.done) / AURORA.flare, 0, 1) : 0, // 0 bis 1 nach dem Aufflammen
+    lowest = o.y + o.amp + AURORA.w / 2;
+  if (lowest < 60) {
+    // Noch über dem Bild: Randpfeil über der Mitte des Vorhangs
+    bonusEdgeArrow((o.x0 + x1) / 2, clamp(1 - (60 - lowest) / (o.vy * AURORA.lead + 60), 0, 1), '#7affc0');
+    return;
+  }
+  // Felder kurz vor dem Erlöschen flackern (zu langsam: Vorhang nicht rechtzeitig ganz durchglitten)
+  const hold = AURORA.hold[G.n > 1 ? 1 : 0],
+    dim = s => o.lt && !o.done && o.lit[s] && bo.t - o.lt[s] > hold - 0.7 && ((tt * 10) | 0) % 2;
+  for (let x = o.x0 + 4; x < x1; x += 8) {
+    const s = auroraSeg(o, x),
+      v = dim(s) ? 0 : o.lit[s],
+      yc = auroraY(o, x),
+      bot = yc + AURORA.w / 2,
+      // Oberkante wogt langsam; beim Aufflammen steigen die Fäden in den Himmel
+      top = yc - AURORA.w / 2 - AURORA.curtain * (1 + fl * 1.2) * (0.7 + 0.3 * Math.sin(x * 0.045 + tt * 1.6 + o.ph)),
+      sh = 0.5 + 0.5 * Math.sin(tt * 3 + x * 0.05 + o.ph),
+      // Dunkle Felder: blasses Polarlicht in Grün und Violett; entzündet: kräftig in der Farbe des Piloten bzw. Gold
+      col = v || fl ? auroraCol(fl ? (o.gold ? 3 : 1) : v) : x % 16 < 8 ? '#2fd59a' : '#7a5cff',
+      a = (fl ? 1 - fl : 1) * (v || fl ? 0.4 + sh * 0.25 : 0.14 + sh * 0.1),
+      h = bot - top;
+    if (bot < 40 || top > H) continue;
+    // Faden in drei Stücken: am Saum kräftig, zum Himmel hin verblassend
+    gxLine(lx(x), lx(bot), lx(x), lx(bot - h * 0.3), 1, col, a, true);
+    gxLine(lx(x), lx(bot - h * 0.3), lx(x), lx(bot - h * 0.65), 1, col, a * 0.55, true);
+    gxLine(lx(x), lx(bot - h * 0.65), lx(x), lx(top), 1, col, a * 0.22, true);
+  }
+  // Saum: leuchtende Unterkante, Felder einzeln
+  for (let s = 0; s < n; s++) {
+    const a0 = o.x0 + s * AURORA.seg,
+      v = dim(s) ? 0 : o.lit[s];
+    for (let x = a0; x < a0 + AURORA.seg; x += 8) {
+      const y0 = auroraY(o, x) + AURORA.w / 2,
+        y1 = auroraY(o, x + 8) + AURORA.w / 2;
+      if (v || fl) gxGlowLine(lx(x), lx(y0), lx(x + 8), lx(y1), 6, fl ? '#ffffff' : auroraCol(v), 0.25 * (1 - fl));
+      gxLine(lx(x), lx(y0), lx(x + 8), lx(y1), 1, v ? auroraCol(v) : '#cfeaff', fl ? 1 - fl : v ? 0.9 : 0.5);
+    }
+    // Ungezündet: gepunktete Spur auf der Saummitte, wo man entlangfliegen soll
+    if (!v && !fl)
+      for (let x = a0 + 5; x < a0 + AURORA.seg; x += 10)
+        gxRect(snap(lx(x)), snap(lx(auroraY(o, x))), 1, 1, '#ffffff', 0.45 + 0.3 * Math.sin(tt * 6 - x * 0.1));
+  }
+  // Enden: kleine Pfeilspitzen nach innen, solange es dort noch dunkle Felder gibt
+  if (!fl)
+    for (const [x, d, v] of [[o.x0, 1, o.lit[0]], [x1, -1, o.lit[n - 1]]]) {
+      if (v) continue;
+      const Y = lx(auroraY(o, x));
+      for (let j = 0; j < 3; j++) gxRect(lx(x) + d * j, Y - 2 + j, 1, 5 - j * 2, '#ffffff', 0.7);
+    }
+}
+
+/** Vorführbild: fester Vorhang, dessen Felder hinter dem Geist (zu zweit: den Geistern) aufleuchten. */
+function drawAuroraDemoBand(bo) {
+  const u = bonusDemoU(bo);
+  if (u < 0) return;
+  const two = G.n > 1,
+    d = auroraDemo(two),
+    b = { ...AURORA_DEMO, lit: new Array(9).fill(0), done: 0 },
+    qs = d.paths.map(pts => bonusPathAt(pts, u)),
+    inBand = q => Math.abs(q.y - auroraY(b, q.x)) < AURORA.w / 2 && auroraSeg(b, q.x) >= 0,
+    gold = two && qs.every(inBand);
+  // Felder, über die ein Geist schon geglitten ist: zwischen seinem Einstieg (Pfadanfang auf dem Saum) und ihm
+  d.paths.forEach((pts, i) => {
+    if (!inBand(qs[i])) return;
+    const a = pts[1][0],
+      c = qs[i].x;
+    for (let s = 0; s < 9; s++) {
+      const m = b.x0 + (s + 0.5) * AURORA.seg;
+      if ((m - a) * (m - c) <= AURORA.seg * AURORA.seg * 0.25 || Math.min(a, c) <= m && m <= Math.max(a, c)) b.lit[s] = i + 1;
+    }
+  });
+  if (gold) b.lit = b.lit.map(v => (v ? 3 : 0));
+  drawAuroraBand(bo, b);
+}

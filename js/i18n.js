@@ -1011,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Seile und Lichtvorhänge': 'Tethers and Curtains of Light',
+  'Im Schiffsfriedhof treiben Rettungskapseln durchs Wrackfeld. Berührt eine, und sie hängt an eurem Zugseil. Schleppt sie in die Schleuse des Bergungsschiffs, bevor eine Mine aus der Tiefe das Seil zerreißt. Zu zweit treiben auch schwere Kapseln heran, die nur an zwei Seilen folgen.':
+    'Escape pods drift through the Graveyard Fleet. Touch one and it hangs from your tow line. Haul it into the salvage ship\'s bay before a mine from the depths snaps the line. Together, heavy pods drift in as well, and they only follow on two lines.',
+  'Über dem Frostschweif hängen Vorhänge aus Polarlicht. Surft ihren Saum von Ende zu Ende entlang, bis der ganze Vorhang aufflammt. Wer zu langsam ist, sieht die Felder wieder erlöschen. Fliegt ihr zu zweit im selben Vorhang, färbt er sich golden und zählt doppelt.':
+    'Curtains of aurora hang over the Frost Trail. Surf their hem from end to end until the whole curtain flares up. Too slow, and the lit stretches fade out again. Fly the same curtain together and it turns golden and counts double.',
   'Der Strom aus Glut': 'The River of Embers',
   'Der Glutlauf führt euch über einen glühenden Lavastrom, der sich durch die Schmiede windet. Nur über der Lava sammelt ihr Glut, doch dort heizt sich das Schiff auf. Eisblaue Kühlbecken treiben am Ufer heran: kurz eintauchen, bevor die Hülle aufglüht.':
     'Ember Run takes you over a glowing river of lava winding through the forge. Only above the lava do you gather embers, but there your hull heats up. Ice-blue cooling pools drift in along the bank: dip in before your plating starts to glow.',
