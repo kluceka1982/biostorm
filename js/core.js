@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.24';
+const VERSION = '0.6.25';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.24';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.25',
+    date: '2026-12-15',
+    title: 'Der Klöppel schlägt an',
+    notes: [
+      'Unter der Glocke des Glockenwurms hängt jetzt ein schwerer Klöppel und schaukelt im Takt. Wenn er außen leuchtet, gebt ihm mit einem Treffer Schwung, bis er an die Glocke schlägt: Ein gewaltiger Ton zerreißt die Kugeln, und die Glocke springt auf. Zu zweit stoßt ihr abwechselnd von beiden Seiten an, allein wie auf einer Schaukel von einer Seite.',
+      'Er kämpft in drei Phasen: Erst läutet er Ringwellen in die Grotte. Dann bekommen die Wellen eine Lücke, hallen von der Wand zurück, und Splitter fallen von der Decke. Zuletzt sinkt die Glocke tiefer, schlägt auf jeden Takt, und sein Kopf stößt quer durchs Feld.'
+    ]
+  },
   {
     v: '0.6.24',
     date: '2026-12-15',

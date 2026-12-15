@@ -13,7 +13,7 @@
    - zweites Ereignis Stille (über EV2 in js/events.js gestartet): Die Musik bricht ab, nur die Sonarringe zeigen die Grotte
    - Mini-Boss Kristallweber (ab v0.6.14 eigene Datei js/weaver.js): Spinne an klingenden Fäden, drei Phasen
      (Pendeln, Netz, Abseilen), Koop-Zug Stimmgabel. Seine Querfäden liegen hier in G.ech.threads (WEB).
-   - Boss Glockenwurm "Der singende Abgrund" (ab v0.6.24 eigene Datei js/bell.js): Riesenwurm um eine Kristallglocke,
+   - Boss Glockenwurm "Der singende Abgrund" (ab v0.6.25 eigene Datei js/bell.js): Riesenwurm um eine Kristallglocke,
      drei Phasen (Läuten, Kanon, Totenglocke), Koop-Zug Klöppelschlag. Seine Ringwellen laufen hier über echoWaveAdd.
    - Koop-Manöver (js/coopfly.js, FLY_MECH.echo): Klangdruse (beide Sonarringe erreichen sie im selben Moment, sie
      zerspringt und reißt Gegner und Kugeln mit) und Echopaar (in der Stille markiert der Schnittpunkt beider Ringe
@@ -284,7 +284,7 @@ function echoMarks(dt) {
 
 /**
  * Neue Ringwelle von (x, y): Tempo v, Reichweite max, Schaden dmg; trifft jedes Schiff höchstens einmal.
- * Wahlweise mit Lücke (ab v0.6.24, Glockenwurm): ga Winkel der Lückenmitte, gw halbe Breite der Lücke (rad).
+ * Wahlweise mit Lücke (ab v0.6.25, Glockenwurm): ga Winkel der Lückenmitte, gw halbe Breite der Lücke (rad).
  */
 function echoWaveAdd(x, y, v, max, dmg, ga, gw) {
   const w = { x, y, r: 8, v, max, dmg, hit: [0, 0] };

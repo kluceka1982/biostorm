@@ -665,7 +665,7 @@ Object.assign(SFX, {
     tone(98 * 5.4, t, 0.4, 'sine', 0.05, o, 0, 0.002);
   },
   /**
-   * Anstoß des Klöppels (Glockenwurm, ab v0.6.24): dumpfer Holzschlag auf Kristall, dazu ein aufsteigender
+   * Anstoß des Klöppels (Glockenwurm, ab v0.6.25): dumpfer Holzschlag auf Kristall, dazu ein aufsteigender
    * Zweiklang, deutlich anders als der helle Abpraller (chime).
    */
   clapper: (t, o, rev) => {

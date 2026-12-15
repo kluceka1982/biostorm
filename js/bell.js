@@ -1,4 +1,4 @@
-/* Biostorm · Glockenwurm (Endboss der Echogrotte, LV 9), ab v0.6.24 "Klöppelschlag"
+/* Biostorm · Glockenwurm (Endboss der Echogrotte, LV 9), ab v0.6.25 "Klöppelschlag"
 
    Vorher kannte er ein Muster (Lied mit Ringwellen, in der Pause Risse treffen, Gleichklang zu zweit doppelt) und
    der Koop-Weg entschied nichts. Jetzt kämpft er in drei Phasen nach seiner Energie, alles im Takt der Grotte
