@@ -57,36 +57,6 @@ const ASH_T = 0.42,
   ASH_DMG = 14,
   ASH_HAZE = 0.62;
 
-/**
- * Ambossfürst: heatMax volle Glut, cool Abkühlung je Sekunde im Dampf, reheat Nachglühen je Sekunde außerhalb,
- * quenchTime Sekunden mit offenem Kern (solo × soloQuench), valveHp/valveRespawn Kühlventile, steamTime Dauer eines Dampfstrahls
- * (solo × tw), steamLen Reichweite des Strahls von der Wand (über die Mitte hinaus: der Boss steht etwa drei Viertel der Zeit
- * darin, zwei Strahlen erreichen ihn immer), steamH halbe Strahlhöhe, valveX Abstand der Ventile vom Rand.
- */
-BOSS_CFG.anvil = {
-  restY: 150,
-  sway: 150,
-  hp: 280,
-  soloHp: 0.7,
-  heatMax: 100,
-  cool: 55,
-  reheat: 6,
-  quenchTime: 7,
-  soloQuench: 1.25, // allein bleibt der Kern nur etwas länger offen (die Dampfstrahlen dauern dafür × tw)
-  valveHp: 20,
-  valveRespawn: 8,
-  steamTime: 5,
-  steamLen: 470,
-  steamH: 26,
-  valveX: 26,
-  bodyR: 70,
-  halfW: 64, // halbe Körperbreite: so weit muss der Dampf an die Mitte heranreichen
-  coreR: 26,
-  pillarW: 22, // halbe Breite der Feuersäule
-  pillarWarn: 1, // Vorwarnung der Feuersäule (s)
-  pillarT: 1.2 // Brenndauer der Feuersäule (s)
-};
-
 /* ---------- Platzhalter-Sprites (die richtigen kommen aus js/sectorart.js bzw. assets/) ---------- */
 
 /** Legt ein Sprite nur an, wenn es noch keins gibt (der Grafik-Thread oder eine PNG haben Vorrang). */
@@ -511,199 +481,7 @@ function drawAsh(ev) {
   }
 }
 
-/* ---------- Boss Ambossfürst ---------- */
-
-/** Höhe des Dampfstrahls von Ventil p (an der Wand, auf Höhe des Bosses). */
-const anvilSteamY = b => b.y + 6;
-/** Reicht der Dampfstrahl von Ventil p bis an den Körper des Bosses? */
-function anvilInSteam(b, p) {
-  const C = BOSS_CFG.anvil,
-    reach = p.i ? W - C.valveX - C.steamLen : C.valveX + C.steamLen;
-  return p.i ? b.x + C.halfW > reach : b.x - C.halfW < reach;
-}
-
-BOSS_EXT.anvil = {
-  /** Anlegen: volle Glut, Kern zu, zwei Kühlventile an den Wänden als zerstörbare Teile. */
-  mk(b) {
-    const C = BOSS_CFG.anvil;
-    b.hp = b.max = C.hp * b.hk;
-    b.r = C.bodyR;
-    b.heat = C.heatMax;
-    b.quench = 0; // Restzeit mit offenem Kern
-    b.pillar = null; // Feuersäule { x, t }
-    b.slam = 0; // Ausholen der Hammerarme (Bildanimation)
-    b.parts = [0, 1].map(i => ({ k: 'valve', x: i ? W - C.valveX : C.valveX, y: 0, r: 14, hp: C.valveHp * b.hk, max: C.valveHp * b.hk, alive: 1, re: 0, jet: 0, i, flash: 0 }));
-  },
-
-  /** Pro Bild: Schwenken, Dampf kühlt, Glut kehrt zurück, Kern auf/zu, Ventile wachsen nach, Angriffe. */
-  upd(b, dt) {
-    const C = BOSS_CFG.anvil;
-    // Schwenken, schnell genug, dass er in jeden Dampfstrahl gerät; abgeschreckt steht er still (erstarrt)
-    if (!(b.quench > 0)) b.swT = (b.swT || 0) + dt * (b.rage ? 0.7 : 0.55);
-    b.x = W / 2 + C.sway * Math.sin(b.swT || 0);
-    b.slam = Math.max(0, b.slam - dt * 2);
-    let steaming = false;
-    for (const p of b.parts) {
-      p.y = anvilSteamY(b);
-      // Solange der Kern offen ist, sind die Ventile verriegelt (Schüsse prallen ab, kein Dampf wird verschwendet)
-      p.shut = b.quench > 0 ? 1 : 0;
-      if (p.alive) continue;
-      if (p.jet > 0) {
-        p.jet -= dt;
-        if (anvilInSteam(b, p)) steaming = true;
-        if (p.jet <= 0) sfx('tick');
-      }
-      if ((p.re -= dt) <= 0) {
-        p.alive = 1;
-        p.hp = p.max;
-        p.jet = 0;
-        sfx('lock');
-      }
-    }
-    if (b.quench > 0) {
-      b.quench -= dt;
-      gauge(b, b.quench);
-      if (b.quench <= 0) {
-        // Glüht wieder auf (hörbar, Funkenregen)
-        b.heat = C.heatMax;
-        sfx('charge');
-        pfxNet('burst', b.x, b.y, 1.2, '#ffb070');
-      }
-    } else {
-      if (steaming) {
-        b.heat -= C.cool * dt;
-        if (Math.random() < dt * 6) sfx(sfxHas('sizzle') ? 'sizzle' : 'tick');
-      } else b.heat = Math.min(C.heatMax, b.heat + C.reheat * dt);
-      if (b.heat <= 0) {
-        // Abgeschreckt: Panzer reißt, Kern liegt offen
-        b.heat = 0;
-        b.quench = C.quenchTime * (b.solo ? C.soloQuench : 1);
-        addShake(3);
-        sfx('crack');
-        pfxNet('burst', b.x, b.y, 1.4, '#dff6ff');
-      }
-    }
-    checkRage(b);
-    updAnvilPillar(b, dt);
-
-    b.atk -= dt;
-    if (b.atk > 0) return;
-    b.atk = (2 / Math.min(1.6, G.D)) * rageK(b);
-    const m = pick(b.rage ? ['slam', 'spit', 'pillar', 'embers', 'spit'] : ['slam', 'spit', 'pillar', 'spit']);
-    if (m == 'slam') {
-      // Hammerarme schlagen zusammen: Ring aus Funken (in der Wut zwei versetzte Ringe)
-      b.slam = 1;
-      sfx(sfxHas('anvil') ? 'anvil' : 'boomBig');
-      ring(b.x, b.y + 30, 12, ebs() * 0.85, b.t);
-      if (b.rage) ring(b.x, b.y + 30, 12, ebs() * 0.65, b.t + 0.26);
-    }
-    if (m == 'spit') {
-      // Lavabögen: drei (Wut: fünf) Brocken im hohen Bogen auf den Zielpiloten
-      const p = target(b.x, b.y),
-        n = b.rage ? 5 : 3;
-      for (let j = 0; j < n; j++) {
-        const fly = 1.1 + j * 0.12,
-          vx = (p.x + (j - (n - 1) / 2) * 50 - b.x) / fly,
-          vy = (p.y - (b.y + 40)) / fly - 0.5 * FORGE_G * 0.7 * fly;
-        forgeSpark(b.x, b.y + 40, vx, vy);
-      }
-      sfx('eshot');
-    }
-    if (m == 'pillar' && !b.pillar) {
-      // Feuersäule über dem markierten Piloten (wechselt jedes Mal)
-      nextLock(b);
-      b.pillar = { x: lockTarget(b).x, t: 0 };
-      sfx('charge');
-    }
-    if (m == 'embers')
-      for (let j = 0; j < 7; j++) G.en.push(mkE('ember', { x: R(80, W - 80), y: -10 - j * 20, vx: R(-20, 20), vy: R(20, 80), t: 0 }));
-  },
-
-  /** Treffer: Kern nur abgeschreckt verwundbar, sonst prallt alles an der Glut ab. */
-  hit(b, bl) {
-    const C = BOSS_CFG.anvil,
-      d2 = (bl.x - b.x) ** 2 + (bl.y - b.y) ** 2;
-    if (d2 < C.coreR ** 2) {
-      if (b.quench > 0) {
-        b.hp -= bl.d;
-        b.flash = 0.05;
-        sfx('hit');
-        pfxNet('bhit', bl.x, bl.y);
-        if (b.hp <= 0) bossDie(b, bl.o);
-        return 1;
-      }
-      clink(bl);
-      return 1;
-    }
-    if (inShotLane(bl, b.x, b.y, C.coreR)) return 0; // Schusskanal zum Kern
-    if (d2 < (b.r + 2) ** 2) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  },
-
-  /** Ziel für Suchsporen und den Balance-Bot: offener Kern (die Ventile sind ohnehin Bossteile). */
-  targets(b, t) {
-    if (b.quench > 0) t.push({ x: b.x, y: b.y });
-  },
-
-  /** Zerschossenes Ventil bläst Dampf und schließt sich nach einer Weile wieder (solo länger). */
-  partDown(b, p) {
-    if (p.k != 'valve') return;
-    const C = BOSS_CFG.anvil;
-    p.jet = C.steamTime * b.tw;
-    p.re = C.valveRespawn * b.tw;
-    sfx(sfxHas('sizzle') ? 'sizzle' : 'open');
-  },
-
-  /** Körperkontakt: Körper und Hammerarme. */
-  touch(b, p, hit) {
-    return hit(b.x, b.y, b.r - 8) || hit(b.x - 84, b.y + 10, 16) || hit(b.x + 84, b.y + 10, 16);
-  },
-
-  /** Zeichnen: Dampfstrahlen, Körper, Hammerarme, Panzer je nach Glut, Kern, Ventile, Feuersäule, Zielmarke. */
-  draw(b) {
-    const C = BOSS_CFG.anvil,
-      fl = b.flash > 0 || rageBlink(b),
-      x = lx(b.x),
-      y = lx(b.y),
-      hk = clamp(b.heat / C.heatMax, 0, 1);
-    for (const p of b.parts) drawAnvilSteam(b, p);
-    // Glut-Hof: je heißer, desto größer und unruhiger (abgeschreckt nur ein kalter Schimmer)
-    if (b.quench > 0) gxGlow(x, y, 50, '#7fe0ff', 0.25);
-    else gxGlow(x, y, 50 + hk * 30, '#ff6a2a', 0.25 + hk * 0.3 + 0.08 * Math.sin(tt * 7));
-    spr(SP.anvBody, b.x, b.y, { sh: 12, fl });
-    drawAnvilForge(b, x, y, hk);
-    // Hammerarme: holen beim Schlag aus (slam 1 → 0)
-    const swing = Math.sin(b.slam * Math.PI) * 10;
-    for (const s of [-1, 1]) {
-      const H2 = SP.anvHammer;
-      gxImg(H2.img, x + s * (42 + swing) - H2.w / 2, y + 4 - swing * 0.6 - H2.h / 2, { flip: s < 0 });
-    }
-    if (b.quench > 0 || b.dying) {
-      gxGlow(x, y, 22, '#7fe0ff', 0.55 + 0.2 * Math.sin(tt * 8));
-      spr(SP.anvCore, b.x, b.y, { fl });
-      spr(SP.anvArmorCool, b.x, b.y, {});
-    } else {
-      spr(SP.anvCore, b.x, b.y, {});
-      gxImg(SP.anvArmor.img, x - SP.anvArmor.w / 2, y - SP.anvArmor.h / 2, { a: 0.6 + hk * 0.4 });
-      // Weißglut flackert; beim Abkühlen wird der Panzer dunkler und zeigt Risse (Kern schimmert durch)
-      if (hk > 0.5) gxGlow(x, y, 14 + hk * 10, '#fff4c8', (hk - 0.5) * (0.8 + 0.2 * Math.sin(tt * 20)));
-      if (hk < 0.5 && ((tt * 6) | 0) % 2) gxRect(x - 1, y - 6, 2, 12, '#7fe0ff', 0.6 * (1 - hk * 2));
-      gxHeat(x, y - 30, 40, hk);
-    }
-    for (const p of b.parts) {
-      const S = p.alive ? SP.anvValve : SP.anvValveOpen;
-      gxImg(S.img, lx(p.x) - S.w / 2, lx(p.y) - S.h / 2, { flip: p.i == 1 });
-      if (p.flash > 0) gxGlow(lx(p.x), lx(p.y), 10, '#ffffff', 0.7);
-      // Heiles Ventil: Warnlicht blinkt langsam (zeigt, dass man es zerschießen kann)
-      if (p.alive && ((tt * 2) | 0) % 2) gxGlow(lx(p.x), lx(p.y), 8, '#ffe14a', 0.35);
-    }
-    drawAnvilPillar(b);
-    if (b.pillar && b.pillar.t < C.pillarWarn && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#ffc24a' : '#ff6a2a');
-  }
-};
+/* ---------- Boss Ambossfürst: Ablauf in js/anvil.js (ab v0.6.19), hier nur die bewegten Teile ---------- */
 
 /**
  * Bewegte Teile des Ambossfürsten (ab v0.5.9, ändert keinen Zustand): Flammen züngeln aus den Schloten nach
@@ -713,7 +491,7 @@ BOSS_EXT.anvil = {
  */
 function drawAnvilForge(b, X, Y, hk) {
   const P = (u, v) => [X + u * 80, Y + v * 62], // Lage im ganzen Bild (160 × 124)
-    cold = b.quench > 0,
+    cold = b.open > 0,
     k = cold ? 0.25 : (0.65 + hk * 0.35) * (b.rage ? 1.3 : 1);
   ANV_FORGE.stack.forEach(([u, v], i) => {
     const [sx, sy] = P(u, v);
@@ -755,51 +533,6 @@ function drawAnvilForge(b, X, Y, hk) {
     const [hx, hy] = P(u, v);
     gxGlow(hx, hy + 3, 8, '#ffb84a', (cold ? 0.15 : 0.4) + 0.15 * Math.sin(tt * 4 + u));
   }
-}
-
-/** Feuersäule des Ambossfürsten: Vorwarnung, dann Brennen an der gemerkten Stelle (trifft jeden darunter). */
-function updAnvilPillar(b, dt) {
-  const C = BOSS_CFG.anvil,
-    P = b.pillar;
-  if (!P) return;
-  const before = P.t;
-  P.t += dt;
-  if (before < C.pillarWarn && P.t >= C.pillarWarn) sfx(sfxHas('magma') ? 'magma' : 'laser');
-  if (P.t >= C.pillarWarn) for (const p of G.players) if (alive(p) && Math.abs(p.x - P.x) < C.pillarW + 6 && p.y > b.y) hurt(p, 28);
-  if (P.t > C.pillarWarn + C.pillarT) b.pillar = null;
-}
-/** Feuersäule zeichnen: gestrichelte Linie als Warnung, dann eine flackernde Säule bis zum Boden. */
-function drawAnvilPillar(b) {
-  const C = BOSS_CFG.anvil,
-    P = b.pillar;
-  if (!P) return;
-  const x = lx(P.x),
-    y0 = lx(b.y + 40),
-    w = lx(C.pillarW);
-  if (P.t < C.pillarWarn) {
-    if (((tt * 12) | 0) % 2) for (let yy = y0; yy < LH; yy += 8) gxRect(x - w, yy, w * 2, 1.5, '#ffc24a', 0.4);
-    return;
-  }
-  const k = clamp((C.pillarWarn + C.pillarT - P.t) * 4, 0, 1);
-  gxGradRect('h', x - w * 1.6, y0, w * 3.2, LH - y0, [[0, 'rgba(255,90,30,0)'], [0.5, '#ff9a3a'], [1, 'rgba(255,90,30,0)']], 0.85 * k, true);
-  gxRect(x - w * 0.3, y0, w * 0.6, LH - y0, '#fff4c8', 0.85 * k);
-  gxHeat(x, (y0 + LH) / 2, 40, k);
-}
-/** Dampfstrahl eines offenen Ventils: weiße Schwaden quer zur Mitte, die am Ende ausfransen. */
-function drawAnvilSteam(b, p) {
-  if (p.alive || !(p.jet > 0)) return;
-  const C = BOSS_CFG.anvil,
-    dir = p.i ? -1 : 1,
-    k = Math.min(1, p.jet * 2),
-    y = lx(p.y);
-  for (let j = 0; j < 18; j++) {
-    const f = ((j / 18 + tt * 1.6) % 1) * C.steamLen,
-      xx = lx(p.x + dir * f),
-      r = 4 + (f / C.steamLen) * lx(C.steamH),
-      wob = Math.sin(tt * 9 + j) * 2;
-    gxCircle(xx, y + wob, r, '#e8f4ff', (0.35 - (f / C.steamLen) * 0.25) * k);
-  }
-  gxGlowLine(lx(p.x), y, lx(p.x + dir * C.steamLen), y, 10, '#dff6ff', 0.25 * k);
 }
 
 /* ---------- Bonus-Etappe Glutlauf ---------- */
