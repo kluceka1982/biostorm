@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.21';
+const VERSION = '0.6.22';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.21';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.22',
+    date: '2026-12-15',
+    title: 'Kreuzlicht über dem Wrack',
+    notes: [
+      'Der Totenadmiral zeigt sein Herz nur noch im Kreuzlicht. Jeder von euch trägt jetzt einen Suchscheinwerfer: Liegt nur ein Kegel auf dem grünen Totenherz, prallt fast alles ab. Kreuzt ihr beide Lichter darauf, sprengt das Licht seine Panzerklappen, und das Herz liegt offen. Allein zündet ihr eine treibende Leuchtboje, die ihr Licht von selbst auf das Herz richtet.',
+      'Er kämpft in drei Phasen: Erst Breitseiten und Geschütze. Dann ruft er seine tote Flotte, und Geisterschiffe gleiten feuernd quer durchs Feld. Zuletzt geht er unter: Der Rumpf sinkt, das Licht bricht immer wieder zusammen, und Trümmer regnen herab.'
+    ]
+  },
   {
     v: '0.6.21',
     date: '2026-12-15',
