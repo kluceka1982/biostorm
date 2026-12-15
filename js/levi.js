@@ -34,8 +34,8 @@
 BOSS_CFG.levi = {
   restY: 140,
   sway: 150,
-  hp: 290,
-  soloHp: 0.58, // allein: Würgegriff mit Gasblase dauert länger als zu zweit
+  hp: 350,
+  soloHp: 0.48, // allein: Würgegriff mit Gasblase dauert länger als zu zweit
   gillHp: 28,
   regrow: 6,
   swap: 3,
@@ -52,7 +52,8 @@ BOSS_CFG.levi = {
  * st2/st3: Energieanteil, ab dem Phase 2 bzw. 3 beginnt; surge: so lange bäumt er sich beim Wechsel auf (s).
  * swayK: Tempo des Pendelns; cycle: Pause zwischen zwei Angriffen (s).
  * breath: Atemzug (every s Abstand, first s bis zum ersten, warn s Ansaugen, win s offen zu zweit, winSolo allein,
- *   hpK Energie der Kiemen im Fenster relativ zu gillHp, farK allein: Energie der Kieme über der Gasblase, so gering,
+ *   hpK Energie der Kiemen im Fenster relativ zu gillHp (ohne Stufen-Faktor, damit auch eine schwache Kanone sie
+ *   bricht), still Pendeltempo beim Atemzug, farK allein: Energie der Kieme über der Gasblase, so gering,
  *   dass die Feuerwolke sie sicher aufreißt; bubDx/bubDy Lage der Blase unter der Kieme, zur Mitte hin versetzt, aber außerhalb des Rumpfs, sonst fängt der Kopf die Schüsse).
  * choke: so lange steht das Maul nach dem Würgegriff offen (s), voller Schaden.
  * old: alter Weg (beide Kiemen einzeln gebrochen): open s offen (allein × 1,6), dmgK Schadensanteil allein, dmgDuo zu zweit.
@@ -68,7 +69,7 @@ const LEVI = {
   surge: 1.8,
   swayK: [0, 1, 1.25, 1.45],
   cycle: [0, 2.2, 2.1, 2.0],
-  breath: { every: [0, 6.5, 6, 5.5], first: 4, warn: 1.1, win: 2.2, winSolo: 3.4, hpK: 0.35, farK: 0.3, bubDx: 45, bubDy: 70 },
+  breath: { every: [0, 6.5, 6, 5.5], first: 4, warn: 1.1, win: 2.2, winSolo: 3.4, hpK: 0.35, farK: 0.3, still: 0.15, bubDx: 45, bubDy: 70 },
   choke: 5.5,
   old: { open: 2.4, dmgK: 0.35, dmgDuo: 0.15 },
   curtain: { warn: 1.4, hit: 0.35, gap: 90, reach: 170, dmg: 30, top: 70 },
@@ -151,7 +152,9 @@ function leviMk(b) {
 /** Leviathan pro Frame: Pendeln, Phasen, Atemzug, Maul, Angriffe, Blitzvorhang, Peitsche und Mahlstrom. */
 function leviUpd(b, dt) {
   const C = BOSS_CFG.levi;
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.3 * LEVI.swayK[b.st]);
+  // Pendeln über eine eigene Uhr: Beim tiefen Atemzug hält er fast still, damit man die Kiemen treffen kann
+  b.sw = (b.sw || 0) + dt * (b.br ? LEVI.breath.still : 1) * LEVI.swayK[b.st];
+  b.x = W / 2 + C.sway * Math.sin(b.sw * 0.3);
   b.rage = b.st == 3 ? 1 : 0; // Wut-Optik (rote Leuchtorgane, Aufblitzen) gehört jetzt zur letzten Phase
   for (const g of b.parts) {
     g.x = b.x + (g.i ? 1 : -1) * C.gillDx;
@@ -264,7 +267,8 @@ function leviBreathOpen(b) {
   b.brT = leviDuo() ? B.win : B.winSolo;
   const bub = leviBubble();
   for (const g of b.parts) {
-    g.hp = g.max * (bub && bub.lev == g.i ? B.farK : B.hpK);
+    // Feste Energie im Fenster (nicht mit der Stufe skaliert): später in der Bossjagd wäre sie sonst kaum zu brechen
+    g.hp = BOSS_CFG.levi.gillHp * (bub && bub.lev == g.i ? B.farK : B.hpK);
     g.cut = 0;
     g.by = -1;
   }
@@ -278,7 +282,7 @@ function leviBreathEnd(b) {
   b.brNext = LEVI.breath.every[b.st];
   for (const g of b.parts) {
     g.cut = 0;
-    if (g.alive) g.hp = Math.min(g.hp + g.max * (1 - LEVI.breath.hpK), g.max);
+    if (g.alive) g.hp = g.max;
   }
   const bub = leviBubble();
   if (bub) bub.lev = undefined; // treibt ab jetzt wie eine normale Gasblase
@@ -688,7 +692,7 @@ function leviBotGoal(p) {
   if (b.surge > 0) return [b.x + (p.i ? 160 : -160), low];
   if (b.open > 0) return [b.x + off, low];
   // Nur alter Weg (BAL_NOCOOP): den Atemzug aussitzen, sonst bräche der Bot dabei zufällig beide Kiemen
-  if (b.br && window.LEVI_BOT_OLD) return [b.x + (p.i ? 150 : -150), low];
+  if (b.br && window.LEVI_BOT_OLD) return [clamp(b.x + (p.i ? 270 : -270), 40, W - 40), low];
   if (b.br) {
     if (duo) {
       const g = b.parts[p.i];
