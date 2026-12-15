@@ -50,6 +50,51 @@ const RING_FLY = 2.8,
   RING_SQ = 0.62,
   RING_BOLT_WARN = 1.15; // Vorwarnzeit einer Blitzsäule (s; v0.4.32: 0,9 → 1,15, Abstand 2,6 → 3 s)
 
+/** Schleusenflucht (ab v0.6.29): Korridorflug durch Schotts mit Lücke, manche mit zwei Schlössern. */
+const LOCKS = {
+  dur: 50, // Dauer der Etappe (s): der Takt der Schotts bleibt spannend, ohne zu ermüden
+  medal: [0.25, 0.45, 0.68], // Medaillen (v0.6.29): Messbot Ø 52 % solo, 58 % zu zweit (Silber, gute Läufe Gold)
+  tilt: 0.72, // steile Neigung: dicht über dem Boden
+  boost: 340, // zusätzliches Bodentempo im Korridor (Bodenpixel/s)
+  lean: 0.35, // wie stark sich die Kamera zur nächsten Lücke legt (Bogenmaß bei voller Auslenkung)
+  fly: 2.2, // Flugzeit eines Schotts aus der Tiefe (s)
+  gap: [2.6, 1.8], // Abstand zweier Schotts am Anfang und am Ende (s)
+  hop: 250, // höchster Sprung der Lücke von Schott zu Schott (erreichbar: 190 px/s × (2,2 − 0,6) s ≈ 300)
+  hopMin: 70, // kleinster Sprung, damit man sich bewegen muss
+  lockedEdge: 290, // Schotts mit Schlössern: Lücke höchstens so nah am Rand (logische Pixel)
+  gw: [150, 170], // Breite der Lücke solo / zu zweit
+  locked: [0.4, 0.5], // Anteil der Schotts mit Schlössern solo / zu zweit
+  lockDx: 170, // Abstand der Schlösser von der Mitte (auf der Ebene; nah an der Mitte, damit sie beim Heranrasen kaum wandern)
+  lockY: H * 0.42, // Höhe der Schlösser auf der Ebene
+  hp: [3, 4], // Treffer je Schloss, solo / zu zweit (solo muss man beide selbst brechen)
+  shootZ: BONUS_Z, // Schlösser sind ab dem Erscheinen treffbar
+  relatch: [3.5, 1.4], // so lange bleibt ein gebrochenes Schloss offen, solo / zu zweit (s)
+  laneY: H * 0.34, // die Lichtbahn der Lücke reicht von hier bis zum unteren Rand
+  pass: 5, // Credits je Pilot und sauberem Durchflug
+  lock: 5, // Credits je Schloss (nur beim ersten Brechen)
+  open: 15 // Credits, wenn das Schott ganz auffährt
+};
+
+/** Schießstand (ab v0.6.29): Formationen aus Zieldrohnen, Faktor als Lichtkette. */
+const GALLERY = {
+  dur: 45, // Dauer der Etappe (s): Schießspiele ermüden schneller
+  medal: [0.3, 0.5, 0.7], // Medaillen (v0.6.29): Messbot Ø 55 % solo, 56 % zu zweit (Silber, gute Läufe Gold)
+  tilt: 0.5,
+  pan: 0.5, // Kameraschwenk zur Formation (Bogenmaß bei voller Auslenkung)
+  rise: 1.2, // Flugzeit einer Drohne aus der Tiefe (s)
+  step: 0.2, // Staffelung der Drohnen einer Formation (s)
+  hold: [[2.9, 2.1], [2.4, 1.6]], // so lange schwebt eine Drohne treffbar, am Anfang und am Ende (s), solo / zu zweit
+  out: 0.8, // Abtauchen (s)
+  gap: [3.4, 2.5], // Abstand zweier Formationen am Anfang und am Ende (s)
+  decoy: 0.45, // Wahrscheinlichkeit, dass eine Formation eine Attrappe enthält
+  hp: 1, // Treffer je Drohne (ein sauberer Treffer genügt, Formationen verlangen Tempo)
+  r: 16, // Trefferradius auf der Ebene
+  hitZ: 15, // treffbar ab dieser Tiefe
+  base: 2, // Credits je Drohne, mal Faktor
+  multMax: 5, // längste Lichtkette (Faktor)
+  full: 10 // Zuschlag für eine ganz abgeräumte Formation
+};
+
 /* ---------- Gemeinsame Hilfen ---------- */
 
 /**
@@ -369,7 +414,8 @@ function bonusCue(good) {
    Jedes Minispiel beschreibt sein Vorführbild mit demo(two):
      { paths: [[[x, y], …], …]  Bahn je Geist (Stützpunkte, logische Koordinaten, ein oder zwei Geister)
        good: [{ x, y, r, at, k, who }]  Ziele: at = Bahnfortschritt (0 bis 1), wann der Geist es erreicht,
-                                         k = 'mark' (Landemarke) | 'gate' (Ring) | 'item' (schwebendes Ding),
+                                         k = 'mark' (Landemarke) | 'gate' (Ring) | 'item' (schwebendes Ding)
+                                         | 'lane' (Lichtbahn am Boden, r = halbe Breite, ab v0.6.29),
                                          who = Pilot (Farbe) oder weglassen (gold)
        bad: [{ x, y, r, at, k }]          Gefahren: k = 'shadow' (aus der Tiefe) | 'bolt' (senkrechte Säule)
        fire: true                         Geister schießen (Waffen-Spiele) }
@@ -466,6 +512,7 @@ function drawBonusDemo(bo, front) {
         continue;
       }
       if (g.k == 'gate') bonusGateMark(g.x, g.y, g.r, 0.62, col, near);
+      else if (g.k == 'lane') locksLane(g.x, g.r, near, col); // Lichtbahn einer Lücke (Schleusenflucht)
       else if (g.k == 'item') {
         gxCircle(lx(g.x), lx(g.y), 4, col, fade);
         gxGlow(lx(g.x), lx(g.y), 12, col, 0.5 * fade);
@@ -522,7 +569,8 @@ function drawBonusHUD() {
   ctx.fillRect(W / 2 - 160, 14, 320 * left, 4);
   // Bonus-Konto
   if (!bo.end) txt('BONUS ◆ ' + bo.cash, W / 2, 40, 16, '#ffd25e');
-  if (!bo.end && bo.mult > 1) txt('x' + bo.mult, W / 2 + 110, 40, 16, PAL.rim);
+  if (!bo.end && game.chain) drawGalleryChain(bo); // Faktor als Lichtkette (Schießstand)
+  else if (!bo.end && bo.mult > 1) txt('x' + bo.mult, W / 2 + 110, 40, 16, PAL.rim);
   // Titel in den ersten Sekunden, oben, damit das Vorführbild darunter frei bleibt. Eine Anleitung in Worten
   // gibt es nicht mehr (v0.6.28): Was zu tun ist, zeigt das Geisterschiff (drawBonusDemo).
   if (bo.t < BONUS_LEAD + 0.8 && !bo.end) {
@@ -551,7 +599,8 @@ function drawBonusHUD() {
                                          seit v0.6.28 nicht mehr, sie zeigt das Vorführbild (demo, siehe Signal-System)
    fire                                  true = Schiffe schießen (sonst reines Fliegen)
    tilt                                  Neigung des Mode-7-Bodens während der Etappe (js/mode7.js)
-   cam(bo)                               optional: { rot, zoom } zusätzlich für die Mode-7-Kamera (z. B. Drehung)
+   cam(bo)                               optional: { rot, zoom, boost } zusätzlich für die Mode-7-Kamera (Drehung,
+                                         Zoom, Zusatztempo des Bodens; boost ab v0.6.29)
    dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
    demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
    start(bo), update(bo, dt), draw(bo, front)
@@ -780,188 +829,194 @@ const BONUS_GAMES = {
     }
   },
 
-  /* ---------- Schleusenflucht (Kerberos) ----------
-     Schottwände rasen aus der Tiefe heran, jede mit einer Lücke. Wer beim Durchflug nicht in
-     der Lücke ist, prallt ab. Manche Schotts tragen zwei Schlösser links und rechts: Werden beide
-     zerschossen, bevor das Schott ankommt, fährt es ganz auf (zu zweit teilt man sich die Seiten). */
+  /* ---------- Schleusenflucht (Kerberos, ab v0.6.29 neu) ----------
+     Korridorflug dicht über dem Boden der Station: Schotts rasen aus der Tiefe heran, jedes mit einer Lücke.
+     Die Lücke des nächsten Schotts leuchtet schon ab dem Erscheinen als Lichtbahn am Boden (Landemarke des
+     Signal-Systems), und von Schott zu Schott springt sie höchstens LOCKS.hop weit: immer erreichbar.
+     Manche Schotts tragen zwei Schlösser links und rechts. Sie glühen ab dem Erscheinen, ein feines Lot zeigt,
+     von wo aus man sie trifft (Schüsse fliegen gerade nach oben). Sind beide gleichzeitig gebrochen, fährt das
+     Schott ganz auf. Ein gebrochenes Schloss rastet nach einer Weile wieder ein (schrumpfender Ring):
+     zu zweit hat jeder sein Schloss in seiner Farbe und nur kurz Zeit, solo hält es viel länger.
+     Wer beim Durchflug weder in der Lücke ist noch das Schott offen hat, prallt ab (trudeln). */
   locks: {
     name: 'Schleusenflucht',
     fire: true,
-    tilt: 0.55,
-    demo: two => bonusDemoSimple(two, { k: 'gate', r: 70, bad: null, fire: true, y: H - 140 }), // schießen, dann durch die Lücke
-    start(bo) {},
+    dur: LOCKS.dur,
+    // Medaillen (v0.6.29, tools/balance.mjs bonus locks): siehe LOCKS.medal
+    medal: LOCKS.medal,
+    tilt: LOCKS.tilt,
+    /** Mode-7-Kamera: rascher Korridorflug, die Kamera legt sich zur nächsten Lücke, jedes Schott gibt einen Ruck. */
+    cam(bo) {
+      const w = locksNext(bo),
+        lean = w ? (-(w.gx - W / 2) / W) * LOCKS.lean * (1 - w.z / BONUS_Z) : 0,
+        kick = Math.max(0, 1 - (bo.t - (bo.pass ?? -9)) * 4); // kurzer Ruck nach jedem Durchflug
+      return { rot: lean, zoom: 1 + kick * 0.07, boost: LOCKS.boost };
+    },
+    /**
+     * Vorführbild: Der Geist fliegt unter ein Schloss und schießt es auf, dann in die Lichtbahn der Lücke.
+     * Zu zweit nimmt jeder Geist sein Schloss in seiner Farbe, dann fliegen beide durch die offene Lücke.
+     */
+    demo(two) {
+      const y0 = H - 110,
+        gapX = W / 2 + 40,
+        lane = { x: gapX, y: H - 150, r: 64, at: 1, k: 'lane' },
+        lk = s => ({ x: W / 2 + s * 150, y: LOCKS.lockY, r: 14, at: 0.45, k: 'item', who: two ? (s < 0 ? 0 : 1) : undefined });
+      if (!two) return { paths: [[[W / 2, y0], [W / 2 - 150, y0 - 10], [W / 2 - 150, y0 - 20], [gapX, H - 150]]], good: [lk(-1), lane], fire: true };
+      return {
+        paths: [
+          [[W / 2 - 60, y0], [W / 2 - 150, y0 - 10], [W / 2 - 150, y0 - 20], [gapX - 30, H - 150]],
+          [[W / 2 + 60, y0], [W / 2 + 150, y0 - 10], [W / 2 + 150, y0 - 20], [gapX + 30, H - 150]]
+        ],
+        good: [lk(-1), lk(1), lane],
+        fire: true
+      };
+    },
+    start(bo) {
+      bo.spawn = 0.4; // erstes Schott gleich nach dem Vorführbild
+      bo.lgx = W / 2; // Lücke des letzten Schotts (die nächste springt höchstens LOCKS.hop davon weg)
+      bo.nw = 0; // Zähler der Schotts (jedes zweite bis dritte trägt Schlösser)
+    },
     update(bo, dt) {
-      const prog = bonusProgress(bo);
+      const prog = bonusProgress(bo),
+        two = G.players.filter(alive).length > 1;
       bo.spawn -= dt;
       if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = 2.7 - prog * 0.9;
-        const locked = Math.random() < (G.n > 1 ? 0.45 : 0.35);
-        const wall = {
-          k: 'wall',
-          gx: R(150, W - 150), // Mitte der Lücke
-          gw: G.n > 1 ? 170 : 150, // Breite der Lücke
-          z: BONUS_Z,
-          open: 0, // 0 bis 1: Schott fährt auf (beide Schlösser zerstört)
-          locks: locked ? [{ x: W * 0.18, hp: 7 }, { x: W * 0.82, hp: 7 }] : null
-        };
-        // Jeder saubere Durchflug bringt 5, jedes Schloss 5 und das Öffnen 15 Credits
-        bo.max += 5 * Math.max(1, G.players.filter(alive).length) + (locked ? 25 : 0);
-        bo.it.push(wall);
+        bo.spawn = locksLerp(LOCKS.gap, prog);
+        locksWall(bo, two);
       }
-      const LOCK_Y = H * 0.42; // Höhe der Schlösser auf der Spielebene
       for (const o of bo.it) {
-        o.z -= (BONUS_Z * dt) / 2.2; // Flugzeit 2,2 s
-        if (o.locks && !o.open) {
-          // Schüsse treffen die Schlösser an ihrer projizierten Position (erst, wenn sie näher als halb hinten sind)
-          for (const l of o.locks) {
-            if (l.hp <= 0 || o.z > 60) continue;
-            const q = bonusProj(l.x, LOCK_Y, o.z),
-              r = 26 * q.s + 6;
-            for (const b of G.pb)
-              if (!b.dead && Math.hypot(b.x - q.x, b.y - q.y) < r) {
-                b.dead = 1;
-                l.hp -= b.d;
-                l.fl = 0.08;
-                sfx('hit');
-                if (l.hp <= 0) {
-                  bonusGain(5, q.x, q.y);
-                  explode(q.x, q.y, 10, '#ffb02e');
-                  sfx('lock');
-                }
-              }
-            l.fl = Math.max(0, (l.fl || 0) - dt);
-          }
-          if (o.locks.every(l => l.hp <= 0)) {
-            o.open = 0.01;
-            bonusGain(15, W / 2, H * 0.3, '#ffd25e');
-            sfx('open');
-          }
-        }
+        o.z -= (BONUS_Z * dt) / LOCKS.fly;
+        if (o.locks && !o.open) locksShots(bo, o, two, dt);
         if (o.open) o.open = Math.min(1, o.open + dt * 2.5);
-        if (o.z <= 0) {
-          o.dead = 1;
-          // Durchflug: in der Lücke (oder Schott offen) gibt es Credits, sonst Aufprall
-          for (const p of G.players) {
-            if (!alive(p)) continue;
-            const inGap = o.open >= 1 || Math.abs(p.x - o.gx) < o.gw / 2 - 10;
-            if (inGap) bonusGain(5, p.x, p.y - 20);
-            else bonusHit(p);
-          }
-          sfx(o.open ? 'gust' : 'scrape');
+        if (o.z > 0) continue;
+        // Durchflug: in der Lücke (oder Schott offen) gibt es Credits, sonst Aufprall
+        o.dead = 1;
+        bo.pass = bo.t;
+        for (const p of G.players) {
+          if (!alive(p)) continue;
+          if (o.open >= 1 || Math.abs(p.x - o.gx) < o.gw / 2 - 10) bonusGain(LOCKS.pass, p.x, p.y - 20);
+          else bonusHit(p);
         }
+        sfx(o.open ? 'gust' : 'scrape');
       }
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
+      if (!front) {
+        drawLocksCorridor(bo);
+        drawLocksSignals(bo);
+      }
       // Fernste Schotts zuerst, damit nähere davor liegen
-      const walls = bo.it.filter(o => o.k == 'wall' && front == o.z < 12).sort((a, b) => b.z - a.z);
+      const walls = bo.it.filter(o => o.k == 'wall' && o.z < BONUS_Z && front == o.z < 12).sort((a, b) => b.z - a.z);
       for (const o of walls) drawBulkhead(o);
     }
   },
 
-  /* ---------- Schießstand (überall) ----------
-     Zieldrohnen steigen aus der Tiefe auf die Spielebene, schweben dort kurz und tauchen wieder ab.
-     Treffbar sind sie nur, solange sie fast auf der Ebene sind. Jeder Treffer erhöht den Faktor:
-     zu zweit nur, wenn abwechselnd getroffen wird; eine verpasste Drohne setzt ihn zurück.
-     Rote Stachel-Attrappen nicht treffen, sonst trudelt der Schütze. */
+  /* ---------- Schießstand (Tiefenschlund, Kerberos, ab v0.6.29 neu) ----------
+     Zieldrohnen kommen in Formationen aus der Tiefe (Reihe, Bogen, Kreuz, Keil), gestaffelt nacheinander; jede
+     zeigt ab dem Erscheinen ihre Marke, rote Stachel-Attrappen einen roten Zackenschatten (Signal-System).
+     Treffbar sind sie nur, solange sie fast auf der Ebene schweben. Jeder Treffer verlängert die Lichtkette
+     (Faktor bis GALLERY.multMax), eine entwischte Drohne oder eine getroffene Attrappe kostet ein Glied statt
+     alles. Eine ganz abgeräumte Formation bringt einen Zuschlag. Die Kamera schwenkt mit der Formation.
+     Zu zweit tragen die Drohnen abwechselnd die Pilotenfarben: Nur der Pilot in ihrer Farbe trifft sie,
+     Schüsse des anderen prallen ab. Solo sind alle gold. */
   gallery: {
     name: 'Schießstand',
     fire: true,
-    tilt: 0.5,
-    demo: two => bonusDemoSimple(two, { k: 'item', bad: null, fire: true, y: H - 110, dx: 140 }), // unter die Drohne, feuern
+    dur: GALLERY.dur,
+    // Medaillen (v0.6.29, tools/balance.mjs bonus gallery): siehe GALLERY.medal
+    medal: GALLERY.medal,
+    chain: true, // Faktor als Lichtkette im HUD (drawBonusHUD)
+    tilt: GALLERY.tilt,
+    /** Mode-7-Kamera: schwenkt mit der Formation (bo.cx), eine abgeräumte Formation gibt einen Ruck nach vorn. */
+    cam(bo) {
+      const kick = Math.max(0, 1 - (bo.t - (bo.fullT ?? -9)) * 3);
+      return { rot: (-((bo.cx ?? W / 2) - W / 2) / W) * GALLERY.pan, zoom: 1 + kick * 0.08 };
+    },
+    /** Vorführbild: Der Geist gleitet unter einer Reihe aus drei Drohnen entlang und schießt sie ab (zu zweit je seine Farbe). */
+    demo(two) {
+      const y0 = H - 110,
+        row = [-1, 0, 1].map(j => [W / 2 + j * 110, H * 0.32]),
+        bad = [{ x: W / 2 + 220, y: H * 0.32, r: 18, at: 0.95, k: 'shadow' }], // Attrappe am Ende der Reihe: nicht anfliegen
+        good = row.map(([x, y], j) => ({ x, y, r: GALLERY.r + 4, at: two ? (j == 1 ? 0.7 : 0.4) : 0.3 + j * 0.25, k: 'mark', who: two ? j % 2 : undefined }));
+      if (!two) return { paths: [[[W / 2 - 160, y0], [W / 2 - 110, y0 - 10], [W / 2 + 120, y0 - 10]]], good, bad, fire: true };
+      return {
+        paths: [
+          [[W / 2 - 160, y0], [W / 2 - 110, y0 - 10], [W / 2 + 110, y0 - 10]],
+          [[W / 2 + 160, y0], [W / 2 + 40, y0 - 10], [W / 2 + 0, y0 - 10]]
+        ],
+        good,
+        bad,
+        fire: true
+      };
+    },
     start(bo) {
-      bo.last = -1; // wer zuletzt getroffen hat (für den Wechsel zu zweit)
+      bo.spawn = 0.4; // erste Formation gleich nach dem Vorführbild
+      bo.fid = 0;
+      bo.fm = {}; // Stand je Formation: Drohnen, getroffen, verpasst
+      bo.cx = W / 2; // Mitte der aktuellen Formation (geglättet, für den Kameraschwenk)
+      bo.tx = W / 2;
+      bo.cut = 0; // Zeit seit dem letzten verlorenen Glied (Aufblinken der Kette)
     },
     update(bo, dt) {
-      const prog = bonusProgress(bo);
+      const prog = bonusProgress(bo),
+        two = G.players.filter(alive).length > 1;
       bo.spawn -= dt;
       if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = 1.3 - prog * 0.5;
-        const decoy = Math.random() < 0.2;
-        if (!decoy) bo.max += 3 * 3; // im Mittel etwa Faktor 3 erreichbar
-        bo.it.push({ k: 'drone', x: R(80, W - 80), y: R(110, H * 0.5), z: BONUS_Z, st: 'in', hold: 0, hp: 2, decoy, fl: 0 });
+        bo.spawn = locksLerp(GALLERY.gap, prog);
+        galleryFormation(bo, two);
       }
+      bo.cx += (bo.tx - bo.cx) * Math.min(1, dt * 2); // Kamera folgt der Formation weich
+      bo.cut = Math.max(0, bo.cut - dt);
       for (const o of bo.it) {
         o.fl = Math.max(0, o.fl - dt);
         if (o.st == 'in') {
-          // Aufsteigen in 1,2 s, dann auf der Ebene verweilen (gegen Ende kürzer)
-          o.z -= (BONUS_Z * dt) / 1.2;
+          o.z -= (BONUS_Z * dt) / GALLERY.rise;
           if (o.z <= 0) {
             o.z = 0;
             o.st = 'hold';
-            o.hold = 1.8 - prog * 0.6;
+            o.hold = o.hm = locksLerp(GALLERY.hold[two ? 1 : 0], prog);
           }
         } else if (o.st == 'hold') {
-          o.hold -= dt;
-          if (o.hold <= 0) o.st = 'out';
+          if ((o.hold -= dt) <= 0) o.st = 'out';
         } else {
-          o.z += (BONUS_Z * dt) / 0.8;
+          o.z += (BONUS_Z * dt) / GALLERY.out;
           if (o.z >= BONUS_Z) {
             o.dead = 1;
-            // Echte Drohne entwischt: Faktor zurück auf 1
-            if (!o.decoy && bo.mult > 1) {
-              bo.mult = 1;
-              sfx('no');
+            // Echte Drohne entwischt: ein Glied der Kette weg
+            if (!o.decoy) {
+              bo.fm[o.f].miss++;
+              galleryCut(bo);
             }
           }
         }
-        // Treffer nur nah an der Ebene
-        if (o.dead || o.z > 15) continue;
-        const q = bonusProj(o.x, o.y, o.z),
-          r = 16 * q.s + 6;
-        for (const b of G.pb) {
-          if (b.dead || Math.hypot(b.x - q.x, b.y - q.y) > r) continue;
-          b.dead = 1;
-          o.hp -= b.d;
-          o.fl = 0.08;
-          sfx('hit');
-          if (o.hp > 0) continue;
-          o.dead = 1;
-          const shooter = b.o && b.o.i !== undefined ? G.players[b.o.i] : null;
-          if (o.decoy) {
-            // Attrappe getroffen: Schütze trudelt, Faktor weg
-            explode(q.x, q.y, 12, '#ff3b30');
-            bo.mult = 1;
-            if (shooter) bonusHit(shooter);
-          } else {
-            // Faktor steigt: solo bei jedem Treffer, zu zweit nur beim Wechsel des Schützen
-            const who = shooter ? shooter.i : 0;
-            if (G.n == 1 || who != bo.last) bo.mult = Math.min(5, bo.mult + (bo.last < 0 && G.n > 1 ? 0 : 1));
-            bo.last = who;
-            bonusGain(3 * bo.mult, q.x, q.y - 16);
-            explode(q.x, q.y, 10, '#7fd8ff');
-            sfx('coin');
-          }
-          break;
-        }
+        if (!o.dead && o.z <= GALLERY.hitZ) galleryShots(bo, o, two);
       }
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
-      for (const o of bo.it) {
-        if (front != o.z < 15) continue;
-        const q = bonusImg(SP.sporeM.img, o.x, o.y, o.z, 34, { tint: o.decoy ? '#ff6b5a' : undefined }),
-          x = lx(q.x),
-          y = lx(q.y),
-          r = 17 * q.s;
-        if (o.fl > 0) gxCircle(x, y, r * 0.8, '#ffffff', 0.7);
-        if (o.decoy) {
-          // Attrappe: rote Stacheln rundherum und unruhiges Blinken
-          for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * TAU + tt * 2;
-            gxLine(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7, x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2, 1, '#ff3b30', 0.9);
-          }
-          if (((tt * 6) | 0) % 2) gxGlow(x, y, r + 6, '#ff3b30', 0.5);
-        } else if (o.z < 15) {
-          // Treffbar: Zielring, der mit der verbleibenden Zeit schrumpft
-          const left = o.st == 'hold' ? clamp(o.hold / 1.8, 0, 1) : o.st == 'in' ? 1 : 0;
-          gxRing(x, y, r + 2 + left * 6, r + 2 + left * 6, '#7fd8ff', 0.7);
-          gxGlow(x, y, r + 8, '#7fd8ff', 0.35);
+      if (!front) {
+        // Signal-System: Formation als Kettenlinie, Marken für Drohnen, rote Zackenschatten für Attrappen
+        for (const id of new Set(bo.it.map(o => o.f))) {
+          const fl = bo.it.filter(o => o.f == id && !o.decoy && o.st == 'in' && o.z < BONUS_Z);
+          bonusChainLine(fl, BONUS_GOLD, 200);
         }
+        for (const o of bo.it) {
+          if (o.st != 'in' || o.z >= BONUS_Z) continue;
+          const near = 1 - o.z / BONUS_Z;
+          if (o.decoy) bonusShadow(o.x, o.y, GALLERY.r + 2, near);
+          else {
+            bonusThread(o.x, o.y, o.z, galleryCol(o));
+            bonusMark(o.x, o.y, GALLERY.r + 4, near, galleryCol(o));
+          }
+        }
+      }
+      for (const o of bo.it) {
+        if (o.z >= BONUS_Z || front != o.z <= GALLERY.hitZ) continue;
+        drawGalleryDrone(bo, o);
       }
     }
   },
-
   /* ---------- Trümmerfeld (überall) ----------
      Wrackteile des gerade besiegten Bosses stürzen aus der Tiefe auf die Ebene, manche treiben dabei
      seitwärts; ein dunkler Schatten zeigt, wo sie landen. Dazwischen treiben Credit-Splitter.
@@ -1080,9 +1135,197 @@ function segDist(x, y, s) {
   return Math.hypot(x - (x0 + dx * t), y - (y0 + dy * t));
 }
 
+/* ---------- Schleusenflucht: Hilfen ---------- */
+
+/** Wert zwischen Anfang a[0] und Ende a[1] der Etappe nach Fortschritt prog (Schleusenflucht und Schießstand). */
+const locksLerp = (a, prog) => a[0] + (a[1] - a[0]) * prog;
+
+/** Das nächste sichtbare Schott (kleinste Tiefe), oder null. */
+function locksNext(bo) {
+  let best = null;
+  for (const o of bo.it) if (o.k == 'wall' && o.z < BONUS_Z && (!best || o.z < best.z)) best = o;
+  return best;
+}
+
 /**
- * Zeichnet ein Schott der Schleusenflucht in seiner Tiefe: zwei Wandhälften links und rechts der
- * Lücke (fahren beim Öffnen nach außen), Warnkanten an der Lücke und die Schlösser.
+ * Neues Schott: Die Lücke springt LOCKS.hopMin bis LOCKS.hop von der letzten weg (zur Feldmitte hin, wenn sie am
+ * Rand liegt), so bleibt sie immer erreichbar. Ab dem zweiten Schott tragen manche zwei Schlösser:
+ * zu zweit gehört das linke Wolf, das rechte Rabe (who), solo gehören beide dem einen Piloten (who = -1).
+ */
+function locksWall(bo, two) {
+  const locked = ++bo.nw > 1 && Math.random() < LOCKS.locked[two ? 1 : 0],
+    toMid = bo.lgx < W / 2 ? 1 : -1,
+    dir = Math.random() < 0.65 ? toMid : -toMid,
+    // Mit Schlössern liegt die Lücke näher an der Mitte: Wer unter den Schlössern war, schafft es noch hinein
+    edge = locked ? LOCKS.lockedEdge : 150,
+    gx = clamp(bo.lgx + dir * R(LOCKS.hopMin, LOCKS.hop), edge, W - edge),
+    live = Math.max(1, G.players.filter(alive).length);
+  bo.lgx = gx;
+  bo.it.push({
+    k: 'wall',
+    gx, // Mitte der Lücke
+    gw: LOCKS.gw[two ? 1 : 0], // Breite der Lücke
+    z: BONUS_Z,
+    open: 0, // 0 bis 1: Schott fährt auf (beide Schlösser gleichzeitig gebrochen)
+    locks: locked ? [-1, 1].map((s, i) => ({ x: W / 2 + s * LOCKS.lockDx, hp: LOCKS.hp[two ? 1 : 0], who: two ? i : -1, rt: 0, fl: 0, no: 0 })) : null
+  });
+  bo.max += LOCKS.pass * live + (locked ? 2 * LOCKS.lock + LOCKS.open : 0);
+  bonusCue(true);
+}
+
+/**
+ * Schüsse gegen die Schlösser eines Schotts (an ihrer projizierten Position, erst ab LOCKS.shootZ).
+ * Zu zweit zählt nur der Pilot in der Farbe des Schlosses, Schüsse des anderen prallen ab (fällt einer aus,
+ * zählt jeder). Ein gebrochenes Schloss rastet nach LOCKS.relatch wieder ein; sind beide gleichzeitig offen,
+ * fährt das Schott auf.
+ */
+function locksShots(bo, o, two, dt) {
+  for (const l of o.locks) {
+    l.fl = Math.max(0, l.fl - dt);
+    l.no = Math.max(0, l.no - dt);
+    if (l.hp <= 0) {
+      // Gebrochen: Ring schrumpft, dann rastet es wieder ein
+      if ((l.rt -= dt) <= 0) {
+        l.hp = LOCKS.hp[l.who >= 0 ? 1 : 0];
+        sfx('lock');
+      }
+      continue;
+    }
+    if (o.z > LOCKS.shootZ) continue;
+    // Ein Schuss trifft, wenn er auf der Höhe des Schlosses ankommt und beim Abfeuern auf dessen Lot lag
+    // (gezeichnet in drawLocksSignals). Das Schloss wandert, während der Schuss fliegt; deshalb zählt die Lage
+    // des Schlosses zum Zeitpunkt des Schusses: Flugzeit aus der Strecke vom Schiff und dem Tempo des Schusses.
+    const q = bonusProj(l.x, LOCKS.lockY, o.z);
+    for (const b of G.pb) {
+      if (b.dead || b.y > q.y + 4 || b.y < q.y - 40) continue; // nur Schüsse, die gerade auf Höhe des Schlosses sind
+      const age = Math.max(0, ((b.o ? b.o.y - 20 : H - 130) - b.y) / Math.max(200, -b.vy || 640)),
+        xf = b.x - (b.vx || 0) * age, // wo der Schuss abgefeuert wurde (Fächerschüsse fliegen schräg)
+        qf = bonusProj(l.x, LOCKS.lockY, o.z + (age * BONUS_Z) / LOCKS.fly),
+        r = 26 * qf.s + 10;
+      if (Math.abs(xf - qf.x) > r) continue;
+      b.dead = 1;
+      const shooter = b.o && b.o.i !== undefined ? b.o.i : -1;
+      if (two && l.who >= 0 && shooter >= 0 && shooter != l.who) {
+        l.no = 0.12; // falsche Farbe: prallt ab
+        continue;
+      }
+      l.hp -= b.d;
+      l.fl = 0.08;
+      sfx('hit');
+      if (l.hp > 0) continue;
+      l.rt = LOCKS.relatch[two ? 1 : 0];
+      explode(q.x, q.y, 10, l.who >= 0 ? bonusPilotCol(l.who) : BONUS_GOLD);
+      sfx('lock');
+      if (!l.paid) {
+        l.paid = 1;
+        bonusGain(LOCKS.lock, q.x, q.y);
+      }
+      break;
+    }
+  }
+  if (o.locks.every(l => l.hp <= 0)) {
+    o.open = 0.01;
+    bonusGain(LOCKS.open, W / 2, H * 0.3, BONUS_GOLD);
+    sfx('open');
+  }
+}
+
+/**
+ * Lichtbahn der Lücke auf dem Boden (Landemarke der Schleusenflucht): Mitte x, halbe Breite hw (logisch),
+ * near (0 bis 1) = wie nah das Schott schon ist, col = Farbe, a = Deckkraft (schwächer für das übernächste Schott).
+ * Zwei Leitkanten, eine Füllung, die mit der Nähe kräftiger wird, und ein heller Anzeigerahmen, der sich von
+ * doppelter Breite auf die Lücke zusammenzieht (WANN man drin sein muss). Kurz vorher blinkt sie weiß.
+ */
+function locksLane(x, hw, near, col = BONUS_GOLD, a = 1) {
+  const y0 = lx(LOCKS.laneY),
+    y1 = LH,
+    X0 = lx(x - hw),
+    X1 = lx(x + hw),
+    show = lx(hw) * (1 + (1 - near) * 1.2);
+  gxRect(X0, y0, X1 - X0, y1 - y0, col, (0.05 + 0.15 * near) * a);
+  gxRect(X0, y0, 1, y1 - y0, col, (0.35 + 0.5 * near) * a);
+  gxRect(X1 - 1, y0, 1, y1 - y0, col, (0.35 + 0.5 * near) * a);
+  gxRect(lx(x) - show, y0, 1, y1 - y0, '#ffffff', (0.12 + 0.3 * near) * a);
+  gxRect(lx(x) + show - 1, y0, 1, y1 - y0, '#ffffff', (0.12 + 0.3 * near) * a);
+  // Pfeilspitzen in der Mitte, die nach oben laufen: hier geht es durch
+  for (let k = 0; k < 3; k++) {
+    const yy = y0 + ((((tt * 0.9 + k / 3) % 1) * (y1 - y0)) | 0);
+    gxLine(lx(x) - 4, yy + 3, lx(x), yy, 1, col, 0.4 * near * a);
+    gxLine(lx(x), yy, lx(x) + 4, yy + 3, 1, col, 0.4 * near * a);
+  }
+  gxGlowLine(lx(x), y0, lx(x), y1, lx(hw), col, 0.12 * near * a);
+  if (near > BONUS_BLINK && ((tt * 10) | 0) % 2) {
+    gxRect(X0 + 1, y0, 1, y1 - y0, '#ffffff', 0.9 * a);
+    gxRect(X1 - 2, y0, 1, y1 - y0, '#ffffff', 0.9 * a);
+  }
+}
+
+/**
+ * Signal-System der Schleusenflucht (hinter den Schiffen): Lichtbahn der nächsten Lücke, das übernächste
+ * Schott schwach dahinter mit Kettenlinie, und für jedes treffbare Schloss ein Lot bis zum unteren Rand
+ * mit kleiner Marke: Wer darauf steht, trifft das Schloss.
+ */
+function drawLocksSignals(bo) {
+  const walls = bo.it.filter(o => o.k == 'wall' && o.z < BONUS_Z).sort((a, b) => a.z - b.z),
+    [w1, w2] = walls;
+  if (w1) {
+    const near = 1 - w1.z / BONUS_Z;
+    if (w1.open) locksLane(W / 2, W / 2 - 10, near, BONUS_GOLD, 0.5); // offen: das ganze Feld ist frei
+    else locksLane(w1.gx, w1.gw / 2 - 10, near);
+  }
+  if (w2 && !w2.open) {
+    locksLane(w2.gx, w2.gw / 2 - 10, 0.3 * (1 - w2.z / BONUS_Z), BONUS_GOLD, 0.45);
+    if (w1 && !w1.open) gxLine(lx(w1.gx), lx(LOCKS.laneY), lx(w2.gx), lx(LOCKS.laneY) - 8, 1, BONUS_GOLD, 0.3);
+  }
+  // Lote unter den Schlössern
+  for (const o of walls) {
+    if (!o.locks || o.open || o.z > LOCKS.shootZ + 15) continue;
+    for (const l of o.locks) {
+      if (l.hp <= 0) continue;
+      const q = bonusProj(l.x, LOCKS.lockY, o.z),
+        col = l.who >= 0 ? bonusPilotCol(l.who) : BONUS_GOLD,
+        k = clamp((LOCKS.shootZ + 15 - o.z) / 30, 0, 1),
+        X = snap(lx(q.x));
+      for (let y = lx(q.y) + 8; y < LH - 4; y += 6) gxRect(X, y, 1, 3, col, 0.45 * k);
+      bonusMark(q.x, H - 110, 18, k, col);
+    }
+  }
+}
+
+/**
+ * Korridor der Station: Spanten (Pfosten links/rechts und Deckenträger) laufen aus der Tiefe heran, unten an
+ * jedem Pfosten eine rote Notleuchte, dazu Bodenschienen zum Fluchtpunkt. Läuft schneller als die Schotts.
+ */
+function drawLocksCorridor(bo) {
+  const n = 8,
+    spd = 3.2, // Spanten je Sekunde
+    hw = W * 0.58,
+    top = -H * 0.25;
+  for (let j = 0; j < n; j++) {
+    const z = BONUS_Z * (1 - (((bo.t * spd) / n + j / n) % 1)),
+      k = 1 - z / BONUS_Z,
+      l = bonusProj(W / 2 - hw, top, z),
+      r = bonusProj(W / 2 + hw, H, z),
+      a = 0.12 + k * 0.45,
+      w = 1 + ((k * 3) | 0);
+    gxRect(lx(l.x), lx(l.y), w, lx(r.y) - lx(l.y), '#3a4658', a);
+    gxRect(lx(r.x) - w, lx(l.y), w, lx(r.y) - lx(l.y), '#3a4658', a);
+    gxRect(lx(l.x), lx(l.y), lx(r.x) - lx(l.x), w, '#2c3a4f', a);
+    // Notleuchten unten an den Pfosten
+    gxRect(lx(l.x) + w, lx(r.y) - 3, 2, 2, '#ff3b30', a + 0.2);
+    gxRect(lx(r.x) - w - 2, lx(r.y) - 3, 2, 2, '#ff3b30', a + 0.2);
+    gxGlow(lx(l.x) + w, lx(r.y) - 3, 6 + k * 8, '#ff3b30', 0.3 * k);
+    gxGlow(lx(r.x) - w - 2, lx(r.y) - 3, 6 + k * 8, '#ff3b30', 0.3 * k);
+  }
+  // Bodenschienen zum Fluchtpunkt
+  const vp = bonusProj(W / 2, H, BONUS_Z);
+  for (const dx of [-0.42, 0.42]) gxLine(lx(vp.x), lx(vp.y), lx(W / 2 + dx * W * 1.4), LH, 1, '#3a4658', 0.4);
+}
+
+/**
+ * Zeichnet ein Schott der Schleusenflucht in seiner Tiefe: zwei Wandhälften links und rechts der Lücke
+ * (fahren beim Öffnen nach außen) mit Plattenfugen, Warnstreifen an den Kanten der Lücke, Rahmen und die
+ * Schlösser in ihrer Farbe (gebrochen: dunkel mit schrumpfendem Ring bis zum Wiedereinrasten).
  */
 function drawBulkhead(o) {
   const near = 1 - o.z / BONUS_Z,
@@ -1094,32 +1337,196 @@ function drawBulkhead(o) {
     gl = bonusProj(o.gx - o.gw / 2 - slide, 0, o.z),
     gr = bonusProj(o.gx + o.gw / 2 + slide, 0, o.z),
     y0 = lx(tl.y),
-    y1 = lx(br.y);
+    y1 = lx(br.y),
+    L = lx(tl.x),
+    Rt = lx(br.x),
+    GL = lx(gl.x),
+    GR = lx(gr.x);
   // Linke und rechte Wandhälfte
-  gxRect(lx(tl.x), y0, Math.max(0, lx(gl.x) - lx(tl.x)), y1 - y0, '#1a2433', a);
-  gxRect(lx(gr.x), y0, Math.max(0, lx(br.x) - lx(gr.x)), y1 - y0, '#1a2433', a);
-  // Warnkanten an der Lücke (bernsteinfarben) und oberer/unterer Rahmen
-  gxRect(lx(gl.x) - 1, y0, 2, y1 - y0, '#ffb02e', a + 0.2);
-  gxRect(lx(gr.x) - 1, y0, 2, y1 - y0, '#ffb02e', a + 0.2);
-  gxGlowLine(lx(gl.x), y0, lx(gl.x), y1, 6, '#ffb02e', a * 0.5);
-  gxGlowLine(lx(gr.x), y0, lx(gr.x), y1, 6, '#ffb02e', a * 0.5);
-  gxRect(lx(tl.x), y0, lx(br.x) - lx(tl.x), 2, '#7fd8ff', a * 0.6);
-  gxRect(lx(tl.x), y1 - 2, lx(br.x) - lx(tl.x), 2, '#7fd8ff', a * 0.6);
-  // Querstreben als Gerippe der Wand
+  gxRect(L, y0, Math.max(0, GL - L), y1 - y0, '#1a2433', a);
+  gxRect(GR, y0, Math.max(0, Rt - GR), y1 - y0, '#1a2433', a);
+  // Plattenfugen als Gerippe der Wand
   for (let k = 1; k < 4; k++) {
     const y = y0 + ((y1 - y0) * k) / 4;
-    gxRect(lx(tl.x), y, Math.max(0, lx(gl.x) - lx(tl.x)), 1, '#2c3a4f', a);
-    gxRect(lx(gr.x), y, Math.max(0, lx(br.x) - lx(gr.x)), 1, '#2c3a4f', a);
+    gxRect(L, y, Math.max(0, GL - L), 1, '#2c3a4f', a);
+    gxRect(GR, y, Math.max(0, Rt - GR), 1, '#2c3a4f', a);
   }
-  // Schlösser: rot leuchtend, solange intakt (blinken bei Treffern), dunkel wenn zerstört
-  if (o.locks && !o.open)
-    for (const l of o.locks) {
-      const q = bonusProj(l.x, H * 0.42, o.z),
-        r = 13 * q.s;
-      if (l.hp > 0) {
-        gxCircle(lx(q.x), lx(q.y), r, l.fl > 0 ? '#ffffff' : '#ff5a2a', a + 0.2);
-        gxCircle(lx(q.x), lx(q.y), r * 0.45, '#ffe0c0', a + 0.2);
-        gxGlow(lx(q.x), lx(q.y), r * 2 + 4, '#ff5a2a', 0.5 * near);
-      } else gxCircle(lx(q.x), lx(q.y), r, '#3a2a22', a);
+  // Warnstreifen an den Kanten der Lücke: abwechselnd Bernstein und dunkel
+  const sw = Math.max(2, (y1 - y0) / 14),
+    ew = Math.max(2, ((br.s * 6) | 0) + 1);
+  for (let y = y0, k = 0; y < y1; y += sw, k++) {
+    const c = k % 2 ? '#ffb02e' : '#2a1d0a',
+      h = Math.min(sw, y1 - y);
+    gxRect(GL - ew, y, ew, h, c, a + 0.2);
+    gxRect(GR, y, ew, h, c, a + 0.2);
+  }
+  gxGlowLine(GL, y0, GL, y1, 6, '#ffb02e', a * 0.5);
+  gxGlowLine(GR, y0, GR, y1, 6, '#ffb02e', a * 0.5);
+  // Rahmen oben und unten
+  gxRect(L, y0, Rt - L, 2, '#7fd8ff', a * 0.6);
+  gxRect(L, y1 - 2, Rt - L, 2, '#7fd8ff', a * 0.6);
+  if (!o.locks || o.open >= 1) return;
+  // Schlösser: glühen ab dem Erscheinen in ihrer Farbe, blinken bei Treffern
+  for (const l of o.locks) {
+    const q = bonusProj(l.x, LOCKS.lockY, o.z),
+      X = lx(q.x),
+      Y = lx(q.y),
+      r = Math.max(2, 13 * q.s),
+      col = l.who >= 0 ? bonusPilotCol(l.who) : BONUS_GOLD;
+    if (l.hp > 0) {
+      gxCircle(X, Y, r, l.fl > 0 ? '#ffffff' : l.no > 0 ? '#8090a0' : col, a + 0.25);
+      gxCircle(X, Y, r * 0.45, '#2a1d0a', a + 0.2); // Schlüsselloch
+      gxRect(X - 1, Y, 2, Math.max(1, r * 0.6), '#2a1d0a', a + 0.2);
+      gxRing(X, Y, r + 2, r + 2, col, (0.4 + 0.5 * near) * (o.z < LOCKS.shootZ ? 1 : 0.5));
+      gxGlow(X, Y, r * 2 + 4, col, 0.25 + 0.35 * near);
+    } else {
+      // Gebrochen: dunkle Fassung, der Ring schrumpft bis zum Wiedereinrasten
+      const left = clamp(l.rt / LOCKS.relatch[l.who >= 0 ? 1 : 0], 0, 1);
+      gxCircle(X, Y, r, '#3a2a22', a);
+      gxRing(X, Y, r * (0.6 + left * 1.4), r * (0.6 + left * 1.4), col, 0.8);
     }
+  }
+}
+
+/* ---------- Schießstand: Hilfen ---------- */
+
+/** Farbe einer Drohne: Pilotenfarbe zu zweit, sonst gold. */
+const galleryCol = o => (o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD);
+
+/**
+ * Neue Formation aus fünf Drohnen: Reihe, Bogen, Kreuz oder Keil um eine Mitte im oberen Feld. Die Drohnen
+ * kommen gestaffelt von links nach rechts (GALLERY.step), manchmal ist eine davon eine Attrappe.
+ * Zu zweit wechseln die Pilotenfarben von links nach rechts ab.
+ */
+function galleryFormation(bo, two) {
+  const cx = R(230, W - 230),
+    cy = R(135, H * 0.4),
+    shapes = {
+      row: [-2, -1, 0, 1, 2].map(j => [j * 62, 0]),
+      arc: [-2, -1, 0, 1, 2].map(j => [j * 58, Math.abs(j) * Math.abs(j) * 12 - 20]),
+      cross: [[-80, 0], [0, -48], [0, 0], [0, 48], [80, 0]],
+      wedge: [-2, -1, 0, 1, 2].map(j => [j * 56, -Math.abs(j) * 26 + 26])
+    },
+    pts = pick(Object.values(shapes))
+      .map(([dx, dy]) => [clamp(cx + dx, 60, W - 60), cy + dy])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+    dj = Math.random() < GALLERY.decoy ? 1 + ((Math.random() * 4) | 0) : -1,
+    id = ++bo.fid,
+    v = BONUS_Z / GALLERY.rise;
+  bo.fm[id] = { n: 0, got: 0, miss: 0 };
+  let owner = 0;
+  pts.forEach(([x, y], j) => {
+    const decoy = j == dj;
+    bo.it.push({ k: 'drone', f: id, x, y, z: BONUS_Z + j * GALLERY.step * v, st: 'in', hold: 0, hm: 1, hp: GALLERY.hp, decoy, fl: 0, no: 0, who: two && !decoy ? owner++ % 2 : -1 });
+    if (decoy) return;
+    bo.fm[id].n++;
+    bo.max += GALLERY.base * GALLERY.multMax;
+  });
+  bo.max += GALLERY.full;
+  bo.tx = cx;
+  bonusCue(true);
+}
+
+/** Eine echte Drohne entwischt oder eine Attrappe wird getroffen: ein Glied der Lichtkette erlischt. */
+function galleryCut(bo) {
+  if (bo.mult <= 1) return;
+  bo.mult--;
+  bo.cut = 0.5;
+  sfx('no');
+}
+
+/**
+ * Schüsse gegen eine Drohne nahe der Ebene. Zu zweit prallen Schüsse des Piloten in der falschen Farbe ab
+ * (fällt einer aus, zählt jeder). Echte Drohne: Faktor +1, Credits base × Faktor, ganze Formation = Zuschlag.
+ * Attrappe: Schütze trudelt, ein Glied weg.
+ */
+function galleryShots(bo, o, two) {
+  const q = bonusProj(o.x, o.y, o.z),
+    r = GALLERY.r * q.s + 6;
+  for (const b of G.pb) {
+    if (b.dead || Math.hypot(b.x - q.x, b.y - q.y) > r) continue;
+    b.dead = 1;
+    const shooter = b.o && b.o.i !== undefined ? G.players[b.o.i] : null;
+    if (two && o.who >= 0 && shooter && shooter.i != o.who && alive(G.players[o.who])) {
+      o.no = 0.12; // falsche Farbe: prallt ab
+      continue;
+    }
+    o.hp -= b.d;
+    o.fl = 0.08;
+    sfx('hit');
+    if (o.hp > 0) continue;
+    o.dead = 1;
+    if (o.decoy) {
+      explode(q.x, q.y, 12, '#ff3b30');
+      galleryCut(bo);
+      if (shooter) bonusHit(shooter);
+      return;
+    }
+    bo.mult = Math.min(GALLERY.multMax, bo.mult + 1);
+    bonusGain(GALLERY.base * bo.mult, q.x, q.y - 16, galleryCol(o));
+    explode(q.x, q.y, 10, galleryCol(o));
+    sfx('coin');
+    const f = bo.fm[o.f];
+    if (++f.got == f.n && !f.miss) {
+      // Ganze Formation abgeräumt: Zuschlag, Klang und Kameraruck
+      bonusGain(GALLERY.full, q.x, q.y - 36, '#ffffff');
+      sfx('glow');
+      pfxNet('burst', q.x, q.y, 0.6, BONUS_GOLD);
+      bo.fullT = bo.t;
+    }
+    return;
+  }
+}
+
+/**
+ * Zeichnet eine Drohne in ihrer Tiefe: Sprite mit Kern in ihrer Farbe; treffbar ein Zielring, der mit der
+ * verbleibenden Schwebezeit schrumpft. Attrappe: rote Stacheln und unruhiges Blinken.
+ */
+function drawGalleryDrone(bo, o) {
+  const q = bonusImg(SP.sporeM.img, o.x, o.y, o.z, 34, { tint: o.decoy ? '#ff6b5a' : undefined }),
+    x = lx(q.x),
+    y = lx(q.y),
+    r = 17 * q.s,
+    col = galleryCol(o);
+  if (o.fl > 0) gxCircle(x, y, r * 0.8, '#ffffff', 0.7);
+  if (o.decoy) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * TAU + tt * 2;
+      gxLine(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7, x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2, 1, '#ff3b30', 0.9);
+    }
+    if (((tt * 6) | 0) % 2) gxGlow(x, y, r + 6, '#ff3b30', 0.5);
+    return;
+  }
+  gxCircle(x, y, Math.max(1, r * 0.3), col, 0.9); // Kern in der Zielfarbe
+  if (o.no > 0) gxRing(x, y, r + 3, r + 3, '#8090a0', 0.9); // falscher Schütze: grauer Abprall
+  if (o.z <= GALLERY.hitZ) {
+    const left = o.st == 'hold' ? clamp(o.hold / o.hm, 0, 1) : o.st == 'in' ? 1 : 0;
+    gxRing(x, y, r + 2 + left * 6, r + 2 + left * 6, col, 0.8);
+    gxGlow(x, y, r + 8, col, 0.35);
+  }
+}
+
+/**
+ * Lichtkette des Schießstands im HUD (2D-Ebene): GALLERY.multMax Rauten neben dem Bonus-Konto, so viele hell
+ * wie der Faktor; ein gerade verlorenes Glied blinkt rot.
+ */
+function drawGalleryChain(bo) {
+  const x0 = W / 2 + 96,
+    y = 34;
+  for (let k = 0; k < GALLERY.multMax; k++) {
+    const x = x0 + k * 14,
+      lit = k < bo.mult,
+      lost = bo.cut > 0 && k == bo.mult && ((tt * 10) | 0) % 2;
+    ctx.fillStyle = lost ? '#ff4a5a' : lit ? BONUS_GOLD : '#ffffff22';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x, y + 5);
+    ctx.lineTo(x - 5, y);
+    ctx.fill();
+    if (k + 1 < GALLERY.multMax) {
+      ctx.fillStyle = k + 1 < bo.mult ? BONUS_GOLD : '#ffffff22';
+      ctx.fillRect(x + 5, y - 0.5, 4, 1);
+    }
+  }
 }

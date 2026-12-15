@@ -59,7 +59,8 @@ function playBonus(cfg) {
   const tz = o => {
     if (o.v) return o.z / o.v;
     if (o.k == 'ring' && cfg.id == 'rings') return o.z / (BONUS_Z / RING_FLY);
-    if (o.k == 'wall') return o.z / (BONUS_Z / 2.2);
+    if (o.k == 'wall') return o.z / (BONUS_Z / LOCKS.fly);
+    if (o.k == 'drone') return o.z / (BONUS_Z / GALLERY.rise);
     return o.z / (BONUS_Z / 1.2);
   };
 
@@ -173,24 +174,27 @@ function playBonus(cfg) {
       return best;
     }
     if (id == 'locks') {
-      // Erst ein Schloss unter Beschuss nehmen (zu zweit jeder seine Seite), dann rechtzeitig in die Lücke
+      // Erst ein Schloss unter Beschuss nehmen (zu zweit das eigene in seiner Farbe), solange Zeit bleibt,
+      // dann rechtzeitig in die Lücke (Lichtbahn am Boden)
       const ws = it.filter(o => o.k == 'wall').sort((a, b) => a.z - b.z),
-        lw = ws.find(o => o.locks && !o.open && o.z < 62 && o.z > 22 && o.locks.some(l => l.hp > 0));
-      if (lw) {
-        const ls = lw.locks.filter(l => l.hp > 0),
-          l = two ? ls.find(l => l.x < W / 2 == (p.i == 0)) || ls[0] : ls[0],
-          q = bonusProj(l.x, H * 0.42, lw.z - 15);
-        return [q.x, p.y];
+        w = ws[0];
+      const lw = ws.find(o => o.locks && !o.open && o.z < LOCKS.shootZ && o.z > 25 && o.locks.some(l => l.hp > 0 && (!two || l.who == p.i)));
+      // Liegt das nächste Schott vor dem verschlossenen und ist die Lücke weit weg, zuerst dorthin
+      const hurry = w && w != lw && !w.open && Math.abs(p.x - w.gx) > w.gw / 2 - 20 && Math.abs(p.x - w.gx) / 190 > tz(w) - 0.5;
+      if (lw && !hurry) {
+        const ls = lw.locks.filter(l => l.hp > 0 && (!two || l.who == p.i)),
+          l = ls.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0],
+          q = bonusProj(l.x, LOCKS.lockY, lw.z); // auf dem Lot stehen (zählt beim Abfeuern)
+        return [q.x, H - 110];
       }
-      const w = ws[0];
-      return w ? [w.open ? p.x : w.gx, H - 110] : null;
+      return w ? [w.open ? p.x : w.gx + J(w, 0.6)[0], H - 110] : null;
     }
     if (id == 'gallery') {
-      const ds = it.filter(o => o.k == 'drone' && !o.decoy && o.st != 'out').sort((a, b) => a.z - b.z || Math.abs(a.x - p.x) - Math.abs(b.x - p.x)),
-        own = two ? ds.filter(o => o.x < W / 2 == (p.i == 0)) : ds,
-        o = own[0] || ds[0];
+      // Die am frühesten treffbare eigene Drohne (zu zweit nur die in der eigenen Farbe)
+      const ds = it.filter(o => o.k == 'drone' && !o.decoy && o.st != 'out' && (!two || o.who == p.i)).sort((a, b) => a.z - b.z || Math.abs(a.x - p.x) - Math.abs(b.x - p.x)),
+        o = ds[0];
       if (!o) return null;
-      return [bonusProj(o.x, o.y, o.z).x, H - 110];
+      return [bonusProj(o.x, o.y, o.z).x + J(o, 0.3)[0], H - 110];
     }
     return null;
   }

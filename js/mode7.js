@@ -89,6 +89,7 @@ function m7UpdateCamera() {
       if (cam) {
         rot += cam.rot || 0;
         zoom *= cam.zoom || 1;
+        boost += cam.boost || 0; // eigenes Zusatztempo (z. B. Korridorflug der Schleusenflucht, ab v0.6.29)
       }
     }
     // Auftauchen im neuen Sektor oder in der Bonus-Etappe: steil und schnell, dann flacht alles ab
