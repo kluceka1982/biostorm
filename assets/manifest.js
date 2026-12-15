@@ -636,6 +636,7 @@ window.BIOSTORM_ASSETS = {
     echoTone2: 'sfx/echoTone2.wav',
     echoTone3: 'sfx/echoTone3.wav',
     echoTone4: 'sfx/echoTone4.wav',
+    echoChord: 'sfx/echoChord.wav',
     type: 'sfx/type.wav',
     resoFull: 'sfx/resoFull.wav',
     reso: 'sfx/reso.wav',

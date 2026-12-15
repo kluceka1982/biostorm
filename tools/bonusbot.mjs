@@ -129,7 +129,7 @@ function playBonus(cfg) {
       return g ? [g.x + J(g, 0.8)[0], g.y + (two ? -30 : 0)] : null;
     }
     if (id == 'glowrun') {
-      // Glutlauf (ab v0.6.33): über der Lava bleiben, ab etwa 60 % Hitze ins nächste erreichbare Kühlbecken;
+      // Glutlauf (ab v0.6.34): über der Lava bleiben, ab etwa 60 % Hitze ins nächste erreichbare Kühlbecken;
       // zu zweit hängt sich Pilot 1 in den Schatten von Pilot 0, solange der über der Lava fliegt
       const cx = glowC(bo, glowS(bo, p.y)),
         heat = bo.heat[p.i],
@@ -169,7 +169,9 @@ function playBonus(cfg) {
           if (reach(s, s.x, s.y)) return [s.x + J(s)[0], s.y + J(s)[1]];
         }
       }
-      return first(rs, o => [o.x + J(o)[0], o.y + J(o)[1]]);
+      // Klangtunnel zu zweit: nur die Ringe in der eigenen Farbe zählen
+      const own = id == 'tunnel' && two ? rs.filter(o => o.who == p.i || o.who < 0) : rs;
+      return first(own, o => [o.x + J(o)[0], o.y + J(o)[1]]);
     }
     if (id == 'shaft') {
       // Zu zweit nimmt jeder bevorzugt die Münzen seiner Farbe

@@ -885,72 +885,169 @@ function drawStill(ev, S) {
   for (const e of G.en) if (e.mark > 0 && !e.dead) drawMark(e);
 }
 
-/* ---------- Bonus-Etappe Klangtunnel ---------- */
+/* ---------- Bonus-Etappe Klangtunnel (ab v0.6.33 als Rhythmusspiel) ---------- */
 
 /**
- * Flug durch einen singenden Kristalltunnel: Klangringe kommen im festen Takt aus der Tiefe. Wer beim Durchgang im Ring
- * ist, kassiert und spielt den nächsten Ton einer kleinen Melodie. Hintereinander getroffene Ringe steigern den Faktor
- * (bis TUN.multMax), ein verpasster Ring setzt ihn zurück; zu zweit im selben Ring gibt es einen Zuschlag.
- * Kristallsplitter schießen aus der Tiefe (leuchtender Fleck am Landepunkt). Ohne Waffen.
+ * Flug durch einen singenden Kristalltunnel, ganz im Takt der Bonus-Musik (Takt aus SONGS.bonus, js/audio.js; das Stück
+ * beginnt mit der Etappe, darum liegen die Schläge auf bo.t). Klangringe kommen nur AUF dem Schlag an: Ihre Zielmarke
+ * pulsiert im Takt und zieht sich bis zum Schlag zusammen, an dem man drin sein muss. Jeder getroffene Ring spielt den
+ * nächsten Ton einer kleinen Melodie (TUN_MEL), ein verpasster Ring beginnt sie von vorn (und setzt den Faktor zurück).
+ * Allein kommt alle zwei Schläge ein Ring, ab der Hälfte auf jeden Schlag (Doppeltempo); am Ende jeder Phrase
+ * (TUN.phrase Treffer) erklingt ein Akkord mit Zuschlag.
+ * Zu zweit kommt auf jeden Schlag ein Ring, abwechselnd für Wolf und Rabe in ihrer Farbe (zählt nur für seinen
+ * Piloten): Trifft jeder seinen Ring direkt nacheinander, klingt ein Akkord. Der Tunnel (Mode-7-Boden) dreht sich im
+ * Takt um die Flugachse, jeder Schlag gibt einen kleinen Ruck nach vorn. Kristallsplitter schlagen zwischen den
+ * Schlägen ein (auf dem "und"), mit rotem Zackenschatten, nie auf einem Ring, der gerade fällig ist. Ohne Waffen.
  */
-const TUN = { fly: 2.6, gap: 2 * ECHO_BEAT, r: 54, val: 6, multMax: 4, step: 3, duo: 8, shard: 1.5 };
+const TUN = {
+  fly: 6, // Flugzeit eines Rings aus der Tiefe in Schlägen
+  r: 48, // Fangradius (logische Pixel)
+  val: 6, // Credits je Ring (× Faktor)
+  multMax: 4, // höchster Faktor
+  step: 3, // Treffer je Faktorstufe
+  phrase: 4, // allein: Akkord nach so vielen Treffern in Folge
+  chord: 8, // Zuschlag für einen Akkord
+  hop: [75, 170], // größter Versatz zum vorigen Ring desselben Piloten bei 1 bzw. 2 Schlägen Abstand (Schiff fliegt 190 px/s)
+  double: 0.5, // allein ab diesem Anteil der Etappe ein Ring auf JEDEN Schlag (Doppeltempo, der Höhepunkt)
+  shard: 3, // Splitter alle so viele Schläge (sinkt gegen Ende auf 2)
+  onLine: 0.6, // Anteil der Splitter, die auf der Linie zwischen zwei Ringen einschlagen
+  shardFly: 3.5, // Flugzeit eines Splitters in Schlägen (halbe Zahl: landet auf dem "und")
+  roll: 0.11, // Drehung des Tunnels im Takt (Bogenmaß, eine volle Schwingung über vier Schläge)
+  kick: 0.035, // Zoom-Ruck auf jedem Schlag
+  medal: [0.4, 0.65, 0.88], // Medaillen (v0.6.33): Messbot Ø 85 % allein, 73 % zu zweit = Silber, gute Läufe Gold
+  col: '#c89aff' // Farbe der Ringe allein (zu zweit Pilotenfarbe)
+};
+/** Melodie der Kombo: Töne echoTone0–4 (D-Dur-Pentatonik, js/echoart.js), eine Phrase je vier Treffer. */
+const TUN_MEL = [2, 3, 4, 3, 1, 2, 0, 1, 2, 3, 4, 4, 3, 1, 2, 0];
+/** Länge eines Schlags im Klangtunnel (s): Takt der Bonus-Musik. */
+const tunBeat = () => 60 / SONGS.bonus.bpm;
+
+/** Faktor bei der aktuellen Trefferserie. */
+const tunMult = bo => Math.min(TUN.multMax, 1 + Math.floor(Math.max(0, bo.streak - 1) / TUN.step));
+
+/**
+ * Neuer Ring für Pilot who (-1 = allein), der auf Schlag beat ankommt. Er liegt höchstens TUN.hop vom vorigen Ring
+ * desselben Piloten, auf einer ruhigen Schlangenlinie; zu zweit hat jeder seine Hälfte des Tunnels (leicht überlappend).
+ */
+function tunRing(bo, beat, who, two) {
+  const last = bo.last[Math.max(0, who)],
+    hop = TUN.hop[beat - last.at > 1 ? 1 : 0], // nach Abstand zum vorigen eigenen Ring (ein oder zwei Schläge)
+    lo = who == 1 ? W / 2 - 40 : 110,
+    hi = who == 0 ? W / 2 + 40 : W - 110,
+    n = ++bo.rn;
+  // Wunschort auf der Schlangenlinie, dann auf hop um den vorigen Ring begrenzen
+  let x = (lo + hi) / 2 + Math.sin(n * 0.7 + (who == 1 ? 2 : 0)) * (hi - lo) * 0.5,
+    y = H / 2 + 50 + Math.cos(n * 0.45 + who) * 140;
+  const dx = x - last.x,
+    dy = y - last.y,
+    k = hop / Math.max(hop, Math.hypot(dx, dy));
+  x = clamp(last.x + dx * k, lo, hi);
+  y = clamp(last.y + dy * k, 200, H - 70);
+  bo.last[Math.max(0, who)] = { x, y, at: beat };
+  bo.it.push({ k: 'ring', x, y, z: BONUS_Z, v: BONUS_Z / (TUN.fly * tunBeat()), at: beat, who });
+  // Erreichbar: Ring × höchster Faktor, dazu der Anteil am Akkord (zu zweit je Paar, allein je Phrase)
+  bo.max += TUN.val * TUN.multMax + TUN.chord / (two ? 2 : TUN.phrase);
+}
+
+/** Ein Ring ist auf seinem Schlag angekommen: werten, Ton der Melodie spielen, Akkord prüfen. */
+function tunResolve(bo, o, two) {
+  // Zählt für den Piloten, dem er gehört (zu zweit), allein für jeden; wer trudelt, ist nicht dabei
+  const inside = G.players.filter(p => alive(p) && !(p.stun > 0) && (o.who < 0 || p.i == o.who) && Math.hypot(p.x - o.x, p.y - o.y) < TUN.r);
+  if (!inside.length) {
+    if (bo.streak) sfx('no');
+    bo.streak = 0;
+    bo.note = 0; // die Melodie beginnt von vorn
+    bo.pair = -1;
+    return;
+  }
+  bo.streak++;
+  const mult = tunMult(bo);
+  for (const p of inside) bonusGain(TUN.val * mult, p.x, p.y - 20, mult > 2 ? '#ffd8f8' : '#c89aff');
+  // Akkord: zu zweit der Ring direkt nach dem des Partners, allein das Ende einer Phrase
+  const chord = two ? bo.pair == o.at - 1 && o.who >= 0 : bo.streak % TUN.phrase == 0;
+  bo.pair = o.at;
+  if (chord) {
+    bonusGain(TUN.chord, o.x, o.y - 44, BONUS_GOLD);
+    sfx('echoChord');
+    bo.chordT = 0.4; // kurzes Aufleuchten des Tunnels (Kamera und Marken)
+    if (two) bo.pair = -1; // ein Akkord je Paar
+  } else sfx('echoTone' + TUN_MEL[bo.note % TUN_MEL.length]);
+  bo.note++;
+  pfxNet('hit', o.x, o.y);
+}
 
 BONUS_GAMES.tunnel = {
   name: 'Klangtunnel',
   fire: false,
-  medal: [0.22, 0.45, 0.68],
+  // Medaillen (v0.6.33, tools/balance.mjs bonus tunnel): siehe TUN.medal
+  medal: TUN.medal,
   tilt: 0.5,
-  demo: two => bonusDemoSimple(two, { k: 'gate', r: TUN.r, together: true }), // durch den Klangring, zu zweit im selben
+  /** Mode-7-Kamera: der Tunnel schwingt im Takt um die Flugachse (vier Schläge hin und her), jeder Schlag ein Ruck. */
+  cam(bo) {
+    const B = tunBeat(),
+      f = (bo.t % B) / B;
+    return { rot: Math.sin((bo.t / (4 * B)) * TAU) * TUN.roll, zoom: 1 + TUN.kick * (1 - f) ** 3 + (bo.chordT || 0) * 0.08 };
+  },
+  /**
+   * Vorführbild: allein folgt der Geist einer Linie aus drei Klangringen und weicht dem Splitter aus; zu zweit holen die
+   * Geister abwechselnd ihre Ringe in ihrer Farbe.
+   */
+  demo(two) {
+    const y0 = H - 110,
+      gate = (x, y, at, who) => ({ x, y, r: TUN.r, at, k: 'gate', who });
+    if (!two)
+      return {
+        paths: [[[W / 2, y0], [W / 2 - 80, H - 170], [W / 2 + 10, H - 230], [W / 2 + 100, H - 260]]],
+        good: [gate(W / 2 - 80, H - 170, 0.33), gate(W / 2 + 10, H - 230, 0.66), gate(W / 2 + 100, H - 260, 1)],
+        bad: [{ x: W / 2 + 150, y: H - 170, r: 26, at: 0.55, k: 'shadow' }]
+      };
+    return {
+      paths: [
+        [[W / 2 - 60, y0], [W / 2 - 150, H - 180], [W / 2 - 90, H - 250]],
+        [[W / 2 + 60, y0], [W / 2 + 120, H - 200], [W / 2 + 160, H - 260]]
+      ],
+      good: [gate(W / 2 - 150, H - 180, 0.5, 0), gate(W / 2 + 120, H - 200, 0.62, 1), gate(W / 2 - 90, H - 250, 0.88, 0), gate(W / 2 + 160, H - 260, 1, 1)],
+      bad: []
+    };
+  },
   start(bo) {
-    bo.ringT = 1;
+    bo.beat = 0; // letzter erreichter Schlag
     bo.streak = 0;
-    bo.note = 0;
-    bo.spawn = 2;
+    bo.note = 0; // Stelle in der Melodie
+    bo.pair = -1; // Schlag des zuletzt getroffenen Rings (für den Akkord zu zweit)
+    bo.rn = 0; // Zähler der Ringe (Schlangenlinie)
+    bo.chordT = 0;
+    // Startpunkte der Schlangenlinien: dort, wo die Schiffe stehen
+    bo.last = G.players.map(p => ({ x: p.x, y: H / 2 + 50, at: 0 }));
+    if (!bo.last[1]) bo.last[1] = { x: W / 2 + 60, y: H / 2 + 50, at: 0 };
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
-    // Klangringe im festen Takt; der Ort wandert in einer ruhigen Kurve, damit man die Linie lesen kann
-    bo.ringT -= dt;
-    if (bonusSpawning(bo) && bo.ringT <= 0) {
-      bo.ringT += TUN.gap;
-      bo.rn = (bo.rn || 0) + 1;
-      const x = W / 2 + Math.sin(bo.rn * 0.55) * 230 + R(-30, 30),
-        y = H / 2 + 40 + Math.cos(bo.rn * 0.37) * 130;
-      bo.it.push({ k: 'ring', x: clamp(x, 120, W - 120), y: clamp(y, 200, H - 70), z: BONUS_Z, v: BONUS_Z / TUN.fly });
-      bo.max += TUN.val * TUN.multMax * G.n + (G.n > 1 ? TUN.duo : 0);
-    }
-    // Kristallsplitter aus der Tiefe, jeder zweite auf einen Piloten
-    bo.spawn -= dt;
-    if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = TUN.shard - prog * 0.5;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.5 ? pick(live) : null;
-      bo.it.push({
-        k: 'shard',
-        x: aim ? aim.x + R(-25, 25) : R(60, W - 60),
-        y: aim ? clamp(aim.y + R(-25, 25), 140, H - 40) : R(160, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (1.5 - prog * 0.3),
-        size: R(28, 40)
-      });
+    const B = tunBeat(),
+      prog = bonusProgress(bo),
+      live = G.players.filter(alive),
+      two = live.length > 1;
+    bo.chordT = Math.max(0, bo.chordT - dt);
+    // Neuer Schlag erreicht: Ring für den Schlag in TUN.fly Schlägen anlegen (allein nur auf jeden zweiten)
+    const now = Math.floor(bo.t / B);
+    while (bo.beat < now) {
+      bo.beat++;
+      const at = bo.beat + TUN.fly,
+        // Ankunft muss in die Spielzeit fallen (bonusSpawning prüft den Anfang, das Ende hier über at)
+        ok = bonusSpawning(bo) && at * B < bo.dur - 0.5;
+      if (ok && (two || at % 2 == 0 || at * B > bo.dur * TUN.double)) tunRing(bo, at, two ? at % 2 : -1, two);
+      // Splitter auf dem "und" zwischen zwei Schlägen
+      if (ok && bo.beat % Math.max(2, Math.round(TUN.shard - prog)) == 0) tunShard(bo, B, live);
     }
     for (const o of bo.it) {
-      o.z -= o.v * dt;
-      if (o.z > 0) continue;
-      o.dead = 1;
       if (o.k == 'ring') {
-        const inside = G.players.filter(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < TUN.r);
-        if (!inside.length) {
-          if (bo.streak) sfx('no');
-          bo.streak = 0;
-          continue;
-        }
-        bo.streak++;
-        const mult = Math.min(TUN.multMax, 1 + Math.floor((bo.streak - 1) / TUN.step));
-        for (const p of inside) bonusGain(TUN.val * mult, p.x, p.y - 20, mult > 2 ? '#ffd8f8' : '#c89aff');
-        if (inside.length == 2) bonusGain(TUN.duo, o.x, o.y - 40, '#ffd25e');
-        sfx('echoTone' + (bo.note++ % 5));
+        o.z = (BONUS_Z * (o.at * B - bo.t)) / (TUN.fly * B); // genau auf dem Schlag bei 0
+        if (o.z > 0) continue;
+        o.dead = 1;
+        tunResolve(bo, o, two);
       } else {
+        o.z -= o.v * dt;
+        if (o.z > 0) continue;
+        o.dead = 1;
         explode(o.x, o.y, 12, '#e8d8ff');
         sfx('shatter');
         for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
@@ -959,35 +1056,87 @@ BONUS_GAMES.tunnel = {
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
+    const B = tunBeat(),
+      f = (bo.t % B) / B,
+      pulse = (1 - f) ** 2; // auf dem Schlag hell, klingt bis zum nächsten ab
     for (const o of bo.it) {
       const near = 1 - o.z / BONUS_Z,
         P = bonusProj(o.x, o.y, o.z);
       if (o.k == 'ring') {
-        // Klangring: violetter Reif, der im Takt aufleuchtet; die Zielmarke zeigt, wo er ankommt
-        if (!front) bonusGateMark(o.x, o.y, TUN.r, 1, '#c89aff', near);
+        const col = o.who >= 0 ? bonusPilotCol(o.who) : TUN.col,
+          left = o.at - bo.t / B; // Schläge bis zur Ankunft
+        if (!front) {
+          // Zielmarke, dazu auf jedem Schlag eine Welle, die von der Marke ausgeht (hört man und sieht man)
+          bonusGateMark(o.x, o.y, TUN.r, 1, col, near);
+          const w = lx(TUN.r) * (1 + f * 0.6);
+          gxRing(lx(o.x), lx(o.y), w, w, col, 0.5 * pulse * near);
+          // Letzte Schläge vor der Ankunft als Punkte um die Marke (3 · 2 · 1), ohne Schrift
+          if (left <= 3)
+            for (let j = 0; j < Math.ceil(left); j++) gxRect(lx(o.x) - 4 + j * 4, lx(o.y) + lx(TUN.r) + 3, 2, 2, col, 0.9);
+        }
         if (front != o.z < 25) continue;
         const r = lx(TUN.r * P.s),
-          beat = 0.6 + 0.4 * Math.cos(((bo.t % ECHO_BEAT) / ECHO_BEAT) * TAU);
-        echoArc(lx(P.x), lx(P.y), r, '#c89aff', (0.4 + near * 0.5) * beat, 1.5);
-        echoArc(lx(P.x), lx(P.y), r - 2, '#ffd8f8', (0.2 + near * 0.4) * beat, 1);
-        gxGlow(lx(P.x), lx(P.y), r * 1.3, '#ff8af0', (0.1 + near * 0.2) * beat);
+          beat = 0.6 + 0.4 * pulse;
+        echoArc(lx(P.x), lx(P.y), r, TUN.col, (0.4 + near * 0.5) * beat, 1.5);
+        echoArc(lx(P.x), lx(P.y), r - 2, o.who >= 0 ? col : '#ffd8f8', (0.25 + near * 0.5) * beat, 1);
+        gxGlow(lx(P.x), lx(P.y), r * 1.3, o.who >= 0 ? col : '#ff8af0', (0.1 + near * 0.2) * beat);
       } else {
-        if (!front) {
-          gxGlow(lx(o.x), lx(o.y), (o.size / 2) * (0.4 + near * 0.6), '#ff8af0', 0.15 + near * 0.45);
-          if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(lx(o.x), lx(o.y), lx(o.size * 0.4), lx(o.size * 0.28), '#ffd8f8', 0.7);
-        }
+        // Splitter: roter Zackenschatten am Landepunkt (Signal-System), das Kristallbild fliegt heran
+        if (!front) bonusShadow(o.x, o.y, o.size * 0.8, near);
         if (front == o.z < 25) bonusImg(SP.echoShard.img, o.x, o.y, o.z, o.size);
       }
     }
-    // Faktor als Lichtpunkte über den Schiffen (ohne Schrift)
+    if (!front) {
+      // Ringe eines Piloten in Reihenfolge verbinden: man liest die Linie, die man im Takt abfliegt
+      for (const who of G.n > 1 ? [0, 1] : [-1]) bonusChainLine(bo.it.filter(o => o.k == 'ring' && o.who == who), who >= 0 ? bonusPilotCol(who) : TUN.col, 260);
+    }
+    // Faktor als Lichtpunkte unter den Schiffen (ohne Schrift)
     if (front && bo.streak)
       for (const p of G.players) {
         if (!alive(p)) continue;
-        const mult = Math.min(TUN.multMax, 1 + Math.floor((bo.streak - 1) / TUN.step));
+        const mult = tunMult(bo);
         for (let j = 0; j < mult; j++) gxRect(lx(p.x) - mult * 1.5 + j * 3, lx(p.y) + 12, 2, 2, '#ffd8f8', 0.95);
       }
   }
 };
+
+/**
+ * Kristallsplitter, der auf dem "und" nach dem aktuellen Schlag plus Flugzeit einschlägt. Meist liegt er auf der Linie
+ * zwischen zwei Ringen eines Piloten (man muss die Kurve anders nehmen), sonst nahe einem Piloten; nie in der Fangzone
+ * eines Rings, der um diese Zeit fällig ist.
+ */
+function tunShard(bo, B, live) {
+  const hitT = bo.t + TUN.shardFly * B, // Einschlag (Etappenzeit): Aufruf auf dem Schlag + 3,5 Schläge = auf dem "und"
+    size = R(28, 40),
+    // Ringe, zwischen denen der Splitter einschlägt (je Pilot der davor und der danach fällige)
+    lines = [];
+  for (const who of new Set(bo.it.filter(o => o.k == 'ring').map(o => o.who))) {
+    const own = bo.it.filter(o => o.k == 'ring' && o.who == who),
+      a = own.filter(o => o.at * B <= hitT).sort((p, q) => q.at - p.at)[0],
+      b = own.filter(o => o.at * B > hitT).sort((p, q) => p.at - q.at)[0];
+    if (a && b) lines.push([a, b]);
+  }
+  for (let tryNo = 0; tryNo < 8; tryNo++) {
+    let x, y;
+    if (tryNo < 4 && lines.length && Math.random() < TUN.onLine) {
+      // Auf der Linie zwischen zwei Ringen, etwas zur Seite versetzt
+      const [a, b] = pick(lines),
+        k = R(0.35, 0.65);
+      x = a.x + (b.x - a.x) * k + R(-18, 18);
+      y = a.y + (b.y - a.y) * k + R(-14, 14);
+    } else {
+      const aim = tryNo < 4 && live.length ? pick(live) : null;
+      x = aim ? aim.x + R(-30, 30) : R(60, W - 60);
+      y = aim ? aim.y + R(-30, 30) : R(160, H - 40);
+    }
+    x = clamp(x, 60, W - 60);
+    y = clamp(y, 140, H - 40);
+    const blocked = bo.it.some(o => o.k == 'ring' && Math.abs(o.at * B - hitT) < 1.2 * B && Math.hypot(o.x - x, o.y - y) < TUN.r + size * 0.5);
+    if (blocked) continue;
+    bo.it.push({ k: 'shard', x, y, z: BONUS_Z, v: BONUS_Z / (TUN.shardFly * B), size });
+    return;
+  }
+}
 
 /* ---------- Wellenskript und Bauplan (WAVES, js/game.js; BAU, js/terrain.js) ---------- */
 

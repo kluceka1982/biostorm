@@ -687,14 +687,20 @@ Object.assign(SFX, {
     [3136, 4186, 3729, 4699, 5274].forEach((f, j) => bell(f, t + j * 0.035, 0.25, 0.06, rev));
   }
 });
-// Fünf Töne des Klangtunnels (Cis-Moll-Pentatonik: Cis, E, Fis, Gis, H), weich mit Glockenoberton
-['C#5', 'E5', 'F#5', 'G#5', 'B5'].forEach((n, j) => {
+// Fünf Töne des Klangtunnels, weich mit Glockenoberton. Ab v0.6.33 D-Dur-Pentatonik (D, E, Fis, A, H), weil der Tunnel
+// jetzt im Takt der Bonus-Musik (D-Dur, js/audio.js) läuft und seine Melodie dazu passen soll; vorher Cis-Moll.
+['D5', 'E5', 'F#5', 'A5', 'B5'].forEach((n, j) => {
   SFX['echoTone' + j] = (t, o, rev) => {
     bell(mtof(noteNum(n)), t, 0.8, 0.14, rev);
     tone(mtof(noteNum(n)) * 2, t, 0.2, 'triangle', 0.03, o);
   };
 });
 // Pegel gemessen wie in js/audio.js (lautestes 50-ms-Stück, Ziel etwa -14,5 dB)
+/** Akkord des Klangtunnels (D-Dur: D, Fis, A, dazu die Oktave): zu zweit im Wechsel getroffen, allein am Ende einer Phrase. */
+SFX.echoChord = (t, o, rev) => {
+  ['D5', 'F#5', 'A5', 'D6'].forEach((n, j) => bell(mtof(noteNum(n)), t + j * 0.018, 1.1, 0.09, rev));
+  tone(mtof(noteNum('D4')), t, 0.5, 'triangle', 0.05, o);
+};
 Object.assign(SFX_TRIM, {
   chime: 6, // häufig (jeder Abpraller), darum etwas leiser als die übrigen (~-16 dB)
   clapper: 0,
@@ -705,6 +711,7 @@ Object.assign(SFX_TRIM, {
   echoTone1: 5,
   echoTone2: 5,
   echoTone3: 5,
-  echoTone4: 5
+  echoTone4: 5,
+  echoChord: 3
 });
 SFX_GAP.chime = 0.08;

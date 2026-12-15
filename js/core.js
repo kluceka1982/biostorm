@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.33';
+const VERSION = '0.6.34';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,21 @@ const VERSION = '0.6.33';
  */
 const CHANGELOG = [
   {
-    v: '0.6.33',
+    v: '0.6.34',
     date: '2026-12-15',
     title: 'Der Strom aus Glut',
     notes: [
       'Der Glutlauf führt euch über einen glühenden Lavastrom, der sich durch die Schmiede windet. Nur über der Lava sammelt ihr Glut, doch dort heizt sich das Schiff auf. Eisblaue Kühlbecken treiben am Ufer heran: kurz eintauchen, bevor die Hülle aufglüht.',
       'Zu zweit wirft das vordere Schiff einen kühlen Schatten nach hinten. Wer darin fliegt, kühlt sogar über der Lava ab, also wechselt euch an der Spitze ab.'
+    ]
+  },
+  {
+    v: '0.6.33',
+    date: '2026-12-15',
+    title: 'Strömung und Takt',
+    notes: [
+      'Im Strömungsritt zieht eine Strömung quer durch den Schlund. Leuchtende Schlieren zeigen, wohin sie schiebt, und der Abgrund neigt sich mit. Die Ringe kommen als Ketten, die der Strömung folgen: Reitet sie, und ihr fliegt fast von selbst durch jeden Ring. Wer eine ganze Kette erwischt, kassiert einen Zuschlag.',
+      'Der Klangtunnel singt jetzt im Takt der Musik. Jeder Ring trifft genau auf dem Schlag ein, seine Marke pulsiert mit, und jeder Treffer spielt den nächsten Ton einer Melodie. Zu zweit kommen die Ringe abwechselnd in euren Farben, und wer im Wechsel trifft, schlägt einen Akkord an. Allein zieht das Tempo zur Hälfte an.'
     ]
   },
   {

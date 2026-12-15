@@ -66,7 +66,7 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm`, `mapRadio` (star map; radio call on departure).
 - **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
 - **Precursor Crypt:** `rune` (a rune lights up), `gaze` (a guardian statue's gaze locks on), `crumble` (stone breaks and crumbles).
-- **Echo Grotto, Bell Wyrm (js/echoart.js):** `chime` (bank shot off crystal), `toll` (bell strike), `echoPing` (sonar ping in the silence), `shatter` (crystal shatters), `clapper` (the clapper gets a push: dull knock on crystal with a rising two-note chime).
+- **Echo Grotto, Bell Wyrm (js/echoart.js):** `chime` (bank shot off crystal), `toll` (bell strike), `echoPing` (sonar ping in the silence), `shatter` (crystal shatters), `echoTone0`–`echoTone4` (Sound Tunnel melody, D major pentatonic like the bonus music), `echoChord` (Sound Tunnel chord: D major bells), `clapper` (the clapper gets a push: dull knock on crystal with a rising two-note chime).
 - **Story:** `type` (typewriter click of the story text).
 - **Brood Mother sacs (js/coop.js):** `sacHit` (hit a glowing sac at the right moment: wet splat with a bright rising tone), `sacFull` (a side has enough hits: pulse and two bells, it locks in).
 - **Fire Roller brake pads (js/coop.js):** `brakeHit` (hit a glowing brake pad at the right moment: hard metal clang with a bright rising tone), `brakeFull` (a side has enough hits: heavy clunk with a screech and two bells, it locks in).

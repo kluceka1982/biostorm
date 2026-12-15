@@ -535,7 +535,7 @@ function drawAnvilForge(b, X, Y, hk) {
   }
 }
 
-/* ---------- Bonus-Etappe Glutlauf (ab v0.6.33 "Lavakanal") ----------
+/* ---------- Bonus-Etappe Glutlauf (ab v0.6.34 "Lavakanal") ----------
    Ein glühender Lavastrom windet sich über den Obsidianboden und fließt den Schiffen entgegen. Nur über dem Strom
    sammelt man Glut (Credits laufen, solange man darüber fliegt), aber dort heizt sich das Schiff auf (Balken am
    Schiff); überhitzt es, trudelt es wie bei einem Treffer. Am Ufer treiben Kühlbecken heran (eisblaue Landemarke,
@@ -550,7 +550,7 @@ function drawAnvilForge(b, X, Y, hk) {
 /** Werte des Glutlaufs: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
 const GLOW = {
   dur: 50, // Dauer der Etappe (s): Konzept "50 s", die Hitze trägt den Druck, länger ermüdet es
-  medal: [0.3, 0.5, 0.68], // Medaillen (v0.6.33): Messbot Ø 58 % solo, 63–69 % zu zweit (Silber, gute Läufe Gold)
+  medal: [0.3, 0.5, 0.68], // Medaillen (v0.6.34): Messbot Ø 58 % solo, 63–69 % zu zweit (Silber, gute Läufe Gold)
   tilt: 0.56, // Neigung des Bodens
   speed: [130, 165], // Fließtempo des Stroms auf der Spielebene (logische Pixel/s)
   boost: 1.4, // Zusatztempo des Mode-7-Bodens je Pixel Fließtempo (damit der Boden mitzieht)

@@ -41,14 +41,35 @@ const BONUS_VP = { x: W / 2, y: 60 },
 /** Tiefe, in der Objekte am Fluchtpunkt starten (siehe oben, warum 100). */
 const BONUS_Z = 100;
 
-/** Strömungsritt: Flugzeit eines Rings aus der Tiefe (s), Abstand zwischen zwei Ringen (s, sinkt gegen Ende
- *  um 0,5), Fangradius auf der Ebene (logische Pixel) und Stauchung der Ellipse. v0.4.32 (Phil: zu schwer):
- *  Flugzeit 1,9 → 2,8 s, Radius 46 → 60. */
+/** Strömungsritt: Flugzeit eines Rings aus der Tiefe (s), Fangradius auf der Ebene (logische Pixel) und Stauchung der
+ *  Ellipse. v0.4.32 (Phil: zu schwer): Flugzeit 1,9 → 2,8 s, Radius 46 → 60. RING_GAP ist seit v0.6.33 durch die
+ *  Ketten (RIDE) ersetzt. */
 const RING_FLY = 2.8,
-  RING_GAP = 2.1,
   RING_R = 60,
   RING_SQ = 0.62,
   RING_BOLT_WARN = 1.15; // Vorwarnzeit einer Blitzsäule (s; v0.4.32: 0,9 → 1,15, Abstand 2,6 → 3 s)
+
+/** Strömungsritt ab v0.6.33: Ringe kommen als Ketten entlang eines Strömungsbands, die Strömung schiebt die Schiffe. */
+const RIDE = {
+  medal: [0.4, 0.65, 0.9], // Medaillen (v0.6.33): Messbot Ø 85 % allein, 79 % zu zweit = Silber, gute Läufe Gold
+  step: 0.75, // Abstand zweier Ringe einer Kette (s)
+  stepEnd: 0.6, // ... gegen Ende der Etappe
+  pause: 1.5, // Atempause zwischen zwei Ketten (s), dann dreht die Strömung
+  len: [4, 6], // Ringe je Kette
+  hop: 95, // größter Seitenversatz zweier Ringe einer Kette (logische Pixel): in step s sicher erreichbar
+  drift: 0.75, // so stark folgt die Kette der Strömung (Anteil der Strecke, die die Strömung in step s schiebt)
+  duoChance: 0.35, // Anteil der Doppelketten (zwei Bahnen nebeneinander)
+  duoGap: 110, // halber Abstand der beiden Bahnen einer Doppelkette
+  cur: [60, 95], // Stärke der Strömung (logische Pixel/s, Spanne je Kette)
+  curEase: 1.2, // wie schnell die Strömung auf die neue Richtung umschwenkt (1/s)
+  roll: 0.13, // Kamera neigt sich mit der Strömung (Bogenmaß bei voller Stärke)
+  val: 5, // Credits je Ring und Pilot
+  duoVal: [10, 20], // Credits je Ringpaar einer Doppelkette (allein, zu zweit)
+  chainVal: [10, 16], // Zuschlag für eine ganz durchflogene Kette (allein, zu zweit)
+  bolt: 3, // Abstand der Blitzsäulen (s, sinkt gegen Ende um 1; zu zweit × 1,4)
+  col: '#7ff0e0', // Farbe einfacher Ringe
+  duoCol: '#b08aff' // Farbe der Doppelketten
+};
 
 /** Schleusenflucht (ab v0.6.29): Korridorflug durch Schotts mit Lücke, manche mit zwei Schlössern. */
 const LOCKS = {
@@ -427,7 +448,7 @@ function bonusCue(good) {
                                          k = 'mark' (Landemarke) | 'gate' (Ring) | 'item' (schwebendes Ding)
                                          | 'lane' (Lichtbahn am Boden, r = halbe Breite, ab v0.6.29),
                                          who = Pilot (Farbe) oder weglassen (gold)
-                                         col = eigene Farbe (optional, ab v0.6.33, Vorrang vor who)
+                                         col = eigene Farbe (optional, ab v0.6.34, Vorrang vor who)
        bad: [{ x, y, r, at, k }]          Gefahren: k = 'shadow' (aus der Tiefe) | 'bolt' (senkrechte Säule)
        fire: true                         Geister schießen (Waffen-Spiele) }
    Ohne demo zeigt bonusDemoSimple das Grundmuster "Ziel holen, Gefahr meiden". */
@@ -513,7 +534,7 @@ function drawBonusDemo(bo, front) {
     fade = Math.min(1, (bo.t - BONUS_DEMO.from) * 4, (BONUS_DEMO.to - bo.t) * 4); // sanft ein- und ausblenden
   if (!front) {
     for (const g of d.good || []) {
-      // Eigene Farbe g.col (z. B. eisblaues Kühlbecken im Glutlauf, ab v0.6.33) vor Pilotenfarbe und Gold
+      // Eigene Farbe g.col (z. B. eisblaues Kühlbecken im Glutlauf, ab v0.6.34) vor Pilotenfarbe und Gold
       const col = g.col || (g.who !== undefined ? bonusPilotCol(g.who) : BONUS_GOLD),
         near = clamp(u / Math.max(0.01, g.at), 0, 1);
       if (u >= g.at) {
@@ -615,7 +636,7 @@ function drawBonusHUD() {
                                          Zoom, Zusatztempo des Bodens; boost ab v0.6.29)
    dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
    demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
-   noBand                                optional: true = Energieband zwischen den Schiffen nicht zeichnen (ab v0.6.33)
+   noBand                                optional: true = Energieband zwischen den Schiffen nicht zeichnen (ab v0.6.34)
    hold(bo, p, dt, c)                    optional: bewegt Schiff p selbst, true = normale Steuerung setzt aus (bonusHold)
    start(bo), update(bo, dt), draw(bo, front)
    ====================================================================================== */
@@ -720,62 +741,94 @@ const BONUS_GAMES = {
     }
   },
 
-  /* ---------- Strömungsritt (Tiefenschlund) ----------
-     Werte (RING_*) stehen über BONUS_GAMES. Seit v0.4.32 langsamer, größer und mit Zielmarke auf der Ebene.
-     Ringe aus Gas fliegen aus der Tiefe heran; wer im Moment des Durchflugs drin ist, kassiert.
-     Doppelringe zählen zu zweit nur, wenn jeder Pilot durch einen der beiden fliegt.
-     Blitzsäulen kündigen sich als flackernder Strich an und schlagen dann senkrecht ein. */
+  /* ---------- Strömungsritt (Tiefenschlund, ab v0.6.33 als Strömungsband) ----------
+     Werte in RIDE und RING_* (über BONUS_GAMES). Eine Strömung zieht quer durch den Schlund: Leuchtstreifen am Boden
+     zeigen Richtung und Stärke, sie schiebt die Schiffe sichtbar zur Seite, und die Mode-7-Kamera neigt sich mit.
+     Gasringe kommen als Ketten aus der Tiefe, jede Kette folgt der Strömung in einer weichen Kurve; eine Kettenlinie
+     verbindet die Zielmarken, so liest man die Bahn schon Sekunden vorher. Wer die Strömung reitet, trifft fast von
+     selbst; wer gegenhalten muss (Blitzsäule), verliert den Faden. Eine ganz durchflogene Kette gibt einen Zuschlag.
+     Doppelketten (violett) laufen als zwei Bahnen nebeneinander: zu zweit zählt ein Paar nur, wenn jeder Pilot durch
+     einen der beiden Ringe fliegt, allein genügt einer. Zwischen zwei Ketten dreht die Strömung.
+     Blitzsäulen kündigen sich als flackernder Strich an; sie schlagen nie dort ein, wo gerade ein Ring ankommt. */
   rings: {
     name: 'Strömungsritt',
     fire: false,
-    // Eigene Medaillenschwellen (v0.4.32, gemessen mit einem Bot mit Menschen-Reaktionszeit: ~60 % Anteil
-    // bei ~3 Treffern, ohne Treffer ~87 %): normales Spiel = Silber, fast fehlerfrei = Gold
-    medal: [0.25, 0.5, 0.72],
+    // Medaillen (v0.6.33, tools/balance.mjs bonus rings): siehe RIDE.medal
+    medal: RIDE.medal,
     tilt: 0.7,
-    demo: two => bonusDemoSimple(two, { k: 'gate', r: RING_R, bad: 'bolt' }), // durch den Ring, Blitz meiden; zu zweit Doppelring
+    /** Mode-7-Kamera: neigt sich mit der Strömung (bo.cur ist synchron, beim Gast rollt der Boden genauso). */
+    cam(bo) {
+      return { rot: -(bo.cur / RIDE.cur[1]) * RIDE.roll, boost: Math.abs(bo.cur) * 0.6 };
+    },
+    /**
+     * Vorführbild: allein reitet der Geist eine Kette aus drei Ringen mit der Strömung nach rechts und lässt die
+     * Blitzsäule links liegen; zu zweit nimmt jeder Geist eine Bahn der Doppelkette in seiner Farbe.
+     */
+    demo(two) {
+      const y0 = H - 110,
+        gate = (x, y, at, who) => ({ x, y, r: RING_R, at, k: 'gate', who }),
+        bolt = [{ x: W / 2 - 150, at: 0.5, k: 'bolt' }];
+      if (!two)
+        return {
+          paths: [[[W / 2, y0], [W / 2 + 60, H - 190], [W / 2 + 130, H - 230], [W / 2 + 200, H - 250]]],
+          good: [gate(W / 2 + 60, H - 190, 0.42), gate(W / 2 + 130, H - 230, 0.72), gate(W / 2 + 200, H - 250, 1)],
+          bad: bolt
+        };
+      const lane = (i, s) => [[W / 2 + s * 60, y0], [W / 2 + s * RIDE.duoGap + 40, H - 200], [W / 2 + s * RIDE.duoGap + 110, H - 240]];
+      return {
+        paths: [lane(0, -1), lane(1, 1)],
+        good: [
+          gate(W / 2 - RIDE.duoGap + 40, H - 200, 0.6, 0),
+          gate(W / 2 - RIDE.duoGap + 110, H - 240, 1, 0),
+          gate(W / 2 + RIDE.duoGap + 40, H - 200, 0.6, 1),
+          gate(W / 2 + RIDE.duoGap + 110, H - 240, 1, 1)
+        ],
+        bad: []
+      };
+    },
     start(bo) {
       bo.boltT = 6; // erster Blitz etwas später
+      bo.spawn = 0.4; // erste Kette gleich nach dem Vorführbild (bonusSpawning wartet BONUS_LEAD ab)
+      bo.cur = bo.curT = RIDE.cur[0]; // Strömung: aktuell und Ziel (logische Pixel/s, + = nach rechts, wie im Vorführbild)
+      bo.nextCur = bo.cur; // Strömung der nächsten Kette (gilt ab dem letzten Ring der laufenden)
+      bo.cOk = 0; // laufende Kette bisher ohne Fehler?
+      bo.cx = 0; // aufsummierter Versatz der Strömung (für die Leuchtstreifen am Boden)
+      bo.ch = null; // laufende Kette: { id, left, x, y, duo }
+      bo.cn = 0; // Zähler der Ketten (Kennung)
     },
     update(bo, dt) {
-      const prog = bonusProgress(bo);
+      const prog = bonusProgress(bo),
+        two = G.players.filter(alive).length > 1;
+      // Strömung schwenkt weich auf ihr Ziel und schiebt alle steuerbaren Schiffe
+      bo.cur += (bo.curT - bo.cur) * Math.min(1, dt * RIDE.curEase);
+      bo.cx += bo.cur * dt;
+      for (const p of G.players) if (alive(p) && !(p.stun > 0)) p.x = clamp(p.x + bo.cur * dt, 14, W - 14);
+      // Ketten: Ring für Ring entlang der Strömung, dazwischen eine Pause, in der die Strömung dreht
       bo.spawn -= dt;
-      if (bonusSpawning(bo) && bo.spawn <= 0) {
-        bo.spawn = RING_GAP - prog * 0.5;
-        const y = R(H * 0.5, H - 90);
-        if (Math.random() < 0.35) {
-          // Doppelring: zwei Ringe nebeneinander, gemeinsam gewertet
-          const cx = R(220, W - 220),
-            v = G.n > 1 ? 20 : 10;
-          bo.max += v;
-          bo.it.push({ k: 'ring', x: cx - 110, y, z: BONUS_Z, duo: 1, v, pair: bo.t });
-          bo.it.push({ k: 'ring', x: cx + 110, y, z: BONUS_Z, duo: 1, v: 0, pair: bo.t });
-        } else {
-          const v = 5;
-          bo.max += v * Math.max(1, G.players.filter(alive).length);
-          bo.it.push({ k: 'ring', x: R(90, W - 90), y, z: BONUS_Z, v });
-        }
-      }
+      if (bonusSpawning(bo) && bo.spawn <= 0) rideSpawn(bo, prog, two);
       // Blitzsäulen: RING_BOLT_WARN s Vorwarnung, dann 0,3 s Einschlag
       bo.boltT -= dt;
       if (bonusSpawning(bo) && bo.boltT <= 0) {
         // Zu zweit seltener: zwei Schiffe bieten doppelt so viel Ziel, und jeder Treffer kostet die gemeinsame Kasse
-        bo.boltT = (3 - prog * 1) * (G.n > 1 ? 1.4 : 1);
-        const live = G.players.filter(alive),
-          aim = live.length ? pick(live) : null;
-        bo.it.push({ k: 'bolt', x: aim ? clamp(aim.x + R(-30, 30), 40, W - 40) : R(40, W - 40), t: 0 });
-        sfx('charge');
+        bo.boltT = (RIDE.bolt - prog) * (two ? 1.4 : 1);
+        const x = rideBoltX(bo);
+        if (x != null) {
+          bo.it.push({ k: 'bolt', x, t: 0 });
+          sfx('charge');
+        }
       }
       for (const o of bo.it) {
         if (o.k == 'ring') {
-          o.z -= (BONUS_Z * dt) / RING_FLY;
+          o.z -= o.v * dt;
           if (o.z > 0) continue;
           o.dead = 1;
           // Fangfeld: Ellipse wie die gezeichnete (Höhe = RING_SQ × Breite)
           const through = G.players.filter(p => alive(p) && Math.hypot(p.x - o.x, (p.y - o.y) / RING_SQ) < RING_R);
           o.hit = through.map(p => p.i);
           if (!o.duo) {
-            for (const p of through) bonusGain(o.v, p.x, p.y - 20);
+            for (const p of through) bonusGain(o.val, p.x, p.y - 20);
             if (through.length) sfx('coin');
+            rideChainStep(bo, o, through.length > 0);
           }
         } else if (o.k == 'bolt') {
           o.t += dt;
@@ -789,37 +842,60 @@ const BONUS_GAMES = {
           if (o.t >= RING_BOLT_WARN + 0.5) o.dead = 1;
         }
       }
-      // Doppelringe: beide Hälften desselben Paars gerade abgeschlossen? Dann gemeinsam werten.
+      // Doppelketten: beide Ringe eines Paars gerade angekommen? Dann gemeinsam werten.
       for (const a of bo.it)
-        if (a.k == 'ring' && a.duo && a.dead && a.v) {
+        if (a.k == 'ring' && a.duo && a.dead && a.val) {
           const b = bo.it.find(o => o != a && o.duo && o.pair == a.pair);
-          const who = new Set([...(a.hit || []), ...((b && b.hit) || [])]),
-            live = G.players.filter(alive).length;
-          // Zu zweit: in jedem Ring ein anderer Pilot. Solo: einer der beiden Ringe genügt.
-          const ok = live > 1 ? (a.hit || []).length && b && (b.hit || []).length && who.size >= 2 : who.size >= 1;
+          const who = new Set([...(a.hit || []), ...((b && b.hit) || [])]);
+          // Zu zweit: in jedem Ring ein anderer Pilot. Allein: einer der beiden Ringe genügt.
+          const ok = two ? (a.hit || []).length && b && (b.hit || []).length && who.size >= 2 : who.size >= 1;
           if (ok) {
-            bonusGain(a.v, (a.x + (b ? b.x : a.x)) / 2, a.y - 20, '#d6c2ff');
+            bonusGain(a.val, (a.x + (b ? b.x : a.x)) / 2, a.y - 20, '#d6c2ff');
             sfx('pickShield');
           }
-          a.v = 0;
+          rideChainStep(bo, a, !!ok);
+          a.val = 0;
         }
       bo.it = bo.it.filter(o => !o.dead);
     },
     draw(bo, front) {
+      if (!front) drawRideStream(bo);
+      const rings = bo.it.filter(o => o.k == 'ring');
+      if (!front) {
+        // Kettenlinie je Kette (und je Bahn einer Doppelkette): die Bahn der Strömung, schon bevor die Ringe da sind
+        const ids = [...new Set(rings.map(o => o.cid + '/' + (o.lane || 0)))];
+        for (const id of ids) {
+          const list = rings.filter(o => o.cid + '/' + (o.lane || 0) == id);
+          bonusChainLine(list, list[0].duo ? RIDE.duoCol : RIDE.col, RIDE.hop * 2.2);
+        }
+      }
       for (const o of bo.it) {
         if (o.k == 'ring') {
-          // Zielmarke auf der Ebene, solange der Ring noch anfliegt (hinter den Schiffen)
-          if (!front) bonusGateMark(o.x, o.y, RING_R, RING_SQ, o.duo ? '#b08aff' : '#7ff0e0', 1 - o.z / BONUS_Z);
+          if (o.z >= BONUS_Z) continue; // gestaffelt: noch nicht erschienen
+          const col = o.duo ? RIDE.duoCol : RIDE.col,
+            // Zu zweit trägt jede Bahn einer Doppelkette die Farbe des Piloten, der sie nimmt (links Wolf, rechts Rabe)
+            mark = o.duo && G.n > 1 ? bonusPilotCol(o.lane) : col;
+          // Zielmarke auf der Ebene, solange der Ring noch anfliegt (hinter den Schiffen). Volle Marke nur für den
+          // nächsten Ring jeder Bahn, die späteren als kleine Perlen auf der Kettenlinie (sonst überlagern sich die Kreise)
+          if (!front) {
+            const lane = o.cid + '/' + (o.lane || 0),
+              next = !rings.some(r => r != o && r.cid + '/' + (r.lane || 0) == lane && r.z < o.z);
+            if (next) bonusGateMark(o.x, o.y, RING_R, RING_SQ, mark, 1 - o.z / BONUS_Z);
+            else {
+              const rr = lx(RING_R) * 0.3;
+              gxRing(lx(o.x), lx(o.y), rr, rr * RING_SQ, mark, 0.35 + 0.4 * (1 - o.z / BONUS_Z));
+              gxRect(lx(o.x) - 1, lx(o.y), 3, 1, mark, 0.6);
+            }
+          }
           if (front != o.z < 20) continue;
           const q = bonusProj(o.x, o.y, o.z),
             rx = lx(RING_R) * q.s,
-            col = o.duo ? '#b08aff' : '#7ff0e0',
             a = 0.35 + 0.65 * (1 - o.z / BONUS_Z);
           gxRing(lx(q.x), lx(q.y), rx, rx * RING_SQ, col, a);
           gxRing(lx(q.x), lx(q.y), rx + 1, rx * RING_SQ + 1, '#ffffff', a * 0.4);
           gxGlow(lx(q.x), lx(q.y), rx + 6, col, a * 0.4);
-          // Doppelring: Lichtband zum Partner-Ring
-          if (o.duo && o.v) {
+          // Doppelkette: Lichtband zum Partner-Ring
+          if (o.duo && o.val) {
             const b = bo.it.find(p => p != o && p.duo && p.pair == o.pair);
             if (b) {
               const r = bonusProj(b.x, b.y, b.z);
@@ -1131,6 +1207,117 @@ const BONUS_GAMES = {
     }
   }
 };
+
+/* ---------- Strömungsritt: Hilfen (ab v0.6.33) ---------- */
+
+/**
+ * Nächster Ring der laufenden Kette (oder eine neue Kette beginnen). Die Kette folgt der Strömung: Jeder Ring liegt etwa
+ * dort, wohin die Strömung ein Schiff bis zu seiner Ankunft schiebt, mit leichter Welle; nie mehr als RIDE.hop vom
+ * vorigen entfernt, also sicher erreichbar. Eine Kette beginnt stromaufwärts, damit sie Platz zum Treiben hat.
+ */
+function rideSpawn(bo, prog, two) {
+  if (!bo.ch) {
+    const duo = Math.random() < RIDE.duoChance,
+      edge = 90 + (duo ? RIDE.duoGap : 0),
+      // Ab der zweiten Kette dreht die Strömung (sie schwenkt erst um, wenn der letzte Ring der vorigen Kette da ist)
+      cur = bo.cn ? -Math.sign(bo.nextCur) * R(RIDE.cur[0], RIDE.cur[1]) : bo.nextCur,
+      x = cur > 0 ? R(edge, W * 0.45) : R(W * 0.55, W - edge);
+    bo.nextCur = cur;
+    bo.ch = { id: ++bo.cn, left: Math.round(R(RIDE.len[0], RIDE.len[1] + 0.49)), x, y: R(H * 0.55, H - 110), duo, first: 1, edge, wave: R(0, TAU) };
+    bo.max += RIDE.chainVal[two ? 1 : 0];
+  } else {
+    // Weiterwandern: mit der Strömung treiben, dazu eine sanfte Welle quer und ein wenig auf und ab
+    const c = bo.ch,
+      step = RIDE.step - (RIDE.step - RIDE.stepEnd) * prog;
+    let dx = bo.nextCur * step * RIDE.drift + Math.sin(c.wave + c.left) * 22,
+      dy = R(-35, 35);
+    const k = RIDE.hop / Math.max(RIDE.hop, Math.hypot(dx, dy));
+    dx *= k;
+    dy *= k;
+    if (c.x + dx < c.edge || c.x + dx > W - c.edge) dx = -dx; // am Rand zurückpendeln statt hinauszutreiben
+    c.x = clamp(c.x + dx, c.edge, W - c.edge);
+    c.y = clamp(c.y + dy, H * 0.5, H - 90);
+  }
+  const c = bo.ch,
+    base = { k: 'ring', y: c.y, z: BONUS_Z, v: BONUS_Z / RING_FLY, cid: c.id, first: c.first, last: c.left == 1 ? 1 : 0 };
+  if (c.duo) {
+    // Doppelkette: zwei Ringe nebeneinander, gemeinsam gewertet (Wert trägt nur der linke)
+    const pair = c.id * 100 + c.left,
+      val = RIDE.duoVal[two ? 1 : 0];
+    bo.max += val;
+    bo.it.push({ ...base, x: c.x - RIDE.duoGap, duo: 1, lane: 0, pair, val });
+    bo.it.push({ ...base, x: c.x + RIDE.duoGap, duo: 1, lane: 1, pair, val: 0 });
+  } else {
+    bo.max += RIDE.val * Math.max(1, G.players.filter(alive).length);
+    bo.it.push({ ...base, x: c.x, val: RIDE.val });
+  }
+  c.first = 0;
+  bonusCue(true);
+  if (--c.left > 0) bo.spawn = RIDE.step - (RIDE.step - RIDE.stepEnd) * prog;
+  else {
+    bo.ch = null;
+    bo.spawn = RIDE.pause;
+  }
+}
+
+/**
+ * Ein Ring (bzw. ein Paar) einer Kette ist angekommen, ok = getroffen. Beim ersten Ring beginnt die Wertung der Kette
+ * neu; ist der letzte durch und keiner verpasst, gibt es den Zuschlag. Danach schwenkt die Strömung auf die neue Kette.
+ */
+function rideChainStep(bo, o, ok) {
+  if (o.first) bo.cOk = 1;
+  if (!ok) bo.cOk = 0;
+  if (!o.last) return;
+  if (bo.cOk) {
+    bonusGain(RIDE.chainVal[G.players.filter(alive).length > 1 ? 1 : 0], o.x, o.y - 44, BONUS_GOLD);
+    sfx('pickPower');
+    pfxNet('hit', o.x, o.y);
+  }
+  bo.cOk = 0;
+  bo.curT = bo.nextCur;
+}
+
+/**
+ * Ort einer neuen Blitzsäule: nahe einem Piloten, aber nie dort, wo kurz vor oder nach dem Einschlag ein Ring ankommt
+ * (sonst wäre der Ring nicht zu holen). null = gerade kein fairer Ort, dann fällt dieser Blitz aus.
+ */
+function rideBoltX(bo) {
+  const live = G.players.filter(alive),
+    aim = live.length ? pick(live) : null;
+  for (let tryNo = 0; tryNo < 10; tryNo++) {
+    const x = tryNo < 5 && aim ? clamp(aim.x + R(-40, 40), 40, W - 40) : R(40, W - 40),
+      blocked = bo.it.some(o => o.k == 'ring' && Math.abs(o.z / o.v - RING_BOLT_WARN) < 0.4 && Math.abs(o.x - x) < RING_R + 20);
+    if (!blocked) return x;
+  }
+  return null;
+}
+
+/**
+ * Leuchtstreifen der Strömung am Boden: Zeilen kurzer Striche mit Pfeilspitze, die mit der Strömung treiben (bo.cx ist
+ * synchron). Länge und Helligkeit zeigen die Stärke, ferne Zeilen sind kürzer und blasser. Ohne Glühen, damit
+ * "Klassisch" genauso lesbar ist.
+ */
+function drawRideStream(bo) {
+  const dir = Math.sign(bo.cur) || 1,
+    power = clamp(Math.abs(bo.cur) / RIDE.cur[1], 0, 1);
+  for (let row = 0; row < 12; row++) {
+    const y = 110 + row * ((H - 130) / 11),
+      depth = 0.45 + 0.55 * (y / H), // fern = kleiner
+      speed = 0.7 + ((row * 37) % 10) / 16, // jede Zeile etwas anders schnell, wirkt wie Wasser
+      len = (8 + 34 * power) * depth;
+    for (let j = 0; j < 3; j++) {
+      const span = W + 160,
+        x = ((((row * 173 + j * 331 + bo.cx * speed) % span) + span) % span) - 80,
+        X = lx(x),
+        Y = lx(y),
+        a = (0.12 + 0.25 * power) * depth;
+      gxLine(X - dir * lx(len), Y, X, Y, 1, RIDE.col, a);
+      // Pfeilspitze in Strömungsrichtung
+      gxLine(X, Y, X - dir * 3, Y - 2, 1, RIDE.col, a * 1.4);
+      gxLine(X, Y, X - dir * 3, Y + 2, 1, RIDE.col, a * 1.4);
+    }
+  }
+}
 
 /** Bergungsnetz im Trümmerfeld: [x0, y0, x1, y1] zwischen beiden Schiffen, oder null (solo, zu weit, einer trudelt). */
 function bonusNet() {
