@@ -125,7 +125,9 @@ function playBonus(cfg) {
           if (reach(s, s.x, s.y)) return [s.x + J(s)[0], s.y + J(s)[1]];
         }
       }
-      return first(rs, o => [o.x + J(o)[0], o.y + J(o)[1]]);
+      // Klangtunnel zu zweit: nur die Ringe in der eigenen Farbe zählen
+      const own = id == 'tunnel' && two ? rs.filter(o => o.who == p.i || o.who < 0) : rs;
+      return first(own, o => [o.x + J(o)[0], o.y + J(o)[1]]);
     }
     if (id == 'shaft') {
       // Zu zweit nimmt jeder bevorzugt die Münzen seiner Farbe
