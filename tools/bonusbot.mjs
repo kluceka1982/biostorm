@@ -73,7 +73,7 @@ function playBonus(cfg) {
       else if (o.k == 'spike') list.push([o.x, o.y, o.size * 0.55, tz(o)]);
       else if (o.k == 'fake') list.push([o.x, o.y, STREAM_R, tz(o)]);
       else if (o.k == 'bolt') list.push(['col', o.x, 22, RING_BOLT_WARN - o.t]);
-      else if (o.k == 'well') list.push([o.x, o.y, SLING_CORE + 39, 0]); // Kern mit Abstand, sonst zieht der Sog hinein
+      else if (o.k == 'well') list.push([o.x, o.y, SLING.core + 12, 0]); // Kern (der Sog zieht nur zur Bahn, nie hinein)
     }
     return list;
   }
@@ -157,19 +157,18 @@ function playBonus(cfg) {
       return o ? [o.x, o.y + 10] : null;
     }
     if (id == 'sling') {
+      // Frei: zum nächsten Punkt auf der Bahn eines Brunnens, der noch Splitter trägt (kreisend steuert slingBot)
       let best = null,
         bd = 1e9;
-      for (const w of it.filter(o => o.k == 'well'))
-        for (const s of w.stars) {
-          if (s.got) continue;
-          const sx = w.x + Math.cos(s.a) * s.r,
-            sy = w.y + Math.sin(s.a) * s.r,
-            d = Math.hypot(sx - p.x, sy - p.y);
-          if (d < bd && sy > 70) {
-            bd = d;
-            best = [sx, sy];
-          }
+      for (const w of it.filter(o => o.k == 'well' && o.y > 90 && o.y < H - 120 && o.stars.some(s => !s.got))) {
+        const d = Math.hypot(p.x - w.x, p.y - w.y) || 1,
+          x = w.x + ((p.x - w.x) / d) * SLING.orbit,
+          y = w.y + ((p.y - w.y) / d) * SLING.orbit;
+        if (Math.abs(d - SLING.orbit) < bd) {
+          bd = Math.abs(d - SLING.orbit);
+          best = [x, y];
         }
+      }
       return best;
     }
     if (id == 'locks') {
@@ -193,6 +192,32 @@ function playBonus(cfg) {
       return [bonusProj(o.x, o.y, o.z).x, H - 110];
     }
     return null;
+  }
+
+  /**
+   * Schleuderbahn, kreisend: lenkt nach außen (Abwurf), sobald die Zielvorschau eine andere Bahn mit Splittern
+   * trifft und die eigene leer ist (oder fast einmal herum, oder der Brunnen sinkt aus dem Bild). Sonst still halten.
+   */
+  const capA = [null, null];
+  function slingBot(p, c) {
+    const o = bo.orb[p.i];
+    if (!o) {
+      capA[p.i] = null;
+      return;
+    }
+    const w = bo.it.find(q => q.k == 'well' && q.id == o.w);
+    if (!w) return;
+    if (!capA[p.i] || capA[p.i][0] != o.w) capA[p.i] = [o.w, o.a];
+    c.sx = c.sy = 0;
+    const u = [Math.cos(o.a), Math.sin(o.a)],
+      d = slingFlingDir(o.a, o.dir, u),
+      t = slingAimWell(bo, p.x, p.y, d[0], d[1], w.id),
+      swept = Math.abs(o.a - capA[p.i][1]),
+      done = !w.stars.some(s => !s.got) || swept > TAU * 0.9 || w.y > H - 170;
+    if (t && done && known(t) && t.y > 90 && t.y < H - 150 && t.stars.some(s => !s.got)) {
+      c.sx = u[0];
+      c.sy = u[1];
+    }
   }
 
   // Richtungen: stehen bleiben und 16 Himmelsrichtungen (dazu je Entscheidung die direkte Richtung zum Ziel)
@@ -233,6 +258,7 @@ function playBonus(cfg) {
       c.sx = choice[i] ? choice[i][0] : 0;
       c.sy = choice[i] ? choice[i][1] : 0;
       c.f = true;
+      if (cfg.id == 'sling') slingBot(p, c);
       // Schießstand: nicht feuern, solange eine rote Attrappe über dem Schiff schwebt
       if (cfg.id == 'gallery')
         for (const d of bo.it)

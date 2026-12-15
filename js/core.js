@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.28';
+const VERSION = '0.6.29';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.28';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.29',
+    date: '2026-12-15',
+    title: 'Im Griff der Brunnen',
+    notes: [
+      'Auf der Schleuderbahn liegt um jeden Schwerkraftbrunnen eine goldene Umlaufbahn. Berührt ihr sie, reißt sie euch mit, und die Sternsplitter darauf fliegen euch von selbst zu. Der Boden sinkt dabei wie ein Trichter in die Tiefe.',
+      'Lenkt nach außen, und die Bahn schleudert euch los; eine Leuchtspur zeigt vorher, wohin. Wer so von Bahn zu Bahn springt, wird belohnt. Nur wer ohne Bahn in den glühenden Kern fliegt, gerät ins Trudeln. Zu zweit kreist ihr gegenläufig, dann zählt jeder Splitter mehr.'
+    ]
+  },
   {
     v: '0.6.28',
     date: '2026-12-15',
