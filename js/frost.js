@@ -8,9 +8,8 @@
    - Ereignis Eissturm: Schneetreiben nimmt Sicht, Eiszapfen stürzen nach kurzer Vorwarnung senkrecht herab
    - Mini-Boss Gletscherkrabbe (ab v0.6.2 in drei Akten): erst die Scheren brechen (Frostfächer, Zangenstoß), dann
      gräbt sie sich ein und jagt mit einem Riss, am Ende rast sie im Krabbengang; ihr Schlag lässt Eissäulen wachsen
-   - Boss Kryokoloss: Ein Eispanzer schützt den Kern. Er taut nur unter Hitze: Verbundschuss beider Piloten
-     (solo der Ladeschuss) heizt kräftig, normale Schüsse kaum. Zwei Frostdüsen kühlen nach und verkürzen das
-     Zeitfenster; zerstört man sie, bleibt der Kern länger offen. Keine Text-Hinweise: Glühen, Tropfen, Klänge.
+   - Boss Kryokoloss: ab v0.6.17 in eigener Datei js/cryo.js (drei Phasen, Koop-Zug Zangenhitze); hier nur die
+     Platzhalter-Sprites und die Eiszapfen (updIcicles/drawIcicle), die er mitbenutzt.
    - Bonus-Etappe Polarlicht-Ritt (BONUS_GAMES.aurora)
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js
    (Grafik-Thread), hier gibt es nur einfache Platzhalter, falls dort einer fehlt. */
@@ -38,33 +37,6 @@ const MIRROR_CYCLE = 3.6,
 const ICICLE_WARN = 0.9,
   ICICLE_FALL = 760,
   ICICLE_W = 13;
-
-/**
- * Kryokoloss: heatMax Hitze bis zum Auftauen, heatDecay Abkühlung je Sekunde (mit Frostdüsen × ventCool),
- * thawTime Sekunden mit offenem Kern (mit Düsen × ventThaw), Hitze je Schadenspunkt: charge Ladeschuss,
- * link Verbundschuss, plain normale Schüsse. ventHp/ventRespawn Frostdüsen, coreR Trefferradius des Kerns.
- */
-BOSS_CFG.cryo = {
-  restY: 150,
-  sway: 130,
-  hp: 340,
-  soloHp: 0.66, // allein so viel Energie wie vorher mit 300 (Koop taut mit dem Verbundschuss viel schneller)
-  heatMax: 100,
-  heatDecay: 12,
-  ventCool: 1.5,
-  ventThaw: 0.6,
-  thawTime: 6,
-  charge: 3.6,
-  link: 2,
-  plain: 0.5,
-  soloHeat: 1.7, // allein heizt jeder Treffer stärker (kein Verbundschuss möglich)
-  ventHp: 30,
-  ventRespawn: 14,
-  ventDx: 96,
-  ventDy: 20,
-  bodyR: 70,
-  coreR: 26
-};
 
 /* ---------- Platzhalter-Sprites (die richtigen kommen aus js/sectorart.js bzw. assets/) ---------- */
 
@@ -97,6 +69,7 @@ function buildFrostSprites() {
   frostSpr('cryoShellThaw', 44, 40, (u, v) =>
     Math.hypot(u, v) < 0.55 ? null : Pt(ell(u, v, 0, 0, 0.95, 0.95, 7) * 0.7, ice, { t: -1 })
   );
+  frostSpr('cryoFist', 26, 26, (u, v) => Pt(ell(u, v, 0, 0, 0.9, 0.9, 9), ice, { t: 1 }));
   frostSpr('cryoCore', 24, 24, (u, v) => {
     const r = Math.hypot(u, v);
     return r < 0.9 ? { h: 6, c: r < 0.35 ? '#fff4c8' : r < 0.65 ? '#ffb46a' : '#d84a1a' } : null;
@@ -1039,201 +1012,6 @@ function crabBotDanger(x, y) {
     if ((e.ph == 'lwarn' || e.ph == 'lunge') && Math.abs(x - e.x) < 80 && y > e.y && y < e.ly + 50) d += 2e5;
   }
   return d;
-}
-
-/* ---------- Boss Kryokoloss ---------- */
-
-BOSS_EXT.cryo = {
-  /** Anlegen: Energie, Hitze 0, Kern zu, zwei Frostdüsen links und rechts als zerstörbare Teile. */
-  mk(b) {
-    const C = BOSS_CFG.cryo;
-    b.hp = b.max = C.hp * b.hk;
-    b.r = C.bodyR;
-    b.heat = 0;
-    b.thaw = 0; // Restzeit mit offenem Kern
-    b.ice = []; // Eiszapfen { x, t, y0 }
-    b.parts = [0, 1].map(i => ({ k: 'vent', x: W / 2, y: 0, r: 15, hp: C.ventHp * b.hk, max: C.ventHp * b.hk, alive: 1, re: 0, i, flash: 0 }));
-  },
-
-  /** Pro Bild: Bewegung, Hitze und Abkühlung, Kern auf/zu, Düsen nachwachsen lassen, Angriffe. */
-  upd(b, dt) {
-    const C = BOSS_CFG.cryo,
-      vents = b.parts.filter(p => p.alive).length;
-    b.x = W / 2 + C.sway * Math.sin(b.t * 0.32);
-    for (const p of b.parts) {
-      p.x = b.x + (p.i ? 1 : -1) * C.ventDx;
-      p.y = b.y + C.ventDy;
-      if (!p.alive && (p.re -= dt) <= 0) {
-        p.alive = 1;
-        p.hp = p.max;
-        sfx('freeze');
-      }
-    }
-    if (b.thaw > 0) {
-      b.thaw -= dt;
-      gauge(b, b.thaw);
-      if (b.thaw <= 0) {
-        // Friert wieder zu (hörbar, Frostwolke aus den Düsen)
-        b.heat = 0;
-        sfx('freeze');
-        pfxNet('burst', b.x, b.y, 1, '#bfefff');
-      }
-    } else b.heat = Math.max(0, b.heat - C.heatDecay * (vents ? C.ventCool : 1) * dt);
-    checkRage(b);
-    updIcicles(b.ice, dt);
-
-    b.atk -= dt;
-    if (b.atk > 0) return;
-    b.atk = (2.1 / Math.min(1.6, G.D)) * rageK(b);
-    const m = pick(b.rage ? ['ice', 'ice', 'fan', 'web', 'ring'] : ['ice', 'fan', 'web', 'fan', 'ice']);
-    if (m == 'ice') {
-      // Eiszapfen über dem markierten Piloten (wechselt jedes Mal), dazu zufällige; wütend eine ganze Reihe
-      nextLock(b);
-      const t = lockTarget(b),
-        xs = b.rage ? [t.x - 90, t.x, t.x + 90, R(100, W - 100)] : [t.x, R(100, W - 100)];
-      for (const x of xs) b.ice.push({ x: clamp(x, 40, W - 40), t: 0, y0: b.y + 50 });
-      sfx('charge');
-    }
-    if (m == 'fan') {
-      const p = target(b.x, b.y),
-        n = b.rage ? 7 : 5,
-        y0 = b.y + 40,
-        a = Math.atan2(p.y - y0, p.x - b.x);
-      for (let j = 0; j < n; j++) eShot(b.x, y0, a + (j - (n - 1) / 2) * 0.15, ebs() * 0.9);
-    }
-    if (m == 'web')
-      // Aus jeder heilen Düse ein Frostnetz auf einen Piloten (zu zweit auf beide verteilt)
-      b.parts
-        .filter(p => p.alive)
-        .forEach((p, j) => {
-          const q = G.players.filter(alive)[j % Math.max(1, G.players.filter(alive).length)];
-          if (q) frostWeb(p.x, p.y + 10, q, 190);
-        });
-    if (m == 'ring') ring(b.x, b.y, 12, 110 + lvStep() * 10, b.t);
-  },
-
-  /**
-   * Treffer: Bei offenem Kern zählt Schaden. Sonst heizt jeder Treffer auf den Panzer (Ladeschuss und
-   * Verbundschuss stark, normale Schüsse schwach); ist er heiß genug, taut er auf. Der Körper selbst ist Eis.
-   */
-  hit(b, bl) {
-    const C = BOSS_CFG.cryo,
-      d2 = (x, y) => (bl.x - x) ** 2 + (bl.y - y) ** 2;
-    if (d2(b.x, b.y) < C.coreR ** 2) {
-      if (b.thaw > 0) {
-        b.hp -= bl.d;
-        b.flash = 0.05;
-        sfx('hit');
-        pfxNet('bhit', bl.x, bl.y);
-        if (b.hp <= 0) bossDie(b, bl.o);
-        return 1;
-      }
-      const k = bl.k == 'C' ? C.charge : G.link && bl.m ? C.link : C.plain;
-      b.heat += bl.d * k * (b.solo ? C.soloHeat : 1);
-      pfxNet('clink', bl.x, bl.y);
-      sfx(k > C.plain ? 'hit' : 'clink');
-      if (b.heat >= C.heatMax) {
-        const vents = b.parts.some(p => p.alive);
-        b.thaw = C.thawTime * b.tw * (vents ? C.ventThaw : 1);
-        b.heat = C.heatMax;
-        addShake(3);
-        sfx('thaw');
-        pfxNet('burst', b.x, b.y, 1.4, '#ffb46a');
-      }
-      return 1;
-    }
-    if (Math.abs(bl.x - b.x) < C.coreR && bl.y > b.y) return 0; // Schusskanal zum Kern
-    if (d2(b.x, b.y) < (b.r + 2) ** 2) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  },
-
-  /** Ziel für Suchsporen und den Balance-Bot: immer der Kern (zu: Panzer heizen, offen: Schaden). */
-  targets(b, t) {
-    t.push({ x: b.x, y: b.y });
-  },
-
-  /** Zerstörte Frostdüse wächst nach einer Weile nach (solo später). */
-  partDown(b, p) {
-    if (p.k == 'vent') p.re = BOSS_CFG.cryo.ventRespawn * b.tw;
-  },
-
-  /** Zeichnen: Körper, Düsen mit Frostnebel, Kern unter dem Panzer, Hitzeglühen, Eiszapfen, Zielmarke. */
-  draw(b) {
-    const C = BOSS_CFG.cryo,
-      fl = b.flash > 0 || rageBlink(b),
-      x = lx(b.x),
-      y = lx(b.y),
-      hk = clamp(b.heat / C.heatMax, 0, 1);
-    spr(SP.cryoBody, b.x, b.y, { sh: 12, fl });
-    drawCryoFrost(b, x, y, hk);
-    for (const p of b.parts) {
-      const px = lx(p.x),
-        py = lx(p.y);
-      if (!p.alive) {
-        gxCircle(px, py, 6, '#0b1824', 0.9);
-        continue;
-      }
-      // Düse: dunkler Schlund mit weißem Frostnebel, pulsiert beim Nachkühlen
-      gxCircle(px, py, 7, p.flash > 0 ? '#ffffff' : '#1d4a66');
-      gxCircle(px, py, 4, '#dff6ff', 0.6 + 0.3 * Math.sin(tt * 5 + p.i));
-      gxGlow(px, py + 4, 12, '#bfefff', 0.4);
-    }
-    // Kern: glüht rot-orange; offen voll sichtbar, sonst schimmert er durch den Panzer
-    if (b.thaw > 0 || b.dying) {
-      gxGlow(x, y, 26, '#ff7a4a', 0.6 + 0.2 * Math.sin(tt * 7));
-      spr(SP.cryoCore, b.x, b.y, { fl });
-      spr(SP.cryoShellThaw, b.x, b.y, {});
-    } else {
-      spr(SP.cryoCore, b.x, b.y, {});
-      gxImg(SP.cryoShell.img, x - SP.cryoShell.w / 2, y - SP.cryoShell.h / 2, { a: 0.92 - hk * 0.35 });
-      // Hitze: der Panzer glüht von innen, je heißer, desto stärker und schneller
-      if (hk > 0.05) gxGlow(x, y, 14 + hk * 14, '#ffb46a', hk * (0.5 + 0.2 * Math.sin(tt * (6 + hk * 10))));
-      if (hk > 0.6 && ((tt * 8) | 0) % 2) gxRect(x - 1, y + 10, 1, 2, '#bfefff', 0.9); // Tropfen
-    }
-    for (const c of b.ice) drawIcicle(c);
-    if (b.ice.some(c => c.t < ICICLE_WARN) && !b.dying) reticle(lockTarget(b), ((tt * 6) | 0) % 2 ? '#dff6ff' : '#7fc8ff');
-  }
-};
-
-/**
- * Bewegte Teile des Kryokolosses (ab v0.5.9, ändert keinen Zustand): eingefrorene Runen pulsieren kalt blau
- * (heizt man den Panzer auf, flackern sie unruhig), Glitzern wandert über die Spitzen der Eisnadeln, aus dem
- * Sehschlitz sinkt Frostatem in Schwaden nach vorn. Wütend glüht der Sehschlitz heller und atmet schneller.
- * X, Y Körpermitte in Spielpixeln, hk Hitze des Panzers 0..1.
- */
-function drawCryoFrost(b, X, Y, hk) {
-  const P = (u, v) => [X + u * 76, Y + v * 62], // Lage im ganzen Bild (152 × 124)
-    sp = b.rage ? 1.7 : 1;
-  // Runen: kalter Puls, bei Hitze flackernd
-  CRYO_FROST.rune.forEach(([u, v], i) => {
-    const [rx, ry] = P(u, v),
-      a = 0.25 + 0.2 * Math.sin(tt * 1.6 * sp + i * 1.7) + (hk > 0.3 && ((tt * 14 + i) | 0) % 3 == 0 ? 0.2 : 0);
-    gxGlow(rx, ry, 12, '#4fc8ff', a);
-  });
-  // Glitzern: ein kleiner Lichtstern springt reihum über die Nadelspitzen
-  CRYO_FROST.tip.forEach(([u, v], i) => {
-    const c = (tt * 0.9 + i * 0.37) % 1;
-    if (c > 0.18) return;
-    const [gx, gy] = P(u, v),
-      k = Math.sin((c / 0.18) * Math.PI), // auf und ab
-      L = 1 + k * 2;
-    gxRect(snap(gx - L), snap(gy), L * 2 + 1, 1, '#ffffff', k);
-    gxRect(snap(gx), snap(gy - L), 1, L * 2 + 1, '#ffffff', k);
-    gxGlow(gx, gy, 6, '#dff6ff', 0.6 * k);
-  });
-  // Sehschlitz glüht (wütend heller) und atmet Frost: Schwaden sinken nach vorn und werden größer und blasser
-  const [vx, vy] = P(CRYO_FROST.visor[0], CRYO_FROST.visor[1]);
-  gxGlow(vx, vy, 9, b.rage ? '#ffffff' : '#8fe8ff', 0.45 + 0.15 * Math.sin(tt * 4 * sp));
-  for (let j = 0; j < 6; j++) {
-    const c = (tt * 0.55 * sp + j / 6) % 1,
-      px = vx + Math.sin(j * 2.3 + c * 3) * (3 + c * 10),
-      py = vy + 3 + c * 26;
-    gxGlow(px, py, 4 + c * 9, '#dff6ff', 0.4 * (1 - c));
-    gxRect(snap(px), snap(py), 1, 1, '#ffffff', 0.7 * (1 - c)); // Eiskristall im Atem
-  }
 }
 
 /* ---------- Bonus-Etappe Polarlicht-Ritt ---------- */

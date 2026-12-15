@@ -1,4 +1,4 @@
-/* Biostorm · Ambossfürst (Endboss der Glutschmiede, LV 6), ab v0.6.19 "Härtebruch"
+/* Biostorm · Ambossfürst (Endboss der Glutschmiede, LV 6), ab v0.6.20 "Härtebruch"
 
    Vorher kannte er nur ein Muster (Ventil zerschießen, er schwenkt in den Dampf, kühlt ab, Kern offen) und wurde
    nicht stärker. Jetzt kämpft er in drei Phasen nach seiner Energie:
@@ -826,14 +826,14 @@ function anvilAhead(b, lead) {
 /**
  * Wohin will Pilot p im Kampf gegen den Ambossfürsten? Offen unter den Kern. Zu zweit ist Pilot 1 der Schmied (unter
  * dem Panzer), Pilot 2 der Löscher (unter dem rechten Ventil). Allein heizt er unter dem Panzer und fliegt in der
- * Weißglut unter das nähere Ventil. ANVIL_BOT_OLD (BAL_NOCOOP=1): nur unter den Panzer (ohne Zug). Gibt [x, y] oder null.
+ * Weißglut unter das nähere Ventil. window.BAL_NOCOOP (BAL_NOCOOP=1): nur unter den Panzer (ohne Zug). Gibt [x, y] oder null.
  */
 function anvilBotGoal(p) {
   const b = G.boss;
   if (!b || b.k != 'anvil' || b.dying || b.intro > 0) return null;
   const low = H - 90,
     duo = anvilDuo(b);
-  if (typeof ANVIL_BOT_OLD != 'undefined' || b.open > 0) return [anvilAhead(b, 0.6) + (duo ? (p.i ? 22 : -22) : 0), low];
+  if (window.BAL_NOCOOP || b.open > 0) return [anvilAhead(b, 0.6) + (duo ? (p.i ? 22 : -22) : 0), low];
   if (duo) return p.i ? [W - ANVIL.valveX, low] : [anvilAhead(b, 0.6), low];
   if (b.white > 0) return [p.x < W / 2 ? ANVIL.valveX : W - ANVIL.valveX, low];
   return [anvilAhead(b, 0.6), low];
@@ -846,7 +846,7 @@ function anvilBotGoal(p) {
  */
 function anvilBotFire(p, frame) {
   const b = G.boss;
-  if (!b || b.k != 'anvil' || b.dying || typeof ANVIL_BOT_OLD != 'undefined' || b.open > 0 || b.sg > 0) return null;
+  if (!b || b.k != 'anvil' || b.dying || window.BAL_NOCOOP || b.open > 0 || b.sg > 0) return null;
   if (anvilDuo(b)) {
     if (!p.i) return null;
     const v = b.vl[1];

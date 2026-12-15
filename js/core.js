@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.19';
+const VERSION = '0.6.20';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,39 @@ const VERSION = '0.6.19';
  */
 const CHANGELOG = [
   {
-    v: '0.6.19',
+    v: '0.6.20',
     date: '2026-12-15',
     title: 'Glühen und Abschrecken',
     notes: [
       'Der Ambossfürst lässt sich nicht mehr einfach in den Dampf locken. Heizt seinen Panzer, bis er weiß glüht, und sprengt genau dann ein Dampfventil an der Wand: Das glühende Eisen springt, und sein Kern liegt offen. Zu zweit schmiedet einer, der andere löscht. Allein glüht er länger nach, und ein Ladeschuss hält die Weißglut lange.',
       'Er kämpft in drei Phasen: Erst die Esse mit Funkenringen und Feuersäulen. Dann reißt er seine Hämmer los, schlägt nach euch und hinterlässt Glutpfützen. Zuletzt gießt er flüssiges Eisen in Rinnen über das Feld, nur eine Bahn bleibt frei.'
+    ]
+  },
+  {
+    v: '0.6.19',
+    date: '2026-12-15',
+    title: 'Das Auge sucht einen Köder',
+    notes: [
+      'Der Mutterkern öffnet sein Auge jetzt nur noch, um euch anzustarren. Sein Blick jagt einen Piloten und verbrennt jeden Schuss, der in ihn fliegt. Der Partner muss das Auge von der Seite treffen, solange es den Köder fixiert. Allein versteckt ihr euch hinter einem pochenden Knoten seiner Nährstränge: Der Blick brennt ihn durch, der Kern krampft, und das Auge liegt offen.',
+      'Er kämpft in drei Phasen: Erst der einzelne Blick, dann ein Doppelblick, der die Rollen tauscht, und Gelege, die zu Larven schlüpfen. Zuletzt sinkt er tief ins Nest, pendelt weit aus, lässt Sporen regnen und schlägt mit Ranken nach euch.'
+    ]
+  },
+  {
+    v: '0.6.18',
+    date: '2026-12-15',
+    title: 'Zangenhitze',
+    notes: [
+      'Der Kryokoloss trägt zwei Schmelznähte in seinem Eispanzer. Nur wenn beide zugleich glühen, platzt das Eis und sein Herz liegt offen. Zu zweit hält jeder seine Seite heiß. Allein brennt ein Ladeschuss eine Naht so tief an, dass ihr Zeit für die andere habt.',
+      'Er kämpft jetzt in drei Phasen: erst ein Wall aus Eiszapfen und Frostnetzen, dann reißt er sich Eisfäuste aus den Pranken und schmettert sie euch entgegen. Zuletzt rücken Eiswände heran, und sein Frostatem fegt quer über das Feld.'
+    ]
+  },
+  {
+    v: '0.6.17',
+    date: '2026-12-15',
+    title: 'Der Atem der Tiefe',
+    notes: [
+      'Der Leviathan holt jetzt tief Luft: Ringe saugen sich in beide Kiemen, dann stehen sie für einen Atemzug weit offen. Brecht beide in diesem Moment, jeder Pilot eine, und er erstickt mit weit aufgerissenem Maul. Allein hilft eine Gasblase, die unter der fernen Kieme schwebt: Ihre Feuerwolke reißt sie auf, während ihr die nahe brecht.',
+      'Er kämpft in drei Phasen: Erst atmet er nur, dann zieht eine Gewitterwolke auf, deren Blitzvorhang nur eine Lücke lässt, und sein Schwanz peitscht quer durchs Feld. Zuletzt reißt ein Mahlstrom euch und jede Kugel in eine Spirale zu seinem Schlund.'
     ]
   },
   {
