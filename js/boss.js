@@ -1,4 +1,4 @@
-/* Biostorm · Endbosse mit Taktik-Phasen: Mutterkern und Schwarmherz-Helfer; Leviathan (js/levi.js) und Bastion-7 (js/bastion.js) in eigenen Dateien
+/* Biostorm · Endbosse: gemeinsamer Rahmen (Werte, Helfer, Erzeugen, Treffer); Mutterkern (js/mcore.js), Leviathan (js/levi.js), Bastion-7 (js/bastion.js) und weitere in eigenen Dateien
 
    Grundidee: Kein Boss fällt durch reines Dauerfeuer. Jeder hat eine Schwachstelle, die erst durch
    eine Taktik frei wird (Nährstränge kappen, Kiemen zerstören, Pylone zerstören, Kühlschläuche kappen). Zu zweit lassen
@@ -28,10 +28,10 @@ const BOSS_CFG = {
   rageAt: 0.5, // unter diesem Anteil Lebensenergie wird der Boss wütend (schneller, mehr Muster)
   rageSpeed: 0.7, // Faktor für die Angriffspausen in der Wut-Phase
   soloHp: 0.75, // Faktor für alle Trefferpunkte, wenn nur ein Pilot im Feld ist (je Boss überschreibbar)
-  // Mutterkern solo mit 0,55: ein Pilot kappt alle vier Stränge an beiden Wänden allein und hat den Laserblick
-  // immer auf sich (Bot-Test: solo dreimal so lang wie zu zweit, bei den anderen Bossen etwa 1,5-mal)
-  mother: { restY: 150, sway: 120, hp: 180, veinHp: 22, soloHp: 0.55, openTime: 7, bodyR: 77, eyeR: 36, eyeDy: 8 },
-  // Bastion-7: Werte in js/bastion.js (BOSS_CFG.bastion, ab v0.6.19)
+  // Mutterkern (ab v0.6.17 in js/mcore.js, Phasen und Koop-Zug in MCORE): hier nur Körper, Auge und Energie.
+  // Allein ist er immer der Köder und muss den Blick über die Knoten locken, deshalb weniger Energie (soloHp).
+  mother: { restY: 150, hp: 360, soloHp: 0.43, bodyR: 77, eyeR: 36, eyeDy: 8 },
+  // Bastion-7: Werte in js/bastion.js (BOSS_CFG.bastion, ab v0.6.20)
   // Leviathan: Werte in js/levi.js (BOSS_CFG.levi, ab v0.6.17)
   // Schwarmherz: Werte in js/heart.js (BOSS_CFG.heart)
 };
@@ -108,7 +108,6 @@ const inShotLane = (bl, cx, cy, r) => Math.abs(bl.x - cx) < r && bl.y > cy;
 /** Liefert die gerade verwundbaren Bossteile (für zielsuchende Raketen). */
 function bossTargets(b) {
   const t = b.parts.filter(p => p.alive && !p.shut);
-  if (b.k == 'mother' && b.open > 0) t.push({ x: b.x, y: b.y + BOSS_CFG.mother.eyeDy });
   if (b.halves) b.halves.forEach(h => h.alive && t.push(h));
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].targets) BOSS_EXT[b.k].targets(b, t);
   return t;
@@ -168,7 +167,6 @@ function mkBossBody() {
     burst: 0,
     bt: 0
   };
-  if (k == 'mother') mkMother(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
   return b;
 }
@@ -196,8 +194,7 @@ function updBoss(dt) {
     if (!(ext && ext.ownIntro)) bossShowIntro(b, dt);
     return;
   }
-  if (b.k == 'mother') updMother(b, dt);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Schwarmherz, Kryokoloss, Totenadmiral
+  if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Mutterkern, Leviathan, Bastion-7, Schwarmherz, Kryokoloss, Totenadmiral …
 
   // Doppelspirale aus der Mitte (wird vom Schwarmherz ausgelöst)
   if (b.mt > 0) {
@@ -260,190 +257,11 @@ function bossDie(b, by) {
   setSong('none'); // Musik bricht ab: der Abgang gehört den Explosionen
 }
 
-/* ---------- 4a. Mutterkern (Sektor 1, Bio-Nest) ----------
-   Vier pulsierende Nährstränge kommen aus den Wänden. Solange einer pumpt, bleibt der Chitinpanzer zu.
-   Alle gekappt: Das Auge öffnet sich für 7 s (solo 11 s), dann wachsen die Stränge nach.
-   Koop: Einer nimmt die linken, einer die rechten Stränge. Der Laserblick jagt abwechselnd einen Spieler. */
-
-/** Mutterkern anlegen: Lebensenergie und vier Nährstränge (je zwei links und rechts an der Wand). */
-function mkMother(b) {
-  const C = BOSS_CFG.mother;
-  b.hp = b.max = C.hp * b.hk;
-  b.r = C.bodyR;
-  b.open = 0;
-  b.parts = [
-    [0, 230],
-    [0, 420],
-    [W, 230],
-    [W, 420]
-  ].map(([ax, ay], i) => ({
-    k: 'vein',
-    ax, // Ansatzpunkt an der Wand
-    ay,
-    x: ax,
-    y: ay,
-    r: 15,
-    hp: C.veinHp * b.hk,
-    max: C.veinHp * b.hk,
-    alive: 1,
-    i,
-    flash: 0
-  }));
-}
-
-/** Wo ein Nährstrang am Körper andockt (links oder rechts unten am Panzer). */
-const veinEnd = (b, v) => ({ x: b.x + (v.ax ? 60 : -60), y: b.y + 34 });
-
-/** Mutterkern pro Frame: Stränge mitbewegen, Panzer öffnen/schließen, Laserblick, Angriffe. */
-function updMother(b, dt) {
-  const C = BOSS_CFG.mother;
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.35);
-  // Der Knoten jedes Strangs sitzt bei 42 % des Wegs von der Wand zum Körper und pulsiert leicht
-  for (const v of b.parts) {
-    const e = veinEnd(b, v);
-    v.x = v.ax + (e.x - v.ax) * 0.42 + Math.sin(b.t * 2 + v.i) * 6;
-    v.y = v.ay + (e.y - v.ay) * 0.42 + Math.cos(b.t * 1.7 + v.i) * 6;
-  }
-  const al = b.parts.filter(v => v.alive).length;
-  if (b.open > 0) {
-    b.open -= dt;
-    gauge(b, b.open);
-    updMotherBeam(b, dt);
-    if (b.open <= 0) {
-      b.parts.forEach(v => {
-        v.alive = 1;
-        v.hp = v.max;
-      });
-      b.beam = null;
-      sfx('regrow');
-    }
-  } else {
-    if (al == 0) {
-      b.open = C.openTime * b.tw;
-      b.beamT = 1.2;
-      addShake(4);
-      sfx('open');
-      pfxNet('burst', b.x, b.y + BOSS_CFG.mother.eyeDy, 1.5);
-    }
-  }
-  checkRage(b);
-
-  b.atk -= dt;
-  if (b.atk > 0) return;
-  b.atk = (b.open > 0 ? 1.7 : 1.9 / Math.min(1.6, G.D)) * rageK(b);
-  if (b.open > 0) {
-    ring(b.x, b.y, b.rage ? 16 : 12, 115 + lvStep() * 10, b.t);
-    return;
-  }
-  const m = pick(
-    b.rage ? ['spread', 'veins', 'spawn', 'rain'] : ['spread', 'veins', 'spawn', 'spread', 'veins']
-  );
-  if (m == 'spread') {
-    // Fächer aus 5 (wütend 7) Schüssen auf den nächsten Spieler
-    const p = target(b.x, b.y),
-      n = b.rage ? 7 : 5,
-      a = Math.atan2(p.y - b.y - 60, p.x - b.x);
-    for (let j = 0; j < n; j++) eShot(b.x, b.y + 60, a + (j - (n - 1) / 2) * 0.17, ebs());
-  }
-  if (m == 'veins') b.parts.forEach(v => v.alive && aim(v, 0));
-  if (m == 'spawn')
-    for (let j = 0; j < 3; j++) {
-      const a = Math.PI / 2 + (j - 1) * 0.6;
-      G.en.push({
-        k: 'mini',
-        x: b.x,
-        y: b.y + 60,
-        vx: Math.cos(a) * 90,
-        vy: Math.sin(a) * 90,
-        r: 8,
-        hp: 1,
-        val: 2,
-        pts: 50,
-        flash: 0
-      });
-    }
-  if (m == 'rain')
-    // Nur wütend: Sporenregen quer über das ganze Feld
-    for (let j = 0; j < 9; j++)
-      eShot(W * (0.1 + j * 0.1), b.y - 20, Math.PI / 2 + R(-0.15, 0.15), ebs() * 0.8);
-}
-
-/** Laserblick des offenen Auges: zielt (gestrichelt), feuert dann und folgt dem Ziel langsam. */
-function updMotherBeam(b, dt) {
-  if (!b.beam) {
-    b.beamT -= dt;
-    if (b.beamT > 0) return;
-    nextLock(b);
-    const t = lockTarget(b);
-    b.beam = { tx: t.x, ty: t.y, ch: 0.9, on: 1.3, who: b.lock };
-    sfx('charge');
-    return;
-  }
-  // Zielpunkt wandert zum Ziel: beim Aufladen schnell, beim Feuern langsam (man kann ausweichen)
-  const t = lockTarget(b),
-    bm = b.beam,
-    sp = bm.ch > 0 ? 170 : b.rage ? 95 : 75,
-    d = Math.hypot(t.x - bm.tx, t.y - bm.ty) || 1,
-    m = Math.min(d, sp * dt);
-  bm.tx += ((t.x - bm.tx) / d) * m;
-  bm.ty += ((t.y - bm.ty) / d) * m;
-  if (bm.ch > 0) {
-    bm.ch -= dt;
-    if (bm.ch <= 0) sfx('laser');
-    return;
-  }
-  bm.on -= dt;
-  // Strahl als Halbgerade vom Auge durch den Zielpunkt: Abstand jedes Spielers zur Linie prüfen
-  const ox = b.x,
-    oy = b.y + BOSS_CFG.mother.eyeDy,
-    dx = bm.tx - ox,
-    dy = bm.ty - oy,
-    dl = Math.hypot(dx, dy) || 1;
-  for (const p of G.players) {
-    if (!alive(p) || p.inv > 0) continue;
-    const s = ((p.x - ox) * dx + (p.y - oy) * dy) / dl; // Projektion auf den Strahl
-    if (s <= 0) continue;
-    const px = ox + (dx / dl) * s,
-      py = oy + (dy / dl) * s;
-    if (Math.hypot(p.x - px, p.y - py) < 12) {
-      p.energy -= 50 * dt;
-      p.hf = 0.1;
-      sfx('scrape');
-      if (p.energy <= 0) killP(p);
-    }
-  }
-  if (bm.on <= 0) {
-    b.beam = null;
-    b.beamT = b.rage ? 0.7 : 1.1;
-  }
-}
-
-/** Treffer auf den Mutterkern: offenes Auge nimmt Schaden, sonst prallt der Schuss am Panzer ab. */
-function hitMother(b, bl) {
-  const C = BOSS_CFG.mother,
-    ey = b.y + C.eyeDy,
-    d2 = (x, y) => (bl.x - x) ** 2 + (bl.y - y) ** 2;
-  if (b.open > 0) {
-    if (d2(b.x, ey) < C.eyeR ** 2) {
-      b.hp -= bl.d;
-      b.flash = 0.05;
-      sfx('hit');
-      pfxNet('eyePus', bl.x, bl.y); // Eiter und hin und wieder eine Larve spritzen aus dem Auge (js/particles.js)
-      if (b.hp <= 0) bossDie(b, bl.o);
-      return 1;
-    }
-    if (inShotLane(bl, b.x, ey, C.eyeR)) return 0; // fliegt durch die Öffnung weiter zum Auge
-  }
-  if (d2(b.x, b.y) < (b.r + 2) ** 2) {
-    clink(bl);
-    return 1;
-  }
-  return 0;
-}
+/* ---------- 4a. Mutterkern: eigene Datei js/mcore.js (drei Phasen, Koop-Zug Blickfang, ab v0.6.17) ---------- */
 
 /* ---------- 4b. Leviathan: eigene Datei js/levi.js (drei Phasen und Würgegriff, ab v0.6.17) ---------- */
 
-/* ---------- 4c. Bastion-7: eigene Datei js/bastion.js (drei Phasen, ab v0.6.19) ---------- */
+/* ---------- 4c. Bastion-7: eigene Datei js/bastion.js (drei Phasen, ab v0.6.20) ---------- */
 
 /* ---------- 4d. Schwarmherz: eigene Datei js/heart.js (drei Phasen, ab v0.4.10) ---------- */
 
@@ -473,7 +291,6 @@ function bossHit(b, bl) {
     if (p.hp <= 0) destroyPart(b, p, bl.o);
     return 1;
   }
-  if (b.k == 'mother') return hitMother(b, bl);
   if (BOSS_EXT[b.k]) return BOSS_EXT[b.k].hit(b, bl);
   return 0;
 }

@@ -1,4 +1,4 @@
-/* Biostorm · Bastion-7, Endboss der Station Kerberos (LV 2), ab v0.6.19 "Kurzschluss" (Phils Wahl 2026-12-15)
+/* Biostorm · Bastion-7, Endboss der Station Kerberos (LV 2), ab v0.6.20 "Kurzschluss" (Phils Wahl 2026-12-15)
    Vorher kannte sie ein Muster: zwei Pylone zerschießen, dann war der Schild 8 s unten, dazwischen Salven auf den
    markierten Piloten. Jetzt kämpft sie in drei Phasen nach ihrer Energie:
    1. Belagerung (über BAST.st2): Salven auf den markierten Piloten, ab und zu ein Kugelring, die Pylone schießen mit.

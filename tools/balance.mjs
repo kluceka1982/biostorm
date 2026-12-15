@@ -73,6 +73,8 @@ function playInBrowser(cfg) {
   if (cfg.nocoop) window.LEVI_BOT_OLD = 1;
   // … und Bastion-7 (js/bastion.js) nur durch die Lücke im Schildring, ohne Kurzschluss
   if (cfg.nocoop) window.BAST_BOT_OLD = 1;
+  // Für Sektor- und Bossdateien, die ihre Bot-Haken selbst mitbringen (z. B. Mutterkern in js/mcore.js)
+  window.BAL_NOCOOP = !!cfg.nocoop;
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {

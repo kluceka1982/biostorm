@@ -455,8 +455,7 @@ function reticle(p, c) {
 }
 /** Zeichnet den Boss: verteilt auf eine Funktion je Bosstyp, dazu Wut-Rauch für alle. */
 function drawBoss(b) {
-  if (b.k == 'mother') drawMother(b);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Schwarmherz (js/heart.js), Leviathan (js/levi.js), Bastion-7 (js/bastion.js), Kryokoloss, Totenadmiral
+  if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Mutterkern (js/mcore.js), Leviathan (js/levi.js), Bastion-7 (js/bastion.js), Schwarmherz (js/heart.js), Kryokoloss, Totenadmiral
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
   if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
 }
@@ -466,7 +465,7 @@ const rageBlink = b => b.rage && (tt * 1.25) % 1 < 0.08;
 
 /**
  * Mutterkern: hängende Ranken, Nährstränge mit Knoten, pochender Körper mit Ekel-Teilen (drawMotherGore),
- * Lid oder offenes Auge mit Schleimfäden, Laserblick.
+ * Lid oder offenes Auge mit Schleimfäden. Blick, Peitschen und Knoten-Glut zeichnet js/mcore.js darüber.
  */
 function drawMother(b) {
   const C = BOSS_CFG.mother,
@@ -502,7 +501,7 @@ function drawMother(b) {
   if (b.open > 0 || b.dying) {
     // Offenes Auge: Iris blickt zum Laserziel bzw. zum nächsten Spieler, Pupille als Schlitz
     spr(SP.sclera, b.x, ey, { fl });
-    const t = b.beam ? { x: b.beam.tx, y: b.beam.ty } : target(b.x, b.y),
+    const t = b.gz ? { x: b.gz.tx, y: b.gz.ty } : target(b.x, b.y), // Blick des Mutterkerns (js/mcore.js)
       a = Math.atan2(t.y - b.y, t.x - b.x),
       ix = b.x + Math.cos(a) * 10,
       iy = ey + Math.sin(a) * 6;
@@ -519,7 +518,6 @@ function drawMother(b) {
     if (cyc < 0.75) gxLine(X + 4, seamY, X + 4, seamY + 1 + cyc * 8, 0.6, '#c8e070', 0.85);
     gxCircle(X + 4, seamY + (cyc < 0.75 ? 1 + cyc * 8 : 7 + (cyc - 0.75) * 60), 0.9, '#c8e070', cyc < 0.75 ? 0.9 : 1 - (cyc - 0.75) * 4);
   }
-  if (b.beam) drawMotherBeam(b, ey);
 }
 
 /** Doppelschlag des Mutterkerns (0..1): zwei kurze Pochstöße, dann Ruhe; wütend und offen schneller. */
@@ -649,35 +647,6 @@ function drawMotherMucus(b, X, ey) {
       gxLine(x, bot, x, bot - l * 0.6, 0.6, '#d8f080', 0.7 * (1 - k));
     }
   }
-}
-
-/** Laserblick: beim Aufladen gestrichelte rote Linie und Zielmarkierung, dann grüner Strahl. */
-function drawMotherBeam(b, ey) {
-  const bm = b.beam,
-    ox = lx(b.x),
-    oy = lx(ey),
-    dx = bm.tx - b.x,
-    dy = bm.ty - ey,
-    dl = Math.hypot(dx, dy) || 1,
-    ux = dx / dl,
-    uy = dy / dl,
-    ex = ox + ux * 600, // Strahl bis über den Bildrand verlängern
-    ey2 = oy + uy * 600;
-  if (bm.ch > 0) {
-    // Aufladen: gestrichelte Ziellinie (2 Pixel Strich, 3 Pixel Lücke), blinkend
-    if (((tt * 16) | 0) % 2)
-      for (let s = 0; s < 600; s += 5)
-        gxLine(ox + 0.5 + ux * s, oy + 0.5 + uy * s, ox + 0.5 + ux * (s + 2), oy + 0.5 + uy * (s + 2), 1, '#ff3b30');
-    gxGlow(ox, oy, 18, '#ff3b30', 0.5);
-    reticle(lockTarget(b), '#ff3b30');
-    return;
-  }
-  gxLine(ox, oy, ex, ey2, 7, '#c6ff5e', 0.6);
-  gxLine(ox, oy, ex, ey2, 3, '#fff8c0');
-  // Weiches Leuchten um den Strahl und heiße Luft an der Quelle
-  gxGlowLine(ox, oy, ex, ey2, 16, '#c6ff5e', 0.7);
-  gxGlow(ox, oy, 30, '#fff8c0', 0.7);
-  gxHeat(ox, oy, 40, 1.2);
 }
 
 /**

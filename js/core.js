@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.18';
+const VERSION = '0.6.20';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,24 @@ const VERSION = '0.6.18';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.20',
+    date: '2026-12-15',
+    title: 'Kurzschluss im Zwinger',
+    notes: [
+      'Bastion-7 hängt jetzt an zwei Pylonen, deren Strahlen ihren Schildring speisen. Wer sich in einen Strahl wirft, lässt den Pylon glühen, und nur glühend lässt er sich zerschießen. Fallen beide kurz nacheinander, schmilzt der Kern frei und liegt offen für euer Feuer.',
+      'Sie kämpft in drei Phasen: Erst Belagerung mit Salven, dann Sperrfeuer aus Mörsern und einem Laserzaun mit nur einer Lücke. Zuletzt entfesselt sie sich, rückt näher und fegt mit einem Dauerstrahl über das Feld.'
+    ]
+  },
+  {
+    v: '0.6.19',
+    date: '2026-12-15',
+    title: 'Das Auge sucht einen Köder',
+    notes: [
+      'Der Mutterkern öffnet sein Auge jetzt nur noch, um euch anzustarren. Sein Blick jagt einen Piloten und verbrennt jeden Schuss, der in ihn fliegt. Der Partner muss das Auge von der Seite treffen, solange es den Köder fixiert. Allein versteckt ihr euch hinter einem pochenden Knoten seiner Nährstränge: Der Blick brennt ihn durch, der Kern krampft, und das Auge liegt offen.',
+      'Er kämpft in drei Phasen: Erst der einzelne Blick, dann ein Doppelblick, der die Rollen tauscht, und Gelege, die zu Larven schlüpfen. Zuletzt sinkt er tief ins Nest, pendelt weit aus, lässt Sporen regnen und schlägt mit Ranken nach euch.'
+    ]
+  },
   {
     v: '0.6.18',
     date: '2026-12-15',
