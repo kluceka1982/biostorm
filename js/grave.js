@@ -7,10 +7,8 @@
      Treibminen (piepen und blinken, dann zünden sie), Enterkapseln (zielen mit einer Warnlinie, dann Sturzflug)
    - Ereignis Stromausfall: Das Bild wird dunkel, nur die Schiffe tragen ein kleines Licht; Bergungsdrohnen kommen
    - Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js (Haken, Abrissbirne, Absturz; Tauziehen in js/coop.js)
-   - Boss Totenadmiral: Totes Flaggschiff im Dunkeln. Ein Pilot trägt einen Suchscheinwerfer (wechselt zu zweit
-     alle 15 s), der Lichtkegel folgt dem Schiff träge. Nur im Licht zeigen sich die Schwachstellen, und nur dann
-     nehmen sie Schaden. Drei Geschütztürme feuern und bauen sich nach einer Weile wieder auf.
-     Keine Text-Hinweise: Lichtkegel, grünes Glimmen der Schwachstellen, Klänge.
+   - Boss Totenadmiral: ab v0.6.20 in js/admiral.js (drei Phasen, Koop-Zug Kreuzlicht). Hier bleiben nur die
+     Dunkelheit im Bosskampf (above) und das zustandslose Wrackleben (drawAdmiralCables, drawAdmiralWreck).
    - Bonus-Etappe Bergung (BONUS_GAMES.salvage): Rettungskapseln einsammeln, Minen aus der Tiefe ausweichen
    Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js); Sprites kommen aus js/sectorart.js. */
 
@@ -38,47 +36,10 @@ const MINE_NEAR = 115,
 /** Enterkapsel: Vorwarnzeit (Warnlinie) und Tempo des Sturzflugs (+ je Feuerstufe der Balance). */
 const BOARD_TEL = 0.8,
   BOARD_SPEED = 470;
-/** Dunkelheit: Deckkraft beim Stromausfall bzw. im Bosskampf und Radius des Lichts um jedes Schiff (logische Pixel). */
+/** Dunkelheit: Deckkraft beim Stromausfall und Radius des Lichts um jedes Schiff (logische Pixel). Im Bosskampf
+    bestimmt der Totenadmiral die Deckkraft selbst (ADMIRAL.dark, js/admiral.js). */
 const DARK_EVENT = 0.82,
-  DARK_BOSS = 0.78,
   SHIP_LIGHT = 62;
-
-/**
- * Totenadmiral: hp Energie, Geschütze (gunHp, gunRespawn, Abstand der Salven gunT), Scheinwerfer (beamHalf halber
- * Öffnungswinkel, beamLen Länge, beamLag wie schnell der Kegel dem Schiff folgt, swap Trägerwechsel zu zweit),
- * Schwachstellen (weak gleichzeitig offen, weakMove Sekunden bis sie umziehen, weakR Trefferradius).
- * Lage der Geschütze und möglichen Schwachstellen als Versatz zur Mitte (logische Pixel, passend zu SP.admBody).
- */
-BOSS_CFG.admiral = {
-  restY: 150,
-  sway: 110,
-  hp: 480, // Bot kennt die Plätze; Menschen suchen erst mit dem Licht (dauert länger)
-  gunHp: 34,
-  gunRespawn: 16,
-  gunT: 2.6,
-  beamHalf: 0.2,
-  beamLen: 620,
-  beamLag: 1.6,
-  swap: 15,
-  weak: 2,
-  weakMove: 9,
-  weakR: 14,
-  bodyRx: 116,
-  bodyRy: 78,
-  guns: [
-    [-61, -43],
-    [54, -48],
-    [-64, 5]
-  ],
-  slots: [
-    [0, 48],
-    [-90, -18],
-    [30, -14],
-    [-28, -66],
-    [26, -72],
-    [-20, 22]
-  ]
-};
 
 /* ---------- Dunkelheit ---------- */
 
@@ -356,11 +317,11 @@ SEC_EXT.push({
       const flick = ev.t < 1.2 ? (((ev.t * 6) | 0) % 2 ? 1 : 0.2) : 1;
       alpha = DARK_EVENT * flick * Math.min(1, Math.max(0, (ev.dur - ev.t) / 1.2));
     }
-    if (boss) alpha = Math.max(alpha, DARK_BOSS * Math.min(1, b.t / 3));
+    if (boss) alpha = Math.max(alpha, admiralDark(b)); // je Phase dunkler, Lichtausfall in Phase 3 (js/admiral.js)
     const cones = [];
     for (const e of G.en) if (e.k == 'salv' && !e.dead) cones.push({ x: e.x, y: e.y, a: e.ang, half: SALV_HALF, len: SALV_LEN });
-    if (boss && b.lampBeam) cones.push({ x: b.lampBeam.x, y: b.lampBeam.y, a: b.lampBeam.a, half: BOSS_CFG.admiral.beamHalf, len: BOSS_CFG.admiral.beamLen });
-    const lights = shipLights();
+    if (boss) admiralCones(b, cones); // Scheinwerfer der Piloten und Leuchtboje (js/admiral.js)
+    const lights = shipLights(boss ? admiralShipLight(b) : SHIP_LIGHT);
     if (ev && ev.k == 'blackout') flyLampLight(lights, cones); // Koop: nur ein Schiff trägt die Lampe (js/coopfly.js)
     if (alpha > 0.02) drawDark(alpha, lights, cones);
 
@@ -384,7 +345,7 @@ SEC_EXT.push({
       }
       if (e.k == 'boarder') gxCircle(x, y - 6, 1.5, '#ffb02e', 0.9);
     }
-    if (boss) drawAdmiralLights(b);
+    if (boss) admiralLights(b); // Kegel, Herz, Boje, Geisterschiffe, Trümmer (js/admiral.js)
     if (alpha > 0.02) drawShotsInDark();
   }
 });
@@ -400,178 +361,7 @@ function mineBlast(e) {
 
 /* Mini-Boss Abschleppkreuzer: ab v0.6.10 in js/tow.js */
 
-/* ---------- Boss Totenadmiral ---------- */
-
-/** Pilot, der gerade den Suchscheinwerfer trägt (fällt auf einen lebenden zurück). */
-function lampHolder(b) {
-  const p = G.players[b.lamp];
-  if (p && alive(p)) return p;
-  const q = G.players.find(alive);
-  if (q) b.lamp = G.players.indexOf(q);
-  return q || null;
-}
-
-/** Wählt neue Plätze für die Schwachstellen (nie zweimal derselbe Platz gleichzeitig). */
-function moveWeak(b) {
-  const C = BOSS_CFG.admiral,
-    free = C.slots.map((s, i) => i).filter(i => !b.weak.some(w => w.s == i));
-  b.weak = [];
-  for (let j = 0; j < C.weak; j++) {
-    const s = free.splice((Math.random() * free.length) | 0, 1)[0];
-    b.weak.push({ s, x: b.x, y: b.y, lit: 0, gl: R(1, 4) });
-  }
-  b.wT = C.weakMove;
-}
-
-BOSS_EXT.admiral = {
-  /** Anlegen: Energie, drei Geschütze als zerstörbare Teile, Scheinwerfer beim ersten Piloten, zwei Schwachstellen. */
-  mk(b) {
-    const C = BOSS_CFG.admiral;
-    b.hp = b.max = C.hp * b.hk;
-    b.r = C.bodyRy;
-    b.lamp = 0;
-    b.lampT = C.swap;
-    b.ax = W / 2; // Punkt, auf den der Kegel zeigt (folgt träge)
-    b.lampBeam = null;
-    b.weak = [];
-    moveWeak(b);
-    b.parts = C.guns.map((g, i) => ({ k: 'gun', x: W / 2, y: 0, r: 15, hp: C.gunHp * b.hk, max: C.gunHp * b.hk, alive: 1, re: 0, i, ft: 1 + i * 0.9, flash: 0 }));
-  },
-
-  /** Pro Bild: Bewegung, Scheinwerfer, Schwachstellen, Geschütze und Angriffe. */
-  upd(b, dt) {
-    const C = BOSS_CFG.admiral;
-    b.x = W / 2 + C.sway * Math.sin(b.t * 0.25);
-    // Geschütze reiten auf dem Rumpf, zerstörte bauen sich wieder auf
-    for (const p of b.parts) {
-      p.x = b.x + C.guns[p.i][0];
-      p.y = b.y + C.guns[p.i][1];
-      if (!p.alive && (p.re -= dt) <= 0) {
-        p.alive = 1;
-        p.hp = p.max;
-        sfx('wake');
-      }
-      if (p.alive && (p.ft -= dt) <= 0) {
-        p.ft = (C.gunT / Math.min(1.6, G.D)) * rageK(b) + R(0, 0.6);
-        const q = target(p.x, p.y),
-          a = Math.atan2(q.y - p.y, q.x - p.x);
-        for (const s of [-0.1, 0.1]) eShot(p.x, p.y + 8, a + s, ebs() * 0.95);
-      }
-    }
-    // Scheinwerfer: zu zweit wechselt der Träger alle C.swap Sekunden (hörbar, Kegel flackert)
-    if (G.players.filter(alive).length > 1 && (b.lampT -= dt) <= 0) {
-      b.lampT = C.swap;
-      b.lamp = (b.lamp + 1) % G.players.length;
-      b.swapT = 0.6;
-      sfx('searchlight');
-    }
-    if (b.swapT > 0) b.swapT -= dt;
-    const p = lampHolder(b);
-    if (p) {
-      b.ax += (p.x - b.ax) * Math.min(1, dt * C.beamLag);
-      b.lampBeam = { x: p.x, y: p.y - 8, a: Math.atan2(b.y - (p.y - 8), b.ax - p.x) };
-    } else b.lampBeam = null;
-    // Schwachstellen: wandern, glimmen ab und zu von selbst, im Kegel werden sie sichtbar und verwundbar
-    if ((b.wT -= dt) <= 0) {
-      moveWeak(b);
-      sfx('creak');
-    }
-    for (const w of b.weak) {
-      w.x = b.x + C.slots[w.s][0];
-      w.y = b.y + C.slots[w.s][1];
-      const lit = b.lampBeam && !(b.swapT > 0) && inCone(w.x, w.y, b.lampBeam.x, b.lampBeam.y, b.lampBeam.a, C.beamHalf, C.beamLen);
-      w.lit = lit ? 0.3 : Math.max(0, w.lit - dt);
-      if ((w.gl -= dt) <= 0) w.gl = R(3, 5); // Glimmen: kurzer Hinweis, wo es sich lohnt zu leuchten
-    }
-    checkRage(b);
-
-    b.atk -= dt;
-    if (b.atk > 0) return;
-    b.atk = (2.4 / Math.min(1.6, G.D)) * rageK(b);
-    const m = pick(b.rage ? ['broad', 'mines', 'drones', 'broad'] : ['broad', 'drones', 'broad', 'aim']);
-    if (m == 'broad') {
-      // Breitseite: Reihe aus Schüssen entlang des Rumpfs, leicht gefächert nach unten
-      const n = b.rage ? 11 : 9;
-      for (let j = 0; j < n; j++) {
-        const x = b.x - 100 + (200 * j) / (n - 1);
-        eShot(x, b.y + 20, Math.PI / 2 + (j - (n - 1) / 2) * 0.05, ebs() * 0.8);
-      }
-      addShake(3);
-    }
-    if (m == 'aim') {
-      const q = target(b.x, b.y);
-      for (let j = 0; j < 3; j++) eShot(b.x, b.y + 50, Math.atan2(q.y - b.y - 50, q.x - b.x) + (j - 1) * 0.12, ebs());
-    }
-    if (m == 'drones' && G.en.filter(e => e.k == 'salv').length < 3) secExt('spawn', 'salv', new Set(['m']), 0, 0);
-    if (m == 'mines')
-      for (let j = 0; j < 3; j++) G.en.push(mkE('dmine', { x: R(120, W - 120), y: b.y + 40, t: R(0, 5), arm: 0 }));
-  },
-
-  /** Treffer: Schwachstellen im Licht nehmen Schaden, unbeleuchtet ist alles Panzerung. */
-  hit(b, bl) {
-    const C = BOSS_CFG.admiral;
-    for (const w of b.weak) {
-      if ((bl.x - w.x) ** 2 + (bl.y - w.y) ** 2 >= (C.weakR + 3) ** 2) continue;
-      if (!(w.lit > 0)) {
-        clink(bl);
-        return 1;
-      }
-      b.hp -= bl.d;
-      b.flash = 0.05;
-      sfx('hit');
-      pfxNet('bhit', bl.x, bl.y);
-      if (b.hp <= 0) bossDie(b, bl.o);
-      return 1;
-    }
-    // Schusskanal zu einer beleuchteten Schwachstelle (sonst fängt der Rumpf davor alles ab)
-    if (b.weak.some(w => w.lit > 0 && inShotLane(bl, w.x, w.y, C.weakR))) return 0;
-    if (((bl.x - b.x) / C.bodyRx) ** 2 + ((bl.y - b.y) / C.bodyRy) ** 2 < 1) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  },
-
-  /** Ziel für Suchsporen und Balance-Bot: nur beleuchtete Schwachstellen (der Bot sucht sie selbst, tools/balance.mjs). */
-  targets(b, t) {
-    for (const w of b.weak) if (w.lit > 0) t.push({ x: w.x, y: w.y });
-  },
-
-  /** Zerstörtes Geschütz baut sich nach einer Weile wieder auf (solo später). */
-  partDown(b, p) {
-    if (p.k == 'gun') p.re = BOSS_CFG.admiral.gunRespawn * b.tw;
-  },
-
-  /** Berührung: Rumpf als Ellipse. */
-  touch(b, p) {
-    const C = BOSS_CFG.admiral;
-    return ((p.x - b.x) / (C.bodyRx - 8)) ** 2 + ((p.y - b.y) / (C.bodyRy - 8)) ** 2 < 1;
-  },
-
-  /** Zeichnen: Rumpf, Brücke mit grünen Fenstern, Geschütze, Schwachstellen nur im Licht. */
-  draw(b) {
-    const fl = b.flash > 0 || rageBlink(b);
-    drawAdmiralCables(b, lx(b.x), lx(b.y)); // Kabel hängen unter dem Rumpf hervor
-    spr(SP.admBody, b.x, b.y, { sh: 12, fl });
-    drawAdmiralWreck(b, lx(b.x), lx(b.y));
-    spr(SP.admBridge, b.x, b.y - 48, { sh: 6 });
-    for (const p of b.parts) {
-      if (!p.alive) {
-        gxCircle(lx(p.x), lx(p.y), 5, '#1a1612', 0.9);
-        if (((tt * 6 + p.i) | 0) % 3 == 0) gxRect(snap(lx(p.x) + R(-3, 3)), snap(lx(p.y) + R(-3, 3)), 1, 1, '#ffcf6a');
-        continue;
-      }
-      spr(SP.admTurret, p.x, p.y, { sh: 4, fl: p.flash > 0 });
-    }
-    for (const w of b.weak)
-      if (w.lit > 0 || b.dying) {
-        const x = lx(w.x),
-          y = lx(w.y);
-        gxGlow(x, y, 14, '#7fffd0', 0.5 + 0.2 * Math.sin(tt * 9));
-        gxImg(SP.admWeak.img, x - SP.admWeak.w / 2, y - SP.admWeak.h / 2, { a: Math.min(1, w.lit * 4 + (b.dying ? 1 : 0)) });
-      }
-  }
-};
+/* ---------- Boss Totenadmiral: Logik ab v0.6.20 in js/admiral.js, hier nur das zustandslose Wrackleben ---------- */
 
 /**
  * Baumelnde Kabel (ab v0.5.9, ändert keinen Zustand): hängen von den Enden der Spanten und vom Antennenmast
@@ -632,27 +422,6 @@ function drawAdmiralWreck(b, X, Y) {
     gxGlow(x, y, 7, col, 0.55);
   });
   hulkAdmiralLamps(X, Y); // flackernde Bernsteinlichter wie bei den Wiedergängern (js/hulkart.js)
-}
-
-/** Über dem Schleier: Lichtkegel, Geschützaugen, Glimmen der Schwachstellen und Brückenfenster. */
-function drawAdmiralLights(b) {
-  const C = BOSS_CFG.admiral;
-  if (b.lampBeam && !(b.swapT > 0 && ((tt * 16) | 0) % 2)) {
-    const lit = b.weak.some(w => w.lit > 0);
-    drawConeGlow(b.lampBeam.x, b.lampBeam.y, b.lampBeam.a, C.beamHalf, C.beamLen * 0.7, lit ? '#d8fff0' : '#fff2c8', lit ? 0.07 : 0.05);
-  }
-  for (const p of b.parts)
-    if (p.alive) {
-      gxCircle(lx(p.x), lx(p.y) + 3, 1.5, '#ff3b48', p.ft < 0.4 && ((tt * 16) | 0) % 2 ? 1 : 0.6);
-      if (p.ft < 0.4) gxGlow(lx(p.x), lx(p.y) + 4, 10, '#ff3b48', 0.6);
-    }
-  // Brückenfenster schimmern geisterhaft grün durch die Dunkelheit
-  gxRect(lx(b.x) - 8, lx(b.y - 48) + 5, 16, 1, '#7fffd0', 0.35 + 0.15 * Math.sin(tt * 2));
-  for (const w of b.weak)
-    if (!(w.lit > 0) && w.gl < 0.3) {
-      gxCircle(lx(w.x), lx(w.y), 2, '#7fffd0', 0.7);
-      gxGlow(lx(w.x), lx(w.y), 9, '#7fffd0', 0.5);
-    }
 }
 
 /* ---------- Bonus-Etappe Bergung ---------- */

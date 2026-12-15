@@ -154,11 +154,7 @@ function playInBrowser(cfg) {
     if (b && !b.dying) {
       const t = bossTargets(b);
       if (b.k == 'cryo') return cryoBotGoal(p, cfg.nocoop); // Kryokoloss (js/cryo.js): Nähte, offen der Kern; BAL_NOCOOP=1 nur Kern
-      if (b.k == 'admiral') {
-        // Totenadmiral: beide unter dieselbe Schwachstelle (der Bot kennt ihre Plätze, Menschen suchen mit dem Licht)
-        const w = b.weak.slice().sort((a, c) => Math.abs(a.x - b.x) - Math.abs(c.x - b.x))[0];
-        tx = w.x + (twoActive() ? (p.i == b.lamp ? 0 : p.i ? 24 : -24) : 0);
-      } else if (b.k == 'mirage') tx = holoBotBossX(b, p, H - 90); // Kreuzpeilung zu zweit (js/holo.js)
+      if (b.k == 'mirage') tx = holoBotBossX(b, p, H - 90); // Kreuzpeilung zu zweit (js/holo.js)
       else if (t.length) {
         t.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
         tx = t[p.i % t.length].x;
