@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.23';
+const VERSION = '0.6.24';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.23';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.24',
+    date: '2026-12-15',
+    title: 'Spiegel gegen die Sonne',
+    notes: [
+      'Der Heliarch lässt sich nicht mehr einfach die Rüssel abschießen. Zwei Sonnenspiegel schweben im Feld: Schießt einen herum, bis er weiß glänzend auf sein Herz zeigt, und lockt dann den Brennstrahl hinein. Der Spiegel wirft das Licht zurück, und sein Sonnenherz liegt offen. Zu zweit hält einer den Spiegel, der andere spielt den Köder. Allein rastet ein ausgerichteter Spiegel kurz ein.',
+      'Er kämpft in drei Phasen: Erst trinkt er Licht und brennt. Dann steigen Flammenbögen aus dem Stern. Zuletzt sinkt er tiefer, Eruptionen fegen über das Feld, und nur der Schatten der Felsen rettet euch. Dafür jagt sein Strahl jetzt langsamer, als ihr fliegt.'
+    ]
+  },
   {
     v: '0.6.23',
     date: '2026-12-15',

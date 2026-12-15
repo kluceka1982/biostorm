@@ -13,7 +13,7 @@
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
-// Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) und des Kryokolosses (js/cryo.js) auslassen (nur alter Weg),
+// Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) und der Endbosse (z. B. js/cryo.js, js/helio.js) auslassen (nur alter Weg),
 //           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
