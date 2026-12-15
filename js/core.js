@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.16';
+const VERSION = '0.6.17';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.16';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.17',
+    date: '2026-12-15',
+    title: 'Der Atem der Tiefe',
+    notes: [
+      'Der Leviathan holt jetzt tief Luft: Ringe saugen sich in beide Kiemen, dann stehen sie für einen Atemzug weit offen. Brecht beide in diesem Moment, jeder Pilot eine, und er erstickt mit weit aufgerissenem Maul. Allein hilft eine Gasblase, die unter der fernen Kieme schwebt: Ihre Feuerwolke reißt sie auf, während ihr die nahe brecht.',
+      'Er kämpft in drei Phasen: Erst atmet er nur, dann zieht eine Gewitterwolke auf, deren Blitzvorhang nur eine Lücke lässt, und sein Schwanz peitscht quer durchs Feld. Zuletzt reißt ein Mahlstrom euch und jede Kugel in eine Spirale zu seinem Schlund.'
+    ]
+  },
   {
     v: '0.6.16',
     date: '2026-12-14',
