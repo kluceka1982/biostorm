@@ -258,6 +258,7 @@ window.BIOSTORM_ASSETS = {
     cryoShell: { file: 'sprites/boss_cryocolossus_shell.png', frames: 1 },
     cryoShellThaw: { file: 'sprites/boss_cryocolossus_shell_thaw.png', frames: 1 },
     cryoCore: { file: 'sprites/boss_cryocolossus_core.png', frames: 1 },
+    cryoFist: { file: 'sprites/boss_cryocolossus_fist.png', frames: 1 },
     rockI: { file: 'sprites/obstacle_ice_ice.png', frames: 1 },
     rockXLI: { file: 'sprites/obstacle_ice_big_ice.png', frames: 1 },
     crateice: { file: 'sprites/obstacle_frozencargo_ice.png', frames: 1 },

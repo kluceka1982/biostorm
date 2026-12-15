@@ -455,9 +455,8 @@ function reticle(p, c) {
 }
 /** Zeichnet den Boss: verteilt auf eine Funktion je Bosstyp, dazu Wut-Rauch für alle. */
 function drawBoss(b) {
-  if (b.k == 'levi') drawLevi(b);
-  else if (b.k == 'bastion') drawBastion(b);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Mutterkern (js/mcore.js), Schwarmherz (js/heart.js), Kryokoloss, Totenadmiral
+  if (b.k == 'bastion') drawBastion(b);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].draw(b); // Mutterkern (js/mcore.js), Leviathan (js/levi.js), Schwarmherz (js/heart.js), Kryokoloss, Totenadmiral
   // Wut-Phase: die Luft flimmert (der rote Qualm kommt aus pfxBossAmbient in js/particles.js)
   if (b.rage && !b.dying) gxHeat(lx(b.x), lx(b.y) - 20, 70, 0.8);
 }

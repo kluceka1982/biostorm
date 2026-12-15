@@ -47,26 +47,12 @@ const BOSS_CFG = {
     hullH: 76,
     railX: 70 // Abstand der Pylon-Schienen vom Rand
   },
-  levi: {
-    restY: 140,
-    sway: 150,
-    hp: 450,
-    gillHp: 28, // Trefferpunkte je Kieme
-    regrow: 6, // eine einzelne zerstörte Kieme wächst nach so vielen Sekunden nach (solo länger)
-    swap: 3, // so lange bleibt eine Seite offen, dann atmet er über die andere (2,6 s war zu knapp)
-    swapSolo: 1.25, // solo bleibt jede Seite um diesen Faktor länger offen (ein Pilot muss quer übers Feld)
-    openTime: 7, // Maul offen (verwundbar), nachdem beide Kiemen zerstört sind
-    bodyR: 82,
-    mouthR: 30,
-    mouthDy: 70, // Maul liegt so weit unter der Körpermitte
-    gillDx: 112, // Kiemen links und rechts am Kopf
-    gillDy: 6
-  },
+  // Leviathan: Werte in js/levi.js (BOSS_CFG.levi, ab v0.6.17)
   // Schwarmherz: Werte in js/heart.js (BOSS_CFG.heart)
 };
 
 /**
- * Bosse in eigenen Dateien (Schwarmherz in js/heart.js, Kryokoloss in js/frost.js, Totenadmiral in js/grave.js).
+ * Bosse in eigenen Dateien (Schwarmherz in js/heart.js, Kryokoloss in js/cryo.js, Totenadmiral in js/grave.js).
  * BOSS_EXT[bk] = { mk(b), upd(b, dt), hit(b, bl), draw(b), targets(b, list)?, touch(b, p, hit)?, partDown(b, p)? };
  * ihre Werte stehen wie hier in BOSS_CFG[bk].
  */
@@ -137,7 +123,6 @@ const inShotLane = (bl, cx, cy, r) => Math.abs(bl.x - cx) < r && bl.y > cy;
 /** Liefert die gerade verwundbaren Bossteile (für zielsuchende Raketen). */
 function bossTargets(b) {
   const t = b.parts.filter(p => p.alive && !p.shut);
-  if (b.k == 'levi' && b.open > 0) t.push({ x: b.x, y: b.y + BOSS_CFG.levi.mouthDy });
   if (b.k == 'bastion' && !b.shield) t.push(b);
   if (b.halves) b.halves.forEach(h => h.alive && t.push(h));
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].targets) BOSS_EXT[b.k].targets(b, t);
@@ -198,7 +183,6 @@ function mkBossBody() {
     burst: 0,
     bt: 0
   };
-  if (k == 'levi') mkLevi(b);
   if (k == 'bastion') mkBastion(b);
   if (BOSS_EXT[k]) BOSS_EXT[k].mk(b);
   return b;
@@ -227,9 +211,8 @@ function updBoss(dt) {
     if (!(ext && ext.ownIntro)) bossShowIntro(b, dt);
     return;
   }
-  if (b.k == 'levi') updLevi(b, dt);
-  else if (b.k == 'bastion') updBastion(b, dt);
-  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Mutterkern, Schwarmherz, Kryokoloss, Totenadmiral …
+  if (b.k == 'bastion') updBastion(b, dt);
+  else if (BOSS_EXT[b.k]) BOSS_EXT[b.k].upd(b, dt); // Mutterkern, Leviathan, Schwarmherz, Kryokoloss, Totenadmiral …
 
   // Doppelspirale aus der Mitte (wird vom Schwarmherz ausgelöst)
   if (b.mt > 0) {
@@ -294,154 +277,7 @@ function bossDie(b, by) {
 
 /* ---------- 4a. Mutterkern: eigene Datei js/mcore.js (drei Phasen, Koop-Zug Blickfang, ab v0.6.17) ---------- */
 
-/* ---------- 4b. Leviathan (Sektor 2, Tiefenschlund) ----------
-   Ein riesiges Wolkenwesen hängt mit seinem Kopf ins Bild, der Schwanz verliert sich oben in den Wolken.
-   Es atmet abwechselnd über die linke und die rechte Kieme: nur die offene (leuchtende) Kieme ist verwundbar.
-   Beide zerstört: Es würgt und öffnet das Maul für 7 s (solo 11 s), dann wachsen die Kiemen nach. Eine
-   einzelne zerstörte Kieme wächst nach 6 s (solo 9,6 s) nach; solange ist die andere dauerhaft offen.
-   Platzende Gasblasen (js/sector.js) reißen auch geschlossene Kiemen auf.
-   Koop: Je ein Pilot wartet an einer Seite auf seine Kieme. Die Blitze jagen abwechselnd einen Piloten,
-   der andere hat Ruhe. Wütend: mehr Blitze und ein Sog, der die Schiffe zum Maul zieht. */
-
-/** Leviathan anlegen: Lebensenergie, Maul zu, zwei Kiemen (links offen, rechts geschlossen). */
-function mkLevi(b) {
-  const C = BOSS_CFG.levi;
-  b.hp = b.max = C.hp * b.hk;
-  b.r = C.bodyR;
-  b.open = 0;
-  b.side = 0; // offene Seite: 0 links, 1 rechts
-  b.swapT = C.swap * (b.tw > 1 ? C.swapSolo : 1);
-  b.suck = 0; // Restzeit des Sogs
-  b.bolts = []; // Blitzeinschläge { x, t } (updBolts in js/sector.js)
-  b.parts = [0, 1].map(i => ({
-    k: 'gill',
-    x: W / 2,
-    y: 0,
-    r: 18,
-    hp: C.gillHp * b.hk,
-    max: C.gillHp * b.hk,
-    alive: 1,
-    shut: i, // geschlossen: Schüsse prallen ab
-    re: 0, // Zeit bis zum Nachwachsen nach der Zerstörung
-    i,
-    flash: 0
-  }));
-}
-
-/** Leviathan pro Frame: Kiemen atmen im Wechsel, Maul öffnen/schließen, Blitze, Sog und Angriffe. */
-function updLevi(b, dt) {
-  const C = BOSS_CFG.levi;
-  b.x = W / 2 + C.sway * Math.sin(b.t * 0.3);
-  for (const g of b.parts) {
-    g.x = b.x + (g.i ? 1 : -1) * C.gillDx;
-    g.y = b.y + C.gillDy + Math.sin(b.t * 1.5 + g.i * 2) * 3;
-  }
-  if (b.open > 0) {
-    // Maul offen: Kiemen sind zerstört, nach Ablauf wächst alles nach
-    b.open -= dt;
-    gauge(b, b.open);
-    if (b.open <= 0) {
-      b.parts.forEach(g => {
-        g.alive = 1;
-        g.hp = g.max;
-      });
-      sfx('regrow');
-    }
-  } else {
-    for (const g of b.parts)
-      if (!g.alive && (g.re -= dt) <= 0) {
-        g.alive = 1;
-        g.hp = g.max;
-        sfx('regrow');
-      }
-    const al = b.parts.filter(g => g.alive);
-    if (!al.length) {
-      b.open = C.openTime * b.tw;
-      b.suck = 0;
-      addShake(4);
-      sfx('open');
-      pfxNet('burst', b.x, b.y + C.mouthDy, 1.5, '#7ff0e0');
-    } else if ((b.swapT -= dt) <= 0) {
-      // Atemwechsel: die andere Seite öffnet sich (hörbar)
-      b.swapT = C.swap * (b.tw > 1 ? C.swapSolo : 1);
-      b.side = 1 - b.side;
-      sfx('ping');
-    }
-    // Lebt nur noch eine Kieme, bleibt sie offen (er japst), bis die andere nachgewachsen ist
-    for (const g of b.parts) g.shut = al.length == 1 ? (g.alive ? 0 : 1) : g.i == b.side ? 0 : 1;
-  }
-  if (b.open > 0) for (const g of b.parts) g.shut = 1;
-  checkRage(b);
-  updBolts(b.bolts, dt, b.y + 60);
-
-  // Sog: zieht alle Piloten zum Maul (sichtbar an Ringen, die sich zusammenziehen)
-  if (b.suck > 0) {
-    b.suck -= dt;
-    for (const p of G.players) {
-      if (!alive(p)) continue;
-      const a = Math.atan2(b.y + C.mouthDy - p.y, b.x - p.x);
-      p.x += Math.cos(a) * 75 * dt;
-      p.y += Math.sin(a) * 75 * dt;
-    }
-  }
-
-  b.atk -= dt;
-  if (b.atk > 0) return;
-  if (b.open > 0) {
-    // Maul offen: langsame Ringe aus dem Schlund
-    b.atk = 1.8 * rageK(b);
-    ring(b.x, b.y + C.mouthDy, b.rage ? 14 : 10, 110 + lvStep() * 10, b.t);
-    return;
-  }
-  b.atk = (2 / Math.min(1.6, G.D)) * rageK(b);
-  const m = pick(b.rage ? ['bolt', 'bolt', 'spread', 'bloat', 'suck'] : ['bolt', 'spread', 'bloat', 'spread', 'bolt']);
-  if (m == 'bolt') {
-    // Blitz über dem markierten Piloten (wechselt jedes Mal), wütend zwei weitere daneben
-    nextLock(b);
-    const t = lockTarget(b),
-      xs = b.rage ? [t.x - 110, t.x, t.x + 110] : [t.x, R(120, W - 120)];
-    for (const x of xs) b.bolts.push({ x: clamp(x, 40, W - 40), t: 0 });
-    sfx('charge');
-  }
-  if (m == 'spread') {
-    // Fächer aus dem Maul: 5 (wütend 7) langsame Blasen auf den nächsten Piloten
-    const p = target(b.x, b.y),
-      n = b.rage ? 7 : 5,
-      y0 = b.y + C.mouthDy,
-      a = Math.atan2(p.y - y0, p.x - b.x);
-    for (let j = 0; j < n; j++) eShot(b.x, y0, a + (j - (n - 1) / 2) * 0.16, ebs() * 0.85);
-  }
-  if (m == 'bloat')
-    // Zwei Gasblasen neben den Kiemen: wer sie gleich zerschießt, reißt damit die Kieme auf
-    for (const s of [-1, 1]) G.en.push(mkE('bloat', { x: b.x + s * 140, y: b.y + 60, t: R(0, 6) }));
-  if (m == 'suck') {
-    b.suck = 2;
-    sfx('wake');
-  }
-}
-
-/** Treffer auf den Leviathan: offenes Maul nimmt Schaden, sonst prallt der Schuss am Kopf ab. */
-function hitLevi(b, bl) {
-  const C = BOSS_CFG.levi,
-    my = b.y + C.mouthDy,
-    d2 = (x, y) => (bl.x - x) ** 2 + (bl.y - y) ** 2;
-  if (b.open > 0) {
-    if (d2(b.x, my) < C.mouthR ** 2) {
-      b.hp -= bl.d;
-      b.flash = 0.05;
-      sfx('hit');
-      pfxNet('bhit', bl.x, bl.y);
-      if (b.hp <= 0) bossDie(b, bl.o);
-      return 1;
-    }
-    if (inShotLane(bl, b.x, my, C.mouthR)) return 0; // fliegt durch den Schlund weiter
-  }
-  if (d2(b.x, b.y) < (b.r + 2) ** 2) {
-    clink(bl);
-    return 1;
-  }
-  return 0;
-}
+/* ---------- 4b. Leviathan: eigene Datei js/levi.js (drei Phasen und Würgegriff, ab v0.6.17) ---------- */
 
 /* ---------- 4c. Bastion-7 (Sektor 3, Militärstation) ----------
    Ein rotierender Schildring mit einer Lücke schützt den Kern. Zwei Reaktor-Pylone fahren auf Schienen
@@ -606,7 +442,6 @@ function bossHit(b, bl) {
     if (p.hp <= 0) destroyPart(b, p, bl.o);
     return 1;
   }
-  if (b.k == 'levi') return hitLevi(b, bl);
   if (b.k == 'bastion') return hitBastion(b, bl);
   if (BOSS_EXT[b.k]) return BOSS_EXT[b.k].hit(b, bl);
   return 0;
