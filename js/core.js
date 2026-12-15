@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.24';
+const VERSION = '0.6.25';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.24';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.25',
+    date: '2026-12-15',
+    title: 'Die Faustfalle',
+    notes: [
+      'Die Fäuste des Obsidiankolosses schlagen dort ein, wo ihr fliegt, und bleiben danach kurz im Boden stecken. Dann glüht ihre Knöchelrune: Brecht sie, und Grabbinden schnüren die Faust fest. Sind beide Fäuste gebannt, reißt es ihn auf die Knie, und seine Maske birst. Zu zweit lockt einer die Faust, nur der andere kann sie bannen, dann tauscht ihr. Allein hält eine gebannte Faust lange genug, um die zweite zu locken.',
+      'Er kämpft in drei Phasen: Erst einzelne Schläge, Augensalven und Runenringe. Dann schlagen beide Fäuste kurz nacheinander zu, und jeder Aufprall wirft einen Splitterring. Zuletzt sinkt er tiefer, fegt mit der Faust quer übers Feld, und gebannte Fäuste speien Splitter.'
+    ]
+  },
   {
     v: '0.6.24',
     date: '2026-12-15',

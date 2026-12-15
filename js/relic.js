@@ -19,7 +19,7 @@
    - zweites Ereignis Fluch der Wächter (EV2): zwei große Statuen erwachen an den Wänden, ihre Blickkegel
      wandern übers ganze Feld (dort zählt das Koop-Manöver "Blickfang")
    - Mini-Boss Skarabäuswächter: ab v0.6.12 in eigener Datei js/scarab.js (drei Phasen, Obsidianspiegel).
-   - Boss Obsidiankoloss "Der Schläfer unter dem Mond": ab v0.6.24 in eigener Datei js/obsid.js (drei Phasen,
+   - Boss Obsidiankoloss "Der Schläfer unter dem Mond": ab v0.6.25 in eigener Datei js/obsid.js (drei Phasen,
      Koop-Zug Faustfalle). Hier bleiben nur Boss-Bühne (BOSS_SHOW.obsid, Aura) und Abzeichen. Tod: zerfällt zu
      Staub (Todesart 'crumble', js/bossshow.js), die Runen erlöschen nacheinander.
    - Bonus-Etappe Grabschacht (BONUS_GAMES.shaft): freier Fall, Runenmünzen sammeln, Stachelsternen ausweichen.
