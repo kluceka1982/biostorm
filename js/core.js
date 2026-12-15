@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.22';
+const VERSION = '0.6.23';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.22';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.23',
+    date: '2026-12-15',
+    title: 'Brennpunkt am Horizont',
+    notes: [
+      'Die Linse des Horizontfressers lenkt jeden Schuss an seinem Auge vorbei, doch unter ihm glühen jetzt zwei Brennpunkte am Boden. Wer darin steht und feuert, dessen Schüsse biegt die Linse in einem goldenen Bogen ins Auge. Glühen beide Hälften der Linse zugleich, zerbricht sie, und das Auge liegt offen. Allein glüht eine volle Hälfte lange genug nach, um zum anderen Brennpunkt zu fliegen.',
+      'Er kämpft in drei Phasen: Erst Spiralen, gekrümmte Salven und jagende kleine Löcher. Dann rollen Gravitationswellen heran, deren Lücke von Welle zu Welle wandert. Zuletzt sinkt er tiefer, sein schwarzer Horizont wächst, und Gezeitenfäden schießen vom Boden hinauf ins Loch.'
+    ]
+  },
   {
     v: '0.6.22',
     date: '2026-12-15',
