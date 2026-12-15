@@ -957,10 +957,9 @@ const STREAM_VAL = 6, // Credits je echtem Paket
 
 BONUS_GAMES.stream = {
   name: 'Datenstrom',
-  hint1: 'Fang die echten Pakete · Fälschungen werfen keinen Schatten',
-  hint2: 'Fangt die echten Pakete · Fälschungen werfen keinen Schatten',
   fire: false,
   tilt: 0.5,
+  demo: two => bonusDemoSimple(two, { k: 'mark', r: STREAM_R }), // echtes Paket (mit Schatten) fangen, Fälschung meiden
   start(bo) {
     bo.pkT = 0.4;
     bo.last = [-9, -9]; // Zeit des letzten echten Pakets je Pilot (Prüfsumme)

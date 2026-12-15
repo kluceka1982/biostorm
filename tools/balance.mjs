@@ -9,6 +9,8 @@
 //                                             10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
 //   node tools/balance.mjs rush [--coop]      Bossjagd: sechs zufällige Bosse am Stück mit Startkasse (rushRoute)
+//   node tools/balance.mjs bonus [id]         Bonus-Etappen (Minispiele) mit menschenähnlichem Bot, solo und zu zweit
+//                                             (eigene Datei tools/bonusbot.mjs, ab v0.6.28)
 // Jeder Lauf meldet außerdem, wie oft und wann jeder Auftrag (TASKS, js/meta.js) erfüllt worden wäre.
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
@@ -33,6 +35,11 @@ const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..'
 /* ---------- Befehlszeile lesen ---------- */
 
 const args = process.argv.slice(2);
+// Bonus-Etappen misst ein eigener Bot (tools/bonusbot.mjs), danach ist hier Schluss
+if (args[0] == 'bonus') {
+  await import('./bonusbot.mjs');
+  process.exit(0);
+}
 /** Wert einer Option wie --runs 6 (oder def, wenn sie fehlt). */
 const opt = (name, def) => {
   const i = args.indexOf('--' + name);

@@ -922,55 +922,152 @@ function drawCurse(ev) {
 /* ---------- Bonus-Etappe Grabschacht ---------- */
 
 /**
- * Freier Fall durch einen senkrechten Schacht: Runenmünzen und Stachelsterne kommen aus der Tiefe. Münzen
- * sammelt man, wenn sie die Spielebene erreichen und das Schiff dort ist; Stachelsterne lassen trudeln.
- * Zu zweit kommen auch Münzpaare (gespiegelt links und rechts): Nimmt jeder Pilot eine, zählt das Paar mehr.
- * Ohne Waffen.
+ * Freier Fall durch einen senkrechten Schacht, der sich langsam um die Flugachse dreht (ab v0.6.28 neu).
+ * Runenmünzen kommen als Ketten aus der Tiefe: sechs Münzen nacheinander auf einer leicht gebogenen Linie.
+ * Jede Münze zeigt von Anfang an ihre Landemarke am Boden, dazu Fallfaden und Kettenlinie (Signal-System,
+ * js/bonus.js); die nächste Kette beginnt nahe dem Ende der letzten, so liest man eine Flugbahn.
+ * Wer eine ganze Kette ohne Lücke fängt, bekommt einen Zuschlag. Zu zweit sind die Münzen einer Kette
+ * abwechselnd in den Pilotenfarben: Fängt jeder seine Farbe, zählt sie mehr. Stachelsterne fallen mit rotem
+ * Zackenschatten, nie auf eine Münze, die gleichzeitig ankommt. Ohne Waffen, 45 s (der freie Fall trägt nicht
+ * länger, die Ketten verdichten das Spiel).
  */
-const SHAFT = { coinT: 0.6, pairT: 2.6, spikeT: 1.1, fly: 1.9, coin: 4, pair: 3, catchR: 28 };
+const SHAFT = {
+  dur: 45, // Dauer der Etappe (s)
+  fly: 1.9, // Flugzeit einer Münze aus der Tiefe (s, gegen Ende 0,4 s weniger)
+  n: 6, // Münzen je Kette
+  step: 0.26, // Abstand zweier Münzen einer Kette (s)
+  len: [185, 275], // Länge einer Kette auf der Ebene (logische Pixel)
+  bend: 50, // höchste Biegung einer Kette quer zur Linie
+  hop: 220, // höchster Abstand vom Ende der letzten Kette zum Anfang der nächsten
+  gap: [2.45, 1.8], // Abstand der Ketten am Anfang und am Ende (s)
+  spikeT: [1.4, 0.9], // Abstand der Stachelsterne am Anfang und am Ende (s)
+  clear: 80, // so weit bleiben Stachelsterne von Münzen weg, die ungefähr gleichzeitig ankommen
+  coin: 4, // Credits je Münze
+  own: 2, // Zuschlag zu zweit, wenn ein Pilot eine Münze seiner Farbe fängt
+  full: 10, // Zuschlag für eine ganze Kette ohne Lücke
+  catchR: 32, // Fangradius auf der Ebene
+  spin: 0.35, // größte Drehung des Schachts (Bogenmaß)
+  dive: 3 // in den letzten Sekunden stürzt die Kamera tiefer (Zoom)
+};
+
+/** Drehung des Schachts zur Etappenzeit t (Bogenmaß): langsames Hin- und Herrollen. */
+const shaftSpin = t => Math.sin(t * 0.45) * SHAFT.spin;
+
+/** Wert zwischen Anfang a[0] und Ende a[1] der Etappe nach Fortschritt prog. */
+const shaftLerp = (a, prog) => a[0] + (a[1] - a[0]) * prog;
+
+/**
+ * Neue Kette: beginnt höchstens SHAFT.hop vom Ende der letzten (bo.lx, bo.ly), läuft in eine zufällige Richtung
+ * und biegt sich leicht. Die Münzen starten gestaffelt hinter dem Fluchtpunkt (z > BONUS_Z) und erscheinen
+ * so im Abstand SHAFT.step nacheinander.
+ */
+function shaftChain(bo, v) {
+  const fit = (x, y) => [clamp(x, 110, W - 110), clamp(y, 190, H - 60)];
+  const a0 = R(0, TAU),
+    hop = R(60, SHAFT.hop),
+    [sx, sy] = fit(bo.lx + Math.cos(a0) * hop, bo.ly + Math.sin(a0) * hop * 0.6);
+  // Richtung der Kette: eher waagerecht (auf dem gekippten Boden lägen senkrechte Ketten zu dicht, die Marken
+  // überlappten) und zur Feldmitte hin, damit sie nicht am Rand klebt
+  const len = R(SHAFT.len[0], SHAFT.len[1]),
+    side = sx < W / 2 ? 0 : Math.PI, // nach rechts, wenn die Kette links beginnt, sonst nach links
+    a = side + R(-0.7, 0.7),
+    [ex, ey] = fit(sx + Math.cos(a) * len, sy + Math.sin(a) * len),
+    bend = R(-1, 1) * SHAFT.bend,
+    dl = Math.hypot(ex - sx, ey - sy) || 1,
+    nx = -(ey - sy) / dl, // Querrichtung für die Biegung
+    ny = (ex - sx) / dl;
+  const id = ++bo.cid;
+  bo.chains[id] = { got: 0, miss: 0 };
+  for (let j = 0; j < SHAFT.n; j++) {
+    const t = j / (SHAFT.n - 1),
+      b = Math.sin(t * Math.PI) * bend;
+    bo.it.push({
+      k: 'coin',
+      x: sx + (ex - sx) * t + nx * b,
+      y: sy + (ey - sy) * t + ny * b,
+      z: BONUS_Z + j * SHAFT.step * v, // gestaffelt: erscheint erst, wenn z unter BONUS_Z sinkt
+      v,
+      ch: id,
+      who: G.n > 1 ? j % 2 : -1 // zu zweit abwechselnd die Pilotenfarben
+    });
+    bo.max += SHAFT.coin + (G.n > 1 ? SHAFT.own : 0);
+  }
+  bo.max += SHAFT.full;
+  bo.lx = ex;
+  bo.ly = ey;
+  bonusCue(true);
+}
+
+/**
+ * Neuer Stachelstern: oft in die Nähe eines Piloten, aber nie auf eine Münze, die ungefähr gleichzeitig ankommt
+ * (sonst müsste man zwischen Münze und Treffer wählen). Findet sich in sechs Versuchen kein Platz, fällt er aus.
+ */
+function shaftSpike(bo, v) {
+  const live = G.players.filter(alive),
+    tLand = BONUS_Z / v;
+  for (let k = 0; k < 6; k++) {
+    const aim = live.length && Math.random() < 0.4 ? pick(live) : null,
+      x = aim ? clamp(aim.x + R(-50, 50), 60, W - 60) : R(80, W - 80),
+      y = aim ? clamp(aim.y + R(-50, 50), 140, H - 40) : R(160, H - 40),
+      blocked = bo.it.some(o => o.k == 'coin' && Math.abs(o.z / o.v - tLand) < 0.8 && Math.hypot(o.x - x, o.y - y) < SHAFT.clear);
+    if (blocked) continue;
+    bo.it.push({ k: 'spike', x, y, z: BONUS_Z, v, size: R(34, 46) });
+    bonusCue(false);
+    return;
+  }
+}
 
 BONUS_GAMES.shaft = {
   name: 'Grabschacht',
-  hint1: 'Fall durch den Schacht · Sammle die Runenmünzen · Weiche den Stacheln aus',
-  hint2: 'Fallt durch den Schacht · Münzpaare zählen mehr, wenn jeder eine nimmt',
   fire: false,
+  dur: SHAFT.dur,
+  // Medaillen (v0.6.28): Messbot (tools/balance.mjs bonus shaft) Ø 71 % solo (Silber), 85 % zu zweit (Silber bis Gold)
+  medal: [0.35, 0.6, 0.85],
   tilt: 0.2,
+  /** Mode-7-Kamera: der Schacht rollt langsam, in den letzten Sekunden stürzt sie in die Tiefe. */
+  cam(bo) {
+    const dive = clamp((bo.t - (bo.dur - SHAFT.dive)) / SHAFT.dive, 0, 1);
+    return { rot: shaftSpin(bo.t), zoom: 1 + dive * dive * 0.6 };
+  },
+  /** Vorführbild: ein Geist fliegt eine Kette ab und lässt einen Stachelstern links liegen (zu zweit im Wechsel). */
+  demo(two) {
+    const y0 = H - 110,
+      m = [0, 1, 2, 3].map(j => [W / 2 - 60 + j * 70, H - 210 - j * 20]), // vier Landemarken einer Kette
+      spike = { x: W / 2 - 170, y: H - 200, r: 24, at: 0.55, k: 'shadow' };
+    if (!two)
+      return {
+        paths: [[[W / 2, y0], ...m]],
+        good: m.map(([x, y], j) => ({ x, y, r: SHAFT.catchR, at: 0.4 + j * 0.2, k: 'mark' })),
+        bad: [spike]
+      };
+    return {
+      paths: [
+        [[W / 2 - 60, y0], m[0], m[2]],
+        [[W / 2 + 60, y0], m[1], m[3]]
+      ],
+      good: m.map(([x, y], j) => ({ x, y, r: SHAFT.catchR, at: j < 2 ? 0.55 : 1, k: 'mark', who: j % 2 })),
+      bad: [spike]
+    };
+  },
   start(bo) {
-    bo.coinT = 0.5;
-    bo.pairT = 2;
-    bo.pid = 0;
+    bo.chainT = 0.3; // erste Kette gleich nach dem Vorführbild
+    bo.cid = 0;
+    bo.chains = {}; // Stand je Kette: gefangen, verpasst
+    bo.lx = W / 2; // Ende der letzten Kette (die erste beginnt nahe der Startposition)
+    bo.ly = H - 160;
+    bo.spawn = 1.5;
   },
   update(bo, dt) {
     const prog = bonusProgress(bo),
-      v = BONUS_Z / (SHAFT.fly - prog * 0.5),
-      live = G.players.filter(alive);
-    const add = (k, x, y, o = {}) => bo.it.push({ k, x, y, z: BONUS_Z, v, ...o });
+      v = BONUS_Z / (SHAFT.fly - prog * 0.4);
     if (bonusSpawning(bo)) {
-      if ((bo.coinT -= dt) <= 0) {
-        bo.coinT = SHAFT.coinT - prog * 0.15;
-        add('coin', R(150, W - 150), R(160, H - 80));
-        bo.max += SHAFT.coin;
-      }
-      if (G.n > 1 && (bo.pairT -= dt) <= 0) {
-        bo.pairT = SHAFT.pairT;
-        const x = R(170, W / 2 - 80),
-          y = R(200, H - 100),
-          id = ++bo.pid;
-        add('coin', x, y, { pid: id });
-        add('coin', W - x, y, { pid: id });
-        bo.max += SHAFT.coin * 2 + SHAFT.pair * 2;
+      if ((bo.chainT -= dt) <= 0) {
+        bo.chainT = shaftLerp(SHAFT.gap, prog);
+        shaftChain(bo, v);
       }
       if ((bo.spawn -= dt) <= 0) {
-        bo.spawn = SHAFT.spikeT - prog * 0.35;
-        const aimAt = live.length && Math.random() < 0.45 ? pick(live) : null;
-        add(
-          'spike',
-          aimAt ? clamp(aimAt.x + R(-40, 40), 60, W - 60) : R(80, W - 80),
-          aimAt ? clamp(aimAt.y + R(-40, 40), 140, H - 40) : R(160, H - 40),
-          {
-            size: R(34, 46)
-          }
-        );
+        bo.spawn = shaftLerp(SHAFT.spikeT, prog);
+        shaftSpike(bo, v);
       }
     }
     for (const o of bo.it) {
@@ -982,71 +1079,102 @@ BONUS_GAMES.shaft = {
         for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.55) bonusHit(p);
         continue;
       }
-      const p = G.players.find(q => alive(q) && !(q.stun > 0) && Math.hypot(q.x - o.x, q.y - o.y) < SHAFT.catchR);
-      if (!p) continue;
-      bonusGain(SHAFT.coin, o.x, o.y - 16);
+      // Münze erreicht die Ebene: wer in der Landemarke steht, fängt sie (bei zwei Schiffen der Nächste)
+      const c = bo.chains[o.ch],
+        live = G.players.filter(q => alive(q) && !(q.stun > 0) && Math.hypot(q.x - o.x, q.y - o.y) < SHAFT.catchR),
+        p = live.sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+      if (!p) {
+        c.miss++;
+        continue;
+      }
+      c.got++;
+      const own = o.who >= 0 && o.who == p.i;
+      bonusGain(SHAFT.coin + (own ? SHAFT.own : 0), o.x, o.y - 16, own ? bonusPilotCol(p.i) : BONUS_GOLD);
       sfx('coin');
-      if (o.pid) {
-        // Münzpaar: hat der Partner die andere Hälfte schon genommen?
-        bo.pairs = bo.pairs || {};
-        const first = bo.pairs[o.pid];
-        if (first === undefined) bo.pairs[o.pid] = p.i;
-        else if (first != p.i) {
-          bonusGain(SHAFT.pair * 2, W / 2, o.y - 30, '#ffd25e');
-          sfx('glow');
-        }
+      // Ganze Kette ohne Lücke: Zuschlag mit eigenem Klang
+      if (c.got == SHAFT.n) {
+        bonusGain(SHAFT.full, o.x, o.y - 36, '#ffffff');
+        sfx('glow');
+        pfxNet('burst', o.x, o.y, 0.6, BONUS_GOLD);
       }
     }
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
-    if (!front) drawShaftWalls(bo);
-    for (const o of bo.it) {
-      if (front != o.z < 25) continue;
-      const S = o.k == 'coin' ? SP.runeCoin : SP.shaftSpike,
-        size = o.k == 'coin' ? 26 : o.size;
-      if (!front) {
-        // Ziel auf der Ebene: Münzen als goldener Punkt, Stacheln als roter Ring
+    if (!front) {
+      drawShaftWalls(bo);
+      // Signal-System (js/bonus.js): Kettenlinien je Kette, dann Fallfäden, Landemarken und Schatten
+      const coins = bo.it.filter(o => o.k == 'coin');
+      for (const id of new Set(coins.map(o => o.ch))) bonusChainLine(coins.filter(o => o.ch == id));
+      for (const o of bo.it) {
+        if (o.z >= BONUS_Z) continue; // noch nicht erschienen (gestaffelte Kette)
         const near = 1 - o.z / BONUS_Z;
-        if (o.k == 'spike') gxRing(lx(o.x), lx(o.y), lx(o.size * 0.55), lx(o.size * 0.55), RELIC_CURSE, 0.2 + near * 0.5);
-        else gxRect(snap(lx(o.x)) - 1, snap(lx(o.y)) - 1, 2, 2, '#ffd25e', 0.3 + near * 0.6);
+        if (o.k == 'spike') bonusShadow(o.x, o.y, o.size * 0.55, near, RELIC_CURSE);
+        else {
+          const col = o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD;
+          bonusThread(o.x, o.y, o.z, col);
+          bonusMark(o.x, o.y, SHAFT.catchR, near, col);
+        }
       }
-      const q = bonusImg(S.img, o.x, o.y, o.z, size);
-      if (o.k == 'coin') gxGlow(lx(q.x), lx(q.y), 8 * q.s + 2, '#ffd25e', 0.4);
+    }
+    // Münzen und Stachelsterne selbst: fern hinter, nah vor den Schiffen
+    for (const o of bo.it) {
+      if (o.z >= BONUS_Z || front != o.z < 25) continue;
+      const S = o.k == 'coin' ? SP.runeCoin : SP.shaftSpike,
+        q = bonusImg(S.img, o.x, o.y, o.z, o.k == 'coin' ? 26 : o.size);
+      if (o.k == 'coin') gxGlow(lx(q.x), lx(q.y), 8 * q.s + 2, o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD, 0.45);
     }
   }
 };
 
-/** Schachtwände: Ringe aus Obsidian mit Runenbändern rasen aus der Tiefe auf die Kamera zu. */
+/**
+ * Schachtwände: Rahmen laufen aus der Tiefe auf die Ebene zu und drehen sich mit dem Schacht (shaftSpin),
+ * dazu die Kanten zum Fluchtpunkt.
+ */
 function drawShaftWalls(bo) {
   const n = 7,
     hw = W * 0.62,
     hh = H * 0.62,
-    spd = 2.2; // Ringe je Sekunde
+    spd = 2.2, // Ringe je Sekunde
+    rot = m7ReducedMotion() ? 0 : shaftSpin(bo.t),
+    cs = Math.cos(rot),
+    sn = Math.sin(rot);
   for (let j = 0; j < n; j++) {
     const z = BONUS_Z * (1 - (((bo.t * spd) / n + j / n) % 1)),
+      mid = bonusProj(W / 2, H / 2, z),
       a = bonusProj(W / 2 - hw, H / 2 - hh, z),
       c = bonusProj(W / 2 + hw, H / 2 + hh, z),
-      x0 = lx(a.x),
-      y0 = lx(a.y),
-      x1 = lx(c.x),
-      y1 = lx(c.y),
+      cx = lx(mid.x),
+      cy = lx(mid.y),
+      rx = (lx(c.x) - lx(a.x)) / 2,
+      ry = (lx(c.y) - lx(a.y)) / 2,
       k = 1 - z / BONUS_Z,
       col = j % 2 ? '#33505a' : RELIC_GLOW;
-    gxLine(x0, y0, x1, y0, 1 + k * 2, col, 0.15 + k * 0.5);
-    gxLine(x0, y1, x1, y1, 1 + k * 2, col, 0.15 + k * 0.5);
-    gxLine(x0, y0, x0, y1, 1 + k * 2, col, 0.15 + k * 0.5);
-    gxLine(x1, y0, x1, y1, 1 + k * 2, col, 0.15 + k * 0.5);
+    // Ecken um die Mitte des Rahmens gedreht
+    const P = [
+      [-rx, -ry],
+      [rx, -ry],
+      [rx, ry],
+      [-rx, ry]
+    ].map(([x, y]) => [cx + x * cs - y * sn, cy + x * sn + y * cs]);
+    for (let e = 0; e < 4; e++) {
+      const [x0, y0] = P[e],
+        [x1, y1] = P[(e + 1) % 4];
+      gxLine(x0, y0, x1, y1, 1 + k * 2, col, 0.15 + k * 0.5);
+    }
   }
-  // Kanten des Schachts zum Fluchtpunkt
+  // Kanten des Schachts zum Fluchtpunkt (mitgedreht)
   const vp = bonusProj(W / 2, H / 2, BONUS_Z);
-  for (const [cx, cy] of [
+  for (const [ux, uy] of [
     [-1, -1],
     [1, -1],
     [-1, 1],
     [1, 1]
-  ])
-    gxLine(lx(vp.x), lx(vp.y), lx(W / 2 + cx * W), lx(H / 2 + cy * H), 1, '#33505a', 0.35);
+  ]) {
+    const x = ux * W,
+      y = uy * H;
+    gxLine(lx(vp.x), lx(vp.y), lx(W / 2 + x * cs - y * sn), lx(H / 2 + x * sn + y * cs), 1, '#33505a', 0.35);
+  }
 }
 
 /* ---------- Gefahren für den Balance-Bot ---------- */

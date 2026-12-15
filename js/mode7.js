@@ -84,6 +84,12 @@ function m7UpdateCamera() {
     if (bonus) {
       tilt = bonus.tilt;
       boost = 160;
+      // Eigene Kamerabewegung des Minispiels (z. B. drehender Grabschacht), nicht bei reduzierter Bewegung
+      const cam = bonus.cam && !reduce ? bonus.cam(G.bo) : null;
+      if (cam) {
+        rot += cam.rot || 0;
+        zoom *= cam.zoom || 1;
+      }
     }
     // Auftauchen im neuen Sektor oder in der Bonus-Etappe: steil und schnell, dann flacht alles ab
     const since = bonus ? G.bo.t : G.phase == 'waves' ? G.t : 1e9;

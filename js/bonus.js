@@ -28,7 +28,7 @@ const BONUS_LEAD = 2.5,
 const BONUS_RESULT_T = 4;
 /** Trudelzeit nach einem Treffer (Sekunden, Steuerung aus) und Anteil der Bonus-Credits, der dabei verloren geht. */
 const BONUS_STUN = 1,
-  BONUS_LOSS = 0.2;
+  BONUS_LOSS = 0.1; // v0.6.28: 0,2 → 0,1, ein Treffer kostete sonst zu viel der ganzen Kasse
 /** Medaillen nach Anteil der erreichbaren Credits: Schwelle und Zuschlag in Credits. */
 const BONUS_MEDAL = [
   { min: 0.3, add: 30 }, // Bronze
@@ -218,6 +218,7 @@ function afterSector() {
 function drawBonusWorld(front) {
   if (!inBonus()) return;
   BONUS_GAMES[G.bo.id].draw(G.bo, front);
+  drawBonusDemo(G.bo, front); // Vorführbild in den ersten Sekunden (Signal-System unten)
 }
 
 /**
@@ -260,6 +261,252 @@ function bonusGateMark(x, y, r, sq, col, near) {
   if (near > 0.8 && ((tt * 10) | 0) % 2) gxRing(X, Y, rr - 1, (rr - 1) * sq, '#ffffff', 0.8);
 }
 
+/* ---------- Signal-System: gemeinsame Zielsprache aller Minispiele (ab v0.6.28) ----------
+   Damit "hin" und "weg" in allen Bonus-Etappen gleich aussehen, ganz ohne Schrift:
+   - Landemarke (bonusMark): gutes Ziel aus der Tiefe. Ring in Zielfarbe genau am Ankunftsort, ein heller
+     Anzeigering zieht sich von doppelter auf Fanggröße zusammen, eine Scheibe füllt sich, zuletzt blinkt sie weiß.
+   - Schatten (bonusShadow): Gefahr aus der Tiefe. Dunkle Scheibe mit Zackenrand in Warnrot, nie ein Ring,
+     damit Gut und Böse schon an der Form unterscheidbar sind.
+   - Fallfaden (bonusThread): Linie vom Objekt in der Tiefe zu seiner Marke (welches Objekt gehört wohin).
+   - Kettenlinie (bonusChainLine): Ziele, die nacheinander kommen, verbindet eine schwache Linie in Reihenfolge.
+   - Randpfeil (bonusEdgeArrow): Ziel kommt gleich von oben ins Bild.
+   - Pilotenfarbe (bonusPilotCol): Koop-Ziele, die einem Piloten gehören, tragen seine Farbe.
+   - Klang (bonusCue): kurzer Ton, wenn ein Ziel oder eine Gefahr erscheint.
+   - Vorführbild (bonusDemo…): in den ersten Sekunden fliegt ein Geisterschiff die Kernhandlung vor.
+   Alles ist reine Optik aus dem synchronisierten Zustand (G.bo) und läuft beim Gast genauso.
+   In "Klassisch" bleiben Formen und Farben, nur das Glühen (gxGlow) fällt weg. */
+
+/** Goldfarbe gemeinsamer Ziele, Warnrot der Gefahren und Weiß des Geisterschiffs. */
+const BONUS_GOLD = '#ffd25e',
+  BONUS_WARN = '#ff4a5a',
+  BONUS_GHOST = '#c8ffff';
+/** Ab welcher Nähe (0 bis 1) ein Fallfaden verschwindet und ab wann eine Marke blinkt. */
+const BONUS_THREAD_END = 0.8,
+  BONUS_BLINK = 0.85;
+
+/** Farbe von Pilot i (Wolf Cyan, Rabe Bernstein), wie die Schiffe (mkP in js/game.js). */
+const bonusPilotCol = i => (i ? '#ffb02e' : '#38e8ff');
+
+/**
+ * Landemarke für ein gutes Ziel auf der Spielebene: Mitte (x, y) und Fangradius r in logischen Koordinaten,
+ * near (0 bis 1) = wie weit das Objekt schon heran ist, col = Zielfarbe, sq = Stauchung der Ellipse
+ * (Boden ist gekippt, 0,6 wirkt wie ein liegender Kreis). Hinter den Schiffen zeichnen (front = false).
+ */
+function bonusMark(x, y, r, near, col = BONUS_GOLD, sq = 0.6) {
+  const X = lx(x),
+    Y = lx(y),
+    rr = lx(r),
+    show = lx(r) * (1 + (1 - near) * 1.4); // Anzeigering: 2,4 × Fangradius → 1 ×
+  gxCircle(X, Y, rr * near, col, 0.1 + 0.25 * near); // gefüllte Scheibe wächst mit der Nähe
+  gxRing(X, Y, rr, rr * sq, col, 0.35 + 0.5 * near); // Fangkreis
+  gxRing(X, Y, show, show * sq, '#ffffff', 0.15 + 0.35 * near); // zieht sich zusammen: WANN man drin sein muss
+  gxRect(X - 1, Y, 3, 1, '#ffffff', 0.3 + 0.5 * near); // kleiner Mittelpunkt
+  gxGlow(X, Y, rr + 4, col, 0.1 + 0.3 * near);
+  if (near > BONUS_BLINK && ((tt * 10) | 0) % 2) gxRing(X, Y, rr - 1, (rr - 1) * sq, '#ffffff', 0.9);
+}
+
+/**
+ * Schatten einer Gefahr auf der Spielebene: Mitte (x, y), Trefferradius r (logisch), near (0 bis 1).
+ * Dunkle Scheibe, die wächst, mit langsam drehendem Zackenrand in Warnrot; kurz vor dem Einschlag weiß blinkend.
+ */
+function bonusShadow(x, y, r, near, col = BONUS_WARN, sq = 0.6) {
+  const X = lx(x),
+    Y = lx(y),
+    rr = lx(r),
+    k = 0.4 + 0.6 * near; // Schatten wächst
+  gxCircle(X, Y, rr * k, '#000000', 0.2 + 0.4 * near);
+  // Zackenrand: kurze Striche nach außen, wie Stacheln
+  for (let j = 0; j < 10; j++) {
+    const a = (j / 10) * TAU + tt * 0.8,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    gxLine(X + c * rr * 0.8, Y + s * rr * 0.8 * sq, X + c * rr * 1.15, Y + s * rr * 1.15 * sq, 1, col, 0.3 + 0.6 * near);
+  }
+  if (near > BONUS_BLINK && ((tt * 12) | 0) % 2) gxRing(X, Y, rr + 2, (rr + 2) * sq, '#ffffff', 0.7);
+}
+
+/** Fallfaden: Linie vom Objekt in Tiefe z zu seiner Marke (x, y), solange es noch weit weg ist. */
+function bonusThread(x, y, z, col = BONUS_GOLD) {
+  const near = 1 - z / BONUS_Z;
+  if (near > BONUS_THREAD_END) return;
+  const q = bonusProj(x, y, z);
+  gxLine(lx(q.x), lx(q.y), lx(x), lx(y), 1, col, 0.4 * (1 - near / BONUS_THREAD_END));
+}
+
+/**
+ * Kettenlinie: verbindet Ziele in der Reihenfolge ihrer Ankunft (list = Objekte mit x, y, z), damit man eine
+ * Flugbahn liest statt einzelner Punkte. Weit auseinanderliegende Ziele (gap) gehören nicht zur selben Kette.
+ */
+function bonusChainLine(list, col = BONUS_GOLD, gap = 160) {
+  const s = list.filter(o => o.z < BONUS_Z).sort((a, b) => a.z - b.z);
+  for (let i = 0; i + 1 < s.length; i++) {
+    const a = s[i],
+      b = s[i + 1];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < gap) gxLine(lx(a.x), lx(a.y), lx(b.x), lx(b.y), 1, col, 0.3);
+  }
+}
+
+/**
+ * Randpfeil am oberen Bildrand bei x: ein Ziel kommt gleich von oben ins Bild. k (0 bis 1) = wie nah es schon ist.
+ * Für Minispiele, deren Ziele von oben hereintreiben (Kapseln, Kugeln, Brunnen, Bänder).
+ */
+function bonusEdgeArrow(x, k, col = BONUS_GOLD) {
+  const X = lx(clamp(x, 20, W - 20)),
+    Y = 6 + (((tt * 4) | 0) % 2); // leichtes Zucken nach unten
+  for (let j = 0; j < 4; j++) gxRect(X - 3 + j, Y + j, 7 - j * 2, 1, col, 0.4 + 0.5 * k);
+  gxGlow(X, Y + 2, 6, col, 0.3 * k);
+}
+
+/** Klang beim Erscheinen: gutes Ziel (good = true) oder Gefahr. Gastgeber und Gast hören ihn über die Klang-Ereignisse. */
+function bonusCue(good) {
+  sfx(good ? 'chime' : 'tick');
+}
+
+/* ---------- Vorführbild ohne Text (ab v0.6.28) ----------
+   In den ersten Sekunden (BONUS_LEAD, bevor Objekte erscheinen) fliegt ein halbdurchsichtiges Geisterschiff mit
+   Nachbildern die Kernhandlung vor, auf einer gepunkteten Bahn: zu einem Ziel, an einer Gefahr vorbei, bei
+   Waffen-Spielen mit Schüssen. Zu zweit fliegen zwei Geister in den Pilotenfarben den Koop-Kniff vor.
+   Jedes Minispiel beschreibt sein Vorführbild mit demo(two):
+     { paths: [[[x, y], …], …]  Bahn je Geist (Stützpunkte, logische Koordinaten, ein oder zwei Geister)
+       good: [{ x, y, r, at, k, who }]  Ziele: at = Bahnfortschritt (0 bis 1), wann der Geist es erreicht,
+                                         k = 'mark' (Landemarke) | 'gate' (Ring) | 'item' (schwebendes Ding),
+                                         who = Pilot (Farbe) oder weglassen (gold)
+       bad: [{ x, y, r, at, k }]          Gefahren: k = 'shadow' (aus der Tiefe) | 'bolt' (senkrechte Säule)
+       fire: true                         Geister schießen (Waffen-Spiele) }
+   Ohne demo zeigt bonusDemoSimple das Grundmuster "Ziel holen, Gefahr meiden". */
+
+/** Zeitfenster des Vorführbilds in Sekunden (Etappenzeit bo.t). */
+const BONUS_DEMO = { from: 0.15, to: BONUS_LEAD - 0.1 };
+
+/**
+ * Einfaches Vorführbild aus einer Vorlage, für Minispiele ohne eigenes: Ziel der Art k ('mark', 'gate', 'item')
+ * bei (W/2 + dx, y), Gefahr der Art bad ('shadow', 'bolt' oder null) auf der anderen Seite, fire = Geister schießen.
+ * Zu zweit: together = beide Geister zum selben Ziel (Koop-Kniff "gemeinsam"), sonst jeder zu seinem eigenen,
+ * gespiegelten Ziel in seiner Farbe.
+ */
+function bonusDemoSimple(two, o) {
+  const y0 = H - 110,
+    k = o.k || 'mark',
+    r = o.r || 32,
+    dx = o.dx ?? 170,
+    y = o.y ?? H * 0.55,
+    bad = o.bad === null ? [] : [o.bad == 'bolt' ? { x: W / 2 - dx * 0.5, at: 0.55, k: 'bolt' } : { x: W / 2 - dx * 0.6, y: y0 - 70, r: 26, at: 0.55, k: 'shadow' }];
+  if (!two) return { paths: [[[W / 2, y0], [W / 2 + dx * 0.4, y0 - 60], [W / 2 + dx, y]]], good: [{ x: W / 2 + dx, y, r, at: 1, k }], bad, fire: o.fire };
+  if (o.together)
+    return {
+      paths: [
+        [[W / 2 - 60, y0], [W / 2 + dx - 30, y + 30]],
+        [[W / 2 + 60, y0], [W / 2 + dx + 30, y + 30]]
+      ],
+      good: [{ x: W / 2 + dx, y, r, at: 1, k }],
+      bad,
+      fire: o.fire
+    };
+  return {
+    paths: [
+      [[W / 2 - 60, y0], [W / 2 - dx, y]],
+      [[W / 2 + 60, y0], [W / 2 + dx, y]]
+    ],
+    good: [
+      { x: W / 2 - dx, y, r, at: 1, k, who: 0 },
+      { x: W / 2 + dx, y, r, at: 1, k, who: 1 }
+    ],
+    bad: o.bad === null ? [] : [o.bad == 'bolt' ? { x: W / 2, at: 0.55, k: 'bolt' } : { x: W / 2, y: y0 - 80, r: 26, at: 0.55, k: 'shadow' }],
+    fire: o.fire
+  };
+}
+
+/** Punkt auf einer Bahn aus Stützpunkten bei Fortschritt u (0 bis 1), gleichmäßig nach Länge. */
+function bonusPathAt(pts, u) {
+  if (pts.length < 2) return { x: pts[0][0], y: pts[0][1] };
+  const seg = [];
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    seg.push(l);
+    len += l;
+  }
+  let d = clamp(u, 0, 1) * len;
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i == seg.length - 1) {
+      const k = seg[i] ? clamp(d / seg[i], 0, 1) : 0;
+      return { x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k };
+    }
+    d -= seg[i];
+  }
+}
+
+/** Fortschritt des Vorführbilds (0 bis 1), oder -1, wenn es gerade nicht läuft. Weich anfahren und abbremsen. */
+function bonusDemoU(bo) {
+  if (bo.end || bo.t < BONUS_DEMO.from || bo.t > BONUS_DEMO.to) return -1;
+  const u = (bo.t - BONUS_DEMO.from) / (BONUS_DEMO.to - BONUS_DEMO.from);
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * Zeichnet das Vorführbild (aus drawBonusWorld). Hinten (front = false): Bahn, Ziele und Gefahren am Boden.
+ * Vorne: Geisterschiffe mit Nachbildern. Ziele verschwinden mit einem Lichtring, sobald der Geist sie erreicht hat.
+ */
+function drawBonusDemo(bo, front) {
+  const u = bonusDemoU(bo);
+  if (u < 0) return;
+  const game = BONUS_GAMES[bo.id],
+    two = G.n > 1,
+    d = game.demo ? game.demo(two) : bonusDemoSimple(two, {}),
+    fade = Math.min(1, (bo.t - BONUS_DEMO.from) * 4, (BONUS_DEMO.to - bo.t) * 4); // sanft ein- und ausblenden
+  if (!front) {
+    for (const g of d.good || []) {
+      const col = g.who !== undefined ? bonusPilotCol(g.who) : BONUS_GOLD,
+        near = clamp(u / Math.max(0.01, g.at), 0, 1);
+      if (u >= g.at) {
+        // Erreicht: kurzer Lichtring, der aufgeht
+        const k = clamp((u - g.at) * 6, 0, 1),
+          r = lx(g.r) * (1 + k);
+        if (k < 1) gxRing(lx(g.x), lx(g.y), r, r * 0.6, '#ffffff', (1 - k) * fade);
+        continue;
+      }
+      if (g.k == 'gate') bonusGateMark(g.x, g.y, g.r, 0.62, col, near);
+      else if (g.k == 'item') {
+        gxCircle(lx(g.x), lx(g.y), 4, col, fade);
+        gxGlow(lx(g.x), lx(g.y), 12, col, 0.5 * fade);
+      } else bonusMark(g.x, g.y, g.r, near, col);
+    }
+    for (const b of d.bad || []) {
+      const near = clamp(u / Math.max(0.01, b.at), 0, 1);
+      if (b.k == 'bolt') {
+        // Senkrechte Gefahr: flackernde Warnlinie, dann kurz die Säule
+        if (u < b.at) {
+          if (((tt * 10) | 0) % 2) gxLine(lx(b.x), 0, lx(b.x), LH, 1, '#ffe14a', (0.3 + near * 0.5) * fade);
+        } else if (u < b.at + 0.12) gxRect(lx(b.x) - 3, 0, 6, LH, '#ffe14a', 0.6 * fade);
+      } else if (u < b.at) bonusShadow(b.x, b.y, b.r, near);
+      else if (u < b.at + 0.12) gxCircle(lx(b.x), lx(b.y), lx(b.r), BONUS_WARN, 0.5 * fade); // Einschlag ins Leere
+    }
+    // Gepunktete Bahn voraus
+    for (const pts of d.paths)
+      for (let k = 0; k <= 28; k++) {
+        const v = k / 28;
+        if (v < u) continue;
+        const q = bonusPathAt(pts, v);
+        gxRect(snap(lx(q.x)) - 1, snap(lx(q.y)) - 1, 2, 2, '#ffffff', 0.7 * fade);
+      }
+    return;
+  }
+  // Geisterschiffe: vier Nachbilder und das Schiff selbst, aufgehellt; zu zweit in Pilotenfarbe
+  d.paths.forEach((pts, i) => {
+    const s = shipSprites(two ? i : 0)[2],
+      tint = two ? bonusPilotCol(i) : BONUS_GHOST;
+    for (let j = 4; j >= 0; j--) {
+      const q = bonusPathAt(pts, u - j * 0.06),
+        a = (j ? 0.1 * (5 - j) / 5 : 0.55) * fade;
+      gxImg(s.img, lx(q.x) - (s.w >> 1), lx(q.y) - (s.h >> 1), { a, tint });
+    }
+    const q = bonusPathAt(pts, u);
+    gxGlow(lx(q.x), lx(q.y), 16, tint, 0.45 * fade);
+    // Waffen-Spiele: kurze Schussstriche nach oben im Takt
+    if (d.fire && ((tt * 8) | 0) % 2) gxRect(snap(lx(q.x)), lx(q.y) - 22, 1, 8, '#ffffff', 0.8 * fade);
+  });
+}
+
 /* ---------- Zeichnen (Anzeige) ---------- */
 
 /** Titel, Anleitung, Zeitbalken, Bonus-Konto und Abrechnung (2D-Ebene, aus drawPlay in js/ui.js). */
@@ -276,12 +523,12 @@ function drawBonusHUD() {
   // Bonus-Konto
   if (!bo.end) txt('BONUS ◆ ' + bo.cash, W / 2, 40, 16, '#ffd25e');
   if (!bo.end && bo.mult > 1) txt('x' + bo.mult, W / 2 + 110, 40, 16, PAL.rim);
-  // Titel und Anleitung in den ersten Sekunden
-  if (bo.t < BONUS_LEAD + 1.5 && !bo.end) {
-    ctx.globalAlpha = Math.min(1, (BONUS_LEAD + 1.5 - bo.t) * 1.5);
-    txt('BONUS-ETAPPE', W / 2, H / 2 - 60, 18, PAL.rim);
-    txt(game.name, W / 2, H / 2 - 26, 32, '#fff');
-    txt(G.n > 1 ? game.hint2 : game.hint1, W / 2, H / 2 + 8, 14, '#e8f1f4', undefined, 600);
+  // Titel in den ersten Sekunden, oben, damit das Vorführbild darunter frei bleibt. Eine Anleitung in Worten
+  // gibt es nicht mehr (v0.6.28): Was zu tun ist, zeigt das Geisterschiff (drawBonusDemo).
+  if (bo.t < BONUS_LEAD + 0.8 && !bo.end) {
+    ctx.globalAlpha = Math.min(1, (BONUS_LEAD + 0.8 - bo.t) * 1.5);
+    txt('BONUS-ETAPPE', W / 2, H * 0.2 - 24, 18, PAL.rim);
+    txt(game.name, W / 2, H * 0.2 + 10, 32, '#fff');
     ctx.globalAlpha = 1;
   }
   // Abrechnung
@@ -300,9 +547,13 @@ function drawBonusHUD() {
 
 /* ======================================================================================
    Die Minispiele. Jedes hat:
-   name, hint1 (solo), hint2 (zu zweit)  Titel und Anleitung (deutsch, Übersetzung in js/i18n.js)
+   name                                  Titel (deutsch, Übersetzung in js/i18n.js); eine Anleitung in Worten gibt es
+                                         seit v0.6.28 nicht mehr, sie zeigt das Vorführbild (demo, siehe Signal-System)
    fire                                  true = Schiffe schießen (sonst reines Fliegen)
    tilt                                  Neigung des Mode-7-Bodens während der Etappe (js/mode7.js)
+   cam(bo)                               optional: { rot, zoom } zusätzlich für die Mode-7-Kamera (z. B. Drehung)
+   dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
+   demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
    start(bo), update(bo, dt), draw(bo, front)
    ====================================================================================== */
 
@@ -313,10 +564,9 @@ const BONUS_GAMES = {
      beide Schiffe gleichzeitig nah dran sind (Leine zwischen den Schiffen), solo reicht eines. */
   spores: {
     name: 'Sporenregen',
-    hint1: 'Weiche den Sporen aus · Sammle die Leuchtkugeln',
-    hint2: 'Weicht den Sporen aus · Leuchtkugeln nur zu zweit einsammeln',
     fire: false,
     tilt: 0.6,
+    demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.45, together: true }), // Leuchtkugel holen, zu zweit gemeinsam
     start(bo) {
       bo.orbT = 3; // Zeit bis zur nächsten Leuchtkugel
     },
@@ -414,13 +664,12 @@ const BONUS_GAMES = {
      Blitzsäulen kündigen sich als flackernder Strich an und schlagen dann senkrecht ein. */
   rings: {
     name: 'Strömungsritt',
-    hint1: 'Fliege durch die Ringe · Weiche den Blitzen aus',
-    hint2: 'Fliegt durch die Ringe · Doppelringe nur gemeinsam',
     fire: false,
     // Eigene Medaillenschwellen (v0.4.32, gemessen mit einem Bot mit Menschen-Reaktionszeit: ~60 % Anteil
     // bei ~3 Treffern, ohne Treffer ~87 %): normales Spiel = Silber, fast fehlerfrei = Gold
     medal: [0.25, 0.5, 0.72],
     tilt: 0.7,
+    demo: two => bonusDemoSimple(two, { k: 'gate', r: RING_R, bad: 'bolt' }), // durch den Ring, Blitz meiden; zu zweit Doppelring
     start(bo) {
       bo.boltT = 6; // erster Blitz etwas später
     },
@@ -537,10 +786,9 @@ const BONUS_GAMES = {
      zerschossen, bevor das Schott ankommt, fährt es ganz auf (zu zweit teilt man sich die Seiten). */
   locks: {
     name: 'Schleusenflucht',
-    hint1: 'Fliege durch die Lücken · Schieß beide Schlösser auf',
-    hint2: 'Fliegt durch die Lücken · Jeder schießt ein Schloss auf',
     fire: true,
     tilt: 0.55,
+    demo: two => bonusDemoSimple(two, { k: 'gate', r: 70, bad: null, fire: true, y: H - 140 }), // schießen, dann durch die Lücke
     start(bo) {},
     update(bo, dt) {
       const prog = bonusProgress(bo);
@@ -618,10 +866,9 @@ const BONUS_GAMES = {
      Rote Stachel-Attrappen nicht treffen, sonst trudelt der Schütze. */
   gallery: {
     name: 'Schießstand',
-    hint1: 'Triff die Drohnen, solange sie oben sind · Rote Attrappen meiden',
-    hint2: 'Trefft abwechselnd für mehr Punkte · Rote Attrappen meiden',
     fire: true,
     tilt: 0.5,
+    demo: two => bonusDemoSimple(two, { k: 'item', bad: null, fire: true, y: H - 110, dx: 140 }), // unter die Drohne, feuern
     start(bo) {
       bo.last = -1; // wer zuletzt getroffen hat (für den Wechsel zu zweit)
     },
@@ -721,10 +968,9 @@ const BONUS_GAMES = {
      Zu zweit spannt sich ein Bergungsnetz zwischen den Schiffen, das alle Splitter auf der Linie einfängt. */
   debris: {
     name: 'Trümmerfeld',
-    hint1: 'Weiche den Trümmern aus · Sammle die Splitter',
-    hint2: 'Weicht den Trümmern aus · Das Netz zwischen euch fängt Splitter',
     fire: false,
     tilt: 0.65,
+    demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.5 }), // Splitter holen, Trümmerschatten meiden
     start(bo) {
       bo.gemT = 2;
     },

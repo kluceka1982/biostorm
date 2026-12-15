@@ -1,0 +1,274 @@
+// Biostorm · Messung der Bonus-Etappen (Minispiele, js/bonus.js) mit einem menschenähnlichen Bot.
+//
+// Aufruf über tools/balance.mjs (braucht Node.js und Playwright mit Chromium):
+//   node tools/balance.mjs bonus              alle Minispiele, solo und zu zweit, je 8 Läufe
+//   node tools/balance.mjs bonus shaft        nur der Grabschacht
+//   node tools/balance.mjs bonus shaft --runs 12
+// Ausgabe je Minispiel und Besatzung: Anteil der erreichbaren Credits (bo.cash / bo.max), Spanne, Treffer und
+// Medaillen (keine/Bronze/Silber/Gold).
+//
+// Wie menschenähnlich der Bot ist: Er sieht jedes Objekt erst REACT (0,45 s) nach dem Erscheinen, entscheidet alle
+// DECIDE Sekunden neu, zielt mit leichter Streuung und fliegt mit Tempostufe 0. Danach kennt er den Ankunftsort
+// aber genau, auch wo das Spiel ihn kaum zeigt: Die Werte sind eher zu gut. Ziel der Medaillenschwellen
+// (Phil, 2026-12-15): Der Bot holt im Mittel Silber, gute Läufe Gold.
+//
+// Neues Minispiel: in goal() sein Ziel eintragen und in hazards() seine Gefahren, sonst fliegt der Bot nur ausweichend.
+import { chromium } from 'playwright';
+import path from 'path';
+import url from 'url';
+
+const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2).filter(a => a != 'bonus');
+const opt = (name, def) => {
+  const i = args.indexOf('--' + name);
+  return i >= 0 ? args[i + 1] : def;
+};
+const only = args[0] && !args[0].startsWith('--') ? args[0] : null;
+const runs = +opt('runs', 8);
+
+/**
+ * Spielt ein Minispiel einmal ganz durch und gibt Anteil, Medaille und Treffer zurück.
+ * Läuft per page.evaluate im Browser, deshalb nur Spiel-Globale darin. cfg: id, n (Piloten).
+ */
+function playBonus(cfg) {
+  const dt = 1 / 60,
+    REACT = 0.45, // Reaktionszeit: so lange nach dem Erscheinen weiß der Bot noch nichts von einem Objekt
+    DECIDE = 0.15; // so oft wählt er eine neue Richtung
+  window.sfx = () => {};
+  window.setSong = () => {};
+  const k = LV.findIndex(L => (L.bonus || []).includes(cfg.id));
+  newGame(cfg.n, '', false);
+  setSector(k);
+  startLevel();
+  startBonus(cfg.id);
+  const bo = G.bo,
+    seen = new Map(), // Objekt → Etappenzeit, zu der es sichtbar wurde
+    jit = new Map(); // Objekt → feste Zielstreuung (Mensch trifft nie genau die Mitte)
+
+  /** Ist das Objekt schon sichtbar (gestaffelte Objekte warten hinter dem Fluchtpunkt) und lange genug bekannt? */
+  const known = o => {
+    if (o.z !== undefined && o.z >= BONUS_Z) return false;
+    if (!seen.has(o)) {
+      seen.set(o, bo.t);
+      jit.set(o, [(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 24]);
+    }
+    return bo.t - seen.get(o) >= REACT;
+  };
+  const J = (o, k = 1) => (jit.get(o) || [0, 0]).map(v => v * k);
+  /** Sekunden, bis ein Objekt aus der Tiefe die Ebene erreicht. */
+  const tz = o => {
+    if (o.v) return o.z / o.v;
+    if (o.k == 'ring' && cfg.id == 'rings') return o.z / (BONUS_Z / RING_FLY);
+    if (o.k == 'wall') return o.z / (BONUS_Z / 2.2);
+    return o.z / (BONUS_Z / 1.2);
+  };
+
+  /** Bekannte Gefahren als [x, y, Radius, Sekunden bis Einschlag]; Blitzsäulen als ['col', x, Breite, Sekunden]. */
+  function hazards() {
+    const list = [];
+    for (const o of bo.it) {
+      if (!known(o)) continue;
+      if (['spore', 'chunk', 'mine', 'jet', 'flare', 'shard', 'rock'].includes(o.k))
+        list.push([o.x + (o.vx || 0) * tz(o), o.y, o.k == 'spore' ? 44 : o.size * 0.8, tz(o)]);
+      else if (o.k == 'spike') list.push([o.x, o.y, o.size * 0.55, tz(o)]);
+      else if (o.k == 'fake') list.push([o.x, o.y, STREAM_R, tz(o)]);
+      else if (o.k == 'bolt') list.push(['col', o.x, 22, RING_BOLT_WARN - o.t]);
+      else if (o.k == 'well') list.push([o.x, o.y, SLING_CORE + 39, 0]); // Kern mit Abstand, sonst zieht der Sog hinein
+    }
+    return list;
+  }
+  /** Gefahr am Punkt (x, y): groß, wenn ein bekannter Einschlag bald dort landet. */
+  function danger(x, y, list) {
+    let d = 0;
+    for (const h of list) {
+      if (h[0] == 'col') {
+        if (h[3] < 1 && h[3] > -0.4 && Math.abs(x - h[1]) < h[2] + 14) d += 1e6;
+        continue;
+      }
+      if (h[3] > 1.1) continue;
+      if (Math.hypot(x - h[0], y - h[1]) < h[2] + 14) d += 1e6 * (1.2 - h[3]);
+    }
+    return d;
+  }
+
+  /** Wohin will Pilot p? Je Minispiel das nächste erreichbare Ziel, null = nur ausweichen. */
+  function goal(p) {
+    const id = cfg.id,
+      two = cfg.n > 1,
+      it = bo.it.filter(known);
+    // Erreichbar: Weg bis zum Ziel in der Zeit bis zur Ankunft (plus etwas Spielraum) schaffbar
+    const reach = (o, x, y) => Math.hypot(p.x - x, p.y - y) / 230 <= tz(o) + 0.15;
+    // Das am frühesten ankommende erreichbare Ziel
+    const first = (list, xy) => {
+      let best = null,
+        bt = 1e9;
+      for (const o of list) {
+        const [x, y] = xy(o);
+        if (tz(o) < bt && reach(o, x, y)) {
+          bt = tz(o);
+          best = [x, y];
+        }
+      }
+      return best;
+    };
+    if (['rings', 'glowrun', 'solarwind', 'tunnel'].includes(id)) {
+      const rs = it.filter(o => o.k == 'ring' || o.k == 'gust');
+      if (id == 'rings' && two) {
+        // Doppelring zu zweit: Pilot 0 nimmt den linken, Pilot 1 den rechten
+        const d = rs.filter(o => o.duo).sort((a, b) => a.z - b.z);
+        if (d.length >= 2 && d[0].pair == d[1].pair) {
+          const s = [d[0], d[1]].sort((a, b) => a.x - b.x)[p.i];
+          if (reach(s, s.x, s.y)) return [s.x + J(s)[0], s.y + J(s)[1]];
+        }
+      }
+      return first(rs, o => [o.x + J(o)[0], o.y + J(o)[1]]);
+    }
+    if (id == 'shaft') {
+      // Zu zweit nimmt jeder bevorzugt die Münzen seiner Farbe
+      const cs = it.filter(o => o.k == 'coin'),
+        mine = two ? cs.filter(o => o.who == p.i) : cs;
+      return first(mine, o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]) || first(cs, o => [o.x, o.y]);
+    }
+    if (id == 'stream') return first(it.filter(o => o.k == 'real'), o => [o.x + J(o, 0.5)[0], o.y + J(o, 0.5)[1]]);
+    if (id == 'spores') {
+      const o = it.filter(o => o.k == 'orb').sort((a, b) => b.y - a.y)[0];
+      return o ? [o.x + (two ? (p.i ? 30 : -30) : 0), o.y + 20] : null;
+    }
+    if (id == 'debris') {
+      const g = it.filter(o => o.k == 'gem' && o.y < H - 60).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+      if (!g.length) return null;
+      if (two) {
+        // Zu zweit: links und rechts der Kette, das Netz dazwischen fängt die Splitter
+        const xs = g.slice(0, 5).map(o => o.x),
+          c = xs.reduce((a, b) => a + b, 0) / xs.length;
+        return [c + (p.i ? 90 : -90), Math.max(g[0].y + 60, 300)];
+      }
+      return [g[0].x, g[0].y + 10];
+    }
+    if (id == 'aurora') {
+      const bs = it.filter(o => o.k == 'band' && o.y > 80 && o.y < H - 40).sort((a, b) => a.y - b.y),
+        b = bs[bs.length - 1];
+      if (!b) return null;
+      const x = two ? W / 2 + (p.i ? 70 : -70) : p.x;
+      return [x, auroraY(b, x) + 10];
+    }
+    if (id == 'salvage') {
+      const o = it.filter(o => o.k == 'pod' && o.y > 40 && o.y < H - 40).sort((a, b) => b.y - a.y)[0];
+      return o ? [o.x, o.y + 10] : null;
+    }
+    if (id == 'sling') {
+      let best = null,
+        bd = 1e9;
+      for (const w of it.filter(o => o.k == 'well'))
+        for (const s of w.stars) {
+          if (s.got) continue;
+          const sx = w.x + Math.cos(s.a) * s.r,
+            sy = w.y + Math.sin(s.a) * s.r,
+            d = Math.hypot(sx - p.x, sy - p.y);
+          if (d < bd && sy > 70) {
+            bd = d;
+            best = [sx, sy];
+          }
+        }
+      return best;
+    }
+    if (id == 'locks') {
+      // Erst ein Schloss unter Beschuss nehmen (zu zweit jeder seine Seite), dann rechtzeitig in die Lücke
+      const ws = it.filter(o => o.k == 'wall').sort((a, b) => a.z - b.z),
+        lw = ws.find(o => o.locks && !o.open && o.z < 62 && o.z > 22 && o.locks.some(l => l.hp > 0));
+      if (lw) {
+        const ls = lw.locks.filter(l => l.hp > 0),
+          l = two ? ls.find(l => l.x < W / 2 == (p.i == 0)) || ls[0] : ls[0],
+          q = bonusProj(l.x, H * 0.42, lw.z - 15);
+        return [q.x, p.y];
+      }
+      const w = ws[0];
+      return w ? [w.open ? p.x : w.gx, H - 110] : null;
+    }
+    if (id == 'gallery') {
+      const ds = it.filter(o => o.k == 'drone' && !o.decoy && o.st != 'out').sort((a, b) => a.z - b.z || Math.abs(a.x - p.x) - Math.abs(b.x - p.x)),
+        own = two ? ds.filter(o => o.x < W / 2 == (p.i == 0)) : ds,
+        o = own[0] || ds[0];
+      if (!o) return null;
+      return [bonusProj(o.x, o.y, o.z).x, H - 110];
+    }
+    return null;
+  }
+
+  // Richtungen: stehen bleiben und 16 Himmelsrichtungen (dazu je Entscheidung die direkte Richtung zum Ziel)
+  const dirs = [[0, 0]];
+  for (let a = 0; a < 16; a++) dirs.push([Math.cos((a / 16) * TAU), Math.sin((a / 16) * TAU)]);
+  const choice = [null, null];
+  let tDecide = 0;
+  while (!(bo.end > 0) && bo.t < bo.dur + 1) {
+    tDecide -= dt;
+    if (tDecide <= 0) {
+      tDecide = DECIDE;
+      const list = hazards();
+      G.players.forEach((p, i) => {
+        if (!alive(p)) return;
+        const g = goal(p) || [p.x, H - 120],
+          step = (190 + p.speed * 40) * 0.25,
+          gd = Math.hypot(g[0] - p.x, g[1] - p.y),
+          cand = gd > 1 ? [...dirs, [(g[0] - p.x) / gd, (g[1] - p.y) / gd]] : dirs;
+        let best = dirs[0],
+          bs = Infinity;
+        for (const d of cand) {
+          const nx = p.x + d[0] * Math.min(step, gd + 5),
+            ny = p.y + d[1] * Math.min(step, gd + 5),
+            s = danger(nx, ny, list) + Math.hypot(nx - g[0], ny - g[1]) * 3;
+          if (s < bs) {
+            bs = s;
+            best = d;
+          }
+        }
+        // Nah am Ziel langsamer werden (Analogstick), sonst schießt er drüber hinaus
+        const m = gd < 6 ? 0 : Math.min(1, gd / step + 0.2);
+        choice[i] = [best[0] * m, best[1] * m];
+      });
+    }
+    G.players.forEach((p, i) => {
+      const c = IN[i];
+      for (const key of IN_KEYS) c[key] = c['p' + key] = false;
+      c.sx = choice[i] ? choice[i][0] : 0;
+      c.sy = choice[i] ? choice[i][1] : 0;
+      c.f = true;
+      // Schießstand: nicht feuern, solange eine rote Attrappe über dem Schiff schwebt
+      if (cfg.id == 'gallery')
+        for (const d of bo.it)
+          if (d.decoy && d.z < 20 && known(d) && Math.abs(bonusProj(d.x, d.y, d.z).x - p.x) < 30) c.f = false;
+    });
+    update(dt);
+    if (window.PFX && PFX.list) PFX.list.length = 0; // Partikel nicht anhäufen (pfxUpdate läuft hier nicht)
+  }
+  return { share: bo.max ? bo.cash / bo.max : 0, medal: bo.medal, hits: bo.hits, cash: bo.cash, max: bo.max };
+}
+
+/* ---------- Läufe starten und auswerten ---------- */
+
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const page = await browser.newPage();
+page.on('pageerror', e => console.error('Fehler im Spiel:', e.message));
+await page.addInitScript(() => {
+  // frame() nie aufrufen, wir rechnen selbst (wie tools/balance.mjs); der Ladebildschirm braucht die Schleife noch
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = cb => (typeof LOAD != 'undefined' && LOAD.done ? 0 : raf(cb));
+});
+await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
+await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 180000 });
+const ids = only ? [only] : await page.evaluate(() => Object.keys(BONUS_GAMES).filter(id => LV.some(L => secOn(LV.indexOf(L)) && (L.bonus || []).includes(id))));
+const avg = list => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+const pc = v => Math.round(v * 100) + ' %';
+console.log(`Bonus-Etappen, Bot mit 0,45 s Reaktion, ${runs} Läufe je Zeile (Medaillen: keine/Bronze/Silber/Gold)`);
+for (const id of ids)
+  for (const n of [1, 2]) {
+    const rs = [];
+    for (let r = 0; r < runs; r++) rs.push(await page.evaluate(playBonus, { id, n }));
+    const shares = rs.map(r => r.share),
+      medals = [-1, 0, 1, 2].map(m => rs.filter(r => r.medal == m).length).join('/');
+    console.log(
+      `  ${id.padEnd(10)} ${n == 1 ? 'solo' : 'zu zweit'.padEnd(4)}  Anteil Ø ${pc(avg(shares)).padStart(5)}  ` +
+        `(${pc(Math.min(...shares))} – ${pc(Math.max(...shares))})  Treffer Ø ${avg(rs.map(r => r.hits)).toFixed(1)}  Medaillen ${medals}`
+    );
+  }
+await browser.close();

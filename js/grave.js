@@ -437,10 +437,9 @@ const SALVAGE_TIME = 1, // Sekunden Schweben bis zur Bergung (allein)
 
 BONUS_GAMES.salvage = {
   name: 'Bergung',
-  hint1: 'Schwebe über den Rettungskapseln · Weiche den Minen aus',
-  hint2: 'Schwebt über den Rettungskapseln · Zusammen geht es doppelt so schnell',
   fire: false,
   tilt: 0.6,
+  demo: two => bonusDemoSimple(two, { k: 'item', y: H * 0.5, together: true }), // über der Kapsel schweben, zu zweit gemeinsam
   start(bo) {
     bo.podT = 0.6;
   },

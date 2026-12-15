@@ -897,11 +897,10 @@ const TUN = { fly: 2.6, gap: 2 * ECHO_BEAT, r: 54, val: 6, multMax: 4, step: 3, 
 
 BONUS_GAMES.tunnel = {
   name: 'Klangtunnel',
-  hint1: 'Fliege im Takt durch die Klangringe · Splittern ausweichen',
-  hint2: 'Fliegt im Takt durch die Klangringe · Zusammen im selben Ring zählt mehr',
   fire: false,
   medal: [0.22, 0.45, 0.68],
   tilt: 0.5,
+  demo: two => bonusDemoSimple(two, { k: 'gate', r: TUN.r, together: true }), // durch den Klangring, zu zweit im selben
   start(bo) {
     bo.ringT = 1;
     bo.streak = 0;

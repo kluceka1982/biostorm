@@ -33,10 +33,6 @@ const I18N = {
   Einsturz: 'Cave-in',
   'Fluch der Wächter': 'Curse of the Wardens',
   Grabschacht: 'Tomb Shaft',
-  'Fall durch den Schacht · Sammle die Runenmünzen · Weiche den Stacheln aus':
-    'Fall down the shaft · Collect the rune coins · Dodge the spikes',
-  'Fallt durch den Schacht · Münzpaare zählen mehr, wenn jeder eine nimmt':
-    'Fall down the shaft · Coin pairs count more if each of you takes one',
   'Unberührt: Obsidiankoloss': 'Untouched: Obsidian Colossus',
   'Den Obsidiankoloss ohne Treffer besiegen': 'Beat the Obsidian Colossus without getting hit',
   Runenglut: 'Rune glow',
@@ -87,12 +83,7 @@ const I18N = {
   Gravitationswelle: 'Gravity wave',
   Zeitblase: 'Time bubble',
   Glutlauf: 'Ember run',
-  'Fliege durch die Kühlringe · Nicht überhitzen': "Fly through the cooling rings · Don't overheat",
-  'Fliegt durch die Kühlringe · Zusammen im selben Ring zählt mehr': 'Fly through the cooling rings · Together in one ring counts more',
   Schleuderbahn: 'Slingshot',
-  'Lass dich um die Brunnen schleudern · Sammle die Sterne': 'Let the wells sling you around · Collect the stars',
-  'Lasst euch um die Brunnen schleudern · Zusammen im selben Feld zählt mehr':
-    'Let the wells sling you around · Together in one field counts more',
   'Unberührt: Ambossfürst': 'Untouched: Anvil Lord',
   'Den Ambossfürsten ohne Treffer besiegen': 'Beat the Anvil Lord without getting hit',
   'Unberührt: Horizontfresser': 'Untouched: Horizon Eater',
@@ -331,16 +322,6 @@ const I18N = {
   Schleusenflucht: 'Airlock Escape',
   Schießstand: 'Shooting Gallery',
   Trümmerfeld: 'Debris Field',
-  'Weiche den Sporen aus · Sammle die Leuchtkugeln': 'Dodge the spores · Collect the glow orbs',
-  'Weicht den Sporen aus · Leuchtkugeln nur zu zweit einsammeln': 'Dodge the spores · Glow orbs only count together',
-  'Fliege durch die Ringe · Weiche den Blitzen aus': 'Fly through the rings · Dodge the lightning',
-  'Fliegt durch die Ringe · Doppelringe nur gemeinsam': 'Fly through the rings · Twin rings only together',
-  'Fliege durch die Lücken · Schieß beide Schlösser auf': 'Fly through the gaps · Shoot both locks open',
-  'Fliegt durch die Lücken · Jeder schießt ein Schloss auf': 'Fly through the gaps · Each of you shoots one lock',
-  'Triff die Drohnen, solange sie oben sind · Rote Attrappen meiden': 'Hit the drones while they are up · Avoid red decoys',
-  'Trefft abwechselnd für mehr Punkte · Rote Attrappen meiden': 'Take turns hitting for a higher multiplier · Avoid red decoys',
-  'Weiche den Trümmern aus · Sammle die Splitter': 'Dodge the debris · Collect the shards',
-  'Weicht den Trümmern aus · Das Netz zwischen euch fängt Splitter': 'Dodge the debris · The net between you catches shards',
   // v0.3.8: vierter Sektor Tiefenschlund
   // Etappe 2: Sektoren (js/sector.js)
   Gewebefeld: 'Tissue field',
@@ -508,12 +489,7 @@ const I18N = {
   Eissturm: 'Ice storm',
   Stromausfall: 'Blackout',
   'Polarlicht-Ritt': 'Aurora ride',
-  'Fliege im Polarlicht · Weiche den Splittern aus': 'Fly inside the aurora · Dodge the shards',
-  'Fliegt im Polarlicht · Zusammen im selben Band zählt doppelt': 'Fly inside the aurora · Together in one band counts double',
   Bergung: 'Salvage',
-  'Schwebe über den Rettungskapseln · Weiche den Minen aus': 'Hover over the escape pods · Dodge the mines',
-  'Schwebt über den Rettungskapseln · Zusammen geht es doppelt so schnell':
-    'Hover over the escape pods · Together it goes twice as fast',
   Mutterkern: 'Mother Core',
   Schwarmherz: 'Swarm Heart',
   // Beinamen im Namenszug beim Boss-Auftritt (js/bossshow.js, BOSS_SHOW)
@@ -735,8 +711,6 @@ const I18N = {
   Spiegelwächter: 'Mirror Warden',
   'Das Echo der Maschine': 'Echo of the Machine',
   Datenstrom: 'Data stream',
-  'Fang die echten Pakete · Fälschungen werfen keinen Schatten': 'Catch the real packets · Fakes cast no shadow',
-  'Fangt die echten Pakete · Fälschungen werfen keinen Schatten': 'Catch the real packets · Fakes cast no shadow',
   'Unberührt: Der Vielgesichtige': 'Untouched: The Many-Faced',
   'Den Vielgesichtigen ohne Treffer besiegen': 'Defeat the Many-Faced without getting hit',
   Kreuzpeilung: 'Cross bearing',
@@ -750,8 +724,6 @@ const I18N = {
   Glutmotte: 'Ember Moth',
   'Der Sonnentrinker': 'The Sun Drinker',
   Sonnenwind: 'Solar wind',
-  'Fang die goldenen Böen · Weiche den Flares aus': 'Catch the golden gusts · Dodge the flares',
-  'Fangt die goldenen Böen · Zusammen in einer Bö zählt mehr': 'Catch the golden gusts · Together in one gust counts more',
   'Unberührt: Heliarch': 'Untouched: Heliarch',
   'Den Heliarchen ohne Treffer besiegen': 'Beat the Heliarch without getting hit',
   Schattenspringer: 'Shadow jumper',
@@ -764,9 +736,6 @@ const I18N = {
   Kristallweber: 'Crystal Weaver',
   'Der singende Abgrund': 'The Singing Abyss',
   Klangtunnel: 'Sound Tunnel',
-  'Fliege im Takt durch die Klangringe · Splittern ausweichen': 'Fly through the sound rings on the beat · dodge the shards',
-  'Fliegt im Takt durch die Klangringe · Zusammen im selben Ring zählt mehr':
-    'Fly through the sound rings on the beat · passing the same ring together counts more',
   'Den Glockenwurm ohne Treffer besiegen': 'Beat the Bell Wyrm without getting hit',
   'Über Bande': 'Bank shot',
   'Einen Gegner mit einem Schuss erledigen, der zweimal abgeprallt ist':
@@ -1042,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Zeichen im Schacht': 'Signs in the Shaft',
+  'Jede Bonus-Etappe beginnt jetzt mit einem Geisterschiff, das kurz vorfliegt, was zu tun ist. Gute Ziele zeigen schon beim Erscheinen ihre Landemarke am Boden, Gefahren einen roten Zackenschatten, und zu zweit leuchten eure Ziele in eurer Farbe.':
+    'Every bonus stage now opens with a ghost ship that briefly flies what you have to do. Good targets show their landing mark on the floor the moment they appear, dangers cast a jagged red shadow, and when you fly together your targets glow in your own colour.',
+  'Der Grabschacht dreht sich jetzt um euch, während ihr fallt. Die Runenmünzen kommen als Ketten, deren Bahn ihr am Boden ablesen könnt; wer eine ganze Kette fängt, wird belohnt. Zu zweit wechseln die Münzen zwischen euren Farben.':
+    'The Tomb Shaft now turns around you as you fall. Rune coins come in chains whose path you can read on the floor; catch a whole chain and you are rewarded. Together, the coins alternate between your colours.',
   'Der Schatten des Echten': 'The Shadow of the Real',
   'Der Vielgesichtige lässt sich nicht mehr einfach ins Auge schießen. Nur sein echter Körper wirft einen langen Schatten auf den Boden, und erst wenn die Maske fällt, liegt das Auge offen. Zu zweit kreuzt ihr eure Peilstrahlen auf dem Echten. Allein stellt ihr euch in seinen Schatten und nagelt ihn fest, bis die Maske bricht.':
     'The Many-Faced no longer takes a shot to the eye for free. Only his real body casts a long shadow across the floor, and only when the mask falls does the eye lie bare. Together you cross your bearing beams on the real one. Alone you stand in his shadow and pin him down until the mask breaks.',

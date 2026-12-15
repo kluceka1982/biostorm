@@ -1028,10 +1028,9 @@ const auroraY = (o, x) => o.y + o.amp * Math.sin(x * o.f + o.ph);
 
 BONUS_GAMES.aurora = {
   name: 'Polarlicht-Ritt',
-  hint1: 'Fliege im Polarlicht · Weiche den Splittern aus',
-  hint2: 'Fliegt im Polarlicht · Zusammen im selben Band zählt doppelt',
   fire: false,
   tilt: 0.6,
+  demo: two => bonusDemoSimple(two, { k: 'item', together: true }), // ins Lichtband, zu zweit im selben
   start(bo) {
     bo.bandT = 1; // Zeit bis zum nächsten Band
     bo.tick = 0;

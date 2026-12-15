@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.27';
+const VERSION = '0.6.28';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.27';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.28',
+    date: '2026-12-15',
+    title: 'Zeichen im Schacht',
+    notes: [
+      'Jede Bonus-Etappe beginnt jetzt mit einem Geisterschiff, das kurz vorfliegt, was zu tun ist. Gute Ziele zeigen schon beim Erscheinen ihre Landemarke am Boden, Gefahren einen roten Zackenschatten, und zu zweit leuchten eure Ziele in eurer Farbe.',
+      'Der Grabschacht dreht sich jetzt um euch, während ihr fallt. Die Runenmünzen kommen als Ketten, deren Bahn ihr am Boden ablesen könnt; wer eine ganze Kette fängt, wird belohnt. Zu zweit wechseln die Münzen zwischen euren Farben.'
+    ]
+  },
   {
     v: '0.6.27',
     date: '2026-12-15',

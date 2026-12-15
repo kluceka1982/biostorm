@@ -597,10 +597,9 @@ const SLING_FIELD = 170, // Reichweite eines Brunnens (logische Pixel)
 
 BONUS_GAMES.sling = {
   name: 'Schleuderbahn',
-  hint1: 'Lass dich um die Brunnen schleudern · Sammle die Sterne',
-  hint2: 'Lasst euch um die Brunnen schleudern · Zusammen im selben Feld zählt mehr',
   fire: false,
   tilt: 0.55,
+  demo: two => bonusDemoSimple(two, { k: 'item', together: true }), // Stern holen, Kern meiden
   start(bo) {
     bo.wellT = 0.5;
   },

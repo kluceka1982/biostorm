@@ -551,11 +551,10 @@ const GLOW_HEAT = 0.075, // Aufheizen je Sekunde (Anteil)
 
 BONUS_GAMES.glowrun = {
   name: 'Glutlauf',
-  hint1: 'Fliege durch die Kühlringe · Nicht überhitzen',
-  hint2: 'Fliegt durch die Kühlringe · Zusammen im selben Ring zählt mehr',
   fire: false,
   medal: [0.25, 0.5, 0.72], // eigene Medaillenschwellen wie Strömungsritt (v0.4.32, js/bonus.js)
   tilt: 0.5,
+  demo: two => bonusDemoSimple(two, { k: 'gate', r: GLOW_RING, together: true }), // durch den Kühlring, zu zweit im selben
   start(bo) {
     bo.ringT = 1;
     bo.heat = G.players.map(() => 0);

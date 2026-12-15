@@ -703,11 +703,10 @@ const SOLW = {
 
 BONUS_GAMES.solarwind = {
   name: 'Sonnenwind',
-  hint1: 'Fang die goldenen Böen · Weiche den Flares aus',
-  hint2: 'Fangt die goldenen Böen · Zusammen in einer Bö zählt mehr',
   fire: false,
   medal: [0.25, 0.5, 0.72], // Schwellen wie Glutlauf und Strömungsritt
   tilt: 0.55,
+  demo: two => bonusDemoSimple(two, { k: 'gate', r: SOLW.gust, together: true }), // in die Bö, zu zweit in dieselbe
   start(bo) {
     bo.gustT = 1;
     bo.wind = 0;
