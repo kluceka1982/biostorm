@@ -69,6 +69,8 @@ function playInBrowser(cfg) {
   // Übliche Ausrüstung je Sektor für Boss/Mini-Boss allein: [Kanone, Flanke, Suchsporen] (aus ganzen Bot-Läufen)
   const LOADOUT = [[2, 0, 0], [3, 0, 0], [4, 1, 0], [5, 1, 1]];
 
+  // BAL_NOCOOP=1: auch der Ambossfürst (js/anvil.js) wird nur auf dem alten Weg gespielt, ohne Härtebruch
+  if (cfg.nocoop) window.ANVIL_BOT_OLD = 1;
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
   if (cfg.mode == 'boss' || cfg.mode == 'mini') {
@@ -387,7 +389,7 @@ function playInBrowser(cfg) {
 
   /**
    * Gefahren der Glutschmiede und der Singularität (js/forge.js, js/void.js), die keine Kugeln sind:
-   * Feuersäule des Ambossfürsten (die Feuerwalze meldet ihre Gefahren über SEC_EXT.botDanger, js/roller.js), Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
+   * (Feuerwalze und Ambossfürst melden ihre Gefahren über SEC_EXT.botDanger, js/roller.js, js/anvil.js), Fallinie der Hammerdrohnen, Sprungstelle der Lavaschlangen,
    * kleine Löcher des Horizontfressers.
    */
   function forgeVoidDanger(x, y) {
@@ -398,7 +400,6 @@ function playInBrowser(cfg) {
       if (e.k == 'magma' && e.t < 0 && e.t > -MAGMA_WARN && Math.abs(x - e.x0) < 70 && y > H - 220) d += 1e5;
     }
     const b = G.boss;
-    if (b && b.k == 'anvil' && b.pillar && Math.abs(x - b.pillar.x) < BOSS_CFG.anvil.pillarW + 30) d += 4e5;
     if (b && b.k == 'horizon') for (const h of b.holes) if (Math.hypot(h.x - x, h.y - y) < 50) d += 4e5;
     return d;
   }
@@ -424,6 +425,11 @@ function playInBrowser(cfg) {
     // ein Ladeschuss), zu zweit fliegen beide dicht beieinander (Verbundschuss, siehe goal)
     const bz = G.boss;
     if (bz && bz.k == 'cryo' && !(bz.thaw > 0) && !twoActive()) o.f = frame % 70 >= 66;
+    // Sektordateien können das Feuer des Bots steuern (SEC_EXT[].botFire, z. B. Löscher am Ambossfürsten, js/anvil.js)
+    for (const x of SEC_EXT) {
+      const f = x.botFire && x.botFire(p, frame);
+      if (f !== null && f !== undefined) o.f = f;
+    }
     // Trugbild-Bastion allein: Ladeschuss zum Entlarven des Vielgesichtigen (js/holo.js)
     const hc = holoBotCharge(frame);
     if (hc !== null) o.f = hc;

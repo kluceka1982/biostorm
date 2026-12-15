@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.16';
+const VERSION = '0.6.19';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.16';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.19',
+    date: '2026-12-15',
+    title: 'Glühen und Abschrecken',
+    notes: [
+      'Der Ambossfürst lässt sich nicht mehr einfach in den Dampf locken. Heizt seinen Panzer, bis er weiß glüht, und sprengt genau dann ein Dampfventil an der Wand: Das glühende Eisen springt, und sein Kern liegt offen. Zu zweit schmiedet einer, der andere löscht. Allein glüht er länger nach, und ein Ladeschuss hält die Weißglut lange.',
+      'Er kämpft in drei Phasen: Erst die Esse mit Funkenringen und Feuersäulen. Dann reißt er seine Hämmer los, schlägt nach euch und hinterlässt Glutpfützen. Zuletzt gießt er flüssiges Eisen in Rinnen über das Feld, nur eine Bahn bleibt frei.'
+    ]
+  },
   {
     v: '0.6.16',
     date: '2026-12-14',
