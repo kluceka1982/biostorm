@@ -582,116 +582,523 @@ function drawTimeBubbles(ev) {
 
 /* ---------- Boss Horizontfresser: eigene Datei js/horizon.js (drei Phasen, Koop-Zug Brennpunkt, ab v0.6.23) ---------- */
 
-/* ---------- Bonus-Etappe Schleuderbahn ---------- */
+/* ---------- Bonus-Etappe Schleuderbahn (ab v0.6.30 neu) ----------
+   Schwerkraftbrunnen treiben von oben durchs Bild. Um jeden liegt eine goldene Umlaufbahn: Wer sie berührt, rastet
+   ein und kreist sicher mit, Sternsplitter auf der Bahn sammeln sich dabei von selbst ein. Steuert man nach außen,
+   lässt die Bahn los und schleudert das Schiff entlang der Bahn weiter; eine gepunktete Linie in Pilotenfarbe zeigt
+   vorher, wohin. Landet man so auf der Bahn eines anderen Brunnens, gibt es einen Sprung-Bonus.
+   Der glühende Kern (roter Zackenrand) trifft nur, wenn man ohne Bahn hineinfliegt; Brocken aus der Tiefe werfen
+   rote Schatten. Zu zweit gegenläufig auf derselben Bahn = jeder Splitter zählt mehr. Ohne Waffen.
+   Mode 7: Der Boden senkt sich wie ein Trichter in jeden Brunnen (Gitterringe, Spiralarme), die Kamera zoomt
+   heran, solange jemand kreist, und rollt mit der Drehrichtung.
+   Zustand: Brunnen in bo.it (k 'well'), Bahn je Pilot in bo.orb[i] ({ w: Brunnen-Nummer, a: Winkel, dir: ±1 }),
+   Schleuderflug je Pilot in bo.fl[i] ({ vx, vy, t, from }). Die Schiffe bewegt dabei das Minispiel selbst (hold). */
+
+/** Alle Werte der Schleuderbahn an einer Stelle (logische Pixel, Sekunden). */
+const SLING = {
+  dur: 60,
+  orbit: 84, // Radius der Umlaufbahn
+  catchW: 15, // so nah an der Bahn rastet ein Schiff ein
+  field: 175, // Reichweite des Sogs zur Bahn
+  pull: 75, // stärkster Sog zur Bahn (px/s), nie zum Kern
+  core: 22, // Kern (Treffer)
+  orbV: 235, // Tempo auf der Bahn (etwas schneller als ein Schiff)
+  orbK: 0.35, // Stick entlang der Bahn beschleunigt oder bremst um bis zu diesen Anteil
+  release: 0.35, // ab diesem Anteil des Sticks nach außen lässt die Bahn los
+  flingV: 430, // Tempo beim Abwurf
+  flingT: 0.85, // so lange trägt der Schwung (klingt ab)
+  regrab: 0.3, // so lange fängt die eigene Bahn das Schiff nach dem Abwurf nicht wieder
+  aim: 0.55, // Länge der Zielvorschau als Anteil des Schleuderwegs
+  stars: 6, // Sternsplitter je Brunnen, gleichmäßig auf der Bahn
+  starA: 0.24, // Winkelabstand, in dem ein kreisendes Schiff einen Splitter einsammelt
+  val: 4, // Credits je Splitter
+  duo: 2, // zu zweit gegenläufig auf derselben Bahn: so viel mehr je Splitter
+  jump: 10, // Sprung-Bonus: von einer Bahn auf die nächste geschleudert
+  gap: 3.3, // Abstand zwischen zwei Brunnen (s), sinkt gegen Ende um gapEnd
+  gapEnd: 0.7,
+  vy: 48, // Sinkgeschwindigkeit der Brunnen (px/s), steigt gegen Ende um vyEnd
+  vyEnd: 14,
+  rock: 2.4, // Abstand zwischen zwei Brocken aus der Tiefe (s)
+  rockFly: 1.9 // Flugzeit eines Brockens aus der Tiefe (s)
+};
+/** Farben: Violett des Sogs, Glut des Kerns. Gold und Warnrot kommen aus dem Signal-System (js/bonus.js). */
+const SLING_VIOLET = '#8a6cff',
+  SLING_EMBER = '#ffb05e';
+
+/** Brunnen mit der Nummer id (oder undefined, wenn er schon weg ist). */
+const slingWell = (bo, id) => bo.it.find(o => o.k == 'well' && o.id == id);
 
 /**
- * Schwerkraftbrunnen treiben von oben durchs Bild und ziehen die Schiffe an. Um jeden kreisen Sternsplitter,
- * die man einsammelt, indem man sich auf der Bahn mitreißen lässt; zu zweit im Feld desselben Brunnens bringt
- * jeder Splitter etwas mehr. Der glühende Kern eines Brunnens und Brocken aus der Tiefe lassen trudeln. Ohne Waffen.
+ * Lenkwunsch von Pilot p wie in updPlayers (js/player.js): Tasten, Analogstick oder Maus; Länge höchstens 1.
+ * Das Minispiel braucht ihn, weil es das Schiff auf der Bahn und im Schleuderflug selbst bewegt.
  */
-const SLING_FIELD = 170, // Reichweite eines Brunnens (logische Pixel)
-  SLING_PULL = 130, // stärkster Zug (px/s)
-  SLING_CORE = 22, // Kern eines Brunnens (Treffer)
-  SLING_STARS = 6, // Sternsplitter je Brunnen
-  SLING_VAL = 5; // Credits je Splitter
+function slingStick(p, c) {
+  if (!c) return [0, 0];
+  let dx = c.r - c.l,
+    dy = c.d - c.u;
+  if (dx && dy) {
+    dx *= 0.7071;
+    dy *= 0.7071;
+  }
+  if (c.sx || c.sy) {
+    dx = c.sx;
+    dy = c.sy;
+  }
+  if (c.mx != null) {
+    // Maus: Richtung zum Zeiger, voll ab 60 px Abstand
+    const vx = c.mx - p.x,
+      vy = c.my - p.y,
+      d = Math.hypot(vx, vy);
+    if (d < 1) return [0, 0];
+    const k = Math.min(1, d / 60) / d;
+    [dx, dy] = [vx * k, vy * k];
+  }
+  return [dx, dy];
+}
+
+/**
+ * Wohin ein Abwurf von der Bahn führt: Tangente in Drehrichtung plus etwas Stick (st), als Einheitsvektor.
+ * a = Winkel auf der Bahn, dir = Drehrichtung (+1 = Winkel wächst).
+ */
+function slingFlingDir(a, dir, st) {
+  const tx = -Math.sin(a) * dir + st[0] * 0.9,
+    ty = Math.cos(a) * dir + st[1] * 0.9,
+    l = Math.hypot(tx, ty) || 1;
+  return [tx / l, ty / l];
+}
+
+/**
+ * Trifft ein Abwurf aus (x, y) in Richtung (vx, vy) die Bahn eines anderen Brunnens (nicht skip) innerhalb des
+ * Schleuderwegs? Gibt den Brunnen zurück oder null. Für die Zielvorschau und den Messbot.
+ */
+function slingAimWell(bo, x, y, vx, vy, skip) {
+  const reach = SLING.flingV * SLING.flingT * 0.75; // Weg mit abklingendem Schwung (grob)
+  let best = null,
+    bt = 1e9;
+  for (const w of bo.it) {
+    if (w.k != 'well' || w.id == skip) continue;
+    // Abstand der Brunnenmitte zum Strahl: Strahl schneidet den Bahnkreis, wenn er nah genug vorbeiführt
+    const rx = w.x - x,
+      ry = w.y - y,
+      along = rx * vx + ry * vy,
+      side = Math.abs(rx * vy - ry * vx);
+    if (along <= 0 || side > SLING.orbit + SLING.catchW * 0.5) continue;
+    const hit = along - Math.sqrt(Math.max(0, (SLING.orbit + SLING.catchW * 0.5) ** 2 - side * side)); // erster Schnitt
+    if (hit > 0 && hit < reach && hit < bt) {
+      bt = hit;
+      best = w;
+    }
+  }
+  return best;
+}
+
+/** Schiff p rastet auf der Bahn von Brunnen w ein; Drehrichtung aus der Bewegung (vx, vy), sonst aus dem Drall. */
+function slingCatch(bo, p, w, vx, vy) {
+  const a = Math.atan2(p.y - w.y, p.x - w.x),
+    cross = Math.cos(a) * vy - Math.sin(a) * vx, // Bewegung entlang der Tangente (+ = Winkel wächst)
+    dir = Math.abs(cross) > 20 ? Math.sign(cross) : w.spin,
+    fl = bo.fl[p.i];
+  bo.orb[p.i] = { w: w.id, a, dir };
+  // Von einer anderen Bahn herübergeschleudert: Sprung-Bonus
+  if (fl && fl.from != w.id) {
+    bonusGain(SLING.jump, p.x, p.y - 20, bonusPilotCol(G.n > 1 ? p.i : 0));
+    sfx('power');
+    pfxNet('sparks', p.x, p.y, 14, BONUS_GOLD, null, 0, 60, 160);
+  } else sfx('gravity');
+  bo.fl[p.i] = 0;
+}
+
+/** Schiff p verlässt die Bahn und fliegt mit Schwung in Richtung d weiter. */
+function slingRelease(bo, p, d) {
+  const o = bo.orb[p.i];
+  bo.fl[p.i] = { vx: d[0] * SLING.flingV, vy: d[1] * SLING.flingV, t: SLING.flingT, from: o ? o.w : -1 };
+  bo.orb[p.i] = 0;
+  sfx('warp');
+}
+
+/** Neuer Brunnen oben außerhalb des Bilds, abwechselnd links und rechts, damit sich Sprünge anbieten. */
+function slingNewWell(bo, prog) {
+  const left = bo.side > 0,
+    x = left ? R(150, W / 2 - 50) : R(W / 2 + 50, W - 150),
+    stars = [];
+  bo.side = -bo.side;
+  for (let j = 0; j < SLING.stars; j++) stars.push({ a: (j / SLING.stars) * TAU + R(-0.2, 0.2) });
+  bo.it.push({ k: 'well', id: ++bo.wid, x, y: -SLING.orbit - 30, vy: SLING.vy + prog * SLING.vyEnd, spin: pick([-1, 1]), rot: 0, stars });
+  // Erreichbar: alle Splitter plus ein Sprung hinein (der erste Brunnen bekommt keinen Sprung)
+  bo.max += SLING.stars * (SLING.val + (G.n > 1 ? SLING.duo : 0)) + (bo.wid > 1 ? SLING.jump : 0);
+  bonusCue(true);
+}
+
+/** Brocken aus der Tiefe: oft in die Nähe eines Piloten, mit rotem Schatten am Landeort. */
+function slingNewRock(bo, prog) {
+  const live = G.players.filter(alive),
+    aim = live.length && Math.random() < 0.45 ? pick(live) : null;
+  bo.it.push({
+    k: 'rock',
+    x: aim ? clamp(aim.x + R(-50, 50), 40, W - 40) : R(40, W - 40),
+    y: aim ? clamp(aim.y + R(-50, 50), 140, H - 40) : R(160, H - 40),
+    z: BONUS_Z,
+    v: BONUS_Z / (SLING.rockFly - prog * 0.3),
+    size: R(28, 40)
+  });
+  bonusCue(false);
+}
+
+/**
+ * Vorführbild-Brunnen (fest, ohne Zustand): links A, rechts oben B. Der Geist rastet auf A ein, kreist,
+ * schleudert hinüber zu B. Zu zweit kreisen beide gegenläufig auf A.
+ */
+const SLING_DEMO = [
+  { x: W / 2 - 160, y: H * 0.52 },
+  { x: W / 2 + 190, y: H * 0.36 }
+];
+/** Punkte auf einem Bogen um Brunnen w von Winkel a0 nach a1 (Bahnradius), für die Bahnen des Vorführbilds. */
+function slingArc(w, a0, a1, n = 8) {
+  const pts = [];
+  for (let j = 0; j <= n; j++) {
+    const a = a0 + ((a1 - a0) * j) / n;
+    pts.push([w.x + Math.cos(a) * SLING.orbit, w.y + Math.sin(a) * SLING.orbit]);
+  }
+  return pts;
+}
+
+/* ---------- Zeichnen ---------- */
+
+/**
+ * Trichter im Boden um einen Brunnen (x, y): Gitterringe, die zum Kern hin enger und heller werden, dazu drehende
+ * Spiralarme. k = Deckkraft. In "Klassisch" bleiben nur die Linien, ohne Schein.
+ */
+function slingFunnel(x, y, rot, k) {
+  const X = lx(x),
+    Y = lx(y),
+    F = lx(SLING.field),
+    C = lx(SLING.core);
+  gxRadial(X, Y, F, [[0, 'rgba(30,12,60,0.75)'], [0.55, 'rgba(40,20,80,0.4)'], [1, 'rgba(40,20,80,0)']], k);
+  // Ringe: Abstand nimmt zum Kern hin ab (wie ein Trichter, der steiler wird)
+  for (let j = 1; j <= 6; j++) {
+    const q = j / 6,
+      r = C + (F - C) * q * q;
+    gxRing(X, Y, r, r, SLING_VIOLET, (0.32 - q * 0.22) * k);
+  }
+  // Spiralarme: vom Rand zum Kern hineingedreht
+  for (let arm = 0; arm < 6; arm++) {
+    let px = 0,
+      py = 0;
+    for (let j = 0; j <= 8; j++) {
+      const q = 1 - j / 8,
+        r = C + (F - C) * q * q,
+        a = rot + (arm / 6) * TAU + (1 - q) * 2.2,
+        nx = X + Math.cos(a) * r,
+        ny = Y + Math.sin(a) * r;
+      if (j) gxLine(px, py, nx, ny, 1, SLING_VIOLET, (0.08 + (1 - q) * 0.2) * k);
+      px = nx;
+      py = ny;
+    }
+  }
+}
+
+/** Kern: schwarze Scheibe, Akkretionsring, roter Zackenrand (Gefahr im Signal-System), Glut nur in "Modern". */
+function slingCore(x, y, rot, k) {
+  const X = lx(x),
+    Y = lx(y),
+    C = lx(SLING.core);
+  gxGlow(X, Y, C + 8, SLING_EMBER, (0.14 + 0.06 * Math.sin(tt * 5)) * k); // schwach, sonst überstrahlt die Glut das Schwarz
+  gxRing(X, Y, C + 3, C + 3, '#c8b0ff', 0.6 * k);
+  gxCircle(X, Y, C, '#06030c', 0.97 * k);
+  for (let j = 0; j < 12; j++) {
+    const a = (j / 12) * TAU - rot * 1.5,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    gxLine(X + c * (C + 5), Y + s * (C + 5), X + c * (C + 10), Y + s * (C + 10), 1, BONUS_WARN, 0.75 * k);
+  }
+}
+
+/** Umlaufbahn (goldener Doppelring) mit Pfeilspitzen in Drehrichtung; col = Farbe der Pfeile, dir = Richtung. */
+function slingOrbit(x, y, k, arrows) {
+  const X = lx(x),
+    Y = lx(y),
+    O = lx(SLING.orbit);
+  gxGlow(X, Y, O + 6, BONUS_GOLD, 0.08 * k);
+  gxRing(X, Y, O, O, BONUS_GOLD, 0.8 * k);
+  gxRing(X, Y, O + 0.5, O + 0.5, BONUS_GOLD, 0.5 * k); // doppelt, damit die Bahn als feste Linie liest
+  gxRing(X, Y, O - 2, O - 2, BONUS_GOLD, 0.18 * k);
+  // Pfeilspitzen wandern auf der Bahn: zeigen, wie herum man mitgerissen wird
+  for (const [dir, col, ph] of arrows)
+    for (let j = 0; j < 4; j++) {
+      const a = ((j / 4) * TAU + tt * 1.6 * dir + ph) % TAU,
+        cx = X + Math.cos(a) * O,
+        cy = Y + Math.sin(a) * O,
+        tx = -Math.sin(a) * dir,
+        ty = Math.cos(a) * dir,
+        nx = Math.cos(a),
+        ny = Math.sin(a);
+      gxLine(cx + tx * 2, cy + ty * 2, cx - tx * 2 + nx * 3, cy - ty * 2 + ny * 3, 1, col, 0.8 * k);
+      gxLine(cx + tx * 2, cy + ty * 2, cx - tx * 2 - nx * 3, cy - ty * 2 - ny * 3, 1, col, 0.8 * k);
+    }
+}
+
+/** Sternsplitter auf der Bahn bei Winkel a; gold, zu zweit gegenläufig heller. */
+function slingStar(x, y, a, k, col = BONUS_GOLD) {
+  const sx = snap(lx(x + Math.cos(a) * SLING.orbit)),
+    sy = snap(lx(y + Math.sin(a) * SLING.orbit)),
+    tw = (Math.sin(tt * 7 + a * 3) + 1) / 2; // funkeln
+  gxRect(sx - 2, sy, 5, 1, '#fff6d0', k);
+  gxRect(sx, sy - 2, 1, 5, '#fff6d0', k);
+  gxRect(sx - 1, sy - 1, 3, 3, col, 0.8 * k);
+  gxGlow(sx, sy, 7, col, (0.35 + tw * 0.3) * k);
+}
+
+/** Zielvorschau eines kreisenden Piloten: gepunktete Linie in seiner Farbe, hell auf ein Ziel, dazu Lichtkranz dort. */
+function slingAimLine(bo, p, o, w) {
+  const st = [Math.cos(o.a), Math.sin(o.a)], // so, als würde er jetzt nach außen lenken
+    d = slingFlingDir(o.a, o.dir, st),
+    target = slingAimWell(bo, p.x, p.y, d[0], d[1], w.id),
+    col = bonusPilotCol(G.n > 1 ? p.i : 0),
+    len = SLING.flingV * SLING.flingT * SLING.aim;
+  for (let j = 2; j <= 14; j++) {
+    const q = j / 14;
+    gxRect(snap(lx(p.x + d[0] * len * q)) - 1, snap(lx(p.y + d[1] * len * q)) - 1, 2, 2, col, (target ? 1 : 0.6) * (1 - q * 0.5));
+  }
+  if (target) {
+    const T = lx(SLING.orbit) + 3 + (((tt * 8) | 0) % 2);
+    gxRing(lx(target.x), lx(target.y), T, T, col, 0.6);
+  }
+}
+
+/* ---------- Das Minispiel ---------- */
 
 BONUS_GAMES.sling = {
   name: 'Schleuderbahn',
   fire: false,
+  dur: SLING.dur,
+  // Medaillen (v0.6.30): Messbot (tools/balance.mjs bonus sling, 12 Läufe) Ø 66 % solo (56–73 %), 69 % zu zweit
+  // (57–87 %), beide im Mittel Silber; Gold nur mit vielen Sprüngen
+  medal: [0.3, 0.55, 0.78],
   tilt: 0.55,
-  demo: two => bonusDemoSimple(two, { k: 'item', together: true }), // Stern holen, Kern meiden
+  /** Mode-7-Kamera: zoomt heran, solange jemand kreist, und rollt mit dessen Drehrichtung (Trichter-Gefühl). */
+  cam(bo) {
+    return { rot: bo.camR || 0, zoom: 1 + (bo.camZ || 0) * 0.2 };
+  },
+  /** Vorführbild: einrasten, kreisen, Splitter holen, zur nächsten Bahn schleudern; zu zweit gegenläufig. */
+  demo(two) {
+    const [A, B] = SLING_DEMO,
+      y0 = H - 110,
+      O = SLING.orbit,
+      star = (w, a, at, who) => ({ x: w.x + Math.cos(a) * O, y: w.y + Math.sin(a) * O, r: 10, at, k: 'item', who });
+    if (!two) {
+      // Rein von unten auf A, einmal halb herum gegen den Uhrzeigersinn, Abwurf oben nach rechts hinüber zu B
+      const arc = slingArc(A, Math.PI / 2, -Math.PI / 2 - 0.3, 8),
+        b0 = Math.atan2(A.y - O - B.y, A.x - B.x) - 0.1,
+        arcB = slingArc(B, Math.PI - 0.5, Math.PI + 0.5, 3);
+      return {
+        paths: [[[W / 2, y0], ...arc, ...arcB]],
+        good: [star(A, Math.PI * 0.95, 0.38), star(A, -Math.PI * 0.6, 0.6), { x: B.x - O, y: B.y, r: 22, at: 0.86, k: 'mark' }],
+        bad: []
+      };
+    }
+    // Zu zweit: beide von unten auf A, Wolf links herum, Rabe rechts herum, sie kreuzen sich oben
+    return {
+      paths: [slingArc(A, Math.PI / 2 + 0.3, -Math.PI / 2 - 0.6, 9), slingArc(A, Math.PI / 2 - 0.3, -Math.PI / 2 + 0.6, 9)].map((arc, i) => [
+        [A.x + (i ? 70 : -70), y0],
+        ...arc
+      ]),
+      good: [star(A, Math.PI, 0.5), star(A, 0, 0.5), star(A, -Math.PI / 2, 0.92)],
+      bad: []
+    };
+  },
   start(bo) {
-    bo.wellT = 0.5;
+    bo.wellT = 0.2; // erster Brunnen gleich nach dem Vorführbild
+    bo.wid = 0;
+    bo.side = Math.random() < 0.5 ? 1 : -1;
+    bo.spawn = 3;
+    bo.orb = [0, 0];
+    bo.fl = [0, 0];
+    bo.camR = 0;
+    bo.camZ = 0;
+  },
+  /**
+   * Bewegt Schiff p selbst (aus bonusStun in js/bonus.js, vor der normalen Steuerung): auf der Bahn kreisend, im
+   * Schleuderflug mit abklingendem Schwung. Gibt true zurück, wenn die normale Steuerung aussetzen soll.
+   */
+  hold(bo, p, dt, c) {
+    const st = slingStick(p, c),
+      o = bo.orb[p.i],
+      fl = bo.fl[p.i];
+    if (o) {
+      const w = slingWell(bo, o.w);
+      if (!w) {
+        bo.orb[p.i] = 0;
+        return false;
+      }
+      const nx = Math.cos(o.a),
+        ny = Math.sin(o.a),
+        out = st[0] * nx + st[1] * ny, // Stick nach außen
+        along = (-st[0] * ny + st[1] * nx) * o.dir; // Stick in Drehrichtung
+      if (out > SLING.release) {
+        slingRelease(bo, p, slingFlingDir(o.a, o.dir, st));
+        return true;
+      }
+      o.a += (o.dir * SLING.orbV * (1 + SLING.orbK * along) * dt) / SLING.orbit;
+      p.x = w.x + Math.cos(o.a) * SLING.orbit;
+      p.y = w.y + Math.sin(o.a) * SLING.orbit;
+      p.dx += (-Math.sin(o.a) * o.dir - p.dx) * Math.min(1, dt * 12); // Schräglage in Flugrichtung
+      // Die Bahn trägt das Schiff aus dem Bild: dann wirft sie es tangential ab
+      if (p.x < 14 || p.x > W - 14 || p.y < 64 || p.y > H - 24) {
+        slingRelease(bo, p, slingFlingDir(o.a, o.dir, [0, 0]));
+        p.x = clamp(p.x, 14, W - 14);
+        p.y = clamp(p.y, 64, H - 24);
+      }
+      return true;
+    }
+    if (fl) {
+      const k = fl.t / SLING.flingT, // Schwung klingt ab, der Stick lenkt halb mit
+        sp = 190 + p.speed * 40;
+      p.x = clamp(p.x + (fl.vx * k + st[0] * sp * 0.5) * dt, 14, W - 14);
+      p.y = clamp(p.y + (fl.vy * k + st[1] * sp * 0.5) * dt, 64, H - 24);
+      p.dx += (Math.sign(fl.vx) * k - p.dx) * Math.min(1, dt * 12);
+      fl.t -= dt;
+      if (fl.t <= 0) bo.fl[p.i] = 0;
+      return true;
+    }
+    return false;
   },
   update(bo, dt) {
     const prog = bonusProgress(bo);
+    // Neue Brunnen und Brocken
     bo.wellT -= dt;
     if (bonusSpawning(bo) && bo.wellT <= 0) {
-      bo.wellT = 3.4 - prog * 0.8;
-      const stars = [];
-      for (let j = 0; j < SLING_STARS; j++) stars.push({ a: (j / SLING_STARS) * TAU, r: R(60, 100) });
-      bo.it.push({ k: 'well', x: R(180, W - 180), y: -80, vy: 60 + prog * 25, spin: pick([-1, 1]) * R(1, 1.5), stars });
-      bo.max += SLING_STARS * (SLING_VAL + (G.n > 1 ? 2 : 0));
+      bo.wellT = SLING.gap - prog * SLING.gapEnd;
+      slingNewWell(bo, prog);
     }
-    // Brocken aus der Tiefe
     bo.spawn -= dt;
     if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = 1.6 - prog * 0.5;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.4 ? pick(live) : null;
-      bo.it.push({
-        k: 'rock',
-        x: aim ? aim.x + R(-40, 40) : R(40, W - 40),
-        y: aim ? clamp(aim.y + R(-40, 40), 140, H - 40) : R(160, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (1.8 - prog * 0.35),
-        size: R(28, 40)
-      });
+      bo.spawn = SLING.rock - prog * 0.5;
+      slingNewRock(bo, prog);
     }
+    // Brocken: schlagen ein, wer darunter ist (auch auf der Bahn), trudelt und fällt aus der Bahn
     for (const o of bo.it) {
-      if (o.k == 'rock') {
-        o.z -= o.v * dt;
-        if (o.z <= 0) {
-          o.dead = 1;
-          explode(o.x, o.y, 10, '#c8b0ff');
-          for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
+      if (o.k != 'rock') continue;
+      o.z -= o.v * dt;
+      if (o.z > 0) continue;
+      o.dead = 1;
+      explode(o.x, o.y, 10, '#c8b0ff');
+      for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
+    }
+    // Brunnen: sinken, drehen ihre Splitter langsam, ziehen freie Schiffe zur Bahn
+    for (const w of bo.it) {
+      if (w.k != 'well') continue;
+      w.y += w.vy * dt;
+      w.rot += w.spin * dt * 0.5;
+      for (const p of G.players) {
+        if (!alive(p) || p.stun > 0 || bo.orb[p.i]) continue;
+        const dx = w.x - p.x,
+          dy = w.y - p.y,
+          d = Math.hypot(dx, dy) || 1,
+          fl = bo.fl[p.i];
+        // Direkt in den Kern geflogen
+        if (d < SLING.core + 9) {
+          bonusHit(p);
+          continue;
         }
+        if (d > SLING.field) continue;
+        // Auf der Bahn: einrasten (nicht gleich wieder auf der eigenen, von der man gerade abgeworfen wurde)
+        const fresh = fl && fl.from == w.id && fl.t > SLING.flingT - SLING.regrab;
+        if (Math.abs(d - SLING.orbit) < SLING.catchW && !fresh) {
+          const c = IN[p.i],
+            st = slingStick(p, c),
+            vx = fl ? fl.vx : st[0] * 200,
+            vy = (fl ? fl.vy : st[1] * 200) - w.vy; // Bewegung gegenüber dem sinkenden Brunnen
+          slingCatch(bo, p, w, vx, vy);
+          continue;
+        }
+        // Außerhalb der Bahn zieht der Sog sanft zur Bahn hin (nie in den Kern)
+        if (d > SLING.orbit && !fl) {
+          const f = SLING.pull * (1 - (d - SLING.orbit) / (SLING.field - SLING.orbit));
+          p.x = clamp(p.x + (dx / d) * f * dt, 14, W - 14);
+          p.y = clamp(p.y + (dy / d) * f * dt, 64, H - 24);
+        }
+      }
+      if (w.y > H + SLING.field) w.dead = 1;
+    }
+    // Kreisende Schiffe: Splitter einsammeln, wer getroffen wurde, fällt aus der Bahn
+    let circling = 0,
+      roll = 0;
+    for (const p of G.players) {
+      const o = bo.orb[p.i];
+      if (!o) continue;
+      const w = slingWell(bo, o.w);
+      if (!w || p.stun > 0 || !alive(p)) {
+        bo.orb[p.i] = 0;
         continue;
       }
-      o.y += o.vy * dt;
-      const inField = [];
-      for (const p of G.players) {
-        if (!alive(p) || p.stun > 0) continue;
-        const dx = o.x - p.x,
-          dy = o.y - p.y,
-          d = Math.hypot(dx, dy) || 1;
-        if (d > SLING_FIELD) continue;
-        inField.push(p);
-        // Zug zum Brunnen, dazu etwas Schwung quer (so schleudert es die Schiffe um den Kern)
-        const f = SLING_PULL * (1 - d / SLING_FIELD);
-        p.x = clamp(p.x + ((dx / d) * f + (-dy / d) * o.spin * f * 0.8) * dt, 14, W - 14);
-        p.y = clamp(p.y + ((dy / d) * f + (dx / d) * o.spin * f * 0.8) * dt, 64, H - 24);
-        if (d < SLING_CORE + 9) bonusHit(p);
-      }
-      for (const s of o.stars) {
+      circling++;
+      roll += o.dir;
+      const mate = G.players.find(q => q != p && bo.orb[q.i] && bo.orb[q.i].w == w.id && bo.orb[q.i].dir != o.dir), // gegenläufig
+        val = SLING.val + (mate ? SLING.duo : 0);
+      for (const s of w.stars) {
         if (s.got) continue;
-        s.a += o.spin * dt;
-        const sx = o.x + Math.cos(s.a) * s.r,
-          sy = o.y + Math.sin(s.a) * s.r;
-        const p = inField.find(q => Math.hypot(q.x - sx, q.y - sy) < 24);
-        if (!p) continue;
+        let da = Math.abs(((o.a - s.a - w.rot) % TAU) + TAU) % TAU;
+        if (da > Math.PI) da = TAU - da;
+        if (da > SLING.starA) continue;
         s.got = 1;
-        bonusGain(SLING_VAL + (inField.length == 2 ? 2 : 0), sx, sy - 16, inField.length == 2 ? '#ffd25e' : '#ffe9a8');
+        bonusGain(val, p.x, p.y - 16, mate ? '#fff2a0' : '#ffe9a8');
         sfx('coin');
       }
-      if (o.y > H + SLING_FIELD) o.dead = 1;
     }
+    // Kamera weich nachführen (geht im Zustand an den Gast)
+    const live = Math.max(1, G.players.filter(alive).length);
+    bo.camZ += (circling / live - bo.camZ) * Math.min(1, dt * 2);
+    bo.camR += ((roll / live) * 0.07 - bo.camR) * Math.min(1, dt * 1.5);
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
+    // Brocken aus der Tiefe: Schatten und Fallfaden hinten, Bild vorne, sobald er nah ist
     for (const o of bo.it) {
-      if (o.k == 'rock') {
-        const near = 1 - o.z / BONUS_Z;
-        if (!front) gxCircle(lx(o.x), lx(o.y), (o.size / 2) * (0.5 + 0.5 * near) * 0.85, '#000000', 0.15 + near * 0.35);
-        if (front == o.z < 25) bonusImg((SP.rockV || SP.rockB).img, o.x, o.y, o.z, o.size);
+      if (o.k != 'rock') continue;
+      const near = 1 - o.z / BONUS_Z;
+      if (!front) {
+        bonusShadow(o.x, o.y, o.size * 0.8, near);
+        bonusThread(o.x, o.y, o.z, BONUS_WARN);
+      }
+      if (front == o.z < 25) bonusImg((SP.rockV || SP.rockB).img, o.x, o.y, o.z, o.size);
+    }
+    if (front) return;
+    // Vorführbild: zwei feste Brunnen, solange der Geist fliegt
+    const u = bonusDemoU(bo);
+    if (u >= 0) {
+      const fade = Math.min(1, (bo.t - BONUS_DEMO.from) * 4, (BONUS_DEMO.to - bo.t) * 4) * 0.8,
+        two = G.n > 1;
+      for (const w of SLING_DEMO) {
+        slingFunnel(w.x, w.y, tt * 0.5, fade);
+        slingOrbit(w.x, w.y, fade, two && w == SLING_DEMO[0] ? [[1, bonusPilotCol(1), 0], [-1, bonusPilotCol(0), 0.4]] : [[-1, BONUS_GOLD, 0]]);
+        slingCore(w.x, w.y, tt * 0.5, fade);
+      }
+    }
+    for (const w of bo.it) {
+      if (w.k != 'well') continue;
+      // Kommt gleich von oben: Pfeil am Rand
+      if (w.y < -10) {
+        bonusEdgeArrow(w.x, clamp(1 + (w.y + 10) / (SLING.orbit + 20), 0, 1));
         continue;
       }
-      if (front) continue;
-      const x = lx(o.x),
-        y = lx(o.y);
-      // Feld, Akkretionsring, glühender Kern
-      gxRadial(x, y, lx(SLING_FIELD), [[0, 'rgba(40,20,80,0.45)'], [1, 'rgba(40,20,80,0)']], 0.9);
-      gxRing(x, y, lx(SLING_CORE) + 6, lx(SLING_CORE) + 3, '#c8b0ff', 0.6);
-      gxCircle(x, y, lx(SLING_CORE), '#08040f', 0.95);
-      gxGlow(x, y, 20, '#ffd25e', 0.35 + 0.15 * Math.sin(tt * 5));
-      for (const s of o.stars) {
-        if (s.got) continue;
-        const sx = lx(o.x + Math.cos(s.a) * s.r),
-          sy = lx(o.y + Math.sin(s.a) * s.r);
-        gxRect(snap(sx) - 1, snap(sy), 3, 1, '#ffe9a8');
-        gxRect(snap(sx), snap(sy) - 1, 1, 3, '#ffe9a8');
-        gxGlow(sx, sy, 6, '#ffd25e', 0.5);
-      }
+      slingFunnel(w.x, w.y, w.rot, 1);
+      // Pfeile in Drehrichtung: gold, solange niemand kreist, sonst je Pilot in seiner Farbe
+      const riders = G.players.filter(p => bo.orb[p.i] && bo.orb[p.i].w == w.id),
+        arrows = riders.length ? riders.map(p => [bo.orb[p.i].dir, bonusPilotCol(G.n > 1 ? p.i : 0), p.i * 0.4]) : [[w.spin, BONUS_GOLD, 0]];
+      slingOrbit(w.x, w.y, 1, arrows);
+      const duo = riders.length == 2 && bo.orb[riders[0].i].dir != bo.orb[riders[1].i].dir;
+      for (const s of w.stars) if (!s.got) slingStar(w.x, w.y, s.a + w.rot, 1, duo ? '#fff2a0' : BONUS_GOLD);
+      slingCore(w.x, w.y, w.rot, 1);
+      for (const p of riders) slingAimLine(bo, p, bo.orb[p.i], w);
+    }
+    // Schleuderflug: kurze Lichtspur hinter dem Schiff
+    for (const p of G.players) {
+      const fl = bo.fl[p.i];
+      if (!fl || !alive(p)) continue;
+      const k = fl.t / SLING.flingT,
+        col = bonusPilotCol(G.n > 1 ? p.i : 0);
+      gxLine(lx(p.x), lx(p.y), lx(p.x - fl.vx * 0.08 * k), lx(p.y - fl.vy * 0.08 * k), 2, col, 0.6 * k);
+      gxGlow(lx(p.x), lx(p.y), 10, col, 0.4 * k);
     }
   }
 };

@@ -19,7 +19,8 @@
      "Schattenpeilung"); hier bleiben seine Optik (drawMirageExtras), die Boss-Bühne und die Peilstrahlen.
    - Koop-Manöver im Flug (FLY_MECH.holo): Kreuzpeilung entlarvt Trugbilder und Spiegelschiffe, im Spiegelsaal
      bricht spiegelbildliches Fliegen den Spiegel (allein: genau auf der Spiegelachse fliegen)
-   - Bonus-Etappe Datenstrom (BONUS_GAMES.stream): echte Datenpakete werfen Schatten, Fälschungen nicht
+   - Bonus-Etappe Datenstrom (BONUS_GAMES.stream, ab v0.6.29 Datenautobahn): echte Paketzüge werfen Schatten mit
+     Landemarke, Fälschungen zerfallen kurz vor der Ankunft, Prüfsumme als Leitung zwischen den Schiffen
    Anbindung über SEC_EXT (js/sector.js), BOSS_EXT (js/boss.js), TER_PARTS (js/terrain.js), BOSS_SHOW/MINI_SHOW
    (js/bossshow.js), COOP_MINI (js/coop.js) und FLY_MECH (js/coopfly.js); deshalb wird diese Datei nach
    js/coopfly.js geladen. Sprites, Hintergründe und Musik: js/holoart.js, js/backgrounds.js, js/audio.js.
@@ -943,71 +944,306 @@ function holoAura(b, x, y, s) {
   }
 }
 
-/* ---------- Bonus-Etappe Datenstrom ---------- */
+/* ---------- Bonus-Etappe Datenstrom (ab v0.6.29 "Datenautobahn") ----------
+   Datenpakete fliegen aus der Tiefe auf eine Datenautobahn mit fünf Fahrspuren. Echte Pakete kommen als kurze
+   Paketzüge auf einer Spur und werfen einen großen, kräftigen Schatten mit Landemarke (Signal-System, js/bonus.js);
+   Fälschungen werfen keinen Schatten, flimmern und zerfallen kurz vor der Ankunft sichtbar: Erst dann zeigt ein
+   roter Zackenschatten, wo ihre Splitter einschlagen (Treffer = trudeln).
+   Prüfsumme: Zwischen den Schiffen liegt eine Leitung aus zwei Hälften. Jedes gefangene Paket in der eigenen Farbe
+   füllt die eigene Hälfte für STREAM.hold Sekunden; sind beide voll, schließt sich die Prüfsumme (Zuschlag). Zu zweit
+   tragen die Paketzüge abwechselnd die Pilotenfarben, allein füllt man die Leitung mit zwei eigenen Paketen.
+   Mode 7: Die Kamera rollt beim Spurwechsel mit (cam). Ohne Waffen. */
+
+/** Werte des Datenstroms (Balance hier, Messung mit node tools/balance.mjs bonus stream). */
+const STREAM = {
+  dur: 50, // Dauer der Etappe (s)
+  lanes: [160, 320, 480, 640, 800], // Mitten der fünf Fahrspuren (logisches x)
+  fly: [2.4, 1.9], // Flugzeit eines Pakets aus der Tiefe am Anfang / am Ende (s)
+  train: [3, 4], // Pakete je Zug (min, max)
+  pause: [1.1, 0.8], // Pause zwischen dem letzten Paket eines Zugs und dem ersten des nächsten (s, Spurwechsel)
+  step: 0.42, // zeitlicher Abstand der Pakete in einem Zug (s)
+  dy: 62, // Abstand der Pakete eines Zugs auf der Spur (logische Pixel, der Zug läuft nach oben)
+  reach: 200, // Spuren höchstens so weit seitlich vom Piloten; mit 100 nach vorn bleibt das erste Paket unter
+  //             Tempo 190 × (kürzeste Flugzeit − 0,6 s) ≈ 247 logische Pixel (Regel: Ziele erreichbar)
+  fakeT: [1.1, 0.6], // Abstand zwischen zwei Fälschungen am Anfang / am Ende (s)
+  aim: 0.4, // Anteil der Fälschungen, die auf einen Piloten zielen
+  cut: 0.35, // Anteil der Fälschungen, die neben die Spur eines kommenden Zugs fallen (zwischen zwei Paketen)
+  decay: 0.74, // ab dieser Nähe (0 bis 1) zerfällt eine Fälschung sichtbar und zeigt ihren Zackenschatten
+  catchR: 32, // Fangradius eines echten Pakets
+  fakeR: 28, // Trefferradius der zerfallenden Fälschung
+  clear: 70, // Fälschung landet nie so nah an einem echten Paket, das ungefähr gleichzeitig ankommt
+  val: 6, // Credits je echtem Paket
+  chk: 10, // Zuschlag je geschlossener Prüfsumme (zwei Pakete)
+  hold: 3.2, // so lange bleibt eine gefüllte Hälfte der Leitung voll (s)
+  roll: 0.09 // stärkste Rollbewegung der Kamera beim Spurwechsel (Bogenmaß)
+};
+/** Linear zwischen Anfangs- und Endwert eines Paars [a, b] nach Fortschritt k (0 bis 1). */
+const streamLerp = (ab, k) => ab[0] + (ab[1] - ab[0]) * k;
+/** Rollen der Kamera: nur Optik, je Rechner geglättet (nicht im Schnappschuss). */
+const STREAM_CAM = { x: null, roll: 0, t: 0 };
 
 /**
- * Datenpakete fliegen durch einen Tunnel aus der Tiefe heran. Echte Pakete werfen einen Schatten auf die Ebene
- * und bringen Credits; Fälschungen (ohne Schatten, flimmernd) lassen trudeln. Zu zweit: Fängt der Partner kurz
- * danach auch ein echtes Paket, zählt jedes mehr (Prüfsumme). Ohne Waffen.
+ * Neuer Paketzug für Pilot who (-1 = allein, gold): auf der Spur nahe dem Piloten oder einer Nachbarspur, das erste
+ * Paket in Reichweite, die weiteren laufen die Spur hinauf. Gestaffelt über z > BONUS_Z (erscheinen nacheinander).
  */
-const STREAM_VAL = 6, // Credits je echtem Paket
-  STREAM_PAIR = 1.2, // Zeitfenster der Prüfsumme (s)
-  STREAM_BONUS = 3, // Zuschlag je Paket mit Prüfsumme
-  STREAM_R = 30; // Fangradius auf der Ebene
+function streamTrain(bo, v, who) {
+  const live = G.players.filter(alive),
+    me = Math.max(0, who),
+    tail = bo.tail[me],
+    // Ausgangspunkt: Ende des letzten Zugs dieses Piloten, wenn der noch läuft (dort ist er gleich), sonst das Schiff
+    p = tail && tail.t > bo.t ? tail : (who >= 0 ? G.players[who] : null) || pick(live) || { x: W / 2, y: H - 110 },
+    // Spuren in Reichweite, nicht die gleiche wie der letzte Zug dieses Piloten (Abwechslung)
+    near = STREAM.lanes.map((x, i) => i).filter(i => Math.abs(STREAM.lanes[i] - p.x) < STREAM.reach && i != bo.lastLane[me]),
+    lane = near.length ? pick(near) : STREAM.lanes.reduce((b, x, i) => (Math.abs(x - p.x) < Math.abs(STREAM.lanes[b] - p.x) ? i : b), 0),
+    n = Math.round(R(STREAM.train[0], STREAM.train[1] + 0.49)),
+    x = STREAM.lanes[lane],
+    // Erstes Paket etwas vor dem Piloten, der Zug läuft von dort die Spur hinauf (braucht Platz nach oben)
+    y0 = clamp(p.y - R(30, 100), 150 + (n - 1) * STREAM.dy, H - 50);
+  bo.lastLane[me] = lane;
+  // Wo und wann der Zug endet (Etappenzeit der Ankunft des letzten Pakets), Grundlage für den nächsten Zug
+  bo.tail[me] = { x, y: y0 - (n - 1) * STREAM.dy, t: bo.t + BONUS_Z / v + (n - 1) * STREAM.step };
+  for (let j = 0; j < n; j++) {
+    bo.it.push({ k: 'real', x, y: y0 - j * STREAM.dy, z: BONUS_Z + v * STREAM.step * j, v, a: R(0, TAU), who, ln: lane });
+    bo.max += STREAM.val + STREAM.chk / 2; // jedes Paket ist eine halbe Prüfsumme wert
+  }
+  bonusCue(true);
+  return n;
+}
+
+/**
+ * Neue Fälschung: oft auf einen Piloten gezielt, aber nie auf ein echtes Paket, das ungefähr gleichzeitig ankommt
+ * (sonst müsste man zwischen Fang und Treffer wählen). Findet sich in sechs Versuchen kein Platz, fällt sie aus.
+ */
+function streamFake(bo, v) {
+  const live = G.players.filter(alive),
+    tLand = BONUS_Z / v;
+  for (let k = 0; k < 6; k++) {
+    const roll = Math.random(),
+      aim = live.length && roll < STREAM.aim ? pick(live) : null,
+      // Neben die Spur eines kommenden Zugs: zwingt zum genauen Fliegen zwischen zwei Paketen
+      lane = roll >= STREAM.aim && roll < STREAM.aim + STREAM.cut ? pick(bo.it.filter(o => o.k == 'real')) : null,
+      side = Math.random() < 0.5 ? -1 : 1,
+      x = aim ? clamp(aim.x + R(-40, 40), 60, W - 60) : lane ? lane.x + side * R(36, 50) : pick(STREAM.lanes) + R(-30, 30),
+      y = aim ? clamp(aim.y + R(-40, 30), 150, H - 40) : lane ? lane.y + R(-30, 30) : R(170, H - 40),
+      blocked = bo.it.some(o => o.k == 'real' && Math.abs(o.z / o.v - tLand) < 0.8 && Math.hypot(o.x - x, o.y - y) < STREAM.clear);
+    if (blocked) continue;
+    bo.it.push({ k: 'fake', x, y, z: BONUS_Z, v, a: R(0, TAU) });
+    return;
+  }
+}
+
+/** Ein echtes Paket wurde von Pilot p gefangen: Credits, Leitung füllen, Prüfsumme schließen. */
+function streamCatch(bo, o, p) {
+  bonusGain(STREAM.val, o.x, o.y - 16, o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD);
+  sfx('coin');
+  pfxNet('holoPop', o.x, o.y, 0.35);
+  const two = G.n > 1;
+  if (two) {
+    if (o.who != p.i) return; // Paket des Partners: nur Credits, die Leitung bleibt, wie sie ist
+    bo.ln[p.i] = STREAM.hold;
+  } else if (bo.ln[0] > 0) bo.ln[1] = STREAM.hold;
+  else bo.ln[0] = STREAM.hold;
+  if (bo.ln[0] > 0 && bo.ln[1] > 0) {
+    // Prüfsumme geschlossen: Zuschlag in der Mitte der Leitung, Leitung leert sich mit einem Lichtstoß
+    const ends = streamEnds(),
+      mx = (ends[0].x + ends[1].x) / 2,
+      my = (ends[0].y + ends[1].y) / 2;
+    bonusGain(STREAM.chk, mx, my - 26, '#ffffff');
+    sfx('glow');
+    pfxNet('holoPop', mx, my, 0.8);
+    bo.ln = [0, 0];
+    bo.fl = 0.6;
+  }
+}
+
+/**
+ * Enden der Leitung in logischen Koordinaten: zu zweit die beiden Schiffe, allein zwei kurze Stummel links und rechts
+ * vom eigenen Schiff (dann wirkt die Leitung wie ein Joch, das sich mit zwei Paketen füllt).
+ */
+function streamEnds() {
+  const a = G.players[0],
+    b = G.n > 1 ? G.players[1] : null;
+  if (b && alive(a) && alive(b)) return [{ x: a.x, y: a.y + 6 }, { x: b.x, y: b.y + 6 }];
+  const p = alive(a) ? a : b || a;
+  return [{ x: p.x - 30, y: p.y + 14 }, { x: p.x + 30, y: p.y + 14 }];
+}
+
+/**
+ * Zeichnet die Leitung der Prüfsumme (vorne, über den Schiffen): Grundlinie schwach, jede gefüllte Hälfte leuchtet
+ * von ihrem Ende zur Mitte in der Farbe ihres Piloten und wird kürzer, je näher ihr Ablauf rückt. Beim Schließen
+ * läuft ein weißer Lichtstoß über die ganze Leitung. Keine Kästen: nur Linien und Punkte.
+ */
+function streamDrawLink(bo, ends = streamEnds(), fill = bo.ln, flash = bo.fl || 0) {
+  const [A, B] = ends,
+    two = G.n > 1,
+    col = i => (two ? bonusPilotCol(i) : BONUS_GOLD),
+    ax = lx(A.x),
+    ay = lx(A.y),
+    bx = lx(B.x),
+    by = lx(B.y),
+    mx = (ax + bx) / 2,
+    my = (ay + by) / 2;
+  gxLine(ax, ay, bx, by, 1, '#78fff0', two ? 0.18 : 0.3);
+  // Datenpunkte laufen über die leere Leitung zur Mitte (zeigt, dass beide Hälften zusammengehören)
+  for (let j = 0; j < 4; j++) {
+    const k = (tt * 0.8 + j / 4) % 1;
+    gxRect(snap(ax + (mx - ax) * k), snap(ay + (my - ay) * k), 1, 1, col(0), 0.35);
+    gxRect(snap(bx + (mx - bx) * k), snap(by + (my - by) * k), 1, 1, col(1), 0.35);
+  }
+  [[ax, ay], [bx, by]].forEach(([ex, ey], i) => {
+    const f = clamp(fill[i] / STREAM.hold, 0, 1);
+    if (f > 0) {
+      const tx = ex + (mx - ex) * f,
+        ty = ey + (my - ey) * f;
+      gxLine(ex, ey, tx, ty, 2, col(i), 0.9);
+      gxGlow(tx, ty, 6, col(i), 0.5);
+    }
+    gxCircle(ex, ey, 1.5, col(i), f > 0 ? 1 : 0.5); // Anschluss am Schiff
+  });
+  // Mitte: kleine Raute, die beim Schließen weiß aufblitzt
+  const m = flash > 0 ? 1 : 0.5;
+  for (let j = 0; j < 3; j++) gxRect(snap(mx) - j, snap(my) - 2 + j, 1 + j * 2, 1, flash > 0 ? '#ffffff' : '#78fff0', m);
+  for (let j = 0; j < 2; j++) gxRect(snap(mx) - j, snap(my) + 2 - j, 1 + j * 2, 1, flash > 0 ? '#ffffff' : '#78fff0', m);
+  if (flash > 0) {
+    gxLine(ax, ay, bx, by, 2, '#ffffff', flash / 0.6);
+    gxGlow(mx, my, 14 + (0.6 - flash) * 30, '#ffffff', flash);
+  }
+}
+
+/**
+ * Fahrspuren der Datenautobahn auf der Spielebene: zwischen den Spuren feine Leitlinien mit Datenstrichen, die nach
+ * unten laufen (Fahrtwind), außen magentafarbene Randlinien. Oben schwächer, weil dort der Dunst der Tiefe liegt.
+ */
+function streamDrawLanes(bo) {
+  const scroll = (bo.t * 220) % 40,
+    top = 120;
+  for (let i = 0; i <= STREAM.lanes.length; i++) {
+    const outer = i == 0 || i == STREAM.lanes.length,
+      X = snap(lx(i == 0 ? STREAM.lanes[0] - 80 : STREAM.lanes[i - 1] + 80)),
+      col = outer ? '#ff5ad8' : '#78fff0';
+    gxRect(X, lx(top), 1, lx(H - top), col, outer ? 0.3 : 0.16); // durchgehende Leitlinie
+    for (let y = top - 40 + scroll; y < H; y += 40) {
+      const k = clamp((y - top) / (H - top), 0, 1);
+      if (y + 16 > top) gxRect(X, lx(Math.max(y, top)), 1, lx(16), outer ? '#ffffff' : col, (outer ? 0.35 : 0.55) * (0.3 + 0.7 * k));
+    }
+  }
+  // Spuren mit anfliegendem echtem Paket glimmen schwach in seiner Farbe (wohin der Zug kommt)
+  for (const o of bo.it) {
+    if (o.k != 'real' || o.z >= BONUS_Z) continue;
+    const near = 1 - o.z / BONUS_Z;
+    gxRect(lx(o.x - 70), lx(130), lx(140), lx(H - 130), o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD, 0.025 * near);
+  }
+}
 
 BONUS_GAMES.stream = {
   name: 'Datenstrom',
   fire: false,
-  tilt: 0.5,
-  demo: two => bonusDemoSimple(two, { k: 'mark', r: STREAM_R }), // echtes Paket (mit Schatten) fangen, Fälschung meiden
+  dur: STREAM.dur,
+  // Medaillen (v0.6.29): Messbot (tools/balance.mjs bonus stream) Ø 77 % solo und zu zweit (je 75–79 %) = Silber
+  medal: [0.45, 0.68, 0.86],
+  tilt: 0.55,
+  /** Mode-7-Kamera: rollt beim Spurwechsel in die Flugrichtung (Mittel der Schiffe, geglättet, nur Optik). */
+  cam(bo) {
+    const live = G.players.filter(alive),
+      x = live.length ? live.reduce((s, p) => s + p.x, 0) / live.length : W / 2,
+      dt = clamp(tt - STREAM_CAM.t, 0, 0.1);
+    if (STREAM_CAM.x == null || dt <= 0) STREAM_CAM.x = x;
+    const vx = dt > 0 ? (x - STREAM_CAM.x) / dt : 0,
+      target = clamp(-vx / 190, -1, 1) * STREAM.roll;
+    STREAM_CAM.roll += (target - STREAM_CAM.roll) * Math.min(1, dt * 4);
+    STREAM_CAM.x = x;
+    STREAM_CAM.t = tt;
+    return { rot: STREAM_CAM.roll, zoom: 1 + (bo.fl || 0) * 0.06 }; // Prüfsumme: kurzer Ruck nach vorn
+  },
+  /**
+   * Vorführbild: allein fliegt der Geist einen Paketzug die Spur hinauf und lässt die Fälschung mit Zackenschatten
+   * links liegen; zu zweit nimmt jeder Geist das Paket seiner Farbe, gleichzeitig (Prüfsumme).
+   */
+  demo(two) {
+    const y0 = H - 110,
+      fake = { x: STREAM.lanes[2], y: H - 200, r: STREAM.fakeR, at: 0.5, k: 'shadow' };
+    if (!two) {
+      const L = STREAM.lanes[3];
+      return {
+        paths: [[[W / 2, y0], [L, H - 190], [L, H - 252]]],
+        good: [
+          { x: L, y: H - 190, r: STREAM.catchR, at: 0.72, k: 'mark' },
+          { x: L, y: H - 252, r: STREAM.catchR, at: 1, k: 'mark' }
+        ],
+        bad: [fake]
+      };
+    }
+    return {
+      paths: [
+        [[W / 2 - 60, y0], [STREAM.lanes[1], H - 220]],
+        [[W / 2 + 60, y0], [STREAM.lanes[3], H - 220]]
+      ],
+      good: [
+        { x: STREAM.lanes[1], y: H - 220, r: STREAM.catchR, at: 1, k: 'mark', who: 0 },
+        { x: STREAM.lanes[3], y: H - 220, r: STREAM.catchR, at: 1, k: 'mark', who: 1 }
+      ],
+      bad: [fake]
+    };
+  },
   start(bo) {
-    bo.pkT = 0.4;
-    bo.last = [-9, -9]; // Zeit des letzten echten Pakets je Pilot (Prüfsumme)
+    bo.trT = 0.2; // erster Zug gleich nach dem Vorführbild
+    bo.tail = [null, null]; // Ende des letzten Zugs je Pilot (x, y, Ankunftszeit), nur beim Gastgeber gebraucht
+    bo.fkT = 1.2;
+    bo.turn = 0; // zu zweit: wessen Farbe der nächste Zug trägt
+    bo.lastLane = [-1, -1];
+    bo.ln = [0, 0]; // Restzeit der beiden Hälften der Leitung (Prüfsumme)
+    bo.fl = 0; // Lichtstoß beim Schließen der Prüfsumme
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
-    bo.pkT -= dt;
-    if (bonusSpawning(bo) && bo.pkT <= 0) {
-      bo.pkT = 0.75 - prog * 0.25;
-      // Pakete in Bahnen über dem Boden, manchmal gezielt auf einen Piloten
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.35 ? pick(live) : null,
-        fake = Math.random() < 0.3 + prog * 0.2;
-      bo.it.push({
-        k: fake ? 'fake' : 'real',
-        x: aim ? clamp(aim.x + R(-50, 50), 60, W - 60) : R(60, W - 60),
-        y: aim ? clamp(aim.y + R(-40, 40), 160, H - 40) : R(170, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (2.2 - prog * 0.5),
-        a: R(0, TAU)
-      });
-      if (!fake) bo.max += STREAM_VAL + (G.n > 1 ? STREAM_BONUS : 0);
+    const prog = bonusProgress(bo),
+      v = BONUS_Z / streamLerp(STREAM.fly, prog),
+      two = G.n > 1;
+    bo.fl = Math.max(0, bo.fl - dt);
+    bo.ln = bo.ln.map(h => Math.max(0, h - dt));
+    if (bonusSpawning(bo)) {
+      if ((bo.trT -= dt) <= 0) {
+        // Zu zweit kommen die Züge im Wechsel der Pilotenfarben, so lässt sich die Prüfsumme planen. Der nächste
+        // Zug folgt, wenn der letzte durch ist, plus Pause für den Spurwechsel (zu zweit hat jeder doppelt so lange)
+        let who = -1;
+        if (two) {
+          who = bo.turn;
+          bo.turn = 1 - bo.turn;
+          if (!alive(G.players[who])) who = 1 - who;
+        }
+        const n = streamTrain(bo, v, who);
+        bo.trT = ((n - 1) * STREAM.step + streamLerp(STREAM.pause, prog)) * (two ? 0.55 : 1);
+      }
+      if ((bo.fkT -= dt) <= 0) {
+        bo.fkT = streamLerp(STREAM.fakeT, prog);
+        streamFake(bo, v);
+      }
     }
     for (const o of bo.it) {
       o.z -= o.v * dt;
       o.a += dt * 3;
+      if (o.k == 'fake' && !o.cue && 1 - o.z / BONUS_Z > STREAM.decay) {
+        o.cue = 1; // Zerfall beginnt: Warnton, ab jetzt steht der Zackenschatten
+        bonusCue(false);
+      }
       if (o.z > 4) continue;
       o.dead = 1;
-      for (const p of G.players) {
-        if (!alive(p) || p.stun > 0 || Math.hypot(p.x - o.x, p.y - o.y) > STREAM_R) continue;
-        if (o.k == 'fake') {
-          bonusHit(p);
-          pfxNet('holoPop', o.x, o.y, 0.6);
-          break;
-        }
-        const mate = G.players[1 - p.i],
-          pair = G.n > 1 && mate && bo.t - bo.last[1 - p.i] < STREAM_PAIR;
-        bo.last[p.i] = bo.t;
-        bonusGain(STREAM_VAL + (pair ? STREAM_BONUS : 0), o.x, o.y - 18, pair ? '#78fff0' : '#ffe9a8');
-        sfx('coin');
-        break;
+      if (o.k == 'fake') {
+        // Die Splitter der Fälschung schlagen ein
+        pfxNet('holoPop', o.x, o.y, 0.6);
+        for (const p of G.players) if (alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < STREAM.fakeR) bonusHit(p);
+        continue;
       }
+      // Echtes Paket: wer in der Landemarke steht, fängt es (bei zwei Schiffen bevorzugt der Besitzer, sonst der Nächste)
+      const inside = G.players.filter(q => alive(q) && !(q.stun > 0) && Math.hypot(q.x - o.x, q.y - o.y) < STREAM.catchR);
+      if (!inside.length) continue;
+      const p = inside.find(q => q.i == o.who) || inside.sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+      streamCatch(bo, o, p);
     }
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
-    // Datentunnel: Rahmen laufen aus der Tiefe auf die Ebene zu
-    if (!front)
+    if (!front) {
+      // Datentunnel: Rahmen laufen aus der Tiefe auf die Ebene zu
       for (let i = 0; i < 6; i++) {
         const z = BONUS_Z * (1 - ((bo.t * 0.6 + i / 6) % 1)),
           a = bonusProj(40, 80, z),
@@ -1015,20 +1251,60 @@ BONUS_GAMES.stream = {
           k = 1 - z / BONUS_Z;
         gxRing(lx((a.x + c.x) / 2), lx((a.y + c.y) / 2), lx((c.x - a.x) / 2), lx((c.y - a.y) / 2), i % 2 ? '#ff5ad8' : '#78fff0', 0.08 + k * 0.2);
       }
-    for (const o of bo.it) {
-      const near = 1 - o.z / BONUS_Z;
-      if (!front && o.k == 'real') {
-        // Schatten auf der Ebene: wächst und wird dunkler, je näher das Paket kommt (nur echte!)
-        gxCircle(lx(o.x), lx(o.y), 4 + near * 9, '#000000', 0.15 + near * 0.4);
+      streamDrawLanes(bo);
+      // Signal-System: Kettenlinie je Paketzug, Fallfaden, kräftiger Schatten und Landemarke nur bei echten Paketen
+      const reals = bo.it.filter(o => o.k == 'real');
+      for (const ln of new Set(reals.map(o => o.ln))) bonusChainLine(reals.filter(o => o.ln == ln), '#78fff0', STREAM.dy * 1.5);
+      for (const o of bo.it) {
+        if (o.z >= BONUS_Z) continue; // noch nicht erschienen (gestaffelter Zug)
+        const near = 1 - o.z / BONUS_Z;
+        if (o.k == 'real') {
+          const col = o.who >= 0 ? bonusPilotCol(o.who) : BONUS_GOLD;
+          // Sektorregel: Nur Echtes wirft einen Schatten, hier groß und kräftig
+          gxCircle(lx(o.x), lx(o.y), lx(STREAM.catchR) * (0.45 + 0.55 * near), '#000000', 0.3 + 0.45 * near);
+          bonusThread(o.x, o.y, o.z, col);
+          bonusMark(o.x, o.y, STREAM.catchR, near, col);
+        } else if (near > STREAM.decay) {
+          // Fälschung im Zerfall: roter Zackenschatten, wo ihre Splitter einschlagen
+          bonusShadow(o.x, o.y, STREAM.fakeR, (near - STREAM.decay) / (1 - STREAM.decay));
+        }
       }
-      if (!front && o.k == 'real' && near > 0.55) gxRing(lx(o.x), lx(o.y), 13, 9, '#ffffff', (near - 0.55) * 0.8);
-      if (front != o.z < 25) continue;
-      const S = o.k == 'real' ? SP.holoPacket : SP.holoPacketFake,
+      // Vorführbild zu zweit: die Leitung zwischen den Geistern füllt sich, wenn beide ihr Paket haben
+      const u = bonusDemoU(bo);
+      if (u >= 0 && G.n > 1) {
+        const d = BONUS_GAMES.stream.demo(true),
+          q = d.paths.map(pts => bonusPathAt(pts, u)),
+          f = clamp((u - 0.8) / 0.15, 0, 1) * STREAM.hold; // beide Hälften füllen sich, wenn die Geister ankommen
+        streamDrawLink(bo, q, [f, f], u > 0.95 ? 0.6 : 0);
+      }
+    } else if (!bo.end && bonusDemoU(bo) < 0) streamDrawLink(bo);
+    for (const o of bo.it) {
+      if (o.z >= BONUS_Z || front != o.z < 25) continue;
+      const near = 1 - o.z / BONUS_Z,
+        S = o.k == 'real' ? SP.holoPacket : SP.holoPacketFake,
         pr = bonusProj(o.x, o.y, o.z),
         size = 34 * pr.s;
       if (!S) continue;
-      const a = o.k == 'fake' ? 0.55 + 0.3 * Math.sin(tt * 20 + o.a) : 1;
-      gxImg(S.img, lx(pr.x) - size / 2 + (o.k == 'fake' && ((tt * 9) | 0) % 5 == 0 ? 1.5 : 0), lx(pr.y) - size / 2, { w: size, h: size, a });
+      const X = lx(pr.x),
+        Y = lx(pr.y);
+      if (o.k == 'real') {
+        gxImg(S.img, X - size / 2, Y - size / 2, { w: size, h: size });
+        continue;
+      }
+      // Fälschung: flimmert; im Zerfall bricht sie in vier Splitter, die auseinandertreiben und verblassen
+      if (near <= STREAM.decay) {
+        const a = 0.55 + 0.3 * Math.sin(tt * 20 + o.a);
+        gxImg(S.img, X - size / 2 + (((tt * 9) | 0) % 5 == 0 ? 1.5 : 0), Y - size / 2, { w: size, h: size, a });
+        continue;
+      }
+      const k = (near - STREAM.decay) / (1 - STREAM.decay),
+        h = size / 2;
+      for (let j = 0; j < 4; j++) {
+        const ang = o.a + (j * TAU) / 4,
+          off = k * size * 0.6;
+        gxImg(S.img, X - h / 2 + Math.cos(ang) * off, Y - h / 2 + Math.sin(ang) * off, { w: h, h, a: 0.8 - k * 0.4, tint: j % 2 ? '#ff5ad8' : '#ff4a5a' });
+      }
+      if (((tt * 14) | 0) % 2) gxRect(X - size / 2, snap(Y + R(-h, h)), size, 0.5, '#ff5ad8', 0.7); // Bildfehler-Zeile
     }
   }
 };

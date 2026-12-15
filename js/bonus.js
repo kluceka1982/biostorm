@@ -160,7 +160,7 @@ function bonusHit(p) {
  * nicht steuerbar ist: Es treibt mit abklingendem Schwung und dreht sich (gezeichnet in drawPlayer).
  */
 function bonusStun(p, dt) {
-  if (!(p.stun > 0)) return false;
+  if (!(p.stun > 0)) return bonusHold(p, dt);
   p.stun -= dt;
   p.x = clamp(p.x + p.svx * dt, 14, W - 14);
   p.y = clamp(p.y + p.svy * dt, 64, H - 24);
@@ -255,6 +255,16 @@ function afterSector() {
   }
   if (lastStage() && !G.loop) return winGame();
   return G.mode == 'rush' ? openShop() : openMap(); // js/starmap.js
+}
+
+/**
+ * Minispiele, die das Schiff selbst bewegen (z. B. Schleuderbahn: kreisen auf der Bahn, Schleuderflug), tragen
+ * hold(bo, p, dt, c) ein; true = die normale Steuerung setzt in diesem Bild aus. Aus bonusStun (vor der Steuerung).
+ */
+function bonusHold(p, dt) {
+  if (!inBonus() || G.bo.end > 0) return false;
+  const game = BONUS_GAMES[G.bo.id];
+  return !!(game.hold && game.hold(G.bo, p, dt, IN[p.i]));
 }
 
 /* ---------- Zeichnen (Welt) ---------- */
@@ -603,6 +613,7 @@ function drawBonusHUD() {
                                          Zoom, Zusatztempo des Bodens; boost ab v0.6.29)
    dur                                   optional: eigene Dauer in Sekunden (sonst BONUS_DUR)
    demo(two)                             optional: Vorführbild ohne Text (siehe Signal-System), sonst Grundmuster
+   hold(bo, p, dt, c)                    optional: bewegt Schiff p selbst, true = normale Steuerung setzt aus (bonusHold)
    start(bo), update(bo, dt), draw(bo, front)
    ====================================================================================== */
 
