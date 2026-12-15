@@ -15,14 +15,11 @@
      Innen fliegt man zäh wie durch Sirup; wer beim Zuschnappen noch drin ist, bekommt einen Schlag.
    - Mini-Boss Glutmotte: riesige Motte mit Sonnensegel-Flügeln, die Schüsse schlucken. Ab v0.6.15 steht sie
      samt Koop-Zug "Schattenwurf" und Solo-Ersatz "Felsschatten" in drei Phasen in js/moth.js.
-   - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Die Rüssel
-     glühen nur, solange er trinkt; ein zerschossener Rüssel lässt ihn würgen und das Sonnenherz liegt offen.
-     Danach bündelt er das Licht zu einem kreisenden Brennstrahl. Spiegelflügel werfen Schüsse zurück. Zu zweit
-     lockt einer den Strahl, der andere trifft die Glutspalte auf der abgewandten Seite; allein schwenkt der
-     Strahl hin und her. In der Wut kommen Eruptionen dazu (Schatten hinter den Schildfelsen suchen).
-     Keine Text-Hinweise: Glühen, Lichtpulse in den Rüsseln, Blinken und Klänge.
+   - Boss Heliarch, "Der Sonnentrinker": Kathedralen-Wesen, mit drei Saugrüsseln am Stern verankert. Ab v0.6.24
+     steht er mit drei Phasen und dem Koop-Zug "Spiegelbrand" in js/helio.js (Brennstrahl auf einen
+     ausgerichteten Sonnenspiegel locken, der ihn ins Sonnenherz zurückwirft).
    - Bonus-Etappe Sonnenwind (BONUS_GAMES.solarwind)
-   Koop-Manöver (Sonnenschirm, Schattenbrücke) stehen in js/coopfly.js, die Glutmotte in js/moth.js,
+   Koop-Manöver (Sonnenschirm, Schattenbrücke) stehen in js/coopfly.js, die Glutmotte in js/moth.js, der Heliarch in js/helio.js,
    Auftritt/Abgang (Tod 'eclipse') in js/bossshow.js, Sprites in js/sectorart.js, Hintergründe in js/backgrounds.js,
    Musik lv8 und Klänge in js/audio.js. Anbindung über SEC_EXT (js/sector.js) und BOSS_EXT (js/boss.js).
    Globale Namen beginnen mit sun / SUN_. */
@@ -63,46 +60,7 @@ const SUN_SPEW = { charge: 0.7, speed: 230, fuse: 1.1, shards: 5 };
 /** Segelmotte: so viele geschluckte Schüsse speit sie als Fächer zurück. */
 const SUN_SAIL_SWALLOW = 6;
 
-/**
- * Heliarch: tubeX Ansatz der drei Saugrüssel (Versatz zur Mitte), tubeY Höhe der Rüsselknoten unter dem Leib,
- * drinkT/burnT Dauer von Trinken und Brennstrahl (s), chokeT offenes Sonnenherz nach einem zerschossenen Rüssel
- * (allein × soloChoke), tubeRespawn Nachwachsen eines Rüssels (× tw), coreR/coreY Sonnenherz, wingX/wingY/wingR
- * Spiegelflügel, ventX/ventY/ventR Glutspalten an den Flanken (ventK Schadensfaktor), beamW halbe Breite des
- * Brennstrahls, beamWarn Vorwarnung (s), turn Nachführen zu zweit (rad/s), sweep Schwenk allein (rad/s),
- * reflect Anteil der Schüsse, die ein Spiegelflügel zurückwirft, flareT Abstand der Eruptionen in der Wut (s).
- */
-BOSS_CFG.helio = {
-  restY: 130,
-  sway: 120,
-  hp: 300,
-  soloHp: 0.7,
-  tubeHp: 24,
-  tubeRespawn: 10,
-  tubeX: [-96, 0, 96],
-  tubeY: 118,
-  drinkT: 5,
-  burnT: 6.5,
-  chokeT: 5,
-  soloChoke: 1.3,
-  coreR: 24,
-  coreY: 4,
-  bodyR: 70,
-  wingX: 120,
-  wingY: -8,
-  wingR: 52,
-  ventX: 62,
-  ventY: 36,
-  ventR: 15,
-  ventK: 0.6,
-  beamW: 16,
-  beamWarn: 1,
-  beamDmg: 24,
-  turn: 0.75,
-  sweep: 0.62,
-  reflect: 0.3,
-  flareT: 10
-};
-
+/* Heliarch (Endboss): Werte, Ablauf, Spiegelbrand und Optik stehen ab v0.6.24 in js/helio.js. */
 /* ---------- Wellenskript und Bauplan (eigene Einträge statt der geliehenen der Glutschmiede) ---------- */
 
 /**
@@ -672,424 +630,13 @@ function drawSunWave(w) {
   for (const o of sunRocks()) drawSunShadow(o, 0.35 + warn * 0.25);
 }
 
-/* ---------- Boss Heliarch ---------- */
-
-/** Ist die Glutspalte i (0 links, 1 rechts) offen? Nur während der Strahl brennt und zur anderen Seite zeigt. */
-function helioVentOpen(b, i) {
-  const r = b.ray;
-  if (b.ph != 'burn' || !r || r.t < BOSS_CFG.helio.beamWarn) return false;
-  const c = Math.cos(r.a);
-  return i ? c < -0.2 : c > 0.2;
-}
-/** Ursprung des Brennstrahls (Sonnenherz). */
-const helioOrigin = b => ({ x: b.x, y: b.y + BOSS_CFG.helio.coreY + 14 });
-/** Länge des Brennstrahls: bis zum Bildrand oder bis zum ersten Schildfelsen, der ihn aufhält. */
-function helioBeamLen(b) {
-  const o = helioOrigin(b),
-    dx = Math.cos(b.ray.a),
-    dy = Math.sin(b.ray.a);
-  let len = 900;
-  for (const r of sunRocks()) {
-    const s = (r.x - o.x) * dx + (r.y - o.y) * dy,
-      q = Math.abs((r.x - o.x) * dy - (r.y - o.y) * dx);
-    if (s > 0 && q < r.r * 0.8) len = Math.min(len, s - r.r * 0.5);
-  }
-  return len;
-}
-/** Abstand von Punkt (x, y) zum Brennstrahl (oder Infinity, wenn er nicht brennt). */
-function helioBeamDist(b, x, y) {
-  if (!b.ray) return Infinity;
-  const o = helioOrigin(b),
-    dx = Math.cos(b.ray.a),
-    dy = Math.sin(b.ray.a),
-    s = (x - o.x) * dx + (y - o.y) * dy;
-  if (s < 0 || s > helioBeamLen(b)) return Infinity;
-  return Math.abs((x - o.x) * dy - (y - o.y) * dx);
-}
-
-BOSS_EXT.helio = {
-  /** Anlegen: drei Saugrüssel als Bossteile, Phase Trinken. Keine Änderungen an G (auch für den Schatten-Überflug). */
-  mk(b) {
-    const C = BOSS_CFG.helio;
-    b.hp = b.max = C.hp * b.hk;
-    b.r = C.bodyR;
-    b.ph = 'drink';
-    b.pt = 0;
-    b.ray = null;
-    b.flr = null;
-    b.flrT = C.flareT;
-    b.choke = 0;
-    b.wfl = [0, 0]; // Aufblitzen der Spiegelflügel
-    b.vfl = [0, 0]; // Treffer an den Glutspalten
-    b.parts = C.tubeX.map((tx, i) => ({ k: 'tube', i, tx, x: W / 2 + tx, y: 0, r: 16, hp: C.tubeHp * b.hk, max: C.tubeHp * b.hk, alive: 1, re: 0, shut: 0, flash: 0 }));
-  },
-
-  /** Pro Bild: Schweben, Phasen Trinken → Brennen (bzw. Würgen nach einem zerschossenen Rüssel), Rüssel wachsen nach. */
-  upd(b, dt) {
-    const C = BOSS_CFG.helio;
-    if (!b.rocks) {
-      // Zwei Schildfelsen schweben während des Kampfs im unteren Feld (Deckung vor Eruption und Brennstrahl)
-      b.rocks = 1;
-      sunShieldRock(W * 0.3, H * 0.74, 0, 'boss');
-      sunShieldRock(W * 0.7, H * 0.7, 0.8, 'boss');
-    }
-    if (b.ph != 'choke') b.swT = (b.swT || 0) + dt;
-    b.x = W / 2 + C.sway * Math.sin((b.swT || 0) * 0.3);
-    b.pt += dt;
-    b.wfl = b.wfl.map(v => Math.max(0, v - dt));
-    b.vfl = b.vfl.map(v => Math.max(0, v - dt));
-    for (const p of b.parts) {
-      p.x = b.x + p.tx;
-      p.y = b.y + C.tubeY + Math.sin(b.t * 1.6 + p.i * 2) * 4;
-      // Nur beim Trinken greifbar: sonst fliegen Schüsse durch die dünnen Schläuche (r < 0 trifft nie)
-      p.r = b.ph == 'drink' ? 16 : -10;
-      if (!p.alive && (p.re -= dt) <= 0) {
-        p.alive = 1;
-        p.hp = p.max;
-        sfx('regrow');
-      }
-    }
-    if (b.ph == 'drink') {
-      if (b.pt > C.drinkT * (b.rage ? 0.8 : 1)) helioBurn(b);
-    } else if (b.ph == 'burn') {
-      updHelioRay(b, dt);
-      if (b.pt > C.burnT) {
-        b.ph = 'drink';
-        b.pt = 0;
-        b.ray = null;
-        sfx('regrow');
-      }
-    } else if (b.ph == 'choke') {
-      b.choke -= dt;
-      gauge(b, b.choke);
-      if (b.choke <= 0) {
-        sfx('shieldUp');
-        helioBurn(b);
-      }
-    }
-    checkRage(b);
-    // Wut: Eruptionen vom Stern (Schatten der Schildfelsen suchen)
-    if (b.rage && !b.flr && (b.flrT -= dt) <= 0) {
-      b.flrT = C.flareT;
-      b.flr = sunWaveNew(1.6);
-    }
-    if (b.flr && sunWaveUpd(b.flr, dt)) b.flr = null;
-
-    b.atk -= dt;
-    if (b.atk > 0 || b.ph == 'choke') return;
-    b.atk = (b.ph == 'burn' ? 2.6 : 1.9 / Math.min(1.6, G.D)) * rageK(b);
-    if (b.ph == 'drink') {
-      if (Math.random() < 0.5) ring(b.x, b.y + 20, b.rage ? 14 : 11, ebs() * 0.75, b.t);
-      // Die Rüsselspitzen spucken Sonnentropfen auf die Piloten
-      else for (const p of b.parts) if (p.alive) aim(p, 0);
-    } else {
-      // Brennen: kleiner Fächer auf den Piloten, den der Strahl gerade nicht jagt
-      const q = G.players.find((p, i) => i != b.lock && alive(p)) || target(b.x, b.y),
-        a = Math.atan2(q.y - b.y, q.x - b.x);
-      for (let j = -2; j <= 2; j++) eShot(b.x, b.y + 30, a + j * 0.14, ebs() * 0.9);
-    }
-  },
-
-  /** Treffer: Sonnenherz (nur beim Würgen), Glutspalten (nur abgewandt vom Strahl), Spiegelflügel werfen zurück. */
-  hit(b, bl) {
-    const C = BOSS_CFG.helio,
-      cx = b.x,
-      cy = b.y + C.coreY,
-      d2 = (x, y) => (bl.x - x) ** 2 + (bl.y - y) ** 2;
-    if (d2(cx, cy) < C.coreR ** 2) {
-      if (b.ph == 'choke') return helioDamage(b, bl, 1);
-      clink(bl);
-      return 1;
-    }
-    if (b.ph == 'choke' && inShotLane(bl, cx, cy, C.coreR)) return 0; // Schusskanal zum offenen Herzen
-    for (let i = 0; i < 2; i++) {
-      const vx = b.x + (i ? C.ventX : -C.ventX),
-        vy = b.y + C.ventY;
-      if (d2(vx, vy) >= (C.ventR + 4) ** 2) continue;
-      if (helioVentOpen(b, i)) {
-        b.vfl[i] = 0.08;
-        return helioDamage(b, bl, C.ventK);
-      }
-      clink(bl);
-      return 1;
-    }
-    for (let i = 0; i < 2; i++) {
-      const wx = b.x + (i ? C.wingX : -C.wingX),
-        wy = b.y + C.wingY;
-      if (d2(wx, wy) >= C.wingR ** 2) continue;
-      // Spiegelflügel: ein Teil der Schüsse kommt als Glutkugel zurück, der Rest prallt ab
-      b.wfl[i] = 0.12;
-      if (Math.random() < C.reflect && G.eb.length < 40) {
-        G.eb.push({ x: bl.x, y: bl.y + 6, vx: bl.vx * 0.4 + R(-50, 50), vy: Math.abs(bl.vy) * 0.5 + 60 });
-        pfxNet('burst', bl.x, bl.y, 0.3, '#fff2b0');
-        sfx('clink');
-      } else clink(bl);
-      return 1;
-    }
-    if (d2(b.x, b.y) < (b.r + 2) ** 2) {
-      clink(bl);
-      return 1;
-    }
-    return 0;
-  },
-
-  /** Ziele für Suchsporen und den Balance-Bot: offenes Herz und offene Glutspalten (die Rüssel sind Bossteile). */
-  targets(b, t) {
-    const C = BOSS_CFG.helio;
-    if (b.ph == 'choke') t.push({ x: b.x, y: b.y + C.coreY });
-    for (let i = 0; i < 2; i++) if (helioVentOpen(b, i)) t.push({ x: b.x + (i ? C.ventX : -C.ventX), y: b.y + C.ventY });
-    // Rüssel nur beim Trinken (sonst fliegen Schüsse durch); bossTargets nimmt sonst alle lebenden Teile
-    if (b.ph != 'drink') for (const p of b.parts) t.splice(t.indexOf(p), t.includes(p) ? 1 : 0);
-  },
-
-  /** Zerschossener Rüssel: er reißt ab, der Heliarch verschluckt sich und das Sonnenherz liegt offen. */
-  partDown(b, p) {
-    const C = BOSS_CFG.helio;
-    p.re = C.tubeRespawn * b.tw;
-    b.ph = 'choke';
-    b.pt = 0;
-    b.ray = null;
-    b.choke = C.chokeT * (b.solo ? C.soloChoke : 1);
-    addShake(4);
-    sfx('open');
-    pfxNet('burst', b.x, b.y + C.coreY, 1.4, '#fff2b0');
-  },
-
-  /** Körperkontakt: Leib und Flügel. */
-  touch(b, p, hit) {
-    const C = BOSS_CFG.helio;
-    return hit(b.x, b.y, b.r - 10) || hit(b.x - C.wingX, b.y + C.wingY, C.wingR - 14) || hit(b.x + C.wingX, b.y + C.wingY, C.wingR - 14);
-  },
-
-  /** Zeichnen: Rüssel bis hinab zum Stern, Flügel, Leib, Sonnenherz, Glutspalten, Brennstrahl. Ändert keinen Zustand. */
-  draw(b) {
-    const C = BOSS_CFG.helio,
-      fl = b.flash > 0 || rageBlink(b),
-      x = lx(b.x),
-      y = lx(b.y);
-    for (const p of b.parts) drawHelioTube(b, p);
-    // Flügel: links gespiegelt; Glanzlicht wandert über die Spiegelflächen, Aufblitzen bei Treffern
-    for (let i = 0; i < 2; i++) {
-      const S = SP.helWing,
-        wx = lx(b.x + (i ? C.wingX : -C.wingX)),
-        wy = lx(b.y + C.wingY);
-      gxImg(S.img, wx - S.w / 2, wy - S.h / 2, { flip: i == 0 });
-      if (fl) gxImg(S.wh, wx - S.w / 2, wy - S.h / 2, { flip: i == 0, a: 0.5 });
-      const g = ((tt * 0.4 + i * 0.5) % 1) * S.h;
-      gxRect(wx - S.w / 2 + 6, wy - S.h / 2 + g, S.w - 12, 1, '#fff6d8', 0.35);
-      if (b.wfl[i] > 0) helioGlow(b, wx, wy, 30, '#fff2b0', b.wfl[i] * 6);
-    }
-    spr(SP.helBody, b.x, b.y, { sh: 12, fl });
-    drawHelioFlames(b, x, y);
-    // Sonnenherz: offen beim Würgen (pulsierend), sonst hinter der Rosette, die im Takt des Trinkens glimmt
-    const cy = b.y + C.coreY;
-    if (b.ph == 'choke' || b.dying) {
-      helioGlow(b, x, lx(cy), 30, '#fff2b0', 0.6 + 0.25 * Math.sin(tt * 9));
-      spr(SP.helCore, b.x, cy, { fl });
-    } else {
-      spr(SP.helCore, b.x, cy, {});
-      spr(SP.helShut, b.x, cy, {});
-      if (b.ph == 'drink') helioGlow(b, x, lx(cy), 14, '#ffc040', 0.3 + 0.2 * Math.sin(b.pt * 6));
-    }
-    // Glutspalten an den Flanken: offen glühen sie weiß und flackern, zu nur dunkelrot
-    for (let i = 0; i < 2; i++) {
-      const vx = b.x + (i ? C.ventX : -C.ventX),
-        vy = b.y + C.ventY,
-        open = helioVentOpen(b, i);
-      spr(SP.helVent, vx, vy, { fl: b.vfl[i] > 0 });
-      helioGlow(b, lx(vx), lx(vy), open ? 14 : 6, open ? '#fff2b0' : '#8a2412', open ? 0.7 + 0.2 * Math.sin(tt * 14) : 0.4);
-    }
-    if (b.ray && !b.dying) drawHelioRay(b);
-  }
-};
-
-/* ---------- Optik des Heliarchen (ab v0.5.9, nur Zeichnen, ändert keinen Zustand) ---------- */
-
-/** Spitzen der fünf Fialen auf dem Leib (Spielpixel ab Mitte), dort brennen Flammen. */
-const HELIO_SPIRES = [
-  [0, -47, 1.3],
-  [-15, -40, 1],
-  [15, -40, 1],
-  [-28, -32, 0.8],
-  [28, -32, 0.8]
-];
-/** Schlacke-Zapfen unter dem Leib (Spielpixel ab Mitte), von dort tropft Glut. */
-const HELIO_DRIPS = [-28, -17, -7, 7, 17, 28];
-
-/**
- * Flammen auf den Fialen, Glut in den Augenfenstern und Schmelztropfen unter dem Leib. Beim Trinken lodern die
- * Flammen höher, beim Würgen flackern sie, wütend werden sie weiß. Alles aus der Uhr, nichts gespeichert;
- * beim Abgang (Sonnenfinsternis) erlöschen die Flammen mit dem Licht.
- */
-function drawHelioFlames(b, x, y) {
-  const fade = b.dying ? clamp(1 - bossShowDieA(b) / 0.5, 0, 1) : 1,
-    drink = b.ph == 'drink',
-    choke = b.ph == 'choke';
-  if (fade <= 0) return;
-  // Maßwerk im Rosenfenster: acht Lichtspeichen drehen sich langsam um das Sonnenherz, beim Trinken heller
-  for (let j = 0; j < 8; j++) {
-    const a = (j / 8) * TAU + tt * 0.25,
-      c = Math.cos(a),
-      sn = Math.sin(a);
-    gxLine(x + c * 15, y + 2 + sn * 13, x + c * 31, y + 2 + sn * 25, 1, '#ffb040', (drink ? 0.75 : 0.45) * fade);
-    gxCircle(x + c * 31, y + 2 + sn * 25, 1.2, '#fff2b0', 0.8 * fade);
-  }
-  HELIO_SPIRES.forEach(([dx, dy, k], i) => {
-    const fx = x + dx,
-      fy = y + dy,
-      hgt = (drink ? 9 : 6) * k * (choke ? 0.6 + 0.4 * Math.abs(Math.sin(tt * 17 + i)) : 1);
-    // Flamme aus übereinanderliegenden Zungen, die einzeln flackern und seitlich wehen
-    for (let j = 0; j < 5; j++) {
-      const q = j / 5,
-        fl = 0.6 + 0.4 * Math.sin(tt * (11 + j * 3) + i * 2.1 + j),
-        wx = fx + Math.sin(tt * 5 + i + j * 0.8) * q * 2,
-        wy = fy - q * hgt * fl,
-        r = (2.2 - q * 1.6) * k,
-        col = b.rage ? (q < 0.4 ? '#ffffff' : '#fff2b0') : q < 0.2 ? '#ffffff' : q < 0.5 ? '#fff2b0' : q < 0.8 ? '#ffb040' : '#ff6a1a';
-      gxCircle(wx, wy, r, col, fade * (1 - q * 0.5));
-    }
-    helioGlow(b, fx, fy - 3, 10 * k, '#ffb040', (drink ? 0.55 : 0.35) * fade);
-  });
-  // Augenfenster: Glut pulsiert, beim Trinken heller, wütend fast weiß
-  for (const s of [-1, 1]) helioGlow(b, x + s * 8.4, y - 18, 7, b.rage ? '#ffffff' : '#ffd25a', (0.35 + (drink ? 0.3 : 0) + 0.15 * Math.sin(tt * 4)) * fade);
-  // Schmelztropfen: lösen sich von den Zapfen, fallen und verglühen
-  HELIO_DRIPS.forEach((dx, i) => {
-    const cyc = (tt * 0.7 + i * 0.29) % 1,
-      dy = 51 + (cyc < 0.5 ? cyc * 2 : 1 + (cyc - 0.5) * 2 * 18), // erst wächst der Tropfen, dann fällt er
-      r = cyc < 0.5 ? 0.6 + cyc * 1.2 : 1.2 * (1 - (cyc - 0.5) * 2);
-    gxCircle(x + dx, y + dy, Math.max(0.4, r), cyc < 0.5 ? '#fff2b0' : '#ffb040', fade * (cyc < 0.5 ? 1 : 1 - (cyc - 0.5) * 1.6));
-  });
-}
-
-/**
- * Licht am Heliarchen: wie gxGlow, aber bei der Sonnenfinsternis (Abgang) erlöschend. Lichter liegen über der Welt
- * und würden sonst die schwarze Scheibe überstrahlen (js/bossshow.js, bossShowEclipse).
- */
-function helioGlow(b, x, y, r, col, a) {
-  gxGlow(x, y, r, col, b.dying ? a * clamp(1 - bossShowDieA(b) / 0.5, 0, 1) : a);
-}
-
-/** Schaden am Heliarchen (Faktor k), mit Treffer-Funken; true = Schuss verbraucht. */
-function helioDamage(b, bl, k) {
-  b.hp -= bl.d * k;
-  b.flash = 0.05;
-  sfx('hit');
-  pfxNet('bhit', bl.x, bl.y);
-  if (b.hp <= 0) bossDie(b, bl.o);
-  return 1;
-}
-
-/** Wechsel zum Brennstrahl: Zielpilot wechselt, der Strahl startet auf ihn zu (allein aus der Mitte) mit Vorwarnung. */
-function helioBurn(b) {
-  b.ph = 'burn';
-  b.pt = 0;
-  nextLock(b);
-  const o = helioOrigin(b),
-    t = lockTarget(b);
-  b.ray = { a: b.solo ? Math.PI / 2 : Math.atan2(t.y - o.y, t.x - o.x), t: 0, s0: R(0, TAU) };
-  sfx('charge');
-}
-
-/** Brennstrahl pro Bild: zu zweit folgt er dem Zielpiloten, allein schwenkt er hin und her; brennt alles im Strahl. */
-function updHelioRay(b, dt) {
-  const C = BOSS_CFG.helio,
-    r = b.ray,
-    before = r.t;
-  r.t += dt;
-  if (before < C.beamWarn && r.t >= C.beamWarn) sfx(sfxHas('beam') ? 'beam' : 'laser');
-  if (b.solo) r.a = Math.PI / 2 + 1.0 * Math.sin(r.s0 + r.t * C.sweep * (b.rage ? 1.3 : 1));
-  else {
-    const o = helioOrigin(b),
-      t = lockTarget(b),
-      want = Math.atan2(t.y - o.y, t.x - o.x),
-      d = Math.atan2(Math.sin(want - r.a), Math.cos(want - r.a)),
-      sp = C.turn * (b.rage ? 1.3 : 1) * (r.t < C.beamWarn ? 2 : 1);
-    r.a += clamp(d, -sp * dt, sp * dt);
-  }
-  r.a = clamp(r.a, 0.25, Math.PI - 0.25); // nie nach oben
-  if (r.t < C.beamWarn) return;
-  for (const p of G.players) if (alive(p) && helioBeamDist(b, p.x, p.y) < C.beamW) hurt(p, C.beamDmg);
-}
-
-/** Saugrüssel: Schlauch vom Leib hinab zum Stern, beim Trinken laufen Lichtpulse hinauf; abgerissen nur ein Stumpf. */
-function drawHelioTube(b, p) {
-  const C = BOSS_CFG.helio,
-    x0 = lx(b.x + p.tx * 0.55),
-    y0 = lx(b.y + 36),
-    xb = lx(p.x),
-    yb = lx(p.y),
-    drink = b.ph == 'drink' && p.alive,
-    n = 10;
-  // Oberes Stück bis zum Knoten
-  gxLine(x0, y0, xb, yb, 5, '#3a140a');
-  gxLine(x0, y0, xb, yb, 2, drink ? '#ffb040' : '#6a2410', 0.9);
-  if (!p.alive) {
-    // Abgerissen: glühende Tropfen am Stumpf
-    helioGlow(b, xb, yb, 8, '#ff7a18', 0.5);
-    if (((tt * 4) | 0) % 2) gxRect(snap(xb), yb + 3 + ((tt * 30) % 10), 1, 2, '#ffc040');
-    return;
-  }
-  // Unteres Stück: schlängelt sich bis unter den Bildrand zum Stern
-  let px = xb,
-    py = yb;
-  for (let j = 1; j <= n; j++) {
-    const k = j / n,
-      nx = lx(p.x + p.tx * 0.5 * k + Math.sin(b.t * 1.3 + p.i * 2 + k * 5) * 16 * k),
-      ny = yb + (LH + 10 - yb) * k;
-    gxLine(px, py, nx, ny, 5 - k * 1.5, '#3a140a');
-    gxLine(px, py, nx, ny, 2, drink ? '#ffc040' : '#5a200e', drink ? 0.9 : 0.7);
-    px = nx;
-    py = ny;
-  }
-  // Trinken: Lichtpulse steigen vom Stern zum Knoten
-  if (drink)
-    for (let j = 0; j < 3; j++) {
-      const k = 1 - ((b.pt * 0.9 + j / 3) % 1),
-        yy = yb + (LH - yb) * k,
-        xx = lx(p.x + p.tx * 0.5 * k + Math.sin(b.t * 1.3 + p.i * 2 + k * 5) * 16 * k);
-      gxCircle(xx, yy, 2, '#fff2b0', 0.9);
-      helioGlow(b, xx, yy, 8, '#ffc040', 0.6);
-    }
-  spr(SP.helBulb, p.x, p.y, { fl: p.flash > 0 });
-  helioGlow(b, xb, yb, drink ? 14 : 6, drink ? '#ffd25a' : '#8a2412', drink ? 0.6 + 0.2 * Math.sin(tt * 8 + p.i) : 0.3);
-}
-
-/** Brennstrahl: gestrichelte Zielspur in der Vorwarnung, dann ein weißglühender Strahl mit Hitzeflimmern. */
-function drawHelioRay(b) {
-  const C = BOSS_CFG.helio,
-    r = b.ray,
-    o = helioOrigin(b),
-    len = helioBeamLen(b),
-    ex = o.x + Math.cos(r.a) * len,
-    ey = o.y + Math.sin(r.a) * len,
-    X0 = lx(o.x),
-    Y0 = lx(o.y),
-    X1 = lx(ex),
-    Y1 = lx(ey);
-  if (r.t < C.beamWarn) {
-    if (((tt * 12) | 0) % 2)
-      for (let k = 0; k < 1; k += 0.05) {
-        const xx = X0 + (X1 - X0) * k,
-          yy = Y0 + (Y1 - Y0) * k;
-        gxRect(snap(xx), snap(yy), 1.5, 1.5, '#fff2b0', 0.6);
-      }
-    gxGlow(X0, Y0, 12 + (r.t / C.beamWarn) * 10, '#fff2b0', 0.8);
-    return;
-  }
-  const w = lx(C.beamW);
-  gxLine(X0, Y0, X1, Y1, w * 2, '#ff9a3a', 0.55, true);
-  gxLine(X0, Y0, X1, Y1, w, '#ffd25a', 0.9, true);
-  gxLine(X0, Y0, X1, Y1, w * 0.4, '#ffffff', 1);
-  gxGlowLine(X0, Y0, X1, Y1, w * 2, '#ffc040', 0.6);
-  gxHeat((X0 + X1) / 2, (Y0 + Y1) / 2, 40, 1.5);
-  gxGlow(X1, Y1, 16, '#fff2b0', 0.8); // Aufschlag am Fels oder Bildrand
-}
+/* ---------- Boss Heliarch: eigene Datei js/helio.js (drei Phasen, Koop-Zug Spiegelbrand) ---------- */
 
 /* ---------- Hilfen für den Balance-Bot (tools/balance.mjs) ---------- */
 
 /**
  * Gefahr an Punkt (x, y) in der Sonnenkorona, die keine Kugel ist: Welle ohne Schatten, Schleifen kurz vor dem
- * Zuschnappen, Brennstrahl, aufblühende Fleckminen.
+ * Zuschnappen, aufblühende Fleckminen (Brennstrahl und Flammenbögen des Heliarchen: js/helio.js).
  */
 function sunDanger(x, y) {
   if (!G || !sunActive()) return 0;
@@ -1099,8 +646,6 @@ function sunDanger(x, y) {
   const ev = G.ev;
   if (ev && ev.k == 'noose')
     for (const l of ev.lp || []) if (Math.hypot(x - l.x, y - l.y) < l.r + 20) d += l.t > SUN_NOOSE.life * 0.5 ? 3e5 : 4e4;
-  const b = G.boss;
-  if (b && b.k == 'helio' && b.ray && helioBeamDist(b, x, y) < BOSS_CFG.helio.beamW + 40) d += 4e5;
   for (const e of G.en) {
     if (e.dead) continue;
     if (e.k == 'spot' && e.bl > SUN_SPOT.bloom * 0.7 && Math.hypot(x - e.x, y - e.y) < 140) d += 5e4;
@@ -1110,8 +655,7 @@ function sunDanger(x, y) {
 
 /**
  * Ziel des Bots in der Sonnenkorona (oder null): vor einer Welle in den nächsten Schatten (über einen Schildfelsen),
- * sonst zu zweit den Sonnenschirm tragen (js/coopfly.js). Im Bosskampf zu zweit: einer lockt den Strahl, der
- * andere steht unter der Glutspalte auf der abgewandten Seite.
+ * sonst zu zweit den Sonnenschirm tragen (js/coopfly.js). Den Bosskampf steuert js/helio.js (helioBotGoal).
  */
 function sunGoal(p) {
   if (!G || !sunActive()) return null;
@@ -1137,13 +681,6 @@ function sunGoal(p) {
       }
       return best.at;
     }
-  }
-  const b = G.boss;
-  if (b && b.k == 'helio' && b.ph == 'burn' && coopDuo()) {
-    const C = BOSS_CFG.helio;
-    if (p.i == b.lock) return [b.lock ? W - 140 : 140, H - 110]; // Köder: zieht den Strahl zur eigenen Seite
-    const bait = G.players[b.lock];
-    return [b.x + (bait.x < b.x ? C.ventX : -C.ventX), H - 110];
   }
   return flyParasolGoal(p);
 }
