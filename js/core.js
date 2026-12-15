@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.30';
+const VERSION = '0.6.31';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.30';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.31',
+    date: '2026-12-15',
+    title: 'Schotts und Schützenketten',
+    notes: [
+      'Die Schleusenflucht jagt euch dicht über dem Stationsboden durch einen Korridor. Eine Lichtbahn am Boden zeigt schon früh, wo die Lücke im nächsten Schott liegt, und die Schlösser glühen, sobald das Schott auftaucht: Brecht beide zugleich, und es fährt ganz auf. Zu zweit hat jeder sein Schloss in seiner Farbe.',
+      'Im Schießstand rücken die Zieldrohnen in Formationen an. Jeder Treffer verlängert eure Lichtkette, eine entwischte Drohne kostet nur ein Glied. Zu zweit tragen die Drohnen eure Farben, und nur wer seine Farbe trifft, durchschlägt sie.'
+    ]
+  },
   {
     v: '0.6.30',
     date: '2026-12-15',

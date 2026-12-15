@@ -53,7 +53,7 @@ const RING_FLY = 2.8,
 /** Schleusenflucht (ab v0.6.29): Korridorflug durch Schotts mit Lücke, manche mit zwei Schlössern. */
 const LOCKS = {
   dur: 50, // Dauer der Etappe (s): der Takt der Schotts bleibt spannend, ohne zu ermüden
-  medal: [0.25, 0.45, 0.68], // Medaillen (v0.6.29): Messbot Ø 52 % solo, 58 % zu zweit (Silber, gute Läufe Gold)
+  medal: [0.25, 0.42, 0.66], // Medaillen (v0.6.31): Messbot Ø 46 % solo, 61 % zu zweit (Silber, gute Läufe Gold)
   tilt: 0.72, // steile Neigung: dicht über dem Boden
   boost: 340, // zusätzliches Bodentempo im Korridor (Bodenpixel/s)
   lean: 0.35, // wie stark sich die Kamera zur nächsten Lücke legt (Bogenmaß bei voller Auslenkung)
@@ -78,7 +78,7 @@ const LOCKS = {
 /** Schießstand (ab v0.6.29): Formationen aus Zieldrohnen, Faktor als Lichtkette. */
 const GALLERY = {
   dur: 45, // Dauer der Etappe (s): Schießspiele ermüden schneller
-  medal: [0.3, 0.5, 0.7], // Medaillen (v0.6.29): Messbot Ø 55 % solo, 56 % zu zweit (Silber, gute Läufe Gold)
+  medal: [0.3, 0.47, 0.7], // Medaillen (v0.6.31): Messbot Ø 52 % solo, 62 % zu zweit (Silber, gute Läufe Gold)
   tilt: 0.5,
   pan: 0.5, // Kameraschwenk zur Formation (Bogenmaß bei voller Auslenkung)
   rise: 1.2, // Flugzeit einer Drohne aus der Tiefe (s)
@@ -853,7 +853,7 @@ const BONUS_GAMES = {
     name: 'Schleusenflucht',
     fire: true,
     dur: LOCKS.dur,
-    // Medaillen (v0.6.29, tools/balance.mjs bonus locks): siehe LOCKS.medal
+    // Medaillen (v0.6.31, tools/balance.mjs bonus locks): siehe LOCKS.medal
     medal: LOCKS.medal,
     tilt: LOCKS.tilt,
     /** Mode-7-Kamera: rascher Korridorflug, die Kamera legt sich zur nächsten Lücke, jedes Schott gibt einen Ruck. */
@@ -935,7 +935,7 @@ const BONUS_GAMES = {
     name: 'Schießstand',
     fire: true,
     dur: GALLERY.dur,
-    // Medaillen (v0.6.29, tools/balance.mjs bonus gallery): siehe GALLERY.medal
+    // Medaillen (v0.6.31, tools/balance.mjs bonus gallery): siehe GALLERY.medal
     medal: GALLERY.medal,
     chain: true, // Faktor als Lichtkette im HUD (drawBonusHUD)
     tilt: GALLERY.tilt,
