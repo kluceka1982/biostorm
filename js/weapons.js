@@ -476,7 +476,8 @@ function drawPlayerShots() {
 
 /** Effekte an den Schiffen: Energieband des Verbundschusses, Ladeanzeige an der Nase, bereiter Reflektor, Resonanz. */
 function drawWeaponFx() {
-  if (G.link && G.players.length > 1) {
+  // Minispiele mit noBand (Glutlauf: Schiffe fliegen hintereinander) zeichnen das Band nicht, es würde das vordere Schiff überstrahlen
+  if (G.link && G.players.length > 1 && !(inBonus() && BONUS_GAMES[G.bo.id].noBand)) {
     const [a, b] = G.players,
       ax = lx(a.x),
       ay = lx(a.y),

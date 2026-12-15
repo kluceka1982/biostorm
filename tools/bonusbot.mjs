@@ -54,6 +54,7 @@ function playBonus(cfg) {
     }
     return bo.t - seen.get(o) >= REACT;
   };
+  jit.set(bo, [(Math.random() - 0.5) * 30, 0]); // feste Streuung quer zum Glutstrom (Glutlauf)
   const J = (o, k = 1) => (jit.get(o) || [0, 0]).map(v => v * k);
   /** Sekunden, bis ein Objekt aus der Tiefe die Ebene erreicht. */
   const tz = o => {
@@ -95,6 +96,7 @@ function playBonus(cfg) {
     return d;
   }
 
+  let glowLead = 0; // Glutlauf zu zweit: Pilot, der gerade vorne fliegt (der andere im Schatten)
   /** Wohin will Pilot p? Je Minispiel das nächste erreichbare Ziel, null = nur ausweichen. */
   function goal(p) {
     const id = cfg.id,
@@ -115,7 +117,38 @@ function playBonus(cfg) {
       }
       return best;
     };
-    if (['rings', 'glowrun', 'solarwind', 'tunnel'].includes(id)) {
+    if (id == 'glowrun') {
+      // Glutlauf (ab v0.6.32): über der Lava bleiben, ab etwa 60 % Hitze ins nächste erreichbare Kühlbecken;
+      // zu zweit hängt sich Pilot 1 in den Schatten von Pilot 0, solange der über der Lava fliegt
+      const cx = glowC(bo, glowS(bo, p.y)),
+        heat = bo.heat[p.i],
+        q = two ? G.players[1 - p.i] : null;
+      if (heat > 0.55) {
+        let best = null,
+          bd = 1e9;
+        for (const o of it) {
+          if (o.k != 'pool' || o.got.includes(p.i)) continue;
+          const py = glowPoolY(bo, o),
+            ty = clamp(py, 80, H - 40), // Becken über dem Schiff: dort warten, bis es herabtreibt
+            d = Math.hypot(o.x - p.x, ty - p.y);
+          if (py - o.len / 2 < H - 40 && d < bd) {
+            bd = d;
+            best = [o.x + J(o, 0.3)[0], Math.max(ty, p.y - 20)];
+          }
+        }
+        if (best) return best;
+        // Kein Becken in Reichweite und fast überhitzt: neben den Strom auf den Fels ausweichen
+        if (heat > 0.85) return [cx + (cx < W / 2 ? 1 : -1) * (glowHW(bo, glowS(bo, p.y)) + 40), p.y];
+      }
+      if (q && alive(q) && !(q.stun > 0)) {
+        // Wer vorne fliegt, wechselt, sobald er deutlich heißer ist als der Partner im Schatten
+        if (glowLead != p.i && bo.heat[glowLead] - heat > 0.45) glowLead = p.i;
+        if (glowLead != p.i) return [q.x, q.y + 60];
+        return [cx + jit.get(bo)[0] * 0.6, H - 190];
+      }
+      return [cx + jit.get(bo)[0] * 0.6, H - 130];
+    }
+    if (['rings', 'solarwind', 'tunnel'].includes(id)) {
       const rs = it.filter(o => o.k == 'ring' || o.k == 'gust');
       if (id == 'rings' && two) {
         // Doppelring zu zweit: Pilot 0 nimmt den linken, Pilot 1 den rechten

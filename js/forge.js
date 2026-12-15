@@ -535,116 +535,375 @@ function drawAnvilForge(b, X, Y, hk) {
   }
 }
 
-/* ---------- Bonus-Etappe Glutlauf ---------- */
+/* ---------- Bonus-Etappe Glutlauf (ab v0.6.32 "Lavakanal") ----------
+   Ein glühender Lavastrom windet sich über den Obsidianboden und fließt den Schiffen entgegen. Nur über dem Strom
+   sammelt man Glut (Credits laufen, solange man darüber fliegt), aber dort heizt sich das Schiff auf (Balken am
+   Schiff); überhitzt es, trudelt es wie bei einem Treffer. Am Ufer treiben Kühlbecken heran (eisblaue Landemarke,
+   Randpfeil, bevor sie oben ins Bild kommen): kurz eintauchen kühlt ab. Lavafontänen schießen aus der Tiefe in den
+   Strom (roter Zackenschatten am Einschlagort). Die Mode-7-Kamera rollt in jede Kurve des Stroms.
+   Zu zweit wirft das vordere Schiff einen kühlen Schatten nach hinten (Kegel in seiner Pilotenfarbe): Wer darin
+   fliegt, kühlt sogar über der Lava langsam ab, also wechseln sich die Piloten vorne ab. Allein sind die Kühlbecken
+   länger. Ohne Waffen.
+   Der Strom ist eine feste Kurve über der Strecke s (Bodenpixel); Zeile y der Spielebene liegt bei s = bo.s + (H − y).
+   Alles Gezeichnete leitet sich aus bo (Strecke, Phasen, Becken, Fontänen) ab und läuft beim Gast genauso. */
+
+/** Werte des Glutlaufs: [Anfang, Ende] werden über die Etappe gemischt (locksLerp in js/bonus.js). */
+const GLOW = {
+  dur: 50, // Dauer der Etappe (s): Konzept "50 s", die Hitze trägt den Druck, länger ermüdet es
+  medal: [0.3, 0.5, 0.68], // Medaillen (v0.6.32): Messbot Ø 58 % solo, 63–69 % zu zweit (Silber, gute Läufe Gold)
+  tilt: 0.56, // Neigung des Bodens
+  speed: [130, 165], // Fließtempo des Stroms auf der Spielebene (logische Pixel/s)
+  boost: 1.4, // Zusatztempo des Mode-7-Bodens je Pixel Fließtempo (damit der Boden mitzieht)
+  roll: 0.42, // wie stark die Kamera in die Kurve rollt (Bogenmaß je Einheit Steigung)
+  width: [150, 112], // Breite des Stroms (logische Pixel), wird enger
+  amp: [[150, 40], [175, 52]], // Ausschlag der zwei Wellen der Stromkurve (Anfang/Ende); erste Kurven nach `calm`
+  freq: [0.0036, 0.0093], // Wellenzahl der zwei Wellen (je Bodenpixel); Querlauf höchstens ≈ 1 × Fließtempo
+  calm: 700, // so lange (Bodenpixel) läuft der Strom am Anfang gerade in der Mitte (Vorführbild, Einflug)
+  heat: 0.24, // Aufheizen über der Lava je Sekunde (nach gut 4 s überhitzt)
+  shade: -0.35, // im Schatten des Partners: Anteil von heat, negativ = der Schatten kühlt sogar über der Lava
+  cool: 0.05, // Abkühlen über dem Fels je Sekunde
+  dip: 1.1, // Abkühlen im Kühlbecken je Sekunde
+  after: 0.5, // Hitze nach dem Überhitzen (Trudeln setzt nicht ganz zurück)
+  rate: 6, // Credits je Sekunde und Pilot über der Lava
+  dipVal: 3, // Credits beim Eintauchen in ein Kühlbecken (je Becken und Pilot einmal)
+  pool: { rx: 38, len: [150, 92], gap: [4.4, 3.7], lead: 1 }, // Kühlbecken: Halbbreite, Länge solo/zu zweit, Abstand (s), Vorlauf über dem Rand (s)
+  jet: { fly: [1.6, 1.3], gap: [1.6, 1.05], size: [30, 44], aim: 0.5 }, // Lavafontänen: Flugzeit, Abstand, Größe, Anteil auf einen Piloten
+  shadeW: 30, // halbe Breite des Schattenkegels
+  shadeL: [18, 120] // Schattenkegel: Abstand hinter dem Schiff, von bis (logische Pixel)
+};
+
+/** Mittellinie des Stroms bei Strecke s (logische x-Koordinate). */
+function glowC(bo, s) {
+  const k = clamp((s - GLOW.calm) / 900, 0, 1), // Kurven wachsen nach der ruhigen Einflugstrecke an
+    u = clamp(s / (GLOW.speed[1] * GLOW.dur), 0, 1),
+    a1 = locksLerp([GLOW.amp[0][0], GLOW.amp[1][0]], u),
+    a2 = locksLerp([GLOW.amp[0][1], GLOW.amp[1][1]], u),
+    x = W / 2 + k * (a1 * Math.sin(s * GLOW.freq[0] + bo.p1) + a2 * Math.sin(s * GLOW.freq[1] + bo.p2) - a1 * Math.sin(bo.p1) - a2 * Math.sin(bo.p2));
+  return clamp(x, 150, W - 150);
+}
+/** Halbe Breite des Stroms bei Strecke s (wird zum Ende hin enger). */
+const glowHW = (bo, s) => locksLerp(GLOW.width, clamp(s / (GLOW.speed[1] * GLOW.dur), 0, 1)) / 2;
+/** Strecke unter Zeile y der Spielebene. */
+const glowS = (bo, y) => bo.s + (H - y);
+/** Liegt der Punkt (x, y) über der Lava? */
+const glowOnLava = (bo, x, y) => Math.abs(x - glowC(bo, glowS(bo, y))) < glowHW(bo, glowS(bo, y));
+/** Bildzeile eines Kühlbeckens (Mitte) aus seiner Strecke. */
+const glowPoolY = (bo, o) => H - (o.s - bo.s);
+/** Ist (x, y) im Kühlbecken o? (Ellipse mit Halbachsen rx, len/2) */
+function glowInPool(bo, o, x, y) {
+  const dx = (x - o.x) / GLOW.pool.rx,
+    dy = (y - glowPoolY(bo, o)) / (o.len / 2);
+  return dx * dx + dy * dy < 1;
+}
 
 /**
- * Flug durch einen Hitzetunnel: Jedes Schiff heizt sich langsam auf (Balken am Schiff). Kühlringe kommen aus der
- * Tiefe; wer beim Durchgang im Ring ist, bekommt Credits und kühlt ab, zu zweit im selben Ring gibt es einen
- * Zuschlag. Lavafontänen schießen aus der Tiefe hoch (glühender Fleck am Landepunkt). Überhitzt ein Schiff,
- * trudelt es wie bei einem Treffer. Ohne Waffen.
+ * Schattenkegel zu zweit: Wirft Pilot f (vorne) seinen Schatten auf Pilot r (hinten)? Der Kegel liegt hinter dem
+ * Schiff (zum unteren Rand hin), GLOW.shadeL weit und 2 × GLOW.shadeW breit.
  */
-const GLOW_HEAT = 0.075, // Aufheizen je Sekunde (Anteil)
-  GLOW_COOL = 0.45, // Abkühlung je durchflogenem Ring
-  GLOW_RING = 58, // Innenradius eines Rings (logische Pixel; v0.4.32: 46 → 58)
-  GLOW_FLY = 3, // Flugzeit eines Rings aus der Tiefe (s, sinkt gegen Ende um 0,6; v0.4.32: 2,2 → 3)
-  GLOW_VAL = 8; // Credits je Ring und Pilot
+function glowShades(f, r) {
+  if (!f || !r || f == r || !alive(f) || !alive(r) || f.stun > 0) return false;
+  const dy = r.y - f.y;
+  return dy > GLOW.shadeL[0] && dy < GLOW.shadeL[1] && Math.abs(r.x - f.x) < GLOW.shadeW;
+}
+/** Steht Pilot p im Schatten eines anderen Piloten? */
+const glowInShade = p => G.players.some(f => glowShades(f, p));
+
+/** Vorführbild: Bahnen der Geister (auch für den Schattenkegel im Vorführbild, drawGlowDemo). */
+function glowDemo(two) {
+  const y0 = H - 110,
+    pool = { x: W / 2 + 118, y: y0 - 95, r: 30, at: 1, k: 'mark', col: '#7fe0ff' }, // Kühlbecken am rechten Ufer
+    jet = { x: W / 2 - 18, y: y0 - 190, r: 20, at: 0.55, k: 'shadow' }; // Fontäne im Strom: ausweichen
+  if (!two) return { paths: [[[W / 2, y0], [W / 2 - 10, y0 - 50], [W / 2 + 40, y0 - 80], [pool.x, pool.y]]], good: [pool], bad: [jet] };
+  // Zu zweit: Wolf fliegt vorne den Strom hinauf, Rabe schert in seinen Schatten (Kegel in Wolfs Farbe)
+  return {
+    paths: [
+      [[W / 2 - 50, y0], [W / 2, y0 - 70], [W / 2 + 10, y0 - 150]],
+      [[W / 2 + 70, y0], [W / 2 + 40, y0 - 20], [W / 2 + 10, y0 - 70]]
+    ],
+    good: [{ x: W / 2 + 10, y: y0 - 70, r: 22, at: 1, k: 'mark', col: bonusPilotCol(0) }],
+    bad: []
+  };
+}
 
 BONUS_GAMES.glowrun = {
   name: 'Glutlauf',
   fire: false,
-  medal: [0.25, 0.5, 0.72], // eigene Medaillenschwellen wie Strömungsritt (v0.4.32, js/bonus.js)
-  tilt: 0.5,
-  demo: two => bonusDemoSimple(two, { k: 'gate', r: GLOW_RING, together: true }), // durch den Kühlring, zu zweit im selben
+  noBand: true, // kein Energieband zwischen den Schiffen zeichnen (js/weapons.js): hintereinander überstrahlt es das vordere Schiff
+  dur: GLOW.dur,
+  // Medaillen (tools/balance.mjs bonus glowrun): siehe GLOW.medal
+  medal: GLOW.medal,
+  tilt: GLOW.tilt,
+  /** Mode-7-Kamera: rollt in die Kurve des Stroms (Steigung bei den Schiffen), der Boden zieht mit dem Strom. */
+  cam(bo) {
+    const live = G.players.filter(alive),
+      y = live.length ? live.reduce((a, p) => a + p.y, 0) / live.length : H - 110,
+      s = glowS(bo, y) + 80, // etwas voraus schauen: die Kamera legt sich, bevor die Kurve da ist
+      slope = (glowC(bo, s + 30) - glowC(bo, s - 30)) / 60,
+      dip = Math.max(0, 1 - (bo.t - (bo.dipT ?? -9)) * 3); // kurzer Ruck beim Eintauchen ins Kühlbecken
+    return { rot: clamp(-slope * GLOW.roll, -0.34, 0.34), zoom: 1 + dip * 0.05, boost: (bo.v || GLOW.speed[0]) * GLOW.boost };
+  },
+  demo: glowDemo,
   start(bo) {
-    bo.ringT = 1;
+    // Phasen der Stromkurve auf eine Nachkommastelle, damit der Gast nach dem Runden im Schnappschuss (snapPack)
+    // dieselbe Kurve zeichnet
+    bo.p1 = Math.round(R(0, TAU) * 10) / 10;
+    bo.p2 = Math.round(R(0, TAU) * 10) / 10;
+    bo.s = 0; // Strecke, die der Strom schon geflossen ist
+    bo.v = GLOW.speed[0];
     bo.heat = G.players.map(() => 0);
+    bo.acc = G.players.map(() => 0); // angesammelte Glut, die noch nicht als Credits gezeigt wurde
+    bo.lava = G.players.map(() => 0); // 1 = Pilot ist gerade über der Lava (für Funken und Klang)
+    bo.sh = G.players.map(() => 0); // 1 = Pilot steht im Schatten des Partners
+    bo.spawn = 0.6; // erste Fontäne
+    bo.poolT = 0.2; // erstes Kühlbecken gleich nach dem Vorführbild
+    bo.side = Math.random() < 0.5 ? -1 : 1;
   },
   update(bo, dt) {
-    const prog = bonusProgress(bo);
-    // Kühlringe: alle 1,6 s (gegen Ende 1,1 s), mal mittig, mal am Rand
-    bo.ringT -= dt;
-    if (bonusSpawning(bo) && bo.ringT <= 0) {
-      bo.ringT = 1.6 - prog * 0.5;
-      bo.it.push({ k: 'ring', x: R(130, W - 130), y: R(220, H - 70), z: BONUS_Z, v: BONUS_Z / (GLOW_FLY - prog * 0.6) });
-      bo.max += GLOW_VAL * G.n + (G.n > 1 ? 6 : 0);
+    const prog = bonusProgress(bo),
+      live = G.players.filter(alive),
+      two = live.length > 1,
+      on = bonusSpawning(bo);
+    bo.v = locksLerp(GLOW.speed, prog);
+    bo.s += bo.v * dt;
+    // Kühlbecken: abwechselnd am linken und rechten Ufer, oben noch außerhalb des Bilds (Randpfeil zeigt sie an)
+    bo.poolT -= dt;
+    if (on && bo.poolT <= 0 && bo.t < bo.dur - BONUS_TAIL - 2) {
+      bo.poolT = locksLerp(GLOW.pool.gap, prog);
+      if (Math.random() < 0.7) bo.side = -bo.side;
+      const len = GLOW.pool.len[two ? 1 : 0],
+        s = bo.s + (H - 56) + len / 2 + bo.v * GLOW.pool.lead,
+        hw = glowHW(bo, s),
+        x = clamp(glowC(bo, s) + bo.side * (hw + GLOW.pool.rx * 0.45), 50, W - 50);
+      bo.it.push({ k: 'pool', s: Math.round(s), x: Math.round(x), len, got: [] });
+      bo.max += GLOW.dipVal * G.n;
+      bonusCue(true);
     }
-    // Lavafontänen aus der Tiefe, jede zweite auf einen Piloten
+    // Lavafontänen: aus der Tiefe in den Strom, jede zweite auf einen Piloten
     bo.spawn -= dt;
-    if (bonusSpawning(bo) && bo.spawn <= 0) {
-      bo.spawn = 1.3 - prog * 0.5;
-      const live = G.players.filter(alive),
-        aim = live.length && Math.random() < 0.5 ? pick(live) : null;
-      bo.it.push({
-        k: 'jet',
-        x: aim ? aim.x + R(-30, 30) : R(60, W - 60),
-        y: aim ? clamp(aim.y + R(-30, 30), 140, H - 40) : R(160, H - 40),
-        z: BONUS_Z,
-        v: BONUS_Z / (1.6 - prog * 0.3),
-        size: R(30, 44)
-      });
+    if (on && bo.spawn <= 0) {
+      bo.spawn = locksLerp(GLOW.jet.gap, prog);
+      const fly = locksLerp(GLOW.jet.fly, prog),
+        aim = live.length && Math.random() < GLOW.jet.aim ? pick(live) : null,
+        y = aim ? clamp(aim.y + R(-50, 10), 150, H - 40) : R(150, H - 60),
+        // Einschlag dort, wo der Strom bei der Landung unter Zeile y fließt (ein Stück neben der Mitte)
+        sLand = bo.s + bo.v * fly + (H - y),
+        x = aim && Math.random() < 0.5 ? aim.x : glowC(bo, sLand) + R(-0.5, 0.5) * glowHW(bo, sLand);
+      bo.it.push({ k: 'jet', x, y, z: BONUS_Z, v: BONUS_Z / fly, size: R(GLOW.jet.size[0], GLOW.jet.size[1]) });
     }
-    // Hitze steigt; Überhitzung lässt trudeln und setzt auf die Hälfte zurück
+    // Hitze, Glut und Schatten je Pilot
+    if (on) bo.max += GLOW.rate * G.n * dt;
     G.players.forEach((p, i) => {
-      if (!alive(p) || p.stun > 0 || !bonusSpawning(bo)) return;
-      bo.heat[i] = Math.min(1, bo.heat[i] + GLOW_HEAT * dt);
+      bo.lava[i] = bo.sh[i] = 0;
+      if (!alive(p) || p.stun > 0 || !on) return;
+      const lava = glowOnLava(bo, p.x, p.y),
+        pool = bo.it.find(o => o.k == 'pool' && glowInPool(bo, o, p.x, p.y)),
+        shade = two && glowInShade(p);
+      bo.sh[i] = shade ? 1 : 0;
+      if (pool) {
+        // Eintauchen: kühlt schnell, beim ersten Mal je Becken ein paar Credits und ein Zischen
+        bo.heat[i] = Math.max(0, bo.heat[i] - GLOW.dip * dt);
+        if (!pool.got.includes(i)) {
+          pool.got.push(i);
+          bo.dipT = bo.t;
+          bonusGain(GLOW.dipVal, p.x, p.y - 22, '#7fe0ff');
+          sfx('sizzle');
+        }
+      } else if (lava) {
+        bo.lava[i] = 1;
+        bo.heat[i] = clamp(bo.heat[i] + GLOW.heat * (shade ? GLOW.shade : 1) * dt, 0, 1);
+        bo.acc[i] += GLOW.rate * dt;
+        // Glut als Credits in Dreierschritten zeigen, damit nicht jede Sekunde Zahlen flattern
+        if (bo.acc[i] >= 3) {
+          bo.acc[i] -= 3;
+          bonusGain(3, p.x + R(-8, 8), p.y - 18, '#ffb84a');
+        }
+      } else bo.heat[i] = Math.max(0, bo.heat[i] - GLOW.cool * dt);
       if (bo.heat[i] >= 1) {
+        // Überhitzt: trudeln wie bei einem Treffer
         bonusHit(p);
-        bo.heat[i] = 0.5;
-        sfx(sfxHas('sizzle') ? 'sizzle' : 'overheat');
+        bo.heat[i] = GLOW.after;
+        sfx('sizzle');
       }
     });
+    // Fontänen schlagen ein, Becken treiben unten aus dem Bild
     for (const o of bo.it) {
+      if (o.k == 'pool') {
+        if (glowPoolY(bo, o) - o.len / 2 > H + 10) o.dead = 1;
+        continue;
+      }
       o.z -= o.v * dt;
       if (o.z > 0) continue;
       o.dead = 1;
-      if (o.k == 'ring') {
-        // Durchgang: wer im Ring ist, kühlt ab und kassiert; zu zweit im selben Ring +6
-        const inside = G.players.filter(p => alive(p) && !(p.stun > 0) && Math.hypot(p.x - o.x, p.y - o.y) < GLOW_RING);
-        for (const p of inside) {
-          bo.heat[p.i] = Math.max(0, bo.heat[p.i] - GLOW_COOL);
-          bonusGain(GLOW_VAL, p.x, p.y - 20, '#7fe0ff');
-        }
-        if (inside.length == 2) bonusGain(6, o.x, o.y - 40, '#ffd25e');
-        if (inside.length) sfx('coin');
-      } else {
-        explode(o.x, o.y, 14, '#ff9a3a');
-        sfx('boom');
-        for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
-      }
+      explode(o.x, o.y, 14, '#ff9a3a');
+      sfx('boom');
+      for (const p of G.players) if (Math.hypot(p.x - o.x, p.y - o.y) < o.size * 0.8) bonusHit(p);
     }
     bo.it = bo.it.filter(o => !o.dead);
   },
   draw(bo, front) {
-    for (const o of bo.it) {
-      const near = 1 - o.z / BONUS_Z,
-        P = bonusProj(o.x, o.y, o.z);
-      if (o.k == 'ring') {
-        // Kühlring: kalter blauer Reif, der aus der Tiefe auf die Ebene zufliegt; die Zielmarke
-        // auf der Ebene zeigt von Anfang an, wo er ankommt (js/bonus.js)
-        if (!front) bonusGateMark(o.x, o.y, GLOW_RING, 1, '#7fe0ff', near);
-        if (front != o.z < 25) continue;
-        const r = lx(GLOW_RING * P.s);
-        gxRing(lx(P.x), lx(P.y), r, r, '#7fe0ff', 0.4 + near * 0.5);
-        gxRing(lx(P.x), lx(P.y), r - 1.5, r - 1.5, '#e8fbff', 0.25 + near * 0.4);
-        gxGlow(lx(P.x), lx(P.y), r * 1.3, '#7fe0ff', 0.15 + near * 0.2);
-      } else {
-        if (!front) {
-          // Landepunkt glüht immer stärker
-          gxGlow(lx(o.x), lx(o.y), (o.size / 2) * (0.4 + near * 0.6), '#ff6a2a', 0.15 + near * 0.5);
-          if (o.z < 30 && ((tt * 12) | 0) % 2) gxRing(lx(o.x), lx(o.y), lx(o.size * 0.4), lx(o.size * 0.28), '#ffc24a', 0.7);
-        }
-        if (front == o.z < 25) bonusImg(SP.en_magma.img, o.x, o.y, o.z, o.size);
-      }
+    if (!front) {
+      drawGlowRiver(bo);
+      for (const o of bo.it) if (o.k == 'pool') drawGlowPool(bo, o);
+      drawGlowShade(bo);
+      drawGlowDemoShade(bo);
+      // Dunkler Schatten unter jedem Schiff, damit es sich vom glühenden Strom abhebt
+      for (const p of G.players) if (alive(p)) gxCircle(lx(p.x), lx(p.y) + 3, 9, '#000000', 0.4);
     }
-    // Hitzebalken unter jedem Schiff (schmal, ohne Schrift), rot kurz vor dem Überhitzen
-    if (front)
-      G.players.forEach((p, i) => {
-        if (!alive(p)) return;
-        const h = bo.heat[i] || 0,
-          x = lx(p.x) - 8,
-          y = lx(p.y) + 12;
-        gxRect(x, y, 16, 1.5, '#2a0d0a', 0.7);
-        gxRect(x, y, 16 * h, 1.5, h > 0.8 && ((tt * 8) | 0) % 2 ? '#ffffff' : h > 0.6 ? '#ff6a2a' : '#ffc24a', 0.95);
-      });
+    for (const o of bo.it) {
+      if (o.k != 'jet') continue;
+      const near = 1 - o.z / BONUS_Z;
+      // Gefahr nach dem Signal-System: roter Zackenschatten am Einschlagort, Fallfaden aus der Tiefe
+      if (!front) {
+        bonusShadow(o.x, o.y, o.size * 0.8, near);
+        bonusThread(o.x, o.y, o.z, BONUS_WARN);
+      }
+      if (front == o.z < 25) bonusImg(SP.en_magma.img, o.x, o.y, o.z, o.size);
+    }
+    if (front) drawGlowShips(bo);
   }
 };
+
+/**
+ * Lavastrom auf der Spielebene: Zeile für Zeile ein Band mit dunkler Kruste am Ufer, glühender Lava und hellem Kern,
+ * dazu Schlieren, die schneller als der Boden heranfließen. Oben blendet der Strom in den Dunst über dem Horizont.
+ * In "Klassisch" bleiben Kruste, Lava und Schlieren, nur Glühen und Hitzeflimmern fallen weg.
+ */
+function drawGlowRiver(bo) {
+  const top = 56,
+    step = 4, // Zeilenhöhe in logischen Pixeln
+    // Zeilen mit Schiffen (auch den Geistern des Vorführbilds): dort kein Glühen, siehe unten
+    busy = G.players.filter(alive).map(p => p.y),
+    u = bonusDemoU(bo);
+  if (u >= 0) for (const pts of glowDemo(G.n > 1).paths) busy.push(bonusPathAt(pts, u).y);
+  for (let y = top; y < H; y += step) {
+    const s = glowS(bo, y),
+      c = glowC(bo, s),
+      hw = glowHW(bo, s),
+      fade = clamp((y - top) / 90, 0, 1), // oben im Dunst
+      X0 = lx(c - hw),
+      X1 = lx(c + hw),
+      Y = lx(y),
+      h = step / 2,
+      pulse = 0.08 * Math.sin(s * 0.05 - tt * 3);
+    gxRect(X0 - 3, Y, 3, h, '#140605', 0.85 * fade); // Kruste links
+    gxRect(X1, Y, 3, h, '#140605', 0.85 * fade); // Kruste rechts
+    gxRect(X0, Y, X1 - X0, h, '#8a2414', (0.85 + pulse) * fade); // Lava (dunkel genug, dass die Schiffe darauf lesbar bleiben)
+    gxRect(X0 + 3, Y, X1 - X0 - 6, h, '#d8461e', (0.5 + pulse) * fade);
+    gxRect(lx(c - hw * 0.3), Y, lx(hw * 0.6), h, '#ff9a3a', (0.35 + pulse * 2) * fade); // heller Kern
+    gxRect(X0, Y, 1, h, '#ffe9a8', 0.5 * fade); // glühende Uferkante
+    gxRect(X1 - 1, Y, 1, h, '#ffe9a8', 0.5 * fade);
+    // Glühen nur, wo kein Schiff fliegt: Lichter liegen über allem und würden die Schiffe überstrahlen
+    if (y % 24 == 0 && !busy.some(sy => Math.abs(sy - y) < 50)) {
+      gxGlow(lx(c), Y, lx(hw) + 6, '#ff6a2a', 0.1 * fade);
+      if (y % 96 == 0) gxHeat(lx(c), Y, lx(hw), 0.5 * fade);
+    }
+  }
+  // Schlieren: helle Striche, die mit dem Strom (etwas schneller als der Boden) herabfließen
+  const flow = bo.s * 1.35 + bo.t * 30,
+    gap = 34;
+  for (let j = 0; j < 20; j++) {
+    const sk = Math.floor(flow / gap) * gap + j * gap, // Strecke des Strichs im Fließbild
+      y = H - (sk - flow),
+      hash = Math.sin(sk * 12.9898) * 43758.5453,
+      f = hash - Math.floor(hash); // fester Zufall je Strich: Lage quer im Strom
+    if (y < 60 || y > H) continue;
+    const s = glowS(bo, y),
+      x = glowC(bo, s) + (f - 0.5) * 1.5 * glowHW(bo, s),
+      fade = clamp((y - 56) / 90, 0, 1);
+    gxRect(snap(lx(x)), lx(y), 1, 3 + ((f * 4) | 0), f > 0.5 ? '#fff1c4' : '#ffd25e', 0.6 * fade);
+  }
+}
+
+/**
+ * Kühlbecken am Ufer: eisblaues Wasser mit Eisrand und aufsteigendem Dampf, darauf die Landemarke des Signal-Systems
+ * in Eisblau. Solange das Becken noch über dem oberen Rand liegt, zeigt ein Randpfeil, wo es hereinkommt.
+ */
+function drawGlowPool(bo, o) {
+  const y = glowPoolY(bo, o),
+    ry = o.len / 2,
+    rx = GLOW.pool.rx,
+    col = '#7fe0ff';
+  if (y + ry < 60) {
+    bonusEdgeArrow(o.x, clamp(1 - (60 - (y + ry)) / (bo.v * GLOW.pool.lead), 0, 1), col);
+    return;
+  }
+  // Wasser: Zeilen einer Ellipse, oben im Dunst blasser
+  const fade = clamp((y - 40) / 90, 0, 1);
+  for (let dy = -ry; dy < ry; dy += 4) {
+    const w = rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)),
+      Y = lx(y + dy);
+    if (y + dy < 56) continue;
+    gxRect(lx(o.x - w), Y, lx(2 * w), 2, '#0d3448', 0.85 * fade);
+    gxRect(lx(o.x - w * 0.7), Y, lx(1.4 * w), 2, '#1e6a8c', 0.6 * fade);
+  }
+  gxRing(lx(o.x), lx(y), lx(rx), lx(ry), '#c8f4ff', 0.75 * fade); // Eisrand
+  gxGlow(lx(o.x), lx(y), lx(rx) + 6, col, 0.35 * fade);
+  // Landemarke: zieht sich zusammen, je näher das Becken der Flughöhe der Schiffe kommt
+  const near = clamp(1 - (H - 120 - y) / 380, 0, 1);
+  bonusMark(o.x, y, rx - 4, near, col, ry / rx);
+  // Dampf steigt auf (zustandslos aus der Zeit)
+  for (let j = 0; j < 4; j++) {
+    const c = (tt * 0.7 + j / 4 + o.x * 0.01) % 1;
+    gxCircle(lx(o.x + Math.sin(c * 5 + j) * rx * 0.5), lx(y - ry * 0.3 - c * 30), 1.5 + c * 4, '#e8fbff', 0.35 * (1 - c) * fade);
+  }
+}
+
+/**
+ * Schattenkegel zu zweit: Hinter jedem Schiff liegt ein dunkler Kegel mit Rand in seiner Pilotenfarbe (wohin der
+ * Partner fliegen kann). Steht der Partner darin, wird der Kegel kräftiger und kühler.
+ */
+function drawGlowShade(bo) {
+  if (G.players.filter(alive).length < 2) return;
+  for (const f of G.players) {
+    if (!alive(f) || f.stun > 0) continue;
+    const active = G.players.some(r => glowShades(f, r));
+    glowShadeCone(f.x, f.y, bonusPilotCol(f.i), active ? 1 : 0.4);
+  }
+}
+/** Zeichnet einen Schattenkegel hinter (x, y) in Farbe col, k = Stärke (0 bis 1). */
+function glowShadeCone(x, y, col, k) {
+  const y0 = y + GLOW.shadeL[0],
+    y1 = y + GLOW.shadeL[1],
+    w0 = 12,
+    w1 = GLOW.shadeW;
+  for (let yy = y0; yy < y1; yy += 4) {
+    const w = w0 + ((yy - y0) / (y1 - y0)) * (w1 - w0);
+    gxRect(lx(x - w), lx(yy), lx(2 * w), 2, '#05080c', 0.32 * k);
+  }
+  gxLine(lx(x - w0), lx(y0), lx(x - w1), lx(y1), 1, col, 0.55 * k);
+  gxLine(lx(x + w0), lx(y0), lx(x + w1), lx(y1), 1, col, 0.55 * k);
+}
+/** Im Vorführbild zu zweit: Schattenkegel hinter dem vorderen Geist (Wolf), damit man den Koop-Kniff sieht. */
+function drawGlowDemoShade(bo) {
+  const u = bonusDemoU(bo);
+  if (u < 0 || G.n < 2) return;
+  const q = bonusPathAt(glowDemo(true).paths[0], u);
+  glowShadeCone(q.x, q.y, bonusPilotCol(0), 0.4 + 0.6 * u);
+}
+
+/**
+ * Über den Schiffen: Hitzebalken (schmal, ohne Schrift; rot und blinkend kurz vor dem Überhitzen, eisblau im
+ * Schatten), Funken unter dem Schiff über der Lava und Hitzeflimmern, wenn es heiß wird.
+ */
+function drawGlowShips(bo) {
+  G.players.forEach((p, i) => {
+    if (!alive(p)) return;
+    const h = bo.heat[i] || 0,
+      x = lx(p.x) - 8,
+      y = lx(p.y) + 12;
+    gxRect(x, y, 16, 1.5, '#2a0d0a', 0.7);
+    gxRect(x, y, 16 * h, 1.5, h > 0.8 && ((tt * 8) | 0) % 2 ? '#ffffff' : bo.sh[i] ? '#7fe0ff' : h > 0.6 ? '#ff6a2a' : '#ffc24a', 0.95);
+    if (bo.lava[i]) {
+      // Funken stieben unter dem Schiff (zustandslos), heißer = mehr
+      for (let j = 0; j < 3; j++) {
+        const c = (tt * 2.2 + j / 3 + i * 0.5) % 1;
+        gxRect(snap(lx(p.x) + Math.sin(c * 9 + j * 2) * 6), lx(p.y) + 8 + c * 10, 1, 1, '#ffd25e', (1 - c) * (0.4 + h * 0.6));
+      }
+    }
+    if (h > 0.6) {
+      // Heiß: glühender Ring ums Schiff (kein Licht, das würde das Schiff weiß überstrahlen) und Hitzeflimmern
+      gxRing(lx(p.x), lx(p.y), 11, 11, '#ff6a2a', (h - 0.6) * 2 * (h > 0.8 && ((tt * 8) | 0) % 2 ? 1 : 0.6));
+      gxHeat(lx(p.x), lx(p.y) - 6, 10, h);
+    }
+  });
+}

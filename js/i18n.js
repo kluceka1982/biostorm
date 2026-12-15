@@ -1011,6 +1011,11 @@ const I18N = {
   'Der Leitrochen kämpft jetzt in drei Phasen: Erst gleitet er, dann stößt er im Sturzflug auf euch herab und lässt Blitzsäulen einschlagen, zuletzt tobt ein Gewitter aus Stromringen und Kettenblitzen. Ab der zweiten Phase trägt er eine Doppelladung – erst der zweite Blitz kurz nach dem ersten bricht seine Hülle.':
     'The Storm Ray now fights in three phases: first it glides, then it dives at you and calls down lightning pillars, and at last a storm of shock rings and chain lightning breaks loose. From the second phase on it carries a double charge – only a second bolt right after the first breaks its shell.',
   'Die Abrissbirne der toten Flotte': 'Wrecking Ball of the Dead Fleet',
+  'Der Strom aus Glut': 'The River of Embers',
+  'Der Glutlauf führt euch über einen glühenden Lavastrom, der sich durch die Schmiede windet. Nur über der Lava sammelt ihr Glut, doch dort heizt sich das Schiff auf. Eisblaue Kühlbecken treiben am Ufer heran: kurz eintauchen, bevor die Hülle aufglüht.':
+    'Ember Run takes you over a glowing river of lava winding through the forge. Only above the lava do you gather embers, but there your hull heats up. Ice-blue cooling pools drift in along the bank: dip in before your plating starts to glow.',
+  'Zu zweit wirft das vordere Schiff einen kühlen Schatten nach hinten. Wer darin fliegt, kühlt sogar über der Lava ab, also wechselt euch an der Spitze ab.':
+    'Together, the leading ship casts a cool shadow behind it. Whoever flies inside it cools down even above the lava, so take turns at the front.',
   'Schotts und Schützenketten': 'Bulkheads and Gunner Chains',
   'Die Schleusenflucht jagt euch dicht über dem Stationsboden durch einen Korridor. Eine Lichtbahn am Boden zeigt schon früh, wo die Lücke im nächsten Schott liegt, und die Schlösser glühen, sobald das Schott auftaucht: Brecht beide zugleich, und es fährt ganz auf. Zu zweit hat jeder sein Schloss in seiner Farbe.':
     'Airlock Escape hurls you down a corridor skimming the station floor. A strip of light on the deck shows early where the gap in the next bulkhead lies, and the locks glow the moment the bulkhead appears: break both at once and it slides wide open. Together, each of you owns a lock in your own colour.',
