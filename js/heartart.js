@@ -347,3 +347,106 @@ function buildHeartSprites() {
   SP.heartVineTip = mkSpr(18, 18, hartVineTip);
 }
 buildHeartSprites();
+
+/* ---------- Klänge des Finales (ab v0.6.38, Songs final1/final2/final3 in js/audio.js) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.heartChoir = 0.016;
+MIX.heartVox = 0.03;
+MIX.heartBrass = 0.04;
+MIX.heartTimp = 0.55;
+
+/**
+ * Eine Chorstimme: drei leicht verstimmte Sägezähne durch zwei Formantfilter (wie ein gesungenes "ah"), mit
+ * weichem Einsatz und sanftem Vibrato über ein langsames Verstimmen. f = Tonhöhe, d = Dauer, att = Einschwingzeit.
+ */
+function heartSing(f, t, d, vol, att) {
+  const g = AC.createGain(),
+    f1 = AC.createBiquadFilter(),
+    f2 = AC.createBiquadFilter();
+  f1.type = f2.type = 'bandpass';
+  f1.frequency.value = 760; // erster Formant "a"
+  f2.frequency.value = 1180; // zweiter Formant "a"
+  f1.Q.value = 3;
+  f2.Q.value = 4;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + att);
+  g.gain.setValueAtTime(vol, t + Math.max(att, d - 0.12));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  f1.connect(g);
+  f2.connect(g);
+  g.connect(padF);
+  for (const det of [1, 1.006, 0.994]) {
+    const o = AC.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * det, t);
+    o.frequency.linearRampToValueAtTime(f * det * 1.003, t + d * 0.5); // leichtes Schweben
+    o.connect(f1);
+    o.connect(f2);
+    o.start(t);
+    o.stop(t + d + 0.03);
+  }
+}
+
+/**
+ * Neue Instrumente des Finales (über INSTR_EXT in playStep, je Sechzehntel):
+ * heartChoir  großer Chor: der Akkord des Takts in Tenor- und Sopranlage auf "ah", lang ausgehalten (heartSing).
+ * heartVox    der Chor singt das Leitmotiv: jede Note der Melodie (c.ev) als Chorstimme mit Unteroktave; so trägt
+ *             der Chor das Motiv auch dort, wo kein 'lead' spielt.
+ * heartBrass  Blechbläser-Schläge auf 1, 1+, 2+ und 3+: Akkord in drei Lagen aus Sägezähnen, deren Filter beim
+ *             Anblasen hell aufreißt und schnell dunkler wird (das typische "Bläp" von Blech).
+ * heartTimp   Pauken: auf der Eins der Grundton, auf der Drei die Quinte darunter (tiefer Sinus mit Fellrauschen);
+ *             jeder vierte Takt endet mit einem Wirbel, der in die nächste Eins anschwillt.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, root, bass, iv, MX, ev } = c;
+
+  if (on('heartChoir') && st == 0)
+    for (const n of iv) {
+      heartSing(mtof(root + n), t, barLen * 1.02, MX.heartChoir, barLen * 0.25);
+      heartSing(mtof(root + 12 + n), t, barLen * 1.02, MX.heartChoir * 0.7, barLen * 0.3);
+    }
+
+  if (on('heartVox') && ev) {
+    const d = dur * ev.len * 0.97;
+    heartSing(mtof(ev.n), t, d, MX.heartVox, Math.min(0.08, d * 0.3));
+    heartSing(mtof(ev.n - 12), t, d, MX.heartVox * 0.6, Math.min(0.08, d * 0.3));
+  }
+
+  if (on('heartBrass') && (st == 0 || st == 3 || st == 6 || st == 10)) {
+    const f = AC.createBiquadFilter(),
+      g = AC.createGain(),
+      len = dur * (st == 0 ? 2.2 : 1.3);
+    f.type = 'lowpass';
+    f.Q.value = 2;
+    f.frequency.setValueAtTime(3200, t);
+    f.frequency.exponentialRampToValueAtTime(700, t + 0.16);
+    g.gain.value = 1;
+    f.connect(g);
+    g.connect(padF);
+    for (const n of [0, 7, 12, 12 + iv[1], 19]) {
+      const o = AC.createOscillator(),
+        og = AC.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = mtof(root + n);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(MX.heartBrass, t + 0.015);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(og);
+      og.connect(f);
+      o.start(t);
+      o.stop(t + len + 0.02);
+    }
+  }
+
+  if (on('heartTimp')) {
+    const hit = (fq, v) => {
+      tone(fq, t, 0.5, 'sine', v, drumG, fq * 0.92, 0.003);
+      noise(t, 0.08, v * 0.12, 'lowpass', 700, drumG);
+    };
+    if (st == 0) hit(mtof(bass + 12), MX.heartTimp);
+    if (st == 8) hit(mtof(bass + 7), MX.heartTimp * 0.8);
+    // Wirbel am Ende jedes vierten Takts, schwillt an
+    if (barNo % 4 == 3 && st >= 12) hit(mtof(bass + 12), MX.heartTimp * (0.3 + (st - 12) * 0.15));
+  }
+});

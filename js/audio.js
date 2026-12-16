@@ -454,66 +454,84 @@ const SONGS = {
     ]
   },
 
-  /* Finale (Schwarmherz): eigenes Boss-Thema in drei Teilen, einer je Phase (Phil, 2026-12-10: bedrohlicher,
-     schneller, passend zu den Phasen). Jede Phase ist schneller und einen Halbton höher als die vorige,
-     darunter laufen durchgehend Herzschlag, verzerrter Bass-Drone (dist) und Blechbläser-Schläge (stab).
-     js/heart.js wechselt das Stück beim Phasenwechsel (setSong blendet über). */
+  /* Finale (Schwarmherz, ab v0.6.38 episch): eigenes Thema in drei Stücken, eines je Phase (js/heart.js wechselt
+     beim Phasenwechsel, setSong blendet über). Ein Leitmotiv zieht sich durch alle drei: die kleine Sekunde nach
+     oben, dann Quinte und Sexte (in F: F–Ges–C–Des, Antwort As–Ges–As–F). Der große Chor singt es (heartVox), in
+     Phase 1 nur den Anfang, in Phase 2 die halbe Linie, in Phase 3 voll mit Blech und Lead. Darunter Pauken,
+     Blechbläser-Schläge, Herzschlag und der verzerrte Bass-Drone. Jede Phase ist schneller und einen Halbton höher
+     (F, Fis, G, alle phrygisch). Instrumente heartChoir/heartVox/heartBrass/heartTimp in js/heartart.js. */
 
-  /* Phase 1, Kühlung: 150 BPM, F-Moll mit phrygischer kleiner Sekunde (Gb), schwer und lauernd. */
+  /* Phase 1, Kühlung: 152 BPM, F-Phrygisch, schwer und lauernd; der Chor singt nur den Anfang des Motivs. */
   final1: {
-    bpm: 150,
+    bpm: 152,
     lead: 'sawtooth',
     cut: 1800,
     order: [0, 1, 2, 1],
     parts: [
-      { ch: 'Fm Fm Gb Fm', play: 'drone dist heart kickHalf choir riser' },
       {
-        ch: 'Fm Fm Db C Fm Fm Gb C',
-        play: 'kick snare hat16 heart bass16 dist stab choir lead',
-        mel:
-          'F4 - - - Gb4 - F4 - | C5 - - - B4 - C5 - | Db5 - - - C5 - Ab4 - | G4 - - - E4 - - - |' +
-          'F4 - Ab4 - C5 - F5 - | E5 - - - C5 - Ab4 - | Gb5 - - - F5 - Db5 - | C5 - - - - - - -'
+        ch: 'Fm Fm Gb Fm',
+        play: 'kick heart dist heartChoir heartTimp riser heartVox',
+        mel: 'F4 - - - Gb4 - - - | . . . . . . . . | F4 - - - Gb4 - - - | . . . . . . . .'
       },
-      { ch: 'Db Bbm Gb C', play: 'kick snare hat16 heart bass16 stab choir bell' }
+      {
+        ch: 'Fm Gb Fm C Fm Gb Db C',
+        play: 'kick snare hat16 heart bass16 dist heartBrass heartChoir heartTimp heartVox',
+        mel:
+          'F5 - - - Gb5 - - - | . . . . . . . . | F5 - - - Gb5 - - - | . . . . E5 - - - |' +
+          'F5 - - - Gb5 - - - | . . . . . . . . | F5 - - - Gb5 - - - | C5 - - - - - - -'
+      },
+      { ch: 'Db Bbm Gb C', play: 'kick snare hat16 heart bass16 heartBrass heartChoir heartTimp bell' }
     ]
   },
 
-  /* Phase 2, Zerrissen: 164 BPM, Fis-Moll, Doppel-Kick in Achteln, Arpeggio und verminderte Akkorde. */
+  /* Phase 2, Zerrissen: 164 BPM, Fis-Phrygisch, Doppel-Kick und Arpeggio; der Chor singt die halbe Linie. */
   final2: {
     bpm: 164,
     lead: 'sawtooth',
     cut: 2600,
     order: [0, 1, 1, 2],
     parts: [
-      { ch: 'Gbm Gbm G Gbm', play: 'kick8 heart bass16 dist stab hat16 riser' },
       {
-        ch: 'Gbm D Bm Db Gbm D G Db',
-        play: 'kick8 snare hat16 heart bass16 arp16 stab choir lead',
-        mel:
-          'Gb5 - A5 - Gb5 - Db6 - | D6 - - - A5 - Gb5 - | B5 - D6 - B5 - Gb5 - | F5 - - - Db5 - - - |' +
-          'Gb5 - A5 - Db6 - Gb6 - | Gb6 - F6 - D6 - A5 - | G5 - B5 - D6 - G6 - | F6 - - - Db6 - F6 -'
+        ch: 'F#m F#m G F#m',
+        play: 'kick8 heart bass16 dist heartBrass hat16 heartTimp riser heartVox',
+        mel: 'F#5 - - - G5 - - - | C#6 - - - - - . . | F#5 - - - G5 - - - | C#6 - - - D6 - C#6 -'
       },
-      { ch: 'Ddim Db Ddim Db', play: 'kick8 snare hat16 bass16 dist choir bell tom' }
+      {
+        ch: 'F#m G F#m C# F#m G D C#',
+        play: 'kick8 snare hat16 heart bass16 arp16 dist heartBrass heartChoir heartTimp heartVox',
+        mel:
+          'F#5 - - - G5 - - - | C#6 - - - D6 - C#6 - | . . . . . . . . | F5 - - - G#5 - - - |' +
+          'F#5 - - - G5 - - - | C#6 - - - D6 - C#6 - | A5 - - - D6 - - - | C#6 - - - F5 - - -'
+      },
+      { ch: 'D C# D C#', play: 'kick8 snare hat16 bass16 dist heartChoir heartTimp heartBrass tom bell' }
     ]
   },
 
-  /* Phase 3, das nackte Herz: 176 BPM, G-Moll, alles auf einmal; der Mittelteil fällt kurz in ein dunkles Loch
-     aus Chor und Glocken, bevor es wieder losrast. */
+  /* Phase 3, das nackte Herz: 176 BPM, G-Phrygisch, alles auf einmal; das Leitmotiv voll mit Chor, Blech und Lead.
+     Der Mittelteil fällt kurz in ein dunkles Loch aus Chor, Pauken und Glocken, bevor es wieder losrast. */
   final3: {
     bpm: 176,
     lead: 'sawtooth',
     cut: 3000,
     order: [0, 1, 2, 1],
     parts: [
-      { ch: 'Gm Ab Gm Ab', play: 'kick8 snare hat16 heart bass16 dist stab choir riser' },
       {
-        ch: 'Gm Eb Cm D Gm Eb Ab D',
-        play: 'kick8 snare hat16 heart bass16 arp16 dist stab choir bell lead',
-        mel:
-          'G5 - Bb5 - D6 - G6 - | G6 - F6 - Eb6 - D6 - | Eb6 - - - C6 - G5 - | F#6 - - - D6 - A5 - |' +
-          'G5 - D6 - G6 - Bb6 - | Bb6 - A6 - G6 - Eb6 - | Ab6 - - - G6 - Eb6 - | F#6 - - - - - - -'
+        ch: 'Gm Ab Gm Ab',
+        play: 'kick8 snare hat16 heart bass16 dist heartBrass heartChoir heartTimp riser heartVox lead',
+        mel: 'G5 - - - Ab5 - - - | D6 - - - Eb6 - D6 - | Bb5 - - - Ab5 - Bb5 - | G5 - - - - - - -'
       },
-      { ch: 'Ab Ab Gm Gm', play: 'kick8 heart dist choir bell tom riser' }
+      {
+        ch: 'Gm Ab Eb D Gm Ab Cm D',
+        play: 'kick8 snare hat16 heart bass16 arp16 dist stab heartBrass heartChoir heartTimp heartVox lead',
+        mel:
+          'G5 - - - Ab5 - - - | D6 - - - Eb6 - D6 - | Bb5 - - - Ab5 - Bb5 - | A5 - - - F#5 - D5 - |' +
+          'G5 - - - Ab5 - - - | D6 - - - Eb6 - D6 - | G6 - - - F6 - Eb6 - | D6 - - - - - - -'
+      },
+      {
+        ch: 'Ab Ab Gm Gm',
+        play: 'kick heart dist heartChoir heartTimp bell tom riser heartVox',
+        mel: 'Eb6 - - - D6 - - - | Ab5 - - - G5 - - - | D6 - - - Eb6 - D6 - | G5 - - - - - - -'
+      }
     ]
   },
 
@@ -1029,7 +1047,8 @@ const MIX = {
 
 /**
  * Zusätzliche Instrumente aus Sektordateien (ab v0.4.42): fn(on, c) wird in playStep je Sechzehntel gerufen,
- * on(name) sagt, ob das Instrument im Takt spielt, c = { t, st, dur, barLen, barNo, root, bass, iv, MX }.
+ * on(name) sagt, ob das Instrument im Takt spielt, c = { t, st, dur, barLen, barNo, root, bass, iv, MX, ev }
+ * (ev = Melodie-Ereignis auf diesem Sechzehntel, ab v0.6.38).
  * Lautstärken tragen die Dateien selbst in MIX ein.
  */
 const INSTR_EXT = [];
@@ -1194,7 +1213,8 @@ function playStep(name, i, t) {
   if (on('shine') && st == 0) tone(mtof(root + 48), t, barLen * 0.8, 'sine', MX.shine * 0.4, bellG, 0, barLen * 0.2);
   /* --- Instrumente aus Sektordateien (INSTR_EXT, z. B. js/echoart.js) --- */
   if (INSTR_EXT.length) {
-    const ctx = { t, st, dur, barLen, barNo, root, bass, iv, MX };
+    // ev = Melodie-Ereignis auf diesem Sechzehntel ({ n, len } oder null), damit Instrumente die Melodie mitsingen können
+    const ctx = { t, st, dur, barLen, barNo, root, bass, iv, MX, ev: (bar.mel && bar.mel[st]) || null };
     for (const fn of INSTR_EXT) fn(on, ctx);
   }
 
