@@ -447,6 +447,7 @@ function admiralDamage(b, d, by) {
   if (gate && b.hp <= gate) {
     b.hp = gate;
     b.st++;
+    bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
     b.surge = ADMIRAL.surge;
     b.open = 0;
     b.fill = 0;

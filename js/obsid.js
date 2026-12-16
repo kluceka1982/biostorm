@@ -142,6 +142,7 @@ function obsFree(h) {
 /** Phasenwechsel: Brüllen, die Fäuste reißen sich los, der Kern schließt sich, laufende Angriffe brechen ab. */
 function obsSurge(b) {
   b.st++;
+  bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.sg = OBS.surge;
   b.mi = 0;
   b.open = 0;

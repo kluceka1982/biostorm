@@ -462,6 +462,7 @@ function mcoreDamage(b, dmg, by) {
 /** Phasenwechsel: Lid zu, Blick abgebrochen, Kreischen, Beben; ab Phase 3 wütend. */
 function mcoreSurge(b) {
   b.ph++;
+  bossSongStage(b.ph); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.surge = MCORE.surge;
   b.gz = null;
   b.cramp = 0;

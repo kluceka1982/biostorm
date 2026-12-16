@@ -498,6 +498,7 @@ function bastDamage(b, d, by) {
   if (gate && b.hp <= gate) {
     b.hp = gate;
     b.st++;
+    bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
     b.surge = BAST.surge;
     b.melt = 0;
     b.blow = [0, 0];

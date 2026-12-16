@@ -275,6 +275,7 @@ function mirageDamage(b, bl, k) {
   if (gate && b.hp <= gate) {
     b.hp = gate;
     b.st++;
+    bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
     b.surge = MIRAGE.surge;
     b.rev = 0;
     b.lk = 0;

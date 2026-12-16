@@ -592,3 +592,84 @@ INSTR_EXT.push((on, c) => {
     }
   }
 });
+
+/* ---------- 6. Boss-Thema von Bastion-7 (ab v0.6.38, Teilwechsel in js/bastion.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.kerbChug = 0.05;
+
+/**
+ * Instrument des Bastion-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * kerbChug  gedämpfter Quint-Akkord auf den Achteln im Rhythmus des Riffs (Pausen auf der Zwei+ und Vier+), zwei
+ *           verstimmte Sägezähne auf Grundton und Quinte, kurz abgehackt wie eine gedämpfte Gitarre; die betonten
+ *           Schläge (1 und 3) etwas länger.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, bass, MX } = c;
+  if (!on('kerbChug') || st % 2 || st == 6 || st == 14) return;
+  const f = mtof(bass + 12),
+    acc = st % 8 == 0,
+    len = dur * (acc ? 1.6 : 0.8);
+  for (const [k, det] of [
+    [1, 1],
+    [1.5, 1.006],
+    [1, 0.994]
+  ])
+    tone(f * k * det, t, len, 'sawtooth', MX.kerbChug * (acc ? 1.3 : 1), bassF, 0, 0.003);
+});
+
+/*
+ * Boss-Thema Bastion-7 'boss_bastion': E-Moll mit dem B (Tritonus) wie der Zwinger. Das Leitmotiv ist ein
+ * stampfendes Riff E–E–G–F#–B, das die Hydraulikpresse auf 2 und 4 trägt. Teil 1 belagert (Riff, Presse,
+ * Ketten), Teil 2 bringt das Sperrfeuer (Doppel-Kick, Blech, Riff eine Oktave höher, im Zwischenteil heult der
+ * Klaxon), Teil 3 ist entfesselt: Klaxon, Verzerrung, Chor und das Riff ohne Pause.
+ */
+bossSongAdd('boss_bastion', {
+  lead: 'square',
+  cut: 2400,
+  stages: [
+    { bpm: 152, order: [0, 1] },
+    { bpm: 160, order: [2, 3] },
+    { bpm: 168, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Belagerung: das Riff stampft, die Ketten rasseln
+    {
+      ch: 'Em Em Bb Em',
+      play: 'kick kerbChug kerbChain bass16 hat lead',
+      mel: 'E5 E5 . G5 - F#5 . A#5 | - - . . . . . . | E5 E5 . G5 - F#5 . A#5 | B5 - - - - - . .'
+    },
+    {
+      ch: 'Em C Em Bb Em C Am B',
+      play: 'kick snare kerbPress kerbChug bass16 kerbChain hat lead',
+      mel:
+        'E5 E5 . G5 - F#5 . A#5 | - - G5 - E5 - . . | E5 E5 . G5 - F#5 . B5 | A#5 - - - - - . . |' +
+        'E5 E5 . G5 - F#5 . A#5 | C6 - - - G5 - E5 - | A5 - C6 - E6 - C6 - | B5 - - - D#5 - F#5 -'
+    },
+    // Teil 2 · Sperrfeuer: Doppel-Kick, Blech, Riff eine Oktave höher, Klaxon im Zwischenteil
+    {
+      ch: 'Em C Em Bb Em C Am B',
+      play: 'kick8 snare kerbPress kerbChug bass16 kerbChain clank hat16 stab lead',
+      mel:
+        'E6 E6 . G6 - F#6 . A#6 | - - G6 - E6 - B5 - | E6 E6 . G6 - F#6 . B6 | A#6 - G6 - F6 - E6 - |' +
+        'E6 E6 . G6 - F#6 . A#6 | C7 - - - G6 - E6 - | A6 - G6 - E6 - C6 - | B5 - D#6 - F#6 - B6 -'
+    },
+    {
+      ch: 'Am Bb B B',
+      play: 'kick8 snare kerbPress kerbChug kerbKlaxon bass16 dist choir riser'
+    },
+    // Teil 3 · Entfesselt: alles auf einmal, der Klaxon heult über dem Riff
+    {
+      ch: 'Em C Em Bb Am Bb B B',
+      play: 'kick8 snare hat16 kerbPress kerbChug kerbKlaxon bass16 dist stab choir kerbChain lead',
+      mel:
+        'E6 E6 . G6 - F#6 . A#6 | G6 - E6 - C6 - E6 - | E6 E6 . G6 - F#6 . B6 | A#6 - - - E6 - A#5 - |' +
+        'A5 - C6 - E6 - A6 - | A#6 - - - F6 - D6 - | B6 - - - F#6 - D#6 - | B5 - - - - - - -'
+    },
+    {
+      ch: 'Em Bb Em Bb',
+      play: 'kick8 snare hat16 kerbPress kerbChug kerbKlaxon bass16 dist stab tom lead',
+      mel: 'E6 E6 . E6 G6 . F#6 . | A#6 - - - - - E6 - | E6 E6 . E6 G6 . F#6 . | A#6 - - - B6 - - -'
+    }
+  ]
+});

@@ -146,6 +146,7 @@ function horResetLens(b) {
 /** Phasenwechsel: Brüllen, Linse schließt sich neu, laufende Angriffe brechen ab. */
 function horSurge(b) {
   b.st++;
+  bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.sg = HOR.surge;
   b.mi = 0;
   b.open = 0;

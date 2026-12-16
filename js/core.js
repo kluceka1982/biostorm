@@ -1490,6 +1490,7 @@ const LV = [
     th: 'bio',
     layer: 0,
     song: 'lv0',
+    bossSong: 'boss_mother', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0,
     bonus: ['spores', 'debris'],
     rim: '#9cff6a',
@@ -1504,6 +1505,7 @@ const LV = [
     th: 'deep',
     layer: 1,
     song: 'lv3',
+    bossSong: 'boss_levi', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0.5,
     bonus: ['rings', 'gallery'],
     rim: '#7ff0e0',
@@ -1518,6 +1520,7 @@ const LV = [
     th: 'mech',
     layer: 2,
     song: 'lv1',
+    bossSong: 'boss_bastion', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 1,
     bonus: ['locks', 'gallery', 'debris'],
     rim: '#7fd8ff',
@@ -1549,6 +1552,7 @@ const LV = [
     th: 'ice',
     layer: 1, // Alternative zum Tiefenschlund
     song: 'lv4',
+    bossSong: 'boss_cryo', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0.5,
     bonus: ['aurora'],
     rim: '#bfefff',

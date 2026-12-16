@@ -926,6 +926,40 @@ const SONGS = {
   }
 };
 
+/* ---------------------------------------------------------------------------
+   Boss-Themen mit drei Teilen (ab v0.6.38)
+
+   Jeder Endboss hat ein eigenes Thema (Name 'boss_<bk>', eingetragen als bossSong in LV, js/core.js). Ein Thema
+   ist EIN Song mit drei Teilen, einer je Kampfphase, die sich steigern (lauernd, dichter, alles). stages legt je
+   Teil fest, welche parts in welcher Reihenfolge schleifen und in welchem Tempo:
+     stages: [{ bpm: 144, order: [0, 1] }, { bpm: 152, order: [2, 3] }, { bpm: 160, order: [4, 5] }]
+   bossSongAdd() trägt daraus drei Einträge ein: 'boss_x' (Teil 1), 'boss_x_2' und 'boss_x_3'. Jeder Teil hat
+   damit seine eigene Schleife (und seine eigene Musikdatei in assets/music), der Phasenwechsel blendet über
+   (bossSongStage, gerufen von der Boss-Datei, wenn die Schwelle erreicht ist).
+   Die Themen selbst stehen in den Art-Dateien der Sektoren neben ihren Instrumenten (z. B. js/abyssart.js).
+   --------------------------------------------------------------------------- */
+
+/** Trägt ein Boss-Thema mit seinen drei Teilen in SONGS ein (siehe oben). */
+function bossSongAdd(name, def) {
+  def.stages.forEach((sg, k) => {
+    // Alle Teile teilen sich parts, lead und cut; nur Tempo und Reihenfolge unterscheiden sich
+    SONGS[k ? name + '_' + (k + 1) : name] = Object.assign({}, def, { bpm: sg.bpm, order: sg.order, stage: k + 1 });
+  });
+}
+
+/**
+ * Phasenwechsel eines Endbosses: springt im Boss-Thema des Sektors auf Teil n (1–3). Nur wenn gerade dieses Thema
+ * läuft (nicht während Sequenzen oder Stille); ohne eigenes Thema (gemeinsames 'boss') passiert nichts.
+ * Der Gast bekommt den neuen Namen über den Snapshot (mu in js/net.js).
+ */
+function bossSongStage(n) {
+  const base = typeof PAL != 'undefined' && PAL && PAL.bossSong;
+  if (!base || !SONGS[base] || !SONGS[base].stages) return;
+  if (song != base && song.indexOf(base + '_') != 0) return; // gerade läuft etwas anderes
+  const next = n > 1 ? base + '_' + n : base;
+  if (SONGS[next]) setSong(next);
+}
+
 /** Bereits gelesene Songs (Akkorde und Melodien werden nur einmal ausgewertet). */
 const SONG_CACHE = {};
 

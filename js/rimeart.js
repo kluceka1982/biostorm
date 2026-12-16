@@ -511,3 +511,98 @@ function pfxShatter(x, y, n, big) {
     });
   }
 }
+
+/* ---------- Boss-Thema des Kryokolosses (ab v0.6.38, Teilwechsel in js/cryo.js) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.rimeCrack = 0.09;
+MIX.rimeFreeze = 0.05;
+
+/** Eisbruch: scharfes Knacken (Rauschen im hohen Band) und drei splitternde, fallende Glastöne. */
+function rimeCrackAt(t, vol, root) {
+  noise(t, 0.05, vol, 'bandpass', 4200, drumG);
+  noise(t + 0.02, 0.18, vol * 0.4, 'highpass', 6000, drumG);
+  for (let k = 0; k < 3; k++) {
+    const f = mtof(root + 36 + k * 5);
+    tone(f, t + k * 0.03, 0.2, 'sine', vol * 0.25, bellG, f * 0.7, 0.002);
+  }
+}
+
+/**
+ * Instrumente des Kryokoloss-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * rimeCrack   Eisbruch: auf der Vier+ jedes zweiten Takts bricht Eis (rimeCrackAt), alle vier Takte ein zweiter
+ *             Bruch auf der Drei.
+ * rimeFreeze  Stillstand (Nullpunkt, Teil 3): großer Bruch auf der Eins, danach hängt ein eingefrorener,
+ *             sehr hoher Akkord über dem ganzen Takt, während alles andere schweigt.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, barLen, barNo, root, iv, MX } = c;
+
+  if (on('rimeCrack') && ((barNo % 2 == 1 && st == 14) || (barNo % 4 == 3 && st == 8))) rimeCrackAt(t, MX.rimeCrack, root);
+
+  if (on('rimeFreeze') && st == 0) {
+    rimeCrackAt(t, MX.rimeCrack * 1.6, root);
+    for (const n of iv) {
+      tone(mtof(root + 24 + n), t, barLen * 0.95, 'sine', MX.rimeFreeze, bellG, 0, 0.01);
+      tone(mtof(root + 36 + n) * 1.003, t, barLen * 0.95, 'triangle', MX.rimeFreeze * 0.35, bellG, 0, 0.01);
+    }
+  }
+});
+
+/*
+ * Boss-Thema Kryokoloss 'boss_cryo': Fis-Moll wie der Frostschweif. Das Leitmotiv ist eine fallende Kristalllinie
+ * C#–A–F# in Dreiergruppen, die gegen den Takt läuft wie die Glasglocken des Sektors. Teil 1 baut den Eiswall
+ * (Kick, Glas, Eisbruch), Teil 2 bringt die Gletscherfäuste (Arpeggio, Chor, Motiv höher), Teil 3 ist der Nullpunkt:
+ * Doppel-Kick, Blech, das neapolitanische G, und immer wieder friert ein ganzer Takt ein.
+ */
+bossSongAdd('boss_cryo', {
+  lead: 'square',
+  cut: 2300,
+  stages: [
+    { bpm: 140, order: [0, 1] },
+    { bpm: 148, order: [2, 3] },
+    { bpm: 156, order: [4, 5, 6, 5] }
+  ],
+  parts: [
+    // Teil 1 · Eiswall: Glas klirrt gegen den Takt, das Motiv fällt
+    {
+      ch: 'F#m F#m D C#',
+      play: 'kick bass glass drone rimeCrack hat lead',
+      mel: 'C#6 A5 F#5 . C#6 A5 F#5 . | . . . . . . . . | D6 A5 F#5 . D6 A5 F#5 . | G#5 - - - F5 - - -'
+    },
+    {
+      ch: 'F#m D A E F#m D Bm C#',
+      play: 'kick snareHalf hat bass16 glass rimeCrack pad lead',
+      mel:
+        'C#6 A5 F#5 C#6 A5 F#5 C#6 - | D6 - - - A5 - - - | E6 C#6 A5 E6 C#6 A5 E6 - | B5 - - - G#5 - - - |' +
+        'C#6 A5 F#5 C#6 A5 F#5 C#6 - | D6 - F#6 - D6 - A5 - | B5 - D6 - F#6 - D6 - | F5 - - - G#5 - - -'
+    },
+    // Teil 2 · Gletscherfäuste: dichter, Arpeggio und Chor, das Motiv eine Oktave höher
+    {
+      ch: 'F#m D A E F#m D Bm C#',
+      play: 'kick snare hat16 bass16 glass rimeCrack choir arp16 lead',
+      mel:
+        'F#6 C#6 A5 F#6 C#6 A5 F#6 - | F#6 - E6 - D6 - A5 - | A6 E6 C#6 A6 E6 C#6 A6 - | G#6 - - - E6 - B5 - |' +
+        'F#6 C#6 A5 F#6 C#6 A5 F#6 - | A6 - F#6 - D6 - F#6 - | B6 - F#6 - D6 - B5 - | C#6 - F6 - G#6 - - -'
+    },
+    {
+      ch: 'D E C#m F#m',
+      play: 'kick snare hat16 bass16 glass choir tom riser rimeCrack lead',
+      mel: 'F#6 - - - E6 - D6 - | E6 - - - G#6 - - - | G#6 - - - E6 - C#6 - | C#6 - - - - - - -'
+    },
+    // Teil 3 · Nullpunkt: alles, Doppel-Kick, Blech; dazwischen friert ein Takt ein (Teil 5)
+    {
+      ch: 'F#m D A E F#m D G C#',
+      play: 'kick8 snare hat16 bass16 glass arp16 rimeCrack dist stab choir lead',
+      mel:
+        'C#6 A5 F#5 C#6 A5 F#5 C#6 - | D6 - A5 - F#5 - D6 - | E6 C#6 A5 E6 C#6 A5 E6 - | G#6 - - - E6 - B5 - |' +
+        'C#6 A5 F#5 C#6 A5 F#5 C#6 - | A6 - F#6 - D6 - A5 - | B5 - D6 - G6 - B6 - | G#6 - F6 - C#6 - - -'
+    },
+    { ch: 'F#m', play: 'kickHalf rimeFreeze' },
+    {
+      ch: 'D G C# C#',
+      play: 'kick8 snare hat16 bass16 glass dist stab choir bell riser lead',
+      mel: 'A6 - - - F#6 - D6 - | B6 - - - G6 - D6 - | G#6 - - - F6 - C#6 - | C#6 - - - - - - -'
+    }
+  ]
+});

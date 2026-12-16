@@ -205,6 +205,7 @@ function bellDamage(b, amt, by, flash = 1) {
 /** Phasenwechsel: Dröhnen, Klöppel hängt still, Glocke schließt sich, laufende Angriffe brechen ab. */
 function bellSurge(b) {
   b.st++;
+  bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.sg = BELL.surge;
   b.mi = 0;
   b.open = 0;

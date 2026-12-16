@@ -142,6 +142,7 @@ function anvilDamage(b, amt, by) {
 /** Phasenwechsel: Brüllen, Panzer neu geschmiedet (kalt, Kern zu), laufende Angriffe brechen ab. */
 function anvilSurge(b) {
   b.st++;
+  bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.sg = ANVIL.surge;
   b.mi = 0;
   b.open = 0;

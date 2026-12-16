@@ -122,6 +122,7 @@ function cryoDamage(b, amt, by) {
 /** Phasenwechsel: Brüllen, Kern friert zu, Fäuste und Atem brechen ab. */
 function cryoSurge(b) {
   b.st++;
+  bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
   b.sg = CRYO.surge;
   b.mi = 0;
   b.open = 0;

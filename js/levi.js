@@ -513,6 +513,7 @@ function leviDamage(b, d, by) {
   if (gate && b.hp <= gate) {
     b.hp = gate;
     b.st++;
+    bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
     b.surge = LEVI.surge;
     b.open = 0;
     b.choke = 0;

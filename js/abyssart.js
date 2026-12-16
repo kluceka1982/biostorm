@@ -341,3 +341,92 @@ function abyssFx(e, x, y) {
       break;
   }
 }
+
+/* ---------- Boss-Thema des Leviathans (ab v0.6.38, Teilwechsel in js/levi.js) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.abyssWhale = 0.045;
+MIX.abyssBolt = 0.16;
+
+/**
+ * Instrumente des Leviathan-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * abyssWhale  Walruf: alle zwei Takte ein tiefer, hohler Ruf, der langsam eine Quinte hinauf gleitet und auf dem
+ *             zweiten Takt wieder absinkt (zwei verstimmte Dreiecke durch den Flächenfilter, weicher Einsatz).
+ * abyssBolt   Blitzschlag: in jedem zweiten Takt auf der Vier+ ein greller Rauschknall mit tiefem Donner danach,
+ *             im Mahlstrom (Teil 3) zusätzlich ein zweiter Schlag kurz vor der Eins.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, barLen, barNo, root, MX } = c;
+
+  if (on('abyssWhale') && barNo % 2 == 0 && st == 0) {
+    const f = mtof(root + 12),
+      up = barLen * 0.9;
+    for (const det of [1, 1.007]) {
+      tone(f * det, t, up, 'triangle', MX.abyssWhale, padF, f * det * 1.5, up * 0.5); // hinauf
+      tone(f * 1.5 * det, t + up, barLen, 'triangle', MX.abyssWhale * 0.8, padF, f * det * 0.94, barLen * 0.2); // absinken
+    }
+  }
+
+  if (on('abyssBolt') && barNo % 2 == 1 && (st == 14 || (on('kick8') && st == 7))) {
+    noise(t, 0.09, MX.abyssBolt, 'highpass', 3500, drumG); // greller Knall
+    noise(t + 0.03, 0.5, MX.abyssBolt * 0.6, 'lowpass', 260, drumG); // rollender Donner
+    tone(55, t + 0.02, 0.45, 'sine', MX.abyssBolt * 1.4, drumG, 32);
+  }
+});
+
+/*
+ * Boss-Thema Leviathan 'boss_levi': Cis-Moll wie der Tiefenschlund. Das Leitmotiv ist ein weiter Walruf G#–C#–G#
+ * über die Oktave. Teil 1 gleitet (Kick, Bass, Walruf), Teil 2 bringt das Gewitter (Blitzschläge, Chor, Verzerrung,
+ * Motiv eine Oktave höher), Teil 3 ist der Mahlstrom: kreisendes Arpeggio, Doppel-Kick, Blech und das neapolitanische
+ * D (die Akkordfläche kippt einen Halbton über den Grundton).
+ */
+bossSongAdd('boss_levi', {
+  lead: 'sawtooth',
+  cut: 2000,
+  stages: [
+    { bpm: 140, order: [0, 1] },
+    { bpm: 148, order: [2, 3] },
+    { bpm: 156, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Atmen: der Ruf aus der Tiefe über ruhigem Puls
+    {
+      ch: 'C#m C#m A G#',
+      play: 'kick bass abyssWhale drone hat tom lead',
+      mel: 'G#4 - - - C#5 - - - | G#5 - - - - - . . | A4 - - - C#5 - E5 - | D#5 - - - C5 - - -'
+    },
+    {
+      ch: 'C#m A F#m G#m C#m A B G#',
+      play: 'kick snareHalf hat bass16 abyssWhale pad lead',
+      mel:
+        'G#4 - C#5 - G#5 - - - | E5 - - - C#5 - - - | F#5 - - - A5 - G#5 - | D#5 - - - B4 - - - |' +
+        'G#4 - C#5 - G#5 - - - | A5 - - - E5 - C#5 - | D#5 - F#5 - B5 - A5 - | G#5 - - - C5 - D#5 -'
+    },
+    // Teil 2 · Gewitter: Blitze, Chor, Verzerrung, der Ruf eine Oktave höher
+    {
+      ch: 'C#m A F#m G#m C#m A B G#',
+      play: 'kick snare hat16 bass16 abyssWhale abyssBolt choir dist lead',
+      mel:
+        'C#6 - G#5 - C#6 - G#6 - | E6 - - - C#6 - A5 - | F#6 - E6 - C#6 - A5 - | B5 - - - G#5 - D#5 - |' +
+        'C#6 - G#5 - C#6 - G#6 - | A6 - - - G#6 - E6 - | F#6 - D#6 - B5 - D#6 - | C6 - - - G#5 - - -'
+    },
+    {
+      ch: 'A B C#m C#m',
+      play: 'kick snare hat16 bass16 abyssBolt choir tom riser lead',
+      mel: 'A5 - - - B5 - C#6 - | D#6 - - - F#6 - - - | G#6 - - - - - E6 - | C#6 - - - - - - -'
+    },
+    // Teil 3 · Mahlstrom: alles kreist, Doppel-Kick, Blech, der Ruf voll ausgespielt
+    {
+      ch: 'C#m A F#m G#m C#m A D G#',
+      play: 'kick8 snare hat16 bass16 arp16 abyssWhale abyssBolt dist stab choir lead',
+      mel:
+        'G#5 - C#6 - G#6 - C#6 - | E6 - A6 - E6 - C#6 - | F#6 - A6 - F#6 - C#6 - | G#6 - - - D#6 - B5 - |' +
+        'G#5 - C#6 - G#6 - C#6 - | E6 - A6 - G#6 - E6 - | F#6 - - - D6 - A5 - | G#5 - C6 - D#6 - G#6 -'
+    },
+    {
+      ch: 'A D G# G#',
+      play: 'kick8 snare hat16 bass16 abyssWhale abyssBolt dist stab choir bell riser lead',
+      mel: 'E6 - - - C#6 - A5 - | F#6 - - - D6 - A5 - | G#6 - - - - - D#6 - | C6 - - - - - - -'
+    }
+  ]
+});

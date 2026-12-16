@@ -1145,3 +1145,90 @@ INSTR_EXT.push((on, c) => {
       for (let k = 0; k < 3; k++) tone(300 + k * 120, t + k * dur * 0.4, dur * 0.5, 'sine', MX.nestSquelch * 0.45, padF, 120 + k * 40, 0.003);
   }
 });
+
+/* ---------- 6. Boss-Thema des Mutterkerns (ab v0.6.38, Teilwechsel in js/mcore.js) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.nestGaze = 0.022;
+MIX.nestRace = 0.4;
+
+/**
+ * Instrumente des Mutterkern-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * nestGaze  der Blick: alle zwei Takte ein hohes, dünnes Fiepen zwei Oktaven über dem Akkord, das langsam
+ *           anschwillt und dabei einen Halbton nach oben gezogen wird, dann wie ein Lidschlag jäh abreißt.
+ * nestRace  das rasende Herz (Phase 3): zusätzliche Schläge zwischen den Schlägen von 'heart', so schlägt das
+ *           Herz doppelt so schnell; tiefer Sinus, der absackt, mit nassem Anschlag.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, barLen, barNo, root, MX } = c;
+
+  if (on('nestGaze') && barNo % 2 == 0 && st == 0) {
+    const f = mtof(root + 36),
+      len = barLen * 1.9;
+    tone(f, t, len, 'sine', MX.nestGaze, bellG, f * 1.06, len * 0.85); // schwillt an und steigt
+    tone(f * 1.5, t, len, 'triangle', MX.nestGaze * 0.3, bellG, f * 1.59, len * 0.9); // fahle Quinte darüber
+  }
+
+  if (on('nestRace') && (st == 4 || st == 12 || st == 6 || st == 14)) {
+    const lub = st == 4 || st == 12;
+    tone(lub ? 78 : 60, t, lub ? 0.13 : 0.1, 'sine', MX.nestRace * (lub ? 1 : 0.65), drumG, lub ? 34 : 28);
+    if (lub) noise(t, 0.04, MX.nestRace * 0.12, 'lowpass', 500, drumG); // nasser Anschlag
+  }
+});
+
+/*
+ * Boss-Thema Mutterkern 'boss_mother': D-Moll wie das Brutnest. Das Leitmotiv ist ein starrendes Drei-Ton-Motiv
+ * D–F–E, das wie ein Lidschlag auf den Herzschlag fällt; darüber fiept der Blick. Teil 1 lauert (Kick, Herz,
+ * Galopp-Bass), Teil 2 wird dichter (Arpeggio, Chor, Blech, Motiv eine Oktave höher), Teil 3 bringt das rasende
+ * Herz, den Doppel-Kick und das phrygische Es (die kleine Sekunde über D) als letzte Drohung.
+ */
+bossSongAdd('boss_mother', {
+  lead: 'sawtooth',
+  cut: 2200,
+  stages: [
+    { bpm: 144, order: [0, 1] },
+    { bpm: 152, order: [2, 3] },
+    { bpm: 160, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Blick: Herz und Bass lauern, das Motiv tastet sich heran
+    {
+      ch: 'Dm Dm Bb A',
+      play: 'kick heart bass16 nestGaze drone hat lead',
+      mel: 'D5 - F5 - E5 - - - | . . . . . . . . | D5 - F5 - E5 - - - | C#5 - - - - - . .'
+    },
+    {
+      ch: 'Dm Bb Gm A Dm Bb C A',
+      play: 'kick snareHalf hat heart bass16 nestGaze pad lead',
+      mel:
+        'D5 - F5 - E5 - - - | D5 - - - A4 - - - | G4 - Bb4 - A4 - - - | E5 - - - C#5 - - - |' +
+        'D5 - F5 - E5 - - - | F5 - - - D5 - Bb4 - | C5 - E5 - G5 - E5 - | C#5 - - - - - - -'
+    },
+    // Teil 2 · Doppelblick: Motiv eine Oktave höher, Arpeggio, Chor und Blech
+    {
+      ch: 'Dm Bb Gm A Dm Bb Gm A',
+      play: 'kick snare hat16 heart bass16 arp16 nestGaze choir stab lead',
+      mel:
+        'D6 - F6 - E6 - D6 - | Bb5 - - - F5 - D5 - | G5 - Bb5 - D6 - Bb5 - | A5 - C#6 - E6 - - - |' +
+        'D6 - F6 - E6 - - - | F6 - E6 - D6 - Bb5 - | G5 - Bb5 - A5 - G5 - | A5 - - - C#6 - - -'
+    },
+    {
+      ch: 'Gm Gm A A',
+      play: 'kick snare hat16 heart bass16 nestGaze choir dist riser lead',
+      mel: 'G5 - - - Bb5 - A5 - | G5 - - - D5 - - - | E5 - - - F5 - E5 - | C#5 - - - - - - -'
+    },
+    // Teil 3 · Raserei: das Herz rast, Doppel-Kick, das Motiv voll und mit dem drohenden Es
+    {
+      ch: 'Dm Bb Gm A Dm Bb Eb A',
+      play: 'kick8 snare hat16 heart nestRace bass16 arp16 dist stab choir nestGaze lead',
+      mel:
+        'D6 - F6 E6 - D6 F6 - | A6 - - - F6 - D6 - | G6 - F6 - E6 - D6 - | C#6 - E6 - A6 - - - |' +
+        'D6 - F6 E6 - D6 F6 - | Bb6 - A6 - F6 - D6 - | G6 - - - Eb6 - Bb5 - | A5 - C#6 - E6 - A6 -'
+    },
+    {
+      ch: 'Bb Eb A A',
+      play: 'kick8 snare hat16 heart nestRace bass16 dist stab choir bell riser lead',
+      mel: 'F6 - - - D6 - Bb5 - | G6 - - - Eb6 - Bb5 - | A6 - - - - - E6 - | C#6 - - - - - - -'
+    }
+  ]
+});

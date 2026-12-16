@@ -594,6 +594,7 @@ function helioDamage(b, bl, k) {
   if (gate && b.hp <= gate) {
     b.hp = gate;
     b.st++;
+    bossSongStage(b.st); // Boss-Thema springt auf den nächsten Teil (js/audio.js)
     b.surge = HELIO.surge;
     b.ph = 'drink';
     b.pt = 0;
