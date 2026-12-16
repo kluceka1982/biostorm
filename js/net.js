@@ -306,6 +306,7 @@ function onData(raw) {
       else if (e[0] == 'f' && G) pfxFromNet(e);
       else if (e[0] == 's') sfx(e[1], e[2]);
       else if (e[0] == 'b') badgeLocal(e[1]); // Abzeichen auch im Browser des Gastes (js/meta.js)
+      else if (e[0] == 'z') xenoNet(e); // Abschuss fürs Xenoarchiv des Gastes (js/xeno.js)
     }
   }
 }

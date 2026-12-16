@@ -485,6 +485,7 @@ function metaTick(dt) {
 function metaKill(e) {
   taskProgress('kills', 1);
   if (e.elite) taskProgress('elite', 1);
+  xenoKill(e); // Xenoarchiv (js/xeno.js)
 }
 /** Pilot hat Schaden genommen (aus hurt): zählt für "ohne Treffer" im Bosskampf. */
 function metaHurt() {
@@ -493,6 +494,7 @@ function metaHurt() {
 /** Boss besiegt (aus js/boss.js, nach der Todessequenz). */
 function metaBossDown(b) {
   META.bosses[b.k] = 1;
+  xenoBossDown(b); // Xenoarchiv (js/xeno.js)
   metaSave();
   if (!G.ms.bh) badgeGet('nh_' + b.k);
   const t = b.killT || 999;
@@ -791,6 +793,7 @@ const EXTRA_ITEMS = () => [
   { grp: 'Spielmodi', ic: 'coin', n: 'Bonus-Arcade', val: () => (modeOpen('arcade') ? '' : '🔒'), a: () => lockedOr('arcade', openArcade) },
   ...STORY_ITEMS(), // Vorspann und Epilog (js/story.js)
   { grp: 'Erfolge', ic: 'cup', n: 'Bestenliste', a: () => (XVIEW = { kind: 'hs', tab: 0, scroll: 0 }) },
+  { grp: 'Erfolge', ic: 'eye', n: 'Xenoarchiv', val: () => xenoCount().got + '/' + xenoCount().all, a: xenoOpen }, // js/xeno.js
   { grp: 'Erfolge', ic: 'medal', n: 'Abzeichen', val: () => badgeCount() + '/' + BADGES.length, a: () => (XVIEW = { kind: 'badges', tab: 0, scroll: 0 }) },
   { grp: 'Erfolge', ic: 'wrench', n: 'Hangar', a: () => (XMENU = { cur: 0, items: HANGAR_ITEMS, title: 'HANGAR', back: openExtras }) },
   { ic: 'back', n: 'Zurück', a: () => (XMENU = null) }
@@ -868,6 +871,7 @@ const HANGAR_ROWS = 3;
 function extrasLogic() {
   const k = MI();
   if (XVIEW) {
+    if (XVIEW.kind == 'xeno') return xenoLogic(k); // Xenoarchiv bedient sich selbst (js/xeno.js)
     if (k.back || k.ok || k.start) {
       XVIEW = null;
       sfx('back');
@@ -1145,6 +1149,7 @@ function viewTabs() {
 }
 /** Übersicht zeichnen: Bestenliste mit Reitern (Läufe und Minispiele) oder Abzeichen mit Freischaltungen. */
 function drawView() {
+  if (XVIEW.kind == 'xeno') return drawXeno(); // Xenoarchiv (js/xeno.js)
   const px = W / 2 - 320,
     py = 60,
     pw = 640,

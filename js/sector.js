@@ -501,6 +501,7 @@ const miniAlive = () => G.en.some(e => e.mini && !e.dead);
 /** Mini-Boss besiegt: Sektormusik zurück, Zug-Wagen explodieren. */
 function miniDown() {
   if (miniAlive()) return;
+  xenoMiniDown(); // Akte des Mini-Bosses im Xenoarchiv (js/xeno.js)
   setSong(PAL.song);
   sfx('clear');
   // Die Wagen des Panzerzugs zerbrechen nacheinander, von der Lok bis zum Schlusswagen (js/bossshow.js)

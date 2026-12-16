@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.38';
+const VERSION = '0.6.39';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.38';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.39',
+    date: '2026-12-16',
+    title: 'Akten der Grenzwache',
+    notes: [
+      'Unter Extras wartet jetzt das Xenoarchiv: Jede Kreatur, die ihr erlegt, bekommt eine Akte der Grenzwache mit Bild, Fundort und einem Funkspruch von Wolf oder Rabe.',
+      'Was ihr noch nicht kennt, bleibt im Rauschen verborgen, Gesichtetes zeigt nur seinen Schatten. Die Wächter am Ende eines Sektors verraten ihre Schwäche erst, wenn sie gefallen sind.',
+      'Wer einen Sektor ganz erforscht, schließt seine Akte.'
+    ]
+  },
   {
     v: '0.6.38',
     date: '2026-12-16',
