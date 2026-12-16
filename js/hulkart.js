@@ -679,3 +679,93 @@ INSTR_EXT.push((on, c) => {
     });
   }
 });
+
+/* ---------- 6. Boss-Thema des Totenadmirals (ab v0.6.38, Teilwechsel in js/admiral.js) ---------- */
+
+// Lautstärken der neuen Klangfarben (Abmischung wie die übrigen Instrumente in MIX)
+MIX.hulkMorse = 0.11;
+MIX.hulkHorn = 0.05;
+
+/**
+ * Instrumente des Admiral-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * hulkMorse  der Bass hämmert SOS: drei kurze Töne (Sechzehntel 0–2), drei lange (4, 6, 8), drei kurze (11–13),
+ *            tiefer Sägezahn auf dem Basston, die langen Töne eine Oktave höher und betont.
+ * hulkHorn   Nebelhorn: alle vier Takte auf der Eins ein tiefer, rauer Quartenklang (Grundton, Quarte, Septime),
+ *            der langsam anschwillt und durch einen engen Filter heult wie das Horn eines Wracks im Nebel.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barLen, barNo, bass, root, MX } = c;
+
+  if (on('hulkMorse')) {
+    const short = st <= 2 || (st >= 11 && st <= 13),
+      long = st == 4 || st == 6 || st == 8;
+    if (short) tone(mtof(bass), t, dur * 0.7, 'sawtooth', MX.hulkMorse, bassF, 0, 0.003);
+    if (long) tone(mtof(bass + 12), t, dur * 1.7, 'sawtooth', MX.hulkMorse * 1.2, bassF, 0, 0.003);
+  }
+
+  if (on('hulkHorn') && barNo % 4 == 0 && st == 0) {
+    const len = barLen * 1.6;
+    for (const n of [0, 5, 10]) {
+      const f = mtof(root - 12 + n);
+      tone(f, t, len, 'sawtooth', MX.hulkHorn, padF, f * 0.985, len * 0.4);
+      tone(f * 1.008, t, len, 'sawtooth', MX.hulkHorn * 0.7, padF, f * 0.99, len * 0.4);
+    }
+  }
+});
+
+/*
+ * Boss-Thema Totenadmiral 'boss_admiral': B-Phrygisch wie der Schiffsfriedhof (Bbm mit dem Ces als H-Dur). Das
+ * Leitmotiv ist eine Nebelhorn-Fanfare in Quarten (F–B–Es), darunter hämmert der Bass SOS. Teil 1 ist die Breitseite
+ * (Rumpfschläge, Ketten, Morse), Teil 2 die Totenflotte (Chor, Knarzen, Arpeggio, Fanfare höher), Teil 3 der
+ * Untergang: Doppel-Kick, Blech, Verzerrung, das Nebelhorn auf jeder vierten Eins.
+ */
+bossSongAdd('boss_admiral', {
+  lead: 'sawtooth',
+  cut: 2100,
+  stages: [
+    { bpm: 144, order: [0, 1] },
+    { bpm: 152, order: [2, 3] },
+    { bpm: 160, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Breitseite: Morse, Rumpf und das ferne Horn
+    {
+      ch: 'Bbm Bbm B Bbm',
+      play: 'kick hulkHull hulkMorse hulkHorn hulkChain hat lead',
+      mel: 'F5 - Bb5 - - - Eb6 - | Db6 - - - . . . . | F#5 - B5 - - - D#6 - | Db6 - - - C6 - - -'
+    },
+    {
+      ch: 'Bbm B Bbm Gb Ebm B Bbm F',
+      play: 'kick snareHalf hat hulkHull hulkMorse hulkChain hulkSignal pad lead',
+      mel:
+        'F5 - Bb5 - - - Eb6 - | D#6 - - - B5 - F#5 - | F5 - Bb5 - Db6 - F6 - | Eb6 - Db6 - Bb5 - - - |' +
+        'Eb5 - Gb5 - Bb5 - Eb6 - | D#6 - - - F#6 - D#6 - | Db6 - Bb5 - F5 - Bb5 - | A5 - - - C6 - - -'
+    },
+    // Teil 2 · Totenflotte: Chor, knarzender Stahl, die Fanfare eine Oktave höher
+    {
+      ch: 'Bbm B Bbm Gb Ebm B Bbm F',
+      play: 'kick snare hat16 hulkHull hulkMorse hulkHorn hulkChain hulkCreak choir dist arp16 lead',
+      mel:
+        'Bb5 - Eb6 - - - Ab6 - | F#6 - - - D#6 - B5 - | Bb5 - Db6 - F6 - Bb6 - | Ab6 - F6 - Db6 - Bb5 - |' +
+        'Gb6 - F6 - Eb6 - Bb5 - | B5 - D#6 - F#6 - B6 - | Bb6 - F6 - Db6 - F6 - | E6 - - - C6 - A5 -'
+    },
+    {
+      ch: 'Gb B Bbm F',
+      play: 'kick snare hat16 hulkHull hulkMorse hulkSignal choir tom riser lead',
+      mel: 'Bb5 - - - Ab5 - Gb5 - | F#5 - - - D#5 - B4 - | F5 - - - Db5 - Bb4 - | C5 - - - - - - -'
+    },
+    // Teil 3 · Untergang: alles, Doppel-Kick, das Horn heult über dem Blech
+    {
+      ch: 'Bbm B Bbm Gb Ebm B Bbm F',
+      play: 'kick8 snare hat16 hulkHull hulkMorse hulkHorn hulkChain hulkCreak dist stab choir lead',
+      mel:
+        'Bb5 - Eb6 - Ab6 - Db6 - | B5 - - - F#5 - D#6 - | Bb5 - F6 - Db6 - Bb5 - | Gb5 - - - Db6 - Bb5 - |' +
+        'Eb6 - Gb6 - Bb6 - Eb6 - | D#6 - - - B5 - F#6 - | Db6 - Bb5 - F5 - Db6 - | C6 - F6 - A5 - C6 -'
+    },
+    {
+      ch: 'Gb B F F',
+      play: 'kick8 snare hat16 hulkHull hulkMorse hulkHorn dist stab choir bell riser lead',
+      mel: 'Db6 - - - Bb5 - Gb5 - | D#6 - - - B5 - F#5 - | F6 - - - C6 - A5 - | F5 - - - - - - -'
+    }
+  ]
+});

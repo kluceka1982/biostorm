@@ -657,3 +657,82 @@ INSTR_EXT.push((on, c) => {
     tone(mtof(bass - 12), t, barLen * 1.05, 'sawtooth', MX.glareRoar * 0.5, bassF, mtof(bass - 12) * 0.97, barLen * 0.5);
   }
 });
+
+/* ---------- Boss-Thema des Heliarchen (ab v0.6.38, Teilwechsel in js/helio.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.glareTutti = 0.03;
+
+/**
+ * Instrument des Heliarchen-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * glareTutti  Orgeltutti im Sonnensturm: der volle Akkord in drei Fußlagen als kurze, harte Schläge auf 1, 1+, 2+
+ *             und 3+ (wie die Blech-Schläge, aber mit Orgel-Obertönen aus Dreieck und Sinus).
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, root, iv, MX } = c;
+  if (!on('glareTutti') || (st != 0 && st != 3 && st != 6 && st != 10)) return;
+  for (const n of iv)
+    for (const [r, k, type] of [
+      [1, 1, 'triangle'],
+      [2, 0.6, 'triangle'],
+      [4, 0.25, 'sine']
+    ])
+      tone(mtof(root + 12 + n) * r, t, dur * 1.4, type, MX.glareTutti * k, padF, 0, 0.004);
+});
+
+/*
+ * Boss-Thema Heliarch 'boss_helio': E-Phrygisch-Dur wie die Sonnenkorona (E-Dur über F). Das Leitmotiv ist eine
+ * Choral-Fanfare E–G#–F–E, getragen von der Kathedralenorgel, auf jeder zweiten Eins schlägt die Totenglocke.
+ * Teil 1 trinkt und brennt (Orgel, Glocke, Brausen), Teil 2 ist die Korona (Pauke, Chor, Arpeggio, Fanfare höher,
+ * im Zwischenteil der Choral der Sonnenmesse), Teil 3 der Sonnensturm: Orgeltutti, Doppel-Kick, alle Chöre.
+ */
+bossSongAdd('boss_helio', {
+  lead: 'sawtooth',
+  cut: 2200,
+  stages: [
+    { bpm: 140, order: [0, 1] },
+    { bpm: 148, order: [2, 3] },
+    { bpm: 156, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Trinken und Brennen: Orgel, Glocke, die Fanfare erklingt
+    {
+      ch: 'E F E Dm',
+      play: 'kick bass glareOrgan glareKnell glareRoar hat lead',
+      mel: 'E5 - - - G#5 - - - | F5 - - - E5 - - - | E5 - G#5 - B5 - G#5 - | F5 - - - D5 - - -'
+    },
+    {
+      ch: 'E F Dm E E Am G#dim E',
+      play: 'kick snareHalf hat bass16 glareOrgan glareKnell glareDrum glareChoir lead',
+      mel:
+        'E5 - G#5 - F5 - E5 - | A5 - - - F5 - C5 - | D5 - F5 - A5 - F5 - | G#5 - - - E5 - - - |' +
+        'E5 - G#5 - F5 - E5 - | C6 - - - A5 - E5 - | D5 - F5 - G#5 - B5 - | G#5 - - - - - . .'
+    },
+    // Teil 2 · Korona: Pauke, Chor, Arpeggio, die Fanfare eine Oktave höher
+    {
+      ch: 'E F Dm E E Am G#dim E',
+      play: 'kick snare hat16 bass16 glareOrgan glareKnell glareDrum glareChoir arp16 stab lead',
+      mel:
+        'E6 - G#6 - F6 - E6 - | F6 - A6 - C7 - A6 - | D6 - F6 - A6 - D7 - | B6 - G#6 - E6 - - - |' +
+        'E6 - G#6 - F6 - E6 - | A6 - E6 - C6 - A5 - | B5 - D6 - F6 - G#6 - | E6 - - - - - - -'
+    },
+    {
+      ch: 'C F Dm E',
+      play: 'kick snare hat16 bass16 glareOrgan glareRoar glareChoir glareKnell dist riser lead',
+      mel: 'E6 - - - D6 - C6 - | C6 - - - A5 - - - | D6 - - - C6 - B5 - | G#5 - - - - - - -'
+    },
+    // Teil 3 · Sonnensturm: Orgeltutti, Doppel-Kick, alle Chöre brüllen
+    {
+      ch: 'E F E Dm C F G#dim E',
+      play: 'kick8 snare hat16 bass16 glareOrgan glareTutti glareKnell glareDrum glareChoir glareRoar choir dist lead',
+      mel:
+        'E6 - G#6 - F6 - E6 - | A6 - - - F6 - C6 - | E6 - G#6 - B6 - G#6 - | F6 - - - D6 - A5 - |' +
+        'E6 - G6 - C7 - G6 - | A6 - F6 - C6 - F6 - | G#6 - F6 - D6 - B5 - | E6 - - - G#6 - - -'
+    },
+    {
+      ch: 'F Dm E E',
+      play: 'kick8 snare hat16 bass16 glareOrgan glareTutti glareKnell glareChoir glareRoar choir stab riser lead',
+      mel: 'F6 - - - A6 - F6 - | D6 - - - F6 - A6 - | G#6 - - - - - E6 - | E6 - - - - - - -'
+    }
+  ]
+});

@@ -363,3 +363,79 @@ INSTR_EXT.push((on, c) => {
   if (on('spagShift') && barNo % 4 == 0 && st == 0)
     tone(mtof(root + 43), t, barLen * 3, 'sine', MX.spagShift, bellG, mtof(root + 31), barLen * 0.5);
 });
+
+/* ---------- Boss-Thema des Horizontfressers (ab v0.6.38, Teilwechsel in js/horizon.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.spagDrop = 0.03;
+
+/**
+ * Instrument des Horizontfresser-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * spagDrop  Kollaps: am Ende jedes zweiten Takts (letztes Viertel) kippt der Akkord weg, drei Sägezähne stürzen
+ *           in einem Viertel eine Oktave nach unten, als würde der Klang hinter den Horizont gerissen.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barNo, root, iv, MX } = c;
+  if (!on('spagDrop') || barNo % 2 != 1 || st != 12) return;
+  for (const n of iv) {
+    const f = mtof(root + 12 + n);
+    tone(f, t, dur * 4, 'sawtooth', MX.spagDrop, padF, f * 0.5, 0.005);
+  }
+});
+
+/*
+ * Boss-Thema Horizontfresser 'boss_horizon': G-Phrygisch wie die Singularität. Das Leitmotiv ist eine chromatisch
+ * fallende Linie G–F#–F–Es, die ins Loch rutscht, darunter saugt der Drone und stolpert das Herz. Teil 1 ist die
+ * Akkretion, Teil 2 der Gezeitensog (Rauschen, Arpeggio, Chor, Motiv höher), Teil 3 der Kollaps: das Motiv in
+ * Achteln, und am Ende jedes zweiten Takts stürzt der Akkord eine Oktave weg.
+ */
+bossSongAdd('boss_horizon', {
+  lead: 'sawtooth',
+  cut: 1900,
+  stages: [
+    { bpm: 144, order: [0, 1] },
+    { bpm: 152, order: [2, 3] },
+    { bpm: 160, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Akkretion: Sog und Herz, die Linie rutscht
+    {
+      ch: 'Gm Gm Ab Gm',
+      play: 'kick bass16 spagSuck spagHeart hat lead',
+      mel: 'G5 - F#5 - F5 - Eb5 - | D5 - - - - - . . | G5 - F#5 - F5 - Eb5 - | D5 - - - C5 - D5 -'
+    },
+    {
+      ch: 'Gm Ab Gm Eb Cm Ab Gm D',
+      play: 'kick snareHalf hat bass16 spagSuck spagHeart spagShift pad lead',
+      mel:
+        'G5 - F#5 - F5 - Eb5 - | C5 - - - Ab4 - - - | G5 - F#5 - F5 - Eb5 - | Bb4 - - - G4 - - - |' +
+        'C5 - Eb5 - G5 - C6 - | Ab5 - - - Eb5 - C5 - | D5 - G5 - Bb5 - G5 - | F#5 - - - A5 - - -'
+    },
+    // Teil 2 · Gezeitensog: Rauschen stürzt nach innen, Arpeggio, Chor, Motiv eine Oktave höher
+    {
+      ch: 'Gm Ab Gm Eb Cm Ab Gm D',
+      play: 'kick snare hat16 bass16 spagSuck spagHeart spagRush arp16 choir dist lead',
+      mel:
+        'G6 - F#6 - F6 - Eb6 - | Ab6 - G6 - Eb6 - C6 - | G6 - F#6 - F6 - Eb6 - | Bb5 - Eb6 - G6 - Bb6 - |' +
+        'C6 - Eb6 - G6 - C7 - | Ab6 - G6 - Eb6 - C6 - | D6 - G6 - Bb6 - D7 - | F#6 - - - D6 - A5 -'
+    },
+    {
+      ch: 'Ab Gm Ab D',
+      play: 'kick snare hat16 bass16 spagSuck spagHeart spagShift choir stretch riser lead',
+      mel: 'Eb6 - D6 - Db6 - C6 - | Bb5 - - - G5 - - - | C6 - B5 - Bb5 - Ab5 - | F#5 - - - - - - -'
+    },
+    // Teil 3 · Kollaps: das Motiv in Achteln, der Akkord stürzt weg
+    {
+      ch: 'Gm Ab Gm Eb Cm Ab Eb D',
+      play: 'kick8 snare hat16 bass16 spagSuck spagHeart spagRush spagDrop arp16 dist stab choir lead',
+      mel:
+        'G6 F#6 F6 Eb6 D6 - G6 - | Ab6 G6 F#6 F6 Eb6 - C6 - | G6 F#6 F6 Eb6 D6 - Bb6 - | G6 - Eb6 - Bb5 - G5 - |' +
+        'C6 - Eb6 - G6 - C7 - | Ab6 - Eb6 - C6 - Ab5 - | G6 - - - Eb6 - Bb5 - | A5 - D6 - F#6 - A6 -'
+    },
+    {
+      ch: 'Ab Ab D D',
+      play: 'kick8 snare hat16 bass16 spagSuck spagHeart spagDrop dist stab choir bell riser lead',
+      mel: 'C7 - B6 - Bb6 - Ab6 - | G6 - F#6 - F6 - Eb6 - | D6 - - - A5 - F#5 - | D5 - - - - - - -'
+    }
+  ]
+});

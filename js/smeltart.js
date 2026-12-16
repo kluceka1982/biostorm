@@ -324,3 +324,76 @@ INSTR_EXT.push((on, c) => {
     sweep(t + barLen * 1.45, barLen * 0.45, MX.smeltBellows * 1.3, 1600, 300, padF); // ausstoßen
   }
 });
+
+/* ---------- Boss-Thema des Ambossfürsten (ab v0.6.38, Teilwechsel in js/anvil.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.smeltStrike = 0.06;
+
+/**
+ * Instrument des Ambossfürsten-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * smeltStrike  Weißglut: zweiter Hammerschlag auf dem Amboss kurz nach 2 und 4 (Sechzehntel 6 und 14), heller als
+ *              'anvil' und mit einem zischenden Funkenregen, so schlägt der Amboss doppelt.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, root, MX } = c;
+  if (!on('smeltStrike') || (st != 6 && st != 14)) return;
+  const f = mtof(root + 41);
+  noise(t, 0.03, MX.smeltStrike * 2, 'highpass', 3600, drumG);
+  tone(f, t, 0.35, 'sine', MX.smeltStrike, bellG, 0, 0.002);
+  tone(f * 2.41, t, 0.2, 'sine', MX.smeltStrike * 0.45, bellG, 0, 0.002);
+  noise(t + 0.03, 0.25, MX.smeltStrike * 0.5, 'highpass', 7000, drumG); // Funken
+});
+
+/*
+ * Boss-Thema Ambossfürst 'boss_anvil': E-Phrygisch wie die Glutschmiede (das F über E). Das Leitmotiv ist ein
+ * Metal-Riff E–E–F–E über dem verzerrten Riff des Sektors, der Amboss schlägt auf 2 und 4. Teil 1 ist die Esse
+ * (Blasebalg, Riff), Teil 2 die Hammerschläge (Doppel-Kick, Hammer im 3-3-2, Blech, Riff höher), Teil 3 die
+ * Weißglut: der Amboss schlägt doppelt, alles brennt.
+ */
+bossSongAdd('boss_anvil', {
+  lead: 'sawtooth',
+  cut: 2300,
+  stages: [
+    { bpm: 148, order: [0, 1] },
+    { bpm: 156, order: [2, 3] },
+    { bpm: 164, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Esse: Blasebalg und Riff
+    {
+      ch: 'Em Em F Em',
+      play: 'kick smeltChug smeltBellows anvil hat lead',
+      mel: 'E5 E5 F5 E5 . . . . | E5 E5 F5 E5 . G5 F5 - | F5 F5 G5 F5 . . . . | E5 - - - - - . .'
+    },
+    {
+      ch: 'Em F Em D Em F G F',
+      play: 'kick snare smeltChug smeltHammer anvil hat lead',
+      mel:
+        'E5 E5 F5 E5 . G5 F5 E5 | F5 - - - A5 - C6 - | E5 E5 F5 E5 . B5 A5 G5 | F#5 - - - D5 - - - |' +
+        'E5 E5 F5 E5 . G5 F5 E5 | A5 - C6 - F6 - E6 - | D6 - B5 - G5 - B5 - | C6 - - - A5 - F5 -'
+    },
+    // Teil 2 · Hammerschläge: Doppel-Kick, Blech und Chor, das Riff eine Oktave höher
+    {
+      ch: 'Em F Em D Em F G F',
+      play: 'kick8 snare hat16 smeltChug smeltHammer anvil ember choir stab lead',
+      mel:
+        'E6 E6 F6 E6 . G6 F6 E6 | F6 - E6 - C6 - A5 - | E6 E6 F6 E6 . B6 A6 G6 | F#6 - - - A6 - D6 - |' +
+        'E6 E6 F6 E6 . G6 F6 E6 | C7 - A6 - F6 - C6 - | B5 - D6 - G6 - B6 - | A6 - - - F6 - - -'
+    },
+    { ch: 'C D Em Em', play: 'kick8 snare smeltChug smeltBellows anvil dist choir riser' },
+    // Teil 3 · Weißglut: der Amboss schlägt doppelt
+    {
+      ch: 'Em F Em D C D F Em',
+      play: 'kick8 snare hat16 smeltChug smeltHammer anvil smeltStrike ember dist stab choir lead',
+      mel:
+        'E6 E6 F6 E6 . G6 F6 E6 | A6 - G6 - F6 - C6 - | E6 E6 F6 E6 . B6 A6 G6 | F#6 - - - D6 - A5 - |' +
+        'G6 - E6 - C6 - G6 - | A6 - F#6 - D6 - A6 - | C7 - A6 - F6 - C6 - | B5 - - - E6 - - -'
+    },
+    {
+      ch: 'Em F Em F',
+      play: 'kick8 snare hat16 smeltChug smeltHammer anvil smeltStrike dist stab tom lead',
+      mel: 'E6 E6 F6 E6 E6 F6 E6 . | F6 - - - - - . . | E6 E6 F6 E6 E6 F6 E6 . | F6 - E6 - F6 - G6 -'
+    }
+  ]
+});

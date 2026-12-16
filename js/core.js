@@ -1567,6 +1567,7 @@ const LV = [
     th: 'grave',
     layer: 2, // Alternative zu Station Kerberos
     song: 'lv5',
+    bossSong: 'boss_admiral', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 1,
     bonus: ['salvage'],
     rim: '#d8c89a',
@@ -1582,6 +1583,7 @@ const LV = [
     th: 'forge',
     layer: 1, // dritte Wahl neben Tiefenschlund und Frostschweif
     song: 'lv6',
+    bossSong: 'boss_anvil', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0.5,
     bonus: ['glowrun'],
     rim: '#ffb070',
@@ -1596,6 +1598,7 @@ const LV = [
     th: 'void',
     layer: 2, // dritte Wahl neben Kerberos und Schiffsfriedhof
     song: 'lv7',
+    bossSong: 'boss_horizon', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 1,
     bonus: ['sling'],
     rim: '#c8b0ff',
@@ -1615,6 +1618,7 @@ const LV = [
     th: 'sun',
     layer: 1, // Wahl auf Ebene 1 neben Tiefenschlund, Frostschweif, Glutschmiede und Echogrotte
     song: 'lv8',
+    bossSong: 'boss_helio', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0.5,
     bonus: ['solarwind'],
     rim: '#ffd25a',
