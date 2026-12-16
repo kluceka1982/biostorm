@@ -782,7 +782,7 @@ function drawXenoFile(id, tab) {
     col = boss ? (BOSS_SHOW[id.slice(2)] || {}).col : mini ? (MINI_SHOW[id.slice(2)] || {}).col : sec >= 0 ? LV[sec].rim : '#c9d4e2';
   let y = B.y + 100;
   // Bildfenster wie ein Scanner: Raster, Ecken, leichtes Schweben des Bildes
-  const ph = 140;
+  const ph = 118;
   ctx.fillStyle = '#0a1016';
   ctx.fillRect(ax, y, aw, ph);
   if (st != 'none') {
@@ -807,7 +807,7 @@ function drawXenoFile(id, tab) {
   for (const [dx, dy] of [[0, 0], [aw - 10, 0], [0, ph - 2], [aw - 10, ph - 2]]) ctx.fillRect(ax + dx, y + dy, 10, 2);
   const num = xenoAllIds().indexOf(id) + 1;
   txt(tr('Akte').toUpperCase() + ' GW-' + String(num).padStart(4, '0'), ax + 8, y + ph - 8, 8, '#ffffff55', 'left');
-  y += ph + 24;
+  y += ph + 22;
   if (st == 'none') {
     txt('???', ax, y, 16, '#4a5a68', 'left');
     wrap('Keine Daten. Kontakt herstellen.', ax, y + 30, aw, 16, 14, '#6f8794');
@@ -845,8 +845,8 @@ function drawXenoFile(id, tab) {
     XVIEW.typed = n;
     sfx('type', 0, true);
   }
-  y = wrap(show, ax, y, aw, 16, 14, '#c9d4e2');
-  y += 26;
+  y = wrap(show, ax, y, aw, 15, 14, '#c9d4e2');
+  y += 24;
   if (T.r && n > rep.length) {
     const pc = XENO_PILOT[T.r[0]] || '#e8f1f4',
       said = radio.slice(0, n - rep.length);
@@ -887,8 +887,9 @@ function drawXenoFile(id, tab) {
   // Schwachstelle der Bosse und Mini-Bosse erst nach dem ersten Sieg (Phil 2026-12-16)
   if ((boss || mini) && T.tip) {
     txt(tr('Schwachstelle').toUpperCase(), ax, y + 4, 8, '#9cff6a', 'left');
-    wrap(T.tip, ax, y + 22, aw, 15, 13, '#c9d4e2');
+    y = wrap(T.tip, ax, y + 20, aw, 14, 13, '#c9d4e2');
   }
+  XVIEW.fileEnd = y; // unterer Rand der Akte (Prüfwerkzeug: darf das Feld nicht verlassen)
 }
 /** Zeilenzahl eines Textes bei Breite mw in der aktuell gesetzten Schrift. */
 function xenoLines(s, mw) {
