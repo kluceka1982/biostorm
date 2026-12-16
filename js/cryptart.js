@@ -437,3 +437,78 @@ INSTR_EXT.push((on, c) => {
     noise(t + 0.02, 0.025, MX.cryptRattle * 0.5 * acc, 'highpass', 6000, drumG);
   }
 });
+
+/* ---------- Boss-Thema des Obsidiankolosses (ab v0.6.38, Teilwechsel in js/obsid.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.cryptFist = 0.5;
+
+/**
+ * Instrument des Obsidiankoloss-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * cryptFist  Faustschlag: auf der Eins und der Drei+ (Sechzehntel 0 und 10) ein schwerer, tiefer Aufprall
+ *            (Sinus, der absackt), dazu splitternder Stein (kurzes, gefiltertes Rauschen) und ein Nachrieseln.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, MX } = c;
+  if (!on('cryptFist') || (st != 0 && st != 10)) return;
+  tone(64, t, 0.35, 'sine', MX.cryptFist, drumG, 28);
+  noise(t, 0.06, MX.cryptFist * 0.25, 'bandpass', 900, drumG); // splitternder Stein
+  noise(t + 0.05, 0.3, MX.cryptFist * 0.06, 'highpass', 3000, drumG); // Nachrieseln
+});
+
+/*
+ * Boss-Thema Obsidiankoloss 'boss_obsid': D-Phrygisch wie die Vorläufergruft (Es über D, A-Dur als dunkle
+ * Dominante). Das Leitmotiv ist der Schlachtgesang der Gruft D–D–F–Es, jetzt als Kampfruf; der Steingong liegt
+ * auf der Eins, die Knochenrassel im 3-3-2. Teil 1 ist die Wache, Teil 2 das Beben (Faustschläge, Totenglocke,
+ * Chor, Ruf höher, im Zwischenteil die Gruftmelodie), Teil 3 der Zerfall: Doppel-Kick, Blech, alles bricht.
+ */
+bossSongAdd('boss_obsid', {
+  lead: 'sawtooth',
+  cut: 2000,
+  stages: [
+    { bpm: 152, order: [0, 1] },
+    { bpm: 160, order: [2, 3] },
+    { bpm: 168, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Wache: Gong und Rassel, der Ruf hallt
+    {
+      ch: 'Dm Eb Dm A',
+      play: 'kick cryptGong cryptRattle bass hat lead',
+      mel: 'D5 - D5 - F5 - Eb5 - | D5 - - - . . . . | D5 - D5 - F5 - Eb5 - | C#5 - - - A4 - - -'
+    },
+    {
+      ch: 'Dm Eb Dm Cm Bb Eb Dm A',
+      play: 'kick snareHalf hat bass16 cryptGong cryptRattle cryptWhisper lead',
+      mel:
+        'D5 - D5 - F5 - Eb5 - | D5 - Bb4 - C5 - D5 - | F5 - A5 - G5 - F5 - | Eb5 - - - C5 - G4 - |' +
+        'F5 - D5 - Bb4 - D5 - | G5 - - - Eb5 - Bb4 - | D5 - F5 - A5 - D6 - | C#6 - - - A5 - E5 -'
+    },
+    // Teil 2 · Beben: Faustschläge, Totenglocke, Chor, der Ruf eine Oktave höher
+    {
+      ch: 'Dm Eb Dm Cm Bb Eb Dm A',
+      play: 'kick snare hat16 bass16 cryptGong cryptRattle cryptToll cryptFist choir stab lead',
+      mel:
+        'D6 - D6 - F6 - Eb6 - | D6 - Bb5 - C6 - D6 - | F6 - A6 - G6 - F6 - | Eb6 - G6 - C7 - G6 - |' +
+        'F6 - D6 - Bb5 - F6 - | G6 - Eb6 - Bb5 - G6 - | F6 - - - D6 - A5 - | C#6 - E6 - A6 - - -'
+    },
+    {
+      ch: 'Gm Eb Cm A',
+      play: 'kick snare hat16 bass16 cryptToll cryptWhisper glass choir riser lead',
+      mel: 'Bb5 - - - A5 - G5 - | Eb5 - - - - - G5 - | C6 - - - Bb5 - A5 - | C#5 - E5 - A5 - - -'
+    },
+    // Teil 3 · Zerfall: Doppel-Kick, Blech, der Ruf wird zum Schrei
+    {
+      ch: 'Dm Eb Dm Cm Bb Eb Gm A',
+      play: 'kick8 snare hat16 bass16 cryptGong cryptRattle cryptToll cryptFist dist stab choir lead',
+      mel:
+        'D6 D6 . D6 F6 - Eb6 - | D6 - Bb5 - C6 - D6 - | F6 F6 . F6 A6 - G6 - | Eb6 - - - G6 - C6 - |' +
+        'D6 - F6 - Bb6 - F6 - | Eb6 - G6 - Bb6 - G6 - | G6 - Bb6 - D7 - Bb6 - | A6 - - - C#6 - E6 -'
+    },
+    {
+      ch: 'Dm Eb Dm A',
+      play: 'kick8 snare hat16 cryptGong cryptToll cryptFist bass16 dist stab choir bell riser lead',
+      mel: 'D6 - D6 - F6 - Eb6 - | D6 - Bb5 - G5 - Eb6 - | D6 - A5 - F5 - D6 - | C#6 - - - - - - -'
+    }
+  ]
+});

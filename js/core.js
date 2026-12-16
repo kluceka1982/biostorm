@@ -1633,6 +1633,7 @@ const LV = [
     th: 'echo', // ab v0.4.42 fertig: eigene Datei js/echo.js, Grafik/Musik js/echoart.js
     layer: 1,
     song: 'lv9',
+    bossSong: 'boss_bell', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 0.5,
     bonus: ['tunnel'],
     rim: '#c89aff',
@@ -1647,6 +1648,7 @@ const LV = [
     th: 'relic',
     layer: 2,
     song: 'lv10',
+    bossSong: 'boss_obsid', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 1,
     bonus: ['shaft'], // Grabschacht
     rim: '#4af0d0',
@@ -1662,6 +1664,7 @@ const LV = [
     th: 'holo',
     layer: 2,
     song: 'lv11',
+    bossSong: 'boss_mirage', // eigenes Boss-Thema, drei Teile je Phase (js/audio.js bossSongAdd)
     step: 1,
     bonus: ['stream'],
     rim: '#ff5ad8',

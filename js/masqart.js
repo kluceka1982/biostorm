@@ -607,3 +607,83 @@ INSTR_EXT.push((on, c) => {
     }
   }
 });
+
+/* ---------- Boss-Thema des Vielgesichtigen (ab v0.6.38, Teilwechsel in js/mirage.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.masqBox = 0.03;
+
+/**
+ * Instrument des Vielgesichtigen-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * masqBox  Spieluhr: zwei Oktaven über dem Akkord läuft in Achteln Grundton, Terz, Quinte und die große Septime
+ *          (das harte H über C), hell und glockig. In manchen Takten hakt sie: der Ton auf der Drei wiederholt
+ *          sich in Sechzehnteln, danach schweigt sie bis zum Taktende (die Maske stottert).
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, dur, barNo, root, iv, MX } = c;
+  if (!on('masqBox')) return;
+  const stuck = hash(barNo * 13 + 5, 3) > 0.6;
+  if (stuck && st > 11) return; // nach dem Hänger schweigt sie
+  const hang = stuck && st >= 8;
+  if (!hang && st % 2) return;
+  const n = hang ? iv[2] : [iv[0], iv[1], iv[2], 11][(st / 2) % 4];
+  bell(mtof(root + 24 + n), t, dur * (hang ? 0.8 : 2.5), MX.masqBox, bellG);
+});
+
+/*
+ * Boss-Thema Der Vielgesichtige 'boss_mirage': C-Moll mit hartem H und phrygischem Des wie die Trugbild-Bastion.
+ * Das Leitmotiv ist eine Spieluhr-Melodie C–Es–G–H, die stotternd abbricht (wiederholte Töne), darüber singt der
+ * kalte Maschinenchor, darunter tickt das Uhrwerk. Teil 1 ist das Maskenspiel, Teil 2 der Spiegelsaal (Bildfehler-
+ * Beat, Arpeggio, Chor, Motiv höher, im Zwischenteil kurz das schöne Gesicht in As-Dur), Teil 3 der Bildzerfall:
+ * alles zerhackt, Doppel-Kick, Blech.
+ */
+bossSongAdd('boss_mirage', {
+  lead: 'square',
+  cut: 2200,
+  stages: [
+    { bpm: 144, order: [0, 1] },
+    { bpm: 152, order: [2, 3] },
+    { bpm: 160, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Maskenspiel: Spieluhr und Uhrwerk, das Motiv hakt
+    {
+      ch: 'Cm Cm Ab G',
+      play: 'kick masqTick masqBox masqVox bass hat lead',
+      mel: 'C5 - Eb5 - G5 - B5 - | C6 - - - . . . . | C5 - Eb5 - G5 - B5 - | B5 B5 B5 . . . . .'
+    },
+    {
+      ch: 'Cm Ab Cm G Cm Fm Db G',
+      play: 'kick snareHalf hat bass16 masqTick masqBox masqVox lead',
+      mel:
+        'C5 - Eb5 - G5 - B5 - | C6 - - - Ab5 - Eb5 - | C5 - Eb5 - G5 - B5 - | D6 D6 D6 . B5 - G5 - |' +
+        'C5 - Eb5 - G5 - C6 - | Ab5 - - - F5 - C5 - | Db6 - - - Ab5 - F5 - | B5 B5 B5 . D6 - - -'
+    },
+    // Teil 2 · Spiegelsaal: Bildfehler-Beat, Arpeggio, Chor, das Motiv eine Oktave höher
+    {
+      ch: 'Cm Ab Cm G Cm Fm Db G',
+      play: 'kick snare hat16 bass16 masqTick masqStutter masqBox masqVox arp16 choir lead',
+      mel:
+        'C6 - Eb6 - G6 - B6 - | C7 - Ab6 - Eb6 - C6 - | C6 - Eb6 - G6 - B6 - | D7 D7 D7 . B6 - G6 - |' +
+        'Eb6 - G6 - C7 - Eb7 - | C7 - Ab6 - F6 - C6 - | Db7 - Ab6 - F6 - Db6 - | B6 B6 B6 B6 . . . .'
+    },
+    {
+      ch: 'Ab Eb Fm G',
+      play: 'kick snare hat bass16 masqVox choir bell glitch riser lead',
+      mel: 'C6 - - - Bb5 - Ab5 - | G5 - - - - - Eb5 - | F5 - Ab5 - C6 - Db6 - | B5 - - - - - - -'
+    },
+    // Teil 3 · Bildzerfall: alles zerhackt, Doppel-Kick und Blech
+    {
+      ch: 'Cm Ab Cm G Cm Db Cm G',
+      play: 'kick8 snare hat16 bass16 masqTick masqStutter masqBox masqVox glitch dist stab choir lead',
+      mel:
+        'C6 Eb6 G6 B6 C7 - . . | Ab6 - Eb6 - C6 - Ab5 - | C6 Eb6 G6 B6 C7 - . . | D7 D7 D7 D7 B6 B6 G6 G6 |' +
+        'C6 - G6 - Eb6 - C7 - | Db7 - Ab6 - F6 - Db6 - | C7 - G6 - Eb6 - C6 - | B6 B6 B6 . . . D7 -'
+    },
+    {
+      ch: 'Cm Db Cm G',
+      play: 'kick8 snare hat16 bass16 masqStutter masqTick glitch dist stab choir riser lead',
+      mel: 'C6 C6 C6 . Eb6 - G6 - | Db7 - - - Ab6 - F6 - | C7 C7 C7 . G6 - Eb6 - | B6 - - - - - - -'
+    }
+  ]
+});

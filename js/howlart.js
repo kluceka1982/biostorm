@@ -706,3 +706,92 @@ INSTR_EXT.push((on, c) => {
     howlVoice(t + barLen * 0.5, mtof(root + 20), mtof(root + 12), len * 0.8, MX.howlCry * 0.7);
   }
 });
+
+/* ---------- Boss-Thema des Glockenwurms (ab v0.6.38, Teilwechsel in js/bell.js) ---------- */
+
+// Lautstärke der neuen Klangfarbe (Abmischung wie die übrigen Instrumente in MIX)
+MIX.howlKnell = 0.07;
+
+/**
+ * Instrument des Glockenwurm-Themas (über INSTR_EXT in playStep, je Sechzehntel):
+ * howlKnell  Totenglocke im Grottentakt: Das Thema läuft mit 144 BPM, der Klöppel schwingt mit 96 BPM, also schlägt
+ *            die Glocke alle sechs Sechzehntel (drei Glockenschläge auf zwei Takte-Viertel). Der Abstand passt erst
+ *            nach drei Takten wieder auf die Eins, darum sind alle Teile des Themas ein Vielfaches von drei Takten
+ *            lang. Abwechselnd ein voller und ein leiserer Schlag (Klöppel links und rechts), Grundton mit
+ *            unharmonischen Obertönen; mit dem Doppel-Kick (Teil 3) klingt eine Oktave tiefer mit.
+ */
+INSTR_EXT.push((on, c) => {
+  const { t, st, barLen, barNo, root, MX } = c;
+  const step = barNo * 16 + st;
+  if (!on('howlKnell') || step % 6) return;
+  const f = mtof(root + 12),
+    k = (step / 6) % 2 ? 0.65 : 1, // Klöppel links/rechts
+    v = MX.howlKnell * k;
+  tone(f, t, barLen * 0.7, 'sine', v, bellG, 0, 0.003);
+  tone(f * 2.02, t, barLen * 0.45, 'sine', v * 0.45, bellG, 0, 0.002);
+  tone(f * 2.76, t, barLen * 0.3, 'sine', v * 0.3, bellG, 0, 0.002);
+  tone(f * 4.07, t, barLen * 0.15, 'sine', v * 0.15, bellG, 0, 0.002);
+  noise(t, 0.02, v * 0.6, 'bandpass', 2400, drumG); // Anschlag des Klöppels
+  if (on('kick8')) tone(f / 2, t, barLen * 0.8, 'sine', v * 0.9, bellG, 0, 0.004); // Totenglocke, tiefer
+});
+
+/*
+ * Boss-Thema Glockenwurm 'boss_bell': Cis-Phrygisch wie die Echogrotte (das D gibt die Beklemmung), durchgehend
+ * 144 BPM, damit die Glocke im Grottentakt (96 BPM) bleibt; die Steigerung kommt aus der Dichte. Das Leitmotiv
+ * C#–D–C# liegt auf den Glockenschlägen und läuft in Dreitaktbögen gegen den Takt. Teil 1 läutet (Glocke, Tropfen,
+ * Klicken), Teil 2 ist der Kanon (Schlund, Kristallstäbe, Chor, Motiv höher), Teil 3 die Totenglocke: tiefer,
+ * Doppel-Kick, Schreie, Blech.
+ */
+bossSongAdd('boss_bell', {
+  lead: 'sawtooth',
+  cut: 1900,
+  stages: [
+    { bpm: 144, order: [0, 1] },
+    { bpm: 144, order: [2, 3] },
+    { bpm: 144, order: [4, 5] }
+  ],
+  parts: [
+    // Teil 1 · Läuten: das Motiv auf den Glockenschlägen
+    {
+      ch: 'C#m D C#m',
+      play: 'kick bass howlKnell howlDrip hat lead',
+      mel: 'C#5 - D5 - C#5 - G#4 - | - - . . C#5 - D5 - | E5 - D5 - C#5 - - -'
+    },
+    {
+      ch: 'C#m D C#m A F#m G# C#m D C#m',
+      play: 'kick snareHalf hat bass16 howlKnell howlDrip howlClick toll pad lead',
+      mel:
+        'C#5 - D5 - C#5 - G#4 - | - - . . C#5 - D5 - | E5 - D5 - C#5 - - - |' +
+        'E5 - F#5 - E5 - C#5 - | - - . . A4 - B4 - | C5 - D#5 - G#5 - - - |' +
+        'C#5 - D5 - C#5 - G#4 - | - - . . C#5 - D5 - | G#4 - - - C#5 - - -'
+    },
+    // Teil 2 · Kanon: Schlund, Kristallstäbe und Chor, das Motiv eine Oktave höher
+    {
+      ch: 'C#m D C#m A F#m G# C#m D C#m',
+      play: 'kick snare hat16 bass16 howlKnell howlThroat howlClick crys choir arp16 lead',
+      mel:
+        'C#6 - D6 - C#6 - G#5 - | - - . . C#6 - D6 - | E6 - D6 - C#6 - - - |' +
+        'E6 - F#6 - E6 - C#6 - | - - . . A5 - B5 - | C6 - D#6 - G#6 - - - |' +
+        'C#6 - D6 - C#6 - G#5 - | - - . . C#6 - D6 - | G#5 - - - C#6 - - -'
+    },
+    {
+      ch: 'A D G#',
+      play: 'kick snare hat16 bass16 howlKnell howlCry choir riser lead',
+      mel: 'C#6 - - - B5 - A5 - | D6 - - - - - A5 - | G#5 - - - C6 - D#6 -'
+    },
+    // Teil 3 · Totenglocke: tiefer Glockenschlag, Doppel-Kick, Schreie und Blech
+    {
+      ch: 'C#m D C#m A F#m G# C#m D G#',
+      play: 'kick8 snare hat16 bass16 howlKnell howlThroat howlCry crys dist stab choir lead',
+      mel:
+        'C#6 - D6 - C#6 - G#5 - | C#6 - D6 C#6 C#6 - D6 - | E6 - D6 - C#6 - E6 - |' +
+        'A6 - F#6 - E6 - C#6 - | F#6 - . . A5 - B5 - | C6 - D#6 - G#6 - - - |' +
+        'C#6 - D6 - C#6 - G#5 - | D6 - . . F#6 - A6 - | G#6 - C7 - D#6 - G#6 -'
+    },
+    {
+      ch: 'D G# C#m',
+      play: 'kick8 snare hat16 bass16 howlKnell howlCry dist stab choir bell riser lead',
+      mel: 'D6 - F#6 - A6 - D6 - | G#6 - - - D#6 - C6 - | C#6 - - - - - - -'
+    }
+  ]
+});
