@@ -647,7 +647,7 @@ window.BIOSTORM_ASSETS = {
     brakeFull: 'sfx/brakeFull.wav',
     arcReady: 'sfx/arcReady.wav'
   },
-  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv9=Echogrotte, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=alle Bosse, final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
+  // Musik: nahtlose Schleifen. title=Titel, lv0=Brutnest, lv3=Tiefenschlund, lv1=Kerberos, lv2=Kern, lv4=Frostschweif, lv5=Schiffsfriedhof, lv6=Glutschmiede, lv7=Singularität, lv8=Sonnenkorona, lv9=Echogrotte, lv10=Vorläufergruft, lv11=Trugbild-Bastion, map=Sternenkarte, boss=Mini-Bosse und Rückfall, boss_<bk>/_2/_3=eigenes Thema je Endboss (Teil je Phase), final1/2/3=Schwarmherz je Phase, shop=Händler, over=Game Over, win=Sieg, credits=Abspann, prolog/epilog=Story-Vorspann und -Epilog.
   music: {
     title: 'music/title.wav',
     lv0: 'music/lv0.wav',

@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.37';
+const VERSION = '0.6.38';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.37';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.38',
+    date: '2026-12-16',
+    title: 'Jeder Riese singt sein Lied',
+    notes: [
+      'Jeder Wächter am Ende eines Sektors hat jetzt sein eigenes Kampflied, gestimmt auf seine Welt: Herzschlag im Brutnest, Walruf aus dem Tiefenschlund, das Morsen der toten Flotte, Glockenschläge in der Echogrotte.',
+      'Treibt ihr ihn an die nächste Schwelle, steigert sich sein Lied mit ihm, bis zum letzten, rasenden Teil.',
+      'Und vor dem Schwarmherz erhebt sich ein Chor: Blech, Pauken und ein Motiv, das erst im allerletzten Kampf ganz erklingt.'
+    ]
+  },
   {
     v: '0.6.37',
     date: '2026-12-15',

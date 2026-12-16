@@ -1505,6 +1505,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.38 (Boss-Themen)
+  'Jeder Riese singt sein Lied': 'Every Giant Sings Its Song',
+  'Jeder Wächter am Ende eines Sektors hat jetzt sein eigenes Kampflied, gestimmt auf seine Welt: Herzschlag im Brutnest, Walruf aus dem Tiefenschlund, das Morsen der toten Flotte, Glockenschläge in der Echogrotte.':
+    'Every guardian at the end of a sector now has its own battle song, tuned to its world: a heartbeat in the Brood Nest, a whale call from the Abyss, the Morse code of the dead fleet, bell strikes in the Echo Grotto.',
+  'Treibt ihr ihn an die nächste Schwelle, steigert sich sein Lied mit ihm, bis zum letzten, rasenden Teil.':
+    'Drive it to its next threshold and its song rises with it, all the way to the last, frenzied part.',
+  'Und vor dem Schwarmherz erhebt sich ein Chor: Blech, Pauken und ein Motiv, das erst im allerletzten Kampf ganz erklingt.':
+    'And before the Swarm Heart a choir rises: brass, timpani and a motif that only sounds in full in the very last fight.',
   // Schwierigkeitsstufen (js/diff.js, ab v0.6.37)
   'Drei Wege in den Schwarm': 'Three Paths into the Swarm',
   'Wer allein fliegt, hat jetzt ein Ersatzschiff mehr im Hangar, und die zähesten Wächter geben früher nach.':
