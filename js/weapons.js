@@ -9,6 +9,7 @@
 /**
  * Die drei Hauptwaffen. Jeder Pilot wählt seine eigene (Phil, 2026-12-09) über die Waffenkapsel oder beim Händler.
  * n Name, s Kurzname für die Seitenleiste, c Erkennungsfarbe (Kapsel, Ladeschuss, Händler),
+ * snd eigener Schussklang (fehlt er, klingt 'shot'),
  * d Beschreibung, cool Sekunden zwischen zwei Salven, rapid dasselbe mit Schnellfeuer-Pickup.
  * Die Power-Stufe (1–5) bleibt beim Wechsel erhalten; die Salven je Stufe stehen in fireMain().
  */
@@ -25,6 +26,7 @@ const WPN = {
     n: 'Lanze',
     s: 'LANZE',
     c: '#6dffb3',
+    snd: 'shotLance',
     d: 'Schmaler Strahl, durchschlägt Gegner, stark gegen Bosse',
     cool: 0.2,
     rapid: 0.12
@@ -33,6 +35,7 @@ const WPN = {
     n: 'Schwarmnadeln',
     s: 'NADELN',
     c: '#8fb8ff',
+    snd: 'shotNeedle',
     d: 'Viele schwache Nadeln, die leicht ihr Ziel suchen',
     cool: 0.1,
     rapid: 0.06
@@ -72,7 +75,8 @@ function fireP(p) {
   p.alt = !p.alt;
   fireMain(p);
   if (p.alt) fireModules(p);
-  sfx('shot');
+  // Eigener Schussklang je Waffe, solange es ihn gibt (js/audio.js); Plasma behält 'shot'
+  sfx(w.snd && sfxHas(w.snd) ? w.snd : 'shot', 0, false, p.x);
 }
 
 /** Salve der Hauptwaffe je Waffe und Power-Stufe (1–5). */
@@ -214,8 +218,8 @@ const CHARGE_TIME = 1;
  */
 function chargeShot(p) {
   addShot(p, p.x, p.y - 20, 0, { main: 1, k: 'C', d: 5 + 1.5 * p.power, sp: 520, pierce: 3, r: 12 });
-  sfx('charge');
-  pfxNet('hit', p.x, p.y - 22);
+  sfx(sfxHas('shotCharge') ? 'shotCharge' : 'charge', 0, false, p.x);
+  pfxNet('shotHit', p.x, p.y - 26, 'C'); // Mündungsknall (js/impact.js)
 }
 
 /* ---------- Verbundschuss zu zweit (K2) ---------- */
@@ -496,6 +500,7 @@ function drawWeaponFx() {
   }
   for (const p of G.players) {
     if (!alive(p)) continue;
+    impDrawMuzzle(p); // Mündungsblitz je Waffe (js/impact.js)
     const wc = (WPN[p.wpn] || WPN.plasma).c,
       nx = lx(p.x),
       ny = lx(p.y - 20);

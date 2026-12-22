@@ -37,6 +37,7 @@ const MENU_ICONS = {
   note: ['0001111', '0001001', '0001001', '0001001', '0111001', '1111111', '0110110'],
   speaker: ['0000100', '0011100', '1111101', '1111101', '1111101', '0011100', '0000100'],
   screen: ['1110111', '1000001', '1000001', '0000000', '1000001', '1000001', '1110111'],
+  burst: ['1001001', '0101010', '0000000', '1101011', '0000000', '0101010', '1001001'], // Einschlag (Option Trefferstopp)
   pixel: ['1100110', '1100110', '0011001', '0011001', '1100110', '1100110', '0011001'],
   globe: ['0011100', '0101010', '1111111', '1001001', '1111111', '0101010', '0011100'],
   skull: ['0111110', '1111111', '1001001', '1111111', '0110110', '0111110', '0101010'],
@@ -88,7 +89,7 @@ function flyEase(age, row) {
 const ROW_H = 28,
   ROW_H_SUB = 46,
   GROUP_H = 26;
-/** Engere Zeilen für das Optionsmenü (13 Einträge in drei Gruppen, ab v0.4.50/51 mit Mausempfindlichkeit und Stick-Totzone). */
+/** Engere Zeilen für das Optionsmenü (14 Einträge in drei Gruppen, ab v0.6.40 mit Trefferstopp). */
 const OPT_ROW_H = 23;
 
 /**

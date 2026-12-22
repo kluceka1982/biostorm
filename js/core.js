@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.40';
+const VERSION = '0.6.41';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,12 +10,22 @@ const VERSION = '0.6.40';
  */
 const CHANGELOG = [
   {
-    v: '0.6.40',
+    v: '0.6.41',
     date: '2026-12-22',
     title: 'Der Krieg bekommt ein Echo',
     notes: [
       'Jeder Schuss, jeder Treffer und jede Explosion klingt jetzt ein wenig anders, und was links im Bild geschieht, hört ihr auch links.',
-      'Das ständige Klirren am Panzer tritt zurück, Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, hält sogar die Musik den Atem an.'
+      'Plasma, Lanze und Schwarmnadeln haben jede ihre eigene Stimme, und Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, weicht sogar die Musik zurück.'
+    ]
+  },
+  {
+    v: '0.6.40',
+    date: '2026-12-22',
+    title: 'Wenn der Schwarm zerbirst',
+    notes: [
+      'Jeder Abschuss trifft jetzt sein Ziel und euren Magen: Kleine Brut platzt trocken weg, große Leiber zerreißen in mehreren Schlägen und glühen am Boden nach, goldene Elite vergeht in einem Lichtkreuz.',
+      'Zerbirst ein Großer mitten im Schwarm, reißt er die Kleinen neben sich mit. Und wer eine Welle bis auf den Letzten auslöscht, setzt einen Schlusspunkt aus Licht.',
+      'Plasma, Lanze und Schwarmnadeln blitzen und schlagen jede auf ihre Art ein. Bei den schwersten Treffern hält die Welt einen Wimpernschlag den Atem an, abschaltbar in den Optionen.'
     ]
   },
   {

@@ -2148,7 +2148,7 @@ const SFX = {
 /**
  * Pegelausgleich je Effekt in dB, damit alle Effekte im Spiel richtig zueinander stehen.
  *
- * Ab v0.6.40 abgeglichen nach dem, was in ganzen Bot-Läufen (solo und zu zweit) wirklich zu hören ist. Gemessen wird
+ * Ab v0.6.41 abgeglichen nach dem, was in ganzen Bot-Läufen (solo und zu zweit) wirklich zu hören ist. Gemessen wird
  * das lauteste 200-ms-Stück der fertigen WAV, nach dem Gehör gewichtet (K-Filter wie bei Lautheit in LUFS).
  * Ziele, je seltener und wichtiger, desto lauter:
  *   Dauerfeuer und Abpraller (shot…, clink)  etwa -24 bis -26 dB   mehrmals pro Sekunde, nur Untergrund
@@ -2163,7 +2163,7 @@ const SFX_TRIM = {
   shotLance: 14.8,
   shotNeedle: 14.1,
   shotCharge: 1.2,
-  // Abschüsse und Wellenende (ab v0.6.40)
+  // Abschüsse und Wellenende (ab v0.6.41)
   killElite: 1.0,
   chain: 8.5,
   waveEnd: -0.6,

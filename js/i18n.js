@@ -70,6 +70,8 @@ const I18N = {
   // v0.4.22: Treffersound und Warnpuls
   // v0.4.21: Treffer-Feedback und Rumble
   Rumble: 'Rumble',
+  // v0.6.40: Trefferwucht (js/impact.js)
+  Trefferstopp: 'Hit stop',
   Sanft: 'Soft',
   Voll: 'Full',
   // v0.4.9: Grafik und Musik Glutschmiede/Singularität
@@ -1505,12 +1507,20 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
-  // Changelog 0.6.40 (Klang)
+  // Changelog 0.6.41 (Klang)
   'Der Krieg bekommt ein Echo': 'The War Finds Its Echo',
   'Jeder Schuss, jeder Treffer und jede Explosion klingt jetzt ein wenig anders, und was links im Bild geschieht, hört ihr auch links.':
     'Every shot, every hit and every explosion now sounds a little different, and what happens on the left of the screen is heard on the left.',
-  'Das ständige Klirren am Panzer tritt zurück, Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, hält sogar die Musik den Atem an.':
-    'The constant clatter on armor steps back, kills land with more weight. When a guardian wakes, a pulse bomb goes off or your ship breaks apart, even the music holds its breath.',
+  'Plasma, Lanze und Schwarmnadeln haben jede ihre eigene Stimme, und Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, weicht sogar die Musik zurück.':
+    'Plasma, lance and swarm needles each have a voice of their own, and kills land with more weight. When a guardian wakes, a pulse bomb goes off or your ship breaks apart, even the music falls back.',
+  // Changelog 0.6.40 (Trefferwucht)
+  'Wenn der Schwarm zerbirst': 'When the Swarm Bursts',
+  'Jeder Abschuss trifft jetzt sein Ziel und euren Magen: Kleine Brut platzt trocken weg, große Leiber zerreißen in mehreren Schlägen und glühen am Boden nach, goldene Elite vergeht in einem Lichtkreuz.':
+    'Every kill now lands on its target and in your gut: small brood pops dry, big bodies tear apart in several blasts and leave the ground glowing, golden elites go out in a cross of light.',
+  'Zerbirst ein Großer mitten im Schwarm, reißt er die Kleinen neben sich mit. Und wer eine Welle bis auf den Letzten auslöscht, setzt einen Schlusspunkt aus Licht.':
+    'When a big one bursts in the middle of the swarm, it takes the small ones beside it along. And wiping out a wave to the last one ends it with a final flash of light.',
+  'Plasma, Lanze und Schwarmnadeln blitzen und schlagen jede auf ihre Art ein. Bei den schwersten Treffern hält die Welt einen Wimpernschlag den Atem an, abschaltbar in den Optionen.':
+    'Plasma, lance and swarm needles each flash and strike in their own way. On the heaviest hits the world holds its breath for the blink of an eye, which you can switch off in the options.',
   // Changelog 0.6.39 (Xenoarchiv)
   'Akten der Grenzwache': 'Files of the Border Guard',
   'Unter Extras wartet jetzt das Xenoarchiv: Jede Kreatur, die ihr erlegt, bekommt eine Akte der Grenzwache mit Bild, Fundort und einem Funkspruch von Wolf oder Rabe.':

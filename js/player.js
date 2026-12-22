@@ -20,7 +20,7 @@ function hurt(p, a, wall) {
   if (wall) sfx('scrape');
   else {
     p.inv = 0.5;
-    sfx('hurt');
+    sfx('hurt', 0, false, p.x);
     pfxNet('hurt', p.x, p.y, p.c); // Funken aus der Hülle (Wandfunken kommen aus pfxAmbient)
   }
   if (p.energy <= 0) killP(p);
@@ -28,7 +28,7 @@ function hurt(p, a, wall) {
 /** Spieler p zerstört: Leben abziehen, eine Kanonenstufe geht verloren und schwebt davon, Wiedereinstieg nach kurzer Zeit. */
 function killP(p) {
   explode(p.x, p.y, 50, p.c, 1);
-  sfx('down');
+  sfx('down', 0, false, p.x);
   p.lives--;
   diffShareLoss(p); // Koop Hart: gemeinsamer Vorrat, der Partner verliert mit (js/diff.js)
   p.energy = 0;
@@ -73,7 +73,7 @@ function useBomb(p) {
   G.bfx = { x: p.x, y: p.y, t: 0, c: p.c }; // Druckwelle zum Zeichnen (geht mit dem Spielzustand an den Gast)
   addShake(3);
   explode(p.x, p.y, 40, '#cdb8ff', 1);
-  sfx('boomBig');
+  sfx('boomBig', 0, false, p.x);
   sfx('phase');
 }
 
@@ -185,7 +185,7 @@ function updPlayers(dt) {
         p.hcool = 0.9 / p.homing;
         for (const s of [-1, 1])
           G.pb.push({ x: p.x + s * 12, y: p.y, vx: s * 140, vy: -160, d: 1.4, o: p, k: 'h', t: 0 });
-        sfx('homing');
+        sfx('homing', 0, false, p.x);
       }
     }
   });
