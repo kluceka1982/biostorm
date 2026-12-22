@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.39';
+const VERSION = '0.6.40';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.39';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.40',
+    date: '2026-12-22',
+    title: 'Wenn der Schwarm zerbirst',
+    notes: [
+      'Jeder Abschuss trifft jetzt sein Ziel und euren Magen: Kleine Brut platzt trocken weg, große Leiber zerreißen in mehreren Schlägen und glühen am Boden nach, goldene Elite vergeht in einem Lichtkreuz.',
+      'Zerbirst ein Großer mitten im Schwarm, reißt er die Kleinen neben sich mit. Und wer eine Welle bis auf den Letzten auslöscht, setzt einen Schlusspunkt aus Licht.',
+      'Plasma, Lanze und Schwarmnadeln blitzen und schlagen jede auf ihre Art ein. Bei den schwersten Treffern hält die Welt einen Wimpernschlag den Atem an, abschaltbar in den Optionen.'
+    ]
+  },
   {
     v: '0.6.39',
     date: '2026-12-16',

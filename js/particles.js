@@ -28,7 +28,9 @@ const PK = {
   FLASH: 5, // Kurzer weißer Aufblitz am Einschlag
   RING: 6, // Druckring aus Pixeln, läuft nach außen
   DROP: 7, // Tropfen (Bio-Schleim, Kühlmittel): wie ein Funke, aber ohne Glut
-  LARVA: 8 // Larve aus einem getroffenen Brutsack: windet sich, bleibt auf dem Boden liegen und verschrumpelt
+  LARVA: 8, // Larve aus einem getroffenen Brutsack: windet sich, bleibt auf dem Boden liegen und verschrumpelt
+  SCORCH: 9, // Glühende Stelle am Boden nach einem großen Abschuss: scrollt mit und verlischt (hinten)
+  FLARE: 10 // Lichtkreuz: lange, schmale Strahlen (f = 1: nur senkrecht, Einschlag der Lanze)
 };
 
 /** Feintuning des Partikelsystems. */
@@ -171,7 +173,7 @@ buildParticleSprites();
 /* ---------- 3. Vorrat und Erzeugen ---------- */
 
 /** Zustand: aktive Partikel, freie (wiederverwendbare) Objekte, zuletzt gesehener Sektor. */
-const PFX = { list: [], free: [], level: -1, ambT: 0 };
+const PFX = { list: [], free: [], level: -1, ambT: 0, later: [] };
 
 /** Höchstzahl gleichzeitiger Partikel je nach Grafik-Einstellung. */
 const pfxCap = () => (GX.modern ? PFX_CFG.capModern : PFX_CFG.capClassic);
@@ -212,6 +214,17 @@ function pfxAdd(k, x, y, vx, vy, life, o) {
 function pfxClear() {
   for (const q of PFX.list) PFX.free.push(q);
   PFX.list.length = 0;
+  PFX.later.length = 0;
+}
+
+/** Führt fn nach t Sekunden aus (Nachexplosionen). Läuft in der Teilchenzeit, hält also in Pause und Trefferstopp mit an. */
+const pfxLater = (t, fn) => PFX.later.push({ t, fn });
+/** Zählt die vorgemerkten Effekte herunter und löst fällige aus. */
+function pfxLaterTick(dt) {
+  const due = PFX.later.filter(l => (l.t -= dt) <= 0);
+  if (!due.length) return;
+  PFX.later = PFX.later.filter(l => l.t > 0);
+  for (const l of due) l.fn();
 }
 
 /** Richtung a (Bogenmaß) mit Tempo s als Geschwindigkeit [vx, vy]. */
@@ -441,8 +454,12 @@ function pfxCrush(x, y, n, big) {
   pfxEmbers(x, y, n * 0.2, '#a58ae6', big ? 12 : 6);
 }
 
-/** Schuss trifft einen Gegner: Funken (Metall) oder Schleimtropfen (Bio), zurück Richtung Schütze. */
-function pfxHit(x, y) {
+/**
+ * Schuss trifft einen Gegner: Funken (Metall) oder Schleimtropfen (Bio), zurück Richtung Schütze.
+ * k = Schussart (b.k), dazu kommt dann der Einschlag der Waffe (impShotFx, js/impact.js).
+ */
+function pfxHit(x, y, k) {
+  if (k) impShotFx(x, y, k);
   const M = pfxMat();
   pfxFlash(x, y, 3, '#ffffff', 0.05);
   // Der Schuss fliegt nach oben, die Splitter spritzen nach unten und zur Seite zurück
@@ -637,6 +654,7 @@ function pfxUpdate(dt) {
     pfxClear();
   }
   pfxAmbient(dt);
+  pfxLaterTick(dt);
   const L = PFX.list;
   for (let i = L.length - 1; i >= 0; i--) {
     const q = L[i];
@@ -683,7 +701,7 @@ function pfxHot(c, a) {
  */
 function pfxDraw(back) {
   for (const q of PFX.list) {
-    const isBack = q.k == PK.SMOKE || q.k == PK.DEBRIS;
+    const isBack = q.k == PK.SMOKE || q.k == PK.DEBRIS || q.k == PK.SCORCH;
     if (isBack != back) continue;
     const a = q.l / q.m, // Restleben 1 -> 0
       x = lx(q.x),
@@ -782,6 +800,34 @@ function pfxDraw(back) {
         gxCircle(x, y, q.s * (0.6 + a * 0.4), q.c, a);
         gxGlow(x, y, q.s * 3, q.c, a * 0.8);
         break;
+      case PK.SCORCH: {
+        // Glut am Boden: flackernde Glutpixel an festen Stellen (q.r als Zufallskeim), bei "Modern" dazu ein Lichthof
+        const n = Math.round(q.s * 0.9);
+        for (let j = 0; j < n; j++) {
+          const ang = q.r * 7 + j * 2.4, // goldener Winkel: gleichmäßig gestreut
+            d = q.s * 0.5 * Math.sqrt((j + 0.5) / n),
+            life = a - (j % 5) * 0.09; // manche Körner verlöschen früher
+          if (life <= 0 || Math.sin(tt * 14 + j * 1.7) < -0.6) continue;
+          const z = j % 3 ? 1 / PXS : 1;
+          gxRect(snap(x + Math.cos(ang) * d), snap(y + Math.sin(ang) * d * 0.7), z, z, pfxHot(q.c, life), 0.9);
+        }
+        gxGlow(x, y, q.s * 1.6, q.c, a * a * (0.42 + 0.06 * Math.sin(tt * 20 + q.r)));
+        break;
+      }
+      case PK.FLARE: {
+        // Lichtkreuz: schießt auf volle Länge und wird dann dünner; nur die lange Achse trägt den weißen Kern
+        const len = q.s * (1 - a * a * 0.6),
+          w = 2.4 * a;
+        if (q.f != 1) {
+          gxLine(x - len, y, x + len, y, w, q.c, 0.75 * a, true);
+          gxLine(x - len * 0.7, y, x + len * 0.7, y, w * 0.4, '#ffffff', a);
+          gxGlowLine(x - len, y, x + len, y, 6, q.c, 0.5 * a);
+        }
+        const up = q.f == 1 ? len : len * 0.45;
+        gxLine(x, y - up, x, y + up, w, q.c, 0.75 * a, true);
+        gxLine(x, y - up * 0.7, x, y + up * 0.7, w * 0.4, '#ffffff', a);
+        break;
+      }
       case PK.RING: {
         const r = q.s * (1 - a * a); // schnell raus, dann langsamer
         gxRing(x, y, r, r * 0.8, q.c, a);

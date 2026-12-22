@@ -99,6 +99,8 @@ const OPTION_ITEMS = () => [
   { grp: 'Ton', ic: 'speaker', n: 'Effekte', vol: 'sfx', a: () => setVol('sfx', VOL.sfx >= 1 ? -1 : 0.1) },
   { grp: 'Anzeige', ic: 'screen', n: 'Vollbild', a: toggleFS },
   { grp: 'Anzeige', ic: 'pixel', n: 'Grafik', val: () => (GX.modern ? 'Modern' : 'Klassisch'), a: toggleGfx },
+  // Kurzes Anhalten bei großen Treffern (js/impact.js)
+  { grp: 'Anzeige', ic: 'burst', n: 'Trefferstopp', val: hitStopName, a: toggleHitStop },
   { grp: 'Anzeige', ic: 'globe', n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
   { ic: 'back', n: 'Zurück', a: () => (OPT = null) }
 ];
@@ -335,6 +337,7 @@ function update(dt) {
   dropInCheck(); // Pilot 2 drückt Feuer und fliegt mit (js/meta.js)
   dt *= bossSlow(); // Zeitlupe kurz vor dem Schlussknall eines Bosses (js/bossshow.js)
   dt *= devSpeed(); // Spieltempo aus dem Dev-Modus (js/dev.js), sonst 1
+  dt *= impStep(dt); // Trefferstopp: das Bild steht für einen Wimpernschlag fast still (js/impact.js)
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
   G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
@@ -384,6 +387,7 @@ function update(dt) {
   updPlayers(dt);
   sectorPost(dt); // Schleim bremst, Parasit drosselt, Säurespeier saugt (js/sector.js)
   metaTick(dt); // Meldungen, Abzeichen, Aufträge (js/meta.js)
+  impUpdate(dt); // Kettenreaktionen großer Abschüsse (js/impact.js)
   weaponTick(dt); // Ladeschuss, Verbundschuss, Module, Waffenkapsel, Wertung (js/weapons.js)
   updEnemies(dt);
   sectorUpdate(dt); // Schilde, Hindernisse, Ereignis, Panzerzug
@@ -421,8 +425,8 @@ function update(dt) {
         if (!shotStrikes(b, e)) continue;
         e.hp -= b.d * diffDmgK(e.dmgK || 1); // dmgK: Schadensfaktor nach einem Koop-Zug (js/coop.js), alter Weg × Stufe (js/diff.js)
         e.flash = 0.06;
-        sfx('hit');
-        pfxNet('hit', b.x, b.y);
+        sfx('hit', 0, false, b.x);
+        pfxNet('hit', b.x, b.y, b.k); // Einschlag je Waffe (js/impact.js)
         if (e.hp <= 0) killE(e, b.o);
         if (b.dead) break;
       }
@@ -434,7 +438,9 @@ function update(dt) {
       if (bossHit(bs, b)) {
         b.dead = 1;
         countHit(b);
-        resoBoss(b.o, hp0 - resoBossHp(bs));
+        const dealt = hp0 - resoBossHp(bs);
+        resoBoss(b.o, dealt);
+        if (dealt > 0) pfxNet('shotHit', b.x, b.y, b.k); // Einschlag je Waffe nur an verwundbaren Stellen (js/impact.js)
       }
     }
   }
@@ -499,7 +505,7 @@ function update(dt) {
 function collect(p, k) {
   if (k.k == 'c') {
     G.cash += k.v;
-    sfx('coin');
+    sfx('coin', 0, false, k.x);
     if (k.v >= 10) fText(k.x, k.y, '+' + k.v, '#ffe9a8');
     return;
   }
@@ -731,8 +737,10 @@ function frame(now) {
   try {
     mouseTick();
     // Gast rechnet nie selbst, auch nicht, während er nach einem Abbruch neu verbindet (js/net.js)
-    if (NET && NET.role == 'guest' && (NET.on || NET.retry > 0)) guestTick(dt);
-    else {
+    if (NET && NET.role == 'guest' && (NET.on || NET.retry > 0)) {
+      guestTick(dt);
+      if (state == 'play' && !paused) impStep(dt); // Teilchen halten beim Trefferstopp mit an (js/impact.js)
+    } else {
       update(dt);
       hostNetTick(dt);
     }
@@ -740,9 +748,10 @@ function frame(now) {
     if (NET && NET.on && NET.role == 'host' && state != 'title' && ++NET.fc % 2 == 0) sendSnap();
     // Partikel bewegen (bei Gastgeber und Gast gleich, rein optisch), in der Pause stehen sie still
     if (!paused) {
-      pfxUpdate(dt * bossSlow()); // in der Zeitlupe des Boss-Abgangs auch die Teilchen langsamer
+      pfxUpdate(dt * bossSlow() * IMP.k); // in der Zeitlupe des Boss-Abgangs und im Trefferstopp auch die Teilchen
       bossShowTick(dt); // Schlussblitz, Druckwellen, Nachglühen altern lassen (js/bossshow.js)
     }
+    impTick(dt); // Trefferstopp bei Schwachstellen, Phasenwechsel und Tod, Mündungsblitze (js/impact.js)
     fbTick(dt); // Treffer-Feedback und Rumble aus dem Spielzustand ableiten (js/feedback.js)
     xenoTick(); // gesichtete Gegner fürs Xenoarchiv (js/xeno.js)
     if (typeof loadAheadTick == 'function') loadAheadTick(); // Kulisse des gewählten Sektors vorladen (js/loader.js)

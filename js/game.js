@@ -217,7 +217,7 @@ const ebs = () => 150 + lvStep() * 20;
 /** Feuert einen gegnerischen Schuss von (x, y) in Richtung a. */
 const eShot = (x, y, a, s) => {
   G.eb.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s });
-  sfx('eshot');
+  sfx('eshot', 0, false, x);
 };
 /** Gegner e schießt auf den nächsten Spieler, optional n Schüsse gefächert. */
 function aim(e, spread, n = 1) {
@@ -533,8 +533,14 @@ function echoSide(o) {
 /** Größe einer Grund-Formation: n Gegner, mit dem Faktor count aus der Balance-Tabelle gerundet. */
 const formation = n => Math.round(n * bal().count * diffK('count')); // Anzahl auch nach Stufe (js/diff.js)
 
-/** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES). */
+/** Spawnt eine Welle der Art k mit Optionen o (siehe WAVES) und merkt sie für den Schlusspunkt vor (js/impact.js). */
 function spawnWave(k, o = new Set()) {
+  const i0 = G.en.length;
+  spawnFoes(k, o);
+  impWave(i0);
+}
+/** Erzeugt die Gegner einer Welle (nur aus spawnWave). */
+function spawnFoes(k, o) {
   const big = o.has('big') ? 1 : 0,
     i0 = G.en.length; // ab hier neu erzeugte Gegner können Elite werden
   // Neue Arten, Hindernisse, Ereignis und Mini-Boss stehen in js/sector.js
@@ -730,7 +736,8 @@ const KILL_COL = { mech: '#ffb02e', deep: '#9a7aff', ice: '#bfefff', grave: '#ff
  */
 function killE(e, by) {
   e.dead = 1;
-  const big = e.r > 18;
+  // Große und Elite-Gegner bekommen die große Explosion (Einteilung in js/impact.js)
+  const big = e.r > 18 || impTier(e) > 1;
   // Im Tiefenschlund zerfließen die Tiefsee-Gegner in einer Tintenwolke (pfxInk, js/particles.js), in der
   // Glutschmiede bersten die Schmiededämonen in Schlacke und Funken (pfxSlag), im Frostschweif zerspringen die
   // Erfrorenen in Eissplitter und Reifstaub (pfxShatter, js/rimeart.js), in der Singularität stürzen die
@@ -764,7 +771,8 @@ function killE(e, by) {
                         ? 'ash'
                         : undefined;
   explode(e.x, e.y, big ? 30 : 14, KILL_COL[PAL.th] || '#b85a6f', big, mat);
-  sfx('boom', big);
+  sfx('boom', big, false, e.x);
+  impKill(e, by, mat); // Wucht je Größe, Kettenreaktion, Schlusspunkt der Welle (js/impact.js)
   comboHit(e.x, e.y);
   const m = comboMult();
   if (by) by.score += e.pts * m;

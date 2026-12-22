@@ -70,6 +70,8 @@ const I18N = {
   // v0.4.22: Treffersound und Warnpuls
   // v0.4.21: Treffer-Feedback und Rumble
   Rumble: 'Rumble',
+  // v0.6.40: Trefferwucht (js/impact.js)
+  Trefferstopp: 'Hit stop',
   Sanft: 'Soft',
   Voll: 'Full',
   // v0.4.9: Grafik und Musik Glutschmiede/Singularität
@@ -1505,6 +1507,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.40 (Trefferwucht)
+  'Wenn der Schwarm zerbirst': 'When the Swarm Bursts',
+  'Jeder Abschuss trifft jetzt sein Ziel und euren Magen: Kleine Brut platzt trocken weg, große Leiber zerreißen in mehreren Schlägen und glühen am Boden nach, goldene Elite vergeht in einem Lichtkreuz.':
+    'Every kill now lands on its target and in your gut: small brood pops dry, big bodies tear apart in several blasts and leave the ground glowing, golden elites go out in a cross of light.',
+  'Zerbirst ein Großer mitten im Schwarm, reißt er die Kleinen neben sich mit. Und wer eine Welle bis auf den Letzten auslöscht, setzt einen Schlusspunkt aus Licht.':
+    'When a big one bursts in the middle of the swarm, it takes the small ones beside it along. And wiping out a wave to the last one ends it with a final flash of light.',
+  'Plasma, Lanze und Schwarmnadeln blitzen und schlagen jede auf ihre Art ein. Bei den schwersten Treffern hält die Welt einen Wimpernschlag den Atem an, abschaltbar in den Optionen.':
+    'Plasma, lance and swarm needles each flash and strike in their own way. On the heaviest hits the world holds its breath for the blink of an eye, which you can switch off in the options.',
   // Changelog 0.6.39 (Xenoarchiv)
   'Akten der Grenzwache': 'Files of the Border Guard',
   'Unter Extras wartet jetzt das Xenoarchiv: Jede Kreatur, die ihr erlegt, bekommt eine Akte der Grenzwache mit Bild, Fundort und einem Funkspruch von Wolf oder Rabe.':

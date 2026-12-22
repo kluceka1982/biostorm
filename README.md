@@ -20,7 +20,7 @@ in a browser (a double-click is enough).
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then V/E on the title show the story prologue/epilogue, C the epilogue and end credits, 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
-- Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), language (saved in the browser)
+- Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), hit stop, language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
 
 ## Game
@@ -44,6 +44,13 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.6.40
+- Combat impact (`js/impact.js`): short hit stop on big kills, elites, destroyed boss parts, opened weak spots, phase changes, mini-boss kills and pilot deaths (0.045–0.16 s with minimum gaps, table `IMP_STOPS`). Switch it off under Options → Hit stop; it starts switched off if the system asks for reduced motion. Online the host's setting decides.
+- Kills in three sizes (`impTier`): small enemies pop in shot direction, big ones (radius ≥ 14 and base energy ≥ 6) add secondary blasts in the sector's own style, debris and a glowing scorch on the ground, elites a golden light cross.
+- Own muzzle flash and impact for plasma, lance, swarm needles and the charge shot.
+- Chain reactions: a big enemy damages up to four small ones nearby (`IMP_CHAIN`, `IMP_FRY`), never during boss or mini-boss fights. Clearing a whole wave of four or more ends with a light cross.
+- New particle kinds `SCORCH` and `FLARE` and delayed effects (`pfxLater`) in `js/particles.js`; effect calls pass their screen position to `sfx()`.
 
 ### 0.6.39
 - Xeno Archive under Extras → Achievements (`js/xeno.js`, texts in `js/xenotext.js`, English in the `Xenoarchiv` block of `I18N`): 57 enemies, 12 mini-bosses and 12 final bosses, each with picture, location, threat, kill count, a Border Guard report (typewriter with typing sound) and a radio call from Wolf or Raven. Tabs for enemies (Swarm, then per sector in map order), mini-bosses and final bosses (per map layer).
