@@ -157,9 +157,11 @@ function groupList(items, menu, key, x, y0, w, col = MENU_ACCENT, rowH = ROW_H) 
 /** Eine Zeile von groupList: Auswahlbalken, Icon, Name, Wert/Regler, Unterzeile. e = Einflug 0…1. */
 function drawGroupRow(it, j, menu, x, y, w, h, col, sub, e) {
   const sel = j == menu.cur,
-    c = sel ? col : '#c9d4e2';
+    c = sel ? col : '#c9d4e2',
+    // Oberkante der Zeile: in engen Listen liegt der Balken mittig um die Schrift statt darüber hinaus
+    y0 = h < ROW_H ? Math.round(y - 5 - h / 2) : y - 20;
   // Maus: Überfahren wählt den Eintrag, Klick bestätigt (Regler haben eine eigene Fläche)
-  hot(x, y - 20, w, h, {
+  hot(x, y0, w, h, {
     hover: () => {
       if (menu.cur != j) sfx('uiMove');
       menu.cur = j;
@@ -178,9 +180,9 @@ function drawGroupRow(it, j, menu, x, y, w, h, col, sub, e) {
     g.addColorStop(0, col + a);
     g.addColorStop(1, col + '00');
     ctx.fillStyle = g;
-    ctx.fillRect(x, y - 20, w, h - 2);
+    ctx.fillRect(x, y0, w, h - 2);
     ctx.fillStyle = col;
-    ctx.fillRect(x, y - 20, 3, h - 2);
+    ctx.fillRect(x, y0, 3, h - 2);
   }
   // Icon (fällt es weg, rückt der Name nicht nach, damit die Spalten bündig bleiben)
   menuIcon(it.ic, x + 16, y - 13, sel ? col : '#6f8794');
