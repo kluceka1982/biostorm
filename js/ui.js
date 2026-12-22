@@ -113,7 +113,7 @@ function drawHUD() {
 }
 
 /* ---------- Seitenleisten (HTML neben dem Spielfeld) ---------- */
-const SIDE = { L: document.getElementById('sideL'), R: document.getElementById('sideR'), last: '' };
+const SIDE = { L: document.getElementById('sideL'), R: document.getElementById('sideR'), last: '', tight: 0, h: '' };
 
 /* ---------- Pixel-Icons für die Seitenleisten ---------- */
 
@@ -399,7 +399,7 @@ function sideNet() {
 /** Schwierigkeitsstufe des Laufs (js/diff.js) als kleine Zeile in ihrer Farbe. */
 function sideDiff() {
   const d = G.diff || (G.n > 1 ? 'duo' : 'solo');
-  return `<div class="sec"><span class="lab">${tr('STUFE')}</span><span style="color:${DIFF_COL[d]}">${tr(DIFF_NAME[d])}</span></div>`;
+  return `<div class="sec"><span class="lab">${tr('STUFE')}</span><span class="diff" style="color:${DIFF_COL[d]}">${tr(DIFF_NAME[d])}</span></div>`;
 }
 /** Lauf-Karte (nur im Flug): Stufe, Route, Aufträge und online die Verbindung. Steht unten in der Leiste. */
 function sideRun() {
@@ -419,6 +419,24 @@ function sideTheme() {
   document.body.style.setProperty('--sp1', L.space[1]);
 }
 
+/** Höchste Stufe, in der die Seitenleisten zusammenrücken (Klassen tight1 bis tight3 in css/style.css). */
+const SIDE_TIGHT_MAX = 3;
+/**
+ * Rückt beide Seitenleisten Stufe für Stufe enger, bis nichts mehr unten abgeschnitten wird (kleine Fenster,
+ * viele Zustände). Gelockert wird erst bei neuer Fensterhöhe, damit die Leisten im Flug nicht hin und her springen.
+ */
+function sideFit() {
+  const apply = () => {
+    for (const el of [SIDE.L, SIDE.R])
+      for (let k = 1; k <= SIDE_TIGHT_MAX; k++) el.classList.toggle('tight' + k, k <= SIDE.tight);
+  };
+  const cut = () => [SIDE.L, SIDE.R].some(el => el.scrollHeight > el.clientHeight + 1);
+  while (SIDE.tight < SIDE_TIGHT_MAX && cut()) {
+    SIDE.tight++;
+    apply();
+  }
+}
+
 /** Füllt die Seitenleisten (nur bei Änderungen, damit das DOM ruhig bleibt). Außerhalb des Spiels unsichtbar. */
 function updSide() {
   sideTheme();
@@ -428,7 +446,13 @@ function updSide() {
   if (!on) return;
   // Leisten genau so hoch wie das Spielfeld, damit sie oben und unten bündig abschließen
   const h = document.getElementById('scr').clientHeight + 'px';
-  if (SIDE.L.style.height != h) SIDE.L.style.height = SIDE.R.style.height = h;
+  if (SIDE.h != h) {
+    SIDE.h = SIDE.L.style.height = SIDE.R.style.height = h;
+    // Neue Höhe: wieder locker beginnen, sideFit rückt bei Bedarf zusammen
+    SIDE.tight = 0;
+    SIDE.last = '';
+    for (const el of [SIDE.L, SIDE.R]) el.classList.remove('tight1', 'tight2', 'tight3');
+  }
   // Sektor und Kasse: solo in der rechten Leiste, zu zweit unten links; die Lauf-Karte (Route, Aufträge,
   // Verbindung) steht in der jeweils anderen Leiste unten (beides nur im Flug)
   const fly = state == 'play',
@@ -440,6 +464,7 @@ function updSide() {
   SIDE.last = l + r;
   SIDE.L.innerHTML = l;
   SIDE.R.innerHTML = r;
+  sideFit();
 }
 /* ---------- Boss-Energie direkt über dem Boss ---------- */
 

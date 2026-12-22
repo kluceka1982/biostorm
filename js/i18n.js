@@ -1838,6 +1838,7 @@ const I18N_PAT = [
   // Etappe 4: zusammengesetzte Texte (Großschreibung der Menüs bleibt erhalten)
   [/^P(\d) (Lackierung|Startwaffe)$/i, m => upLike(m[0], 'P' + m[1] + ' ' + (/^l/i.test(m[2]) ? 'paint' : 'starting weapon'))],
   [/^Abzeichen: (.+)$/, m => 'Badge: ' + tr(m[1])],
+  [/^Neue Akte: (.+)$/, m => 'New file: ' + tr(m[1])], // Xenoarchiv (js/xeno.js)
   [/^Unberührt: (.+)$/, m => 'Untouched: ' + tr(m[1])],
   [/^Auftrag erfüllt: (.+)$/, m => 'Contract done: ' + tr(m[1])],
   [/^Kasse \+(\d+)$/, m => 'Credits +' + m[1]],

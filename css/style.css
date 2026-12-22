@@ -64,6 +64,19 @@ button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(-
 .side .chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 6px;background:#ffffff08;border-left:2px solid currentColor}
 .side .chip span{color:var(--ink)}
 .side .chip b{margin-left:auto}
+/* Kleine Fenster: sideFit (js/ui.js) schaltet diese Stufen nacheinander zu, bis alles in die Spielfeldhöhe passt.
+   1 = engere Abstände, 2 = Punkte und Modul-Kacheln flacher, 3 = Schwierigkeitsstufe und Balken der Aufträge weg */
+.side.tight1{gap:6px}
+.side.tight1 .card{gap:6px;padding:7px 10px 8px}
+.side.tight1 .sec{gap:4px;padding-top:5px}
+.side.tight2 .card{gap:4px;padding:5px 10px 6px}
+.side.tight2 .sec{gap:3px;padding-top:4px}
+.side.tight2 .score,.side.tight2 .num{font-size:16px}
+.side.tight2 .wname{font-size:15px}
+.side.tight2 .tile{min-height:34px;gap:1px}
+.side.tight3 .run .sec:has(> .diff),.side.tight3 .task .meter{display:none}
+.side.tight3 .tile{min-height:26px}
+.side.tight3 .tile .ico{width:14px;height:14px}
 .side .cash{color:#ffd25e}.side .combo{color:#ffd25e}
 #sideR .card{text-align:left}
 .p1{color:var(--p1)}.p2{color:var(--p2)}.cash{color:#ffd25e}

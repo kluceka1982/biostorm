@@ -908,10 +908,13 @@ function extrasLogic() {
 }
 /** Untermenü im Titel zeichnen (an der Stelle des Hauptmenüs), im Hangar mit Vorschau der Schiffe. */
 function drawExtras(x, y) {
+  const items = XMENU.items();
+  // Lange Untermenüs (z. B. Extras) beginnen etwas höher, damit "Zurück" nicht in die Tastenhilfe rutscht
+  if (!XMENU.rowH && groupListRowH(items, y) < ROW_H) y -= 12;
   // Überschrift des Untermenüs, darunter die gegliederte Liste (Einflug je Untermenü neu)
   txt(XMENU.title, x + 16, y - 34, 8, '#6f8794', 'left');
-  // rowH: engere Zeilen für lange Untermenüs (z. B. Dev-Cheats, js/dev.js)
-  const bottom = groupList(XMENU.items(), XMENU, 'x:' + XMENU.title, x, y, 380, MENU_ACCENT, XMENU.rowH || ROW_H);
+  // rowH: feste engere Zeilen (z. B. Dev-Cheats, js/dev.js), sonst so eng wie nötig
+  const bottom = groupList(items, XMENU, 'x:' + XMENU.title, x, y, 380, MENU_ACCENT, XMENU.rowH || groupListRowH(items, y));
   if (XMENU.title == 'HANGAR') {
     txt(badgeCount() + '/' + BADGES.length + ' Abzeichen', x + 16, bottom + 26, 8, '#ffd25e', 'left');
     drawHangar();

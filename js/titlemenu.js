@@ -106,6 +106,17 @@ function groupListHeight(items) {
   return h;
 }
 
+/** Tiefste erlaubte Grundlinie einer Menüliste (Spielfeld-Pixel): darunter liegt die Tastenhilfe. */
+const LIST_BOTTOM = H - 50;
+/**
+ * Größte Zeilenhöhe, mit der die letzte Zeile einer Liste ab y0 noch über der Tastenhilfe bleibt.
+ * Lange Listen rücken so von selbst enger zusammen, kurze behalten ROW_H.
+ */
+function groupListRowH(items, y0) {
+  const gaps = groupListHeight(items) - items.reduce((h, it) => h + (it.sub ? ROW_H_SUB : ROW_H), 0); // nur Gruppen-Abstände
+  return clamp(Math.floor((LIST_BOTTOM - y0 - gaps) / Math.max(1, items.length - 1)), 20, ROW_H);
+}
+
 /**
  * Zeichnet eine Menüliste mit Gruppen-Überschriften, Icons und Einflug.
  * Einträge: { n, a, val?, vol?, grp?, ic?, sub?, tag? }
