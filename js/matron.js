@@ -410,7 +410,7 @@ function matronHit(e, bl) {
     pfxNet('clink', bl.x, bl.y);
     if (!(G.t < (e.chipSnd || 0))) {
       e.chipSnd = G.t + 0.12;
-      sfx('clink');
+      sfx('clink', 0, 0, bl.x);
     }
     countHit(bl);
     if (gate && e.hp - dmg <= gate) matronShriek(e, gate);

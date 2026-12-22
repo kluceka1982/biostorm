@@ -246,7 +246,7 @@ BOSS_EXT.obsid = {
     if (!(b.sg > 0) && (df < OBS.faceR || inShotLane(bl, b.x, fy, OBS.faceR))) {
       if (df > OBS.faceR) return 0; // noch unterwegs durch den Schusskanal
       if (b.open > 0) {
-        sfx('hit');
+        sfx('hit', 0, 0, bl.x);
         pfxNet('bhit', bl.x, bl.y);
         obsDamage(b, bl.d * OBS.dmg, bl.o);
         return 1;

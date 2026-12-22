@@ -72,27 +72,42 @@ async function renderSfx(k) {
 }
 
 /**
- * Lautheit eines Effekts in dB: der lauteste 50-ms-Abschnitt (RMS).
- * Damit wird SFX_TRIM in js/audio.js bestimmt (siehe measureSfx).
+ * Lautheit eines Effekts in dB: der lauteste 200-ms-Abschnitt (RMS), vorher nach dem Gehör gewichtet
+ * (K-Filter wie bei LUFS: Tiefen unter 40 Hz weg, Höhen ab 1,5 kHz um 4 dB angehoben).
+ * Damit wird SFX_TRIM in js/audio.js bestimmt (Ziele stehen dort, Messung mit measureSfx).
  */
-function loudness(buf) {
-  const d = buf.getChannelData(0),
-    win = Math.round(buf.sampleRate * 0.05);
-  let best = 0;
-  for (let s = 0; s + win <= d.length || s == 0; s += Math.floor(win / 2)) {
-    let q = 0;
-    const e = Math.min(d.length, s + win);
-    for (let i = s; i < e; i++) q += d[i] * d[i];
-    best = Math.max(best, q / Math.max(1, e - s));
-    if (e >= d.length) break;
+async function loudness(buf) {
+  const sr = buf.sampleRate,
+    win = Math.round(sr * 0.2),
+    ac = new OfflineAudioContext(1, buf.length + win, sr), // Stille am Ende, damit kurze Effekte ein volles Fenster haben
+    src = ac.createBufferSource(),
+    low = ac.createBiquadFilter(),
+    high = ac.createBiquadFilter();
+  src.buffer = buf;
+  low.type = 'highpass';
+  low.frequency.value = 38;
+  low.Q.value = -6; // Güte 0,5 (Web Audio erwartet hier dB)
+  high.type = 'highshelf';
+  high.frequency.value = 1500;
+  high.gain.value = 4;
+  src.connect(low);
+  low.connect(high);
+  high.connect(ac.destination);
+  src.start();
+  const d = (await ac.startRendering()).getChannelData(0);
+  let sum = 0,
+    best = 0;
+  for (let i = 0; i < d.length; i++) {
+    sum += d[i] * d[i] - (i >= win ? d[i - win] * d[i - win] : 0);
+    best = Math.max(best, sum);
   }
-  return 10 * Math.log10(best + 1e-12);
+  return 10 * Math.log10(best / win + 1e-12);
 }
 
 /** Misst alle Effekte und gibt ihre Lautheit in dB zurück (Hilfe zum Abmischen von SFX_TRIM). */
 async function measureSfx() {
   const out = {};
-  for (const k of SOUND.names()) out[k] = Math.round(loudness(await renderSfx(k)) * 10) / 10;
+  for (const k of SOUND.names()) out[k] = Math.round((await loudness(await renderSfx(k))) * 10) / 10;
   return out;
 }
 

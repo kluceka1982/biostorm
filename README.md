@@ -45,6 +45,15 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.40
+
+- Sound effects now play through Web Audio (`playBuffer` in `js/audio.js`): frequent combat sounds vary slightly in pitch and volume (`SFX_VARY`), sounds with a position are panned left/right (`sfx(name, big, local, x)`, also online), and everything shares one limiter (`buildOutput`), so dense fights no longer clip.
+- Double-click gets the same path: effects are packed into `assets/packed-sfx.js` by `tools/pack.mjs`. Only the music keeps bypassing the limiter there, because browsers mute it otherwise.
+- The music steps back for boss entrances, pulse bombs, phase changes and a lost ship (`MUS_DUCK`).
+- Effect levels rebalanced using what is actually heard in full bot runs (targets above `SFX_TRIM`): ricochets, the most frequent sound, about 5 dB quieter, kills about 2 dB louder. `measureSfx` in `tools/export.js` now measures K-weighted 200 ms loudness.
+- New effects `shotLance`, `shotNeedle`, `shotCharge`, `killElite`, `chain`, `waveEnd`.
+- Each effect file is downloaded once instead of four times: 5.5 MB instead of 21 MB before the start.
+
 ### 0.6.39
 - Xeno Archive under Extras → Achievements (`js/xeno.js`, texts in `js/xenotext.js`, English in the `Xenoarchiv` block of `I18N`): 57 enemies, 12 mini-bosses and 12 final bosses, each with picture, location, threat, kill count, a Border Guard report (typewriter with typing sound) and a radio call from Wolf or Raven. Tabs for enemies (Swarm, then per sector in map order), mini-bosses and final bosses (per map layer).
 - Spoiler-free in three stages: unknown (static, `???`), sighted (black silhouette and name, from `xenoTick` over `G.en` on host and guest), killed (everything). Final bosses stay hidden until beaten; bosses and mini-bosses show their weak spot only after the first win. Sectors without any find appear as shadows.

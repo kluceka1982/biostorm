@@ -433,7 +433,7 @@ function mcoreHit(b, bl) {
       return 1;
     }
     mcoreDamage(b, bl.d * k, bl.o);
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('eyePus', bl.x, bl.y); // Eiter und hin und wieder eine Larve (js/particles.js)
     return 1;
   }

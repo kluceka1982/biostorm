@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.39';
+const VERSION = '0.6.40';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.39';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.40',
+    date: '2026-12-22',
+    title: 'Der Krieg bekommt ein Echo',
+    notes: [
+      'Jeder Schuss, jeder Treffer und jede Explosion klingt jetzt ein wenig anders, und was links im Bild geschieht, hört ihr auch links.',
+      'Das ständige Klirren am Panzer tritt zurück, Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, hält sogar die Musik den Atem an.'
+    ]
+  },
   {
     v: '0.6.39',
     date: '2026-12-16',

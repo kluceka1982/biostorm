@@ -375,7 +375,7 @@ function gateShot(b, bl) {
     if (!c) return clink(bl);
     c.hp -= bl.d;
     c.flash = 0.06;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     if (c.hp <= 0) {
       explode(gateCoreX(b, c), b.y, 14, '#ff6ad5', 0);
       sfx('node');
@@ -386,7 +386,7 @@ function gateShot(b, bl) {
   }
   b.hp -= bl.d;
   b.flash = 0.06;
-  sfx('hit');
+  sfx('hit', 0, 0, bl.x);
   if (b.hp <= 0) gateBreak(b, bl.o);
 }
 

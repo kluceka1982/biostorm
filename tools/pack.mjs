@@ -1,6 +1,7 @@
 // Biostorm · packt alle Grafiken aus assets/ als Data-URLs in assets/packed.js.
 // Grund: Beim Doppelklick auf index.html (file://) darf WebGL keine Bilddateien lesen, Data-URLs aber schon.
-// Aufruf nach jedem Austausch einer PNG: node tools/pack.mjs   (braucht nur Node.js, keine Pakete)
+// Dazu alle Effekte (nicht die Musik) in assets/packed-sfx.js: Web Audio braucht die Rohdaten, und fetch ist dort verboten.
+// Aufruf nach jedem Austausch einer PNG oder eines Effekts: node tools/pack.mjs   (braucht nur Node.js, keine Pakete)
 import fs from 'fs';
 import path from 'path';
 import url from 'url';
@@ -43,3 +44,23 @@ const body =
   '\n};\n';
 fs.writeFileSync(path.join(assets, 'packed.js'), body);
 console.log(Object.keys(out).length + ' Grafiken nach assets/packed.js gepackt' + (missing ? ', ' + missing + ' fehlen' : '') + '.');
+
+/* ---------- Effekte: eigene Datei, damit ein neuer Klang nicht das große Grafikpaket neu schreibt ---------- */
+
+const sounds = {};
+for (const f of [...new Set(Object.values(M.sfx || {}))].sort()) {
+  const fp = path.join(assets, f);
+  if (fs.existsSync(fp)) sounds[f] = fs.readFileSync(fp).toString('base64');
+  else console.warn('fehlt (Synthesizer springt ein):', f);
+}
+fs.writeFileSync(
+  path.join(assets, 'packed-sfx.js'),
+  '/* Biostorm · automatisch erzeugt von tools/pack.mjs, nicht von Hand bearbeiten.\n' +
+    '   Alle Effekte aus assets/sfx als Base64, damit sie beim Doppelklick (file://) durch Web Audio laufen können. */\n' +
+    'window.BIOSTORM_PACKED_SFX = {\n' +
+    Object.entries(sounds)
+      .map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(v))
+      .join(',\n') +
+    '\n};\n'
+);
+console.log(Object.keys(sounds).length + ' Effekte nach assets/packed-sfx.js gepackt.');

@@ -338,10 +338,10 @@ function obHitShot(bl) {
         if (b.hp[s] <= 0) continue;
         if (Math.hypot(bl.x - wallX(s, b.y), bl.y - b.y) > 14) continue;
         b.hp[s] -= bl.d;
-        sfx('hit');
+        sfx('hit', 0, 0, bl.x);
         if (b.hp[s] <= 0) {
           explode(wallX(s, b.y), b.y, 18, '#ff5a2a', 0);
-          sfx('boom');
+          sfx('boom', 0, 0, bl.x);
           if (bl.o) bl.o.score += 300;
         }
         return true;
@@ -353,11 +353,11 @@ function obHitShot(bl) {
     else if (b.k == 'crate') {
       b.hp -= bl.d;
       b.flash = 0.06;
-      sfx('hit');
+      sfx('hit', 0, 0, bl.x);
       if (b.hp <= 0) {
         b.dead = 1;
         explode(b.x, b.y, 16, CRATE_COL[b.th] || '#b85a6f', 0);
-        sfx('boom');
+        sfx('boom', 0, 0, b.x);
         if (bl.o) bl.o.score += 150;
         G.pk.push({ k: 'c', v: 15, x: b.x, y: b.y, vy: 40, vx: R(-20, 20), t: 0 });
         if (Math.random() < 0.25 * bal().drop) G.pk.push({ k: pick(['P', 'E', 'R', 'B']), x: b.x, y: b.y, vy: 50, vx: 0, t: 0 });
@@ -546,7 +546,7 @@ const GAS_R = 95,
 function gasBurst(e, by) {
   explode(e.x, e.y, 26, '#ffb46a', 1);
   pfxNet('burst', e.x, e.y, 1.3, '#ffb46a');
-  sfx('boom', 1);
+  sfx('boom', 1, 0, e.x);
   for (const o of G.en) {
     if (o == e || o.dead || o.hid || o.mini || o.k == 'train') continue;
     if (Math.hypot(o.x - e.x, o.y - e.y) > GAS_R + o.r * 0.5) continue;
@@ -616,7 +616,7 @@ function sectorUpdEnemy(e, dt) {
         e.tel -= dt;
         if (e.tel <= 0) {
           G.gl.push({ x0: e.x, y0: e.y + 10, tx: e.tx, ty: e.tyy, t: 0, T: 1.1 });
-          sfx('eshot');
+          sfx('eshot', 0, 0, e.x);
         }
       } else if (e.fireT <= 0 && e.t < 14 && e.y > 40) {
         e.fireT = 3.2 / D + 0.8;
@@ -972,7 +972,7 @@ function sectorHit(e, bl) {
       if (Math.hypot(bl.x - tx, bl.y - e.y) < 12) {
         e.tis -= bl.d;
         e.flash = 0.06;
-        sfx('hit');
+        sfx('hit', 0, 0, bl.x);
         if (e.tis <= 0) {
           explode(tx, e.y, 12, '#b85a6f', 0);
           sfx('split');

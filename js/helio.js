@@ -570,7 +570,7 @@ function helioHit(b, bl) {
     if (Math.random() < C.reflect && G.eb.length < 40) {
       G.eb.push({ x: bl.x, y: bl.y + 6, vx: bl.vx * 0.4 + R(-50, 50), vy: Math.abs(bl.vy) * 0.5 + 60 });
       pfxNet('burst', bl.x, bl.y, 0.3, '#fff2b0');
-      sfx('clink');
+      sfx('clink', 0, 0, bl.x);
     } else clink(bl);
     return 1;
   }
@@ -589,7 +589,7 @@ function helioDamage(b, bl, k) {
   const gate = helioGate(b);
   b.hp -= bl.d * k;
   b.flash = 0.05;
-  sfx('hit');
+  sfx('hit', 0, 0, bl.x);
   pfxNet('bhit', bl.x, bl.y);
   if (gate && b.hp <= gate) {
     b.hp = gate;

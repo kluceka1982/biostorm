@@ -540,6 +540,12 @@ window.BIOSTORM_ASSETS = {
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
     shot: 'sfx/shot.wav',
+    shotLance: 'sfx/shotLance.wav',
+    shotNeedle: 'sfx/shotNeedle.wav',
+    shotCharge: 'sfx/shotCharge.wav',
+    killElite: 'sfx/killElite.wav',
+    chain: 'sfx/chain.wav',
+    waveEnd: 'sfx/waveEnd.wav',
     hit: 'sfx/hit.wav',
     boom: 'sfx/boom.wav',
     boomBig: 'sfx/boomBig.wav',

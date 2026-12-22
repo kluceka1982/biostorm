@@ -4,7 +4,11 @@
    Grafiken und Doppelklick (file://): Dort darf die Grafikkarte (WebGL) keine Bilder aus Dateien lesen.
    Darum kommen Grafiken beim Doppelklick aus assets/packed.js (alle PNGs als Data-URL, erzeugt mit
    node tools/pack.mjs). Auf einer Webseite (http/https) werden die PNG-Dateien direkt geladen.
-   Klänge laufen über <audio> und gehen in beiden Fällen direkt aus den Dateien.
+   Musik läuft über <audio> und geht in beiden Fällen direkt aus den Dateien.
+
+   Effekte werden einmal geladen und als AudioBuffer dekodiert (js/audio.js spielt sie über Web Audio ab). Auf einer
+   Webseite holt sie fetch; beim Doppelklick ist fetch verboten, dort stecken sie in assets/packed-sfx.js
+   (ebenfalls von tools/pack.mjs erzeugt). Wer eine WAV austauscht, lässt danach also node tools/pack.mjs laufen.
 
    Feinere Grafiken: Ist eine PNG doppelt so groß wie das eingebaute Sprite, wird sie mit doppelter
    Pixeldichte angezeigt (gleiche Größe im Spiel, mehr Details).
@@ -101,10 +105,42 @@
     a.src = dir + f;
     a.load();
   };
-  for (const k in M.sfx || {})
-    aud(M.sfx[k], a => {
-      AF.sfx[k] = { pool: [a, a.cloneNode(), a.cloneNode(), a.cloneNode()], i: 0 };
-    });
+
+  /* --- Effekte: einmal laden, dekodieren, im Speicher behalten --- */
+  const packedSfx = window.BIOSTORM_PACKED_SFX || {};
+  /** Rohdaten der Klangdatei f als ArrayBuffer (Promise): aus packed-sfx.js oder per fetch. */
+  const sfxBytes = async f => {
+    if (local) {
+      if (!packedSfx[f]) throw new Error('nicht in assets/packed-sfx.js');
+      const bin = atob(packedSfx[f]),
+        out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    }
+    const res = await fetch(dir + f);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  };
+  // Dekodieren braucht einen Audio-Kontext. Ein Offline-Kontext darf das schon vor der ersten Taste.
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext,
+    decoder = Offline && new Offline(1, 1, 44100);
+  /** Lädt Effekt k aus Datei f; scheitert das, spielt später der Synthesizer. */
+  const loadSfx = async (k, f) => {
+    want('aud');
+    try {
+      const bytes = await sfxBytes(f);
+      // Rückruf-Form statt Promise, weil ältere Safari-Versionen nur sie kennen
+      AF.sfx[k] = await new Promise((ok, fail) => decoder.decodeAudioData(bytes, ok, fail));
+    } catch (e) {
+      console.warn('Klang fehlt, nutze Synthesizer:', f, e && e.message);
+    }
+    got('aud');
+  };
+  for (const k in M.sfx || {}) loadSfx(k, M.sfx[k]);
+  // Der gepackte Text wird nach dem Dekodieren nicht mehr gebraucht
+  window.BIOSTORM_PACKED_SFX = null;
+
+  /* --- Musik: <audio>-Elemente --- */
   for (const k in M.music || {})
     aud(M.music[k], a => {
       a.loop = !(SONGS[k] && SONGS[k].once); // Story-Stücke mit once laufen nur einmal

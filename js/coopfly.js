@@ -448,7 +448,7 @@ function flyVineShot(bl) {
     const p = G.players[v.pi];
     if (!p || bl.o == p || distToSeg(bl.x, bl.y, p.x, p.y, v.x, v.y) > 10) continue;
     v.hp -= bl.d;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     if (v.hp <= 0) {
       v.dead = 1;
       G.fly.vines = G.fly.vines.filter(w => !w.dead);
@@ -672,7 +672,7 @@ function flyValveShot(ev, bl) {
   if (!v) return false;
   v.hp -= bl.d;
   v.flash = 0.06;
-  sfx('hit');
+  sfx('hit', 0, 0, bl.x);
   if (v.hp > 0) return true;
   v.dt = ev.t;
   explode(v.x, v.y, 16, '#ff8a3a', 0);
@@ -761,7 +761,7 @@ function flyBubbleShot(ev, bl) {
   if (!s) return false;
   s.dead = 1;
   G.cash += BUBBLE.val;
-  sfx('clink');
+  sfx('clink', 0, 0, bl.x);
   pfxNet('burst', s.x, s.y, 0.3, '#9fd8ff');
   const c = (ev.bub || []).find(q => Math.hypot(s.x - q.x, s.y - q.y) < TBUB_R);
   if (c && bl.o && bl.o.i !== undefined && c.hold - 1 != bl.o.i && (ev.pop = (ev.pop || 0) + 1) >= BUBBLE.feat) flyFeat('bubble');

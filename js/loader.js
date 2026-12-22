@@ -48,7 +48,8 @@ const LOAD_MS = {
   'js/masqart.js': 120,
   'js/glareart.js': 90,
   'js/nestart.js': 90,
-  'assets/packed.js': 400
+  'assets/packed.js': 400,
+  'assets/packed-sfx.js': 90
 };
 const LOAD_MS_DEFAULT = 15;
 
@@ -156,7 +157,7 @@ function loadFileStatus(f) {
   if (f == 'js/sprites.js' || f == 'js/particles.js') return 'Die Brut wird gezüchtet';
   if (f == 'js/backgrounds.js' || f == 'js/terrain.js') return 'Höhlen nehmen Gestalt an';
   if (f == 'js/audio.js') return 'Stimmen des Schwarms';
-  if (f == 'assets/packed.js') return 'Frachtraum wird entladen';
+  if (f == 'assets/packed.js' || f == 'assets/packed-sfx.js') return 'Frachtraum wird entladen';
   if (/art\.js$/.test(f)) return 'Die Sektoren erwachen';
   return LOAD.fileIdx < 8 ? 'Systeme fahren hoch' : LOAD.status;
 }

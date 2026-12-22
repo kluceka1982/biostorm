@@ -203,7 +203,7 @@ BOSS_EXT.cryo = {
       return 0;
     }
     if (b.open > 0 && dc < CRYO.coreR) {
-      sfx('hit');
+      sfx('hit', 0, 0, bl.x);
       pfxNet('bhit', bl.x, bl.y);
       cryoDamage(b, bl.d * CRYO.dmg, bl.o);
       return 1;
@@ -299,11 +299,11 @@ function cryoHeatSeam(b, s, bl) {
     const by = bl.o ? bl.o.i : 0,
       hot = b.solo && big ? CRYO.hotCharge : CRYO.hot;
     if (!cryoHot(n)) sfx('sizzle');
-    else sfx('hit');
+    else sfx('hit', 0, 0, bl.x);
     // Ein Ladeschuss allein schenkt lange Restglut; Treffer auf eine glühende Naht frischen das Glühen nur auf
     if (!cryoHot(n) || hot > n.hot) n.hot = Math.max(n.hot, hot);
     n.by = by;
-  } else sfx(big ? 'hit' : 'clink');
+  } else sfx(big ? 'hit' : 'clink', 0, 0, bl.x);
   const [a, c] = b.sm;
   if (cryoHot(a) && cryoHot(c) && (b.solo || a.by != c.by)) cryoThaw(b);
 }

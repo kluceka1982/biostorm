@@ -60,9 +60,12 @@ If a file is missing or fails to load, the game falls back to its built-in versi
 - **Formats:** WAV, MP3 or OGG. For anything other than WAV, change the extension in `manifest.js`.
 - **Music** loops, so the end should flow seamlessly into the start. MP3 or OGG saves a lot of space.
 - **Volume:** players set music and effects in the options menu (saved). Master your own files loud
-  (peaks just below 0 dB), because the browser cannot play a file louder than 100 %. The built-in effects are
-  balanced via `SFX_TRIM` in `js/audio.js`; music sits at about −17 dB RMS.
-- **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused.
+  (peaks just below 0 dB), because the game never plays a file louder than 100 %. The built-in effects are
+  balanced via `SFX_TRIM` in `js/audio.js` (loudness targets are listed there); music sits at about −17 dB RMS.
+- **Music changes:** tracks crossfade over 1.4 s, and the music ducks while paused and for big moments (`MUS_DUCK` in `js/audio.js`).
+- **Variation:** frequent combat sounds are played with slightly random pitch and volume (`SFX_VARY` in `js/audio.js`), one file is enough.
+- **After replacing an effect** run `node tools/pack.mjs`: by double-click the game reads effects from `packed-sfx.js`.
+- **Weapons and kills:** `shot` (Plasma), `shotLance`, `shotNeedle` (Swarm Needles), `shotCharge` (charged shot fired), `killElite` (elite enemy destroyed), `chain` (chain reaction jumps over), `waveEnd` (last enemy of a wave).
 - **Comet Tail, Graveyard Fleet, star map:** `freeze`, `thaw`, `crack` (ice), `searchlight`, `powerdown`, `creak` (wrecks), `mapSelect`, `mapConfirm`, `mapRadio` (star map; radio call on departure).
 - **The Forge, The Maelstrom:** `sizzle` (quenching), `anvil` (hammer strike), `magma` (bubbling lava), `gravity` (gravity wave), `warp` (riftling jump), `implode` (collapsar), `timeslow` (time bubble).
 - **Precursor Crypt:** `rune` (a rune lights up), `gaze` (a guardian statue's gaze locks on), `crumble` (stone breaks and crumbles).
@@ -84,6 +87,7 @@ When `index.html` is opened by double-click, the browser does not let WebGL read
 all graphics are also packed into `packed.js` as data URLs. **After replacing a PNG, run `node tools/pack.mjs`**
 (needs only Node.js) so the double-click version shows it too. On a web server (e.g. GitHub Pages) the PNG files
 are loaded directly and `packed.js` is not needed.
+Sound effects work the same way: `packed-sfx.js` holds them for the double-click, written by the same command.
 
 ## Regenerating everything
 

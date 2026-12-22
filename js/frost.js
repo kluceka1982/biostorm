@@ -975,7 +975,7 @@ function crabHit(e, bl) {
     }
     e.cl[s] -= bl.d;
     e.cf[s] = 0.08; // Aufblitzen der getroffenen Schere
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('hit', bl.x, bl.y);
     if (e.cl[s] <= 0) crabClawBreak(e, s);
     return true;

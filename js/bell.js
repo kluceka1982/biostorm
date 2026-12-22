@@ -306,7 +306,7 @@ BOSS_EXT.bell = {
       return 1;
     }
     if (b.open > 0 && bellInside(b, bl.x, bl.y, 4)) {
-      sfx('hit');
+      sfx('hit', 0, 0, bl.x);
       pfxNet('bhit', bl.x, bl.y);
       bellDamage(b, bl.d * BELL.dmg, bl.o);
       return 1;

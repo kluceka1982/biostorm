@@ -3,7 +3,8 @@
 
    Zwei Klangquellen:
    1. Dateien aus assets/ (Liste in assets/manifest.js, geladen von js/assets.js).
-      Sind sie da, haben sie Vorrang.
+      Sind sie da, haben sie Vorrang. Effekte liegen fertig dekodiert im Speicher (AudioBuffer) und laufen
+      durch Web Audio: jeder Schuss leicht anders, links/rechts nach Position, alles durch einen Limiter.
    2. Eingebauter Synthesizer (Web Audio). Springt ein, wenn eine Datei fehlt,
       und erzeugt über tools/export.mjs die Dateien in assets/.
 
@@ -24,6 +25,12 @@ let musG, sfxG;
 let bassF, leadF, padF, bellG, drumG;
 /** Hall-Eingänge: Musik und Effekte haben je einen eigenen Raum. */
 let musRev, sfxRev;
+/** Ausgang des Spiels: Hier treffen sich Synthesizer, Effekt- und Musikdateien vor dem gemeinsamen Limiter. */
+let mixIn = null;
+/** Summen-Regler der Effektdateien (Lautstärke-Regler "Effekte"). */
+let fileSfxG = null;
+/** Zeitpunkt (s), zu dem der AudioContext zuletzt gestartet oder geweckt wurde (siehe acReady). */
+let acWakeT = 0;
 /** Eine Sekunde weißes Rauschen, Grundstoff für Schlagzeug, Explosionen und Wind. */
 let NB;
 /** Musik an/aus (Taste M). */
@@ -45,6 +52,9 @@ let song = 'title';
  *   Instrumente → Musik-Bus (musG) ─┐
  *   Effekte     → Effekt-Bus (sfxG) ┴→ Summe → Limiter → Lautsprecher
  *   Flächen, Glocken, Melodie schicken zusätzlich einen Anteil in den Hall.
+ *
+ * Im Spiel (fixed fehlt) sitzt dahinter noch der gemeinsame Ausgang aus buildOutput(), durch den auch die
+ * Klangdateien laufen. Der Export geht daran vorbei, damit die Dateien ihren Pegel behalten.
  */
 function buildGraph(ac, fixed) {
   AC = ac;
@@ -56,7 +66,7 @@ function buildGraph(ac, fixed) {
   lim.ratio.value = 12;
   lim.attack.value = 0.003;
   lim.release.value = 0.2;
-  lim.connect(AC.destination);
+  lim.connect(fixed ? AC.destination : buildOutput());
 
   const sum = AC.createGain();
   sum.connect(lim);
@@ -115,6 +125,35 @@ function buildGraph(ac, fixed) {
   nextT = AC.currentTime + 0.1;
 }
 
+/** Gemeinsamer Limiter: Schwelle in dB, ab der er zupackt. Knapp unter Vollpegel, damit er nur Spitzen fängt. */
+const OUT_LIMIT = -4;
+
+/**
+ * Ausgang des Spiels: Effektdateien → fileSfxG ─┐
+ *                    Musikdateien, Synthesizer ─┴→ mixIn → Limiter → Lautsprecher.
+ * Der Limiter verhindert, dass viele gleichzeitige Explosionen verzerren. Gibt den Eingang (mixIn) zurück.
+ */
+function buildOutput() {
+  const lim = AC.createDynamicsCompressor(),
+    post = AC.createGain();
+  lim.threshold.value = OUT_LIMIT;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.002;
+  lim.release.value = 0.14;
+  // Web Audio hebt nach dem Kompressor von selbst an: um 60 % dessen, was er bei Vollpegel wegnimmt (fest in
+  // der Spezifikation). Das hier rechnet es wieder heraus, damit leise Stellen genau gleich laut bleiben.
+  post.gain.value = 10 ** ((0.6 * OUT_LIMIT * (1 - 1 / 20)) / 20);
+  lim.connect(post);
+  post.connect(AC.destination);
+
+  mixIn = AC.createGain();
+  mixIn.connect(lim);
+  fileSfxG = AC.createGain();
+  fileSfxG.connect(mixIn);
+  return mixIn;
+}
+
 /** Legt einen Filter an und verbindet ihn mit dem Ziel. */
 function makeFilter(type, freq, q, dest) {
   const f = AC.createBiquadFilter();
@@ -149,14 +188,27 @@ function makeReverb(sec, decay, wet, dest) {
 /** Startet den Ton beim ersten Tastendruck (Browser erlauben Audio erst nach einer Nutzeraktion). */
 function audioInit() {
   if (AC) {
-    if (AC.state === 'suspended') AC.resume();
+    // 'suspended' nach dem Laden, 'interrupted' auf dem iPhone nach einem Anruf oder App-Wechsel
+    if (AC.state !== 'running') {
+      acWakeT = performance.now() / 1000;
+      AC.resume();
+    }
     return;
   }
   try {
+    acWakeT = performance.now() / 1000;
     buildGraph(new (window.AudioContext || window.webkitAudioContext)());
   } catch (e) {
     AC = null;
   }
+}
+
+/**
+ * Darf jetzt ein Effekt starten? Solange der AudioContext schläft, würden sich alle Effekte sammeln und beim
+ * Wecken gleichzeitig losgehen. Direkt nach dem Wecken (0,5 s) sind sie erlaubt: Dann kommt er gleich in Gang.
+ */
+function acReady() {
+  return !!AC && (AC.state === 'running' || performance.now() / 1000 - acWakeT < 0.5);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1248,6 +1300,7 @@ function applyVol(fixed) {
     x = fixed ? 1 : VOL.sfx;
   if (musG) musG.gain.value = SYNTH_MUS * m;
   if (sfxG) sfxG.gain.value = SYNTH_SFX * x;
+  if (fileSfxG) fileSfxG.gain.value = x;
 }
 
 /** Ändert die Lautstärke für 'mus' oder 'sfx' um d (Schritte von 10 %) und speichert sie. */
@@ -1264,7 +1317,7 @@ function setVol(k, d) {
    Musik abspielen: Dateien mit Überblendung, sonst Synthesizer
    --------------------------------------------------------------------------- */
 
-/** Geladene Audiodateien: sfx = Pool je Effekt, mus = Musikstücke (von js/assets.js befüllt). */
+/** Geladene Audiodateien: sfx = AudioBuffer je Effekt, mus = <audio> je Musikstück (von js/assets.js befüllt). */
 const AF = { sfx: {}, mus: {} };
 
 /** Die Musikdatei, die gerade läuft oder eingeblendet wird. */
@@ -1277,6 +1330,71 @@ const MUS_FADE = 1.4;
 let musLastT = 0;
 /** In der Pause wird die Musik auf diesen Anteil abgesenkt. */
 const PAUSE_DUCK = 0.45;
+
+/**
+ * Musikdateien durch den gemeinsamen Limiter schicken? Beim Doppelklick (file://) verbietet der Browser das
+ * (die Musik wäre stumm), dort spielt sie wie früher direkt aus dem <audio>-Element.
+ */
+const MUS_GRAPH = location.protocol != 'file:';
+/** Regler je Musikdatei im Klangnetz (nur mit MUS_GRAPH): <audio>-Element → GainNode, null = Anschluss ging nicht. */
+const musNode = new Map();
+
+/** Stellt die Lautstärke v (0..1) der Musikdatei a, über ihren Regler im Klangnetz oder direkt am Element. */
+function musVolume(a, v) {
+  if (MUS_GRAPH && AC && !musNode.has(a)) {
+    let g = null;
+    try {
+      const src = AC.createMediaElementSource(a);
+      g = AC.createGain();
+      g.gain.value = 0;
+      src.connect(g);
+      g.connect(mixIn);
+      a.volume = 1;
+    } catch (e) {
+      console.warn('Musik läuft am Limiter vorbei:', e.message);
+    }
+    musNode.set(a, g);
+  }
+  const g = musNode.get(a);
+  if (g) g.gain.setTargetAtTime(v, AC.currentTime, 0.015);
+  else a.volume = v;
+}
+
+/* --- Zurückweichen: Bei großen Momenten macht die Musik kurz Platz --- */
+
+/**
+ * Welche Effekte die Musik zurückdrängen: to = auf diesen Anteil, hold = so viele Sekunden,
+ * back = so lange dauert die Rückkehr. 'phase' gehört zur Pulsbombe und zum Phasenwechsel der Bosse.
+ * Läuft über die Effektnamen und wirkt deshalb beim Gast online genauso.
+ */
+const MUS_DUCK = {
+  down: { to: 0.2, hold: 0.7, back: 1.6 }, // eigenes Schiff verloren
+  phase: { to: 0.35, hold: 0.45, back: 1 }, // Pulsbombe, Phasenwechsel
+  bossRage: { to: 0.4, hold: 0.5, back: 1 },
+  bossRoar: { to: 0.25, hold: 1.6, back: 1.4 }, // Auftritt
+  bossLand: { to: 0.2, hold: 0.8, back: 1.4 }, // Landung
+  bossFinal: { to: 0.15, hold: 1.4, back: 2 } // Schlussknall
+};
+/** Laufendes Zurückweichen: v = aktueller Anteil, to = Ziel, until = gehalten bis (s), back = Rückkehrdauer (s). */
+const DUCK = { v: 1, to: 1, until: 0, back: 1 };
+
+/** Lässt die Musik für Effekt k zurückweichen (falls er in MUS_DUCK steht). Der tiefere, längere Wert gewinnt. */
+function musDuck(k) {
+  const d = MUS_DUCK[k];
+  if (!d) return;
+  const now = performance.now() / 1000,
+    busy = now < DUCK.until;
+  DUCK.to = busy ? Math.min(DUCK.to, d.to) : d.to;
+  DUCK.until = Math.max(busy ? DUCK.until : 0, now + d.hold);
+  DUCK.back = d.back;
+}
+
+/** Jedes Bild: schnell absenken (etwa 60 ms), nach dem Halten gleichmäßig zurück auf 1. */
+function musDuckTick(now, dt) {
+  if (now < DUCK.until) DUCK.v += (Math.min(DUCK.v, DUCK.to) - DUCK.v) * Math.min(1, dt / 0.06);
+  else DUCK.v = Math.min(1, DUCK.v + dt / DUCK.back);
+  return DUCK.v;
+}
 
 /**
  * Wechselt den Song. Die Datei-Musik blendet weich über, der Synthesizer
@@ -1309,7 +1427,7 @@ function musicTick() {
     }
   }
 
-  const duck = typeof paused != 'undefined' && paused ? PAUSE_DUCK : 1,
+  const duck = (typeof paused != 'undefined' && paused ? PAUSE_DUCK : 1) * musDuckTick(now, dt),
     step = dt / MUS_FADE;
   for (const [a, f] of musFade) {
     const nf = a === curMus ? Math.min(1, f + step) : f - step;
@@ -1320,7 +1438,7 @@ function musicTick() {
     }
     musFade.set(a, nf);
     // Quadratische Kurve: klingt beim Überblenden gleichmäßiger als linear
-    a.volume = clamp(nf * nf * VOL.mus * duck, 0, 1);
+    musVolume(a, clamp(nf * nf * VOL.mus * duck, 0, 1));
   }
   // Synthesizer-Musik in der Pause ebenfalls absenken
   if (musG && AC) musG.gain.setTargetAtTime(SYNTH_MUS * VOL.mus * duck, AC.currentTime, 0.05);
@@ -1354,10 +1472,14 @@ const SFX_GAP = {
   holo: 0.08,
   scan: 0.2,
   shot: 0.07,
+  shotLance: 0.07,
+  shotNeedle: 0.05,
+  chain: 0.06,
   hit: 0.04,
   scrape: 0.15,
   eshot: 0.09,
-  clink: 0.05,
+  clink: 0.07, // Abpraller ist der häufigste Klang im Spiel (über 200-mal pro Minute)
+  sizzle: 0.12,
   homing: 0.12,
   coin: 0.03,
   alarm: 1.5,
@@ -1367,11 +1489,92 @@ const SFX_GAP = {
 const sfxWarned = new Set();
 
 /**
+ * Streuung häufiger Kampfklänge, damit sie nicht wie eine Schallplatte mit Sprung wirken:
+ * st = Tonhöhe zufällig um ± so viele Halbtöne, db = bis zu so viele dB leiser.
+ * Melodische Klänge (Münzen, Glocken, Menü, Klangtunnel) und Taktsignale der Bosse fehlen hier absichtlich:
+ * Sie müssen immer gleich klingen.
+ */
+const SFX_VARY = {
+  shot: { st: 0.7, db: 2 },
+  shotLance: { st: 0.6, db: 2 },
+  shotNeedle: { st: 1.2, db: 3 },
+  shotCharge: { st: 0.5, db: 1 },
+  homing: { st: 1.5, db: 2 },
+  hit: { st: 2, db: 3 },
+  eshot: { st: 1.2, db: 3 },
+  boom: { st: 3, db: 3 },
+  boomBig: { st: 2, db: 1.5 },
+  killElite: { st: 0.5, db: 1 },
+  chain: { st: 2, db: 2 },
+  hurt: { st: 0.8, db: 0 },
+  scrape: { st: 2, db: 3 },
+  clink: { st: 1.5, db: 3 },
+  node: { st: 1, db: 1 },
+  crack: { st: 1.5, db: 2 },
+  crumble: { st: 1.5, db: 2 },
+  shatter: { st: 1, db: 2 },
+  thunder: { st: 1.5, db: 1.5 },
+  sizzle: { st: 1, db: 2 },
+  type: { st: 1, db: 2 }
+};
+/** Wie weit Effekte nach links/rechts wandern (0 = Mitte, 1 = ganz außen). Sanft, denn zu zweit sitzt man am selben Schirm. */
+const SFX_PAN = 0.6;
+/** Höchstens so viele Stimmen gleichzeitig: je Effekt und insgesamt. Die jeweils älteste macht Platz. */
+const SFX_VOICES = { each: 4, all: 28 };
+/** Gerade klingende Effektdateien, älteste zuerst: { k, src, g }. */
+const voices = [];
+
+/** Blendet Stimme v in wenigen Millisekunden aus (hartes Abschneiden würde knacken) und nimmt sie aus der Liste. */
+function voiceCut(v) {
+  voices.splice(voices.indexOf(v), 1);
+  v.g.gain.setTargetAtTime(0, AC.currentTime, 0.008);
+  v.src.stop(AC.currentTime + 0.05);
+}
+
+/**
+ * Spielt die Effektdatei buf unter dem Namen k ab, mit Streuung (SFX_VARY) und Position.
+ * x = logische Position 0..W; fehlt sie, kommt der Klang aus der Mitte.
+ */
+function playBuffer(k, buf, x) {
+  const same = voices.filter(v => v.k == k);
+  if (same.length >= SFX_VOICES.each) voiceCut(same[0]);
+  else if (voices.length >= SFX_VOICES.all) voiceCut(voices[0]);
+
+  const src = AC.createBufferSource(),
+    g = AC.createGain(),
+    vary = SFX_VARY[k];
+  src.buffer = buf;
+  let vol = 1;
+  if (vary) {
+    src.playbackRate.value = 2 ** (((Math.random() * 2 - 1) * vary.st) / 12);
+    vol = 10 ** ((-Math.random() * vary.db) / 20);
+  }
+  src.connect(g);
+  if (x != null && AC.createStereoPanner) {
+    const pan = AC.createStereoPanner();
+    pan.pan.value = clamp((x / W) * 2 - 1, -1, 1) * SFX_PAN;
+    vol *= Math.SQRT2; // Der Panner teilt auf zwei Seiten auf (Mitte = je 71 %), das gleicht es aus
+    g.connect(pan);
+    pan.connect(fileSfxG);
+  } else g.connect(fileSfxG);
+  g.gain.value = vol;
+
+  const v = { k, src, g };
+  voices.push(v);
+  src.onended = () => {
+    const i = voices.indexOf(v);
+    if (i >= 0) voices.splice(i, 1);
+  };
+  src.start();
+}
+
+/**
  * Spielt Soundeffekt k (Datei aus assets/sfx, sonst Synthesizer). big = große
  * Variante (nur 'boom'). Online schickt der Gastgeber den Effekt an den Gast,
- * außer bei local = true (nur hier abspielen).
+ * außer bei local = true (nur hier abspielen). x = logische Position 0..W im
+ * Spielfeld für links/rechts; weglassen = Mitte.
  */
-function sfx(k, big, local) {
+function sfx(k, big, local, x) {
   if (!SFX[k]) {
     if (!sfxWarned.has(k)) console.warn('Unbekannter Soundeffekt:', k, '· verfügbar:', SOUND.names().join(', '));
     sfxWarned.add(k);
@@ -1382,20 +1585,18 @@ function sfx(k, big, local) {
   last[k] = now;
 
   // local = nur auf diesem Rechner (z. B. Warnton für das eigene Schiff, js/feedback.js), nicht an den Gast schicken
-  if (!local && NET && NET.on && NET.role == 'host') NET.ev.push(['s', k, big ? 1 : 0]);
-
-  const key = k == 'boom' && big ? 'boomBig' : k,
-    f = AF.sfx[key];
-  if (f) {
-    const e = f.pool[f.i++ % f.pool.length];
-    try {
-      e.currentTime = 0;
-      e.volume = VOL.sfx;
-      e.play().catch(() => {});
-    } catch (x) {}
-    return;
+  if (!local && NET && NET.on && NET.role == 'host') {
+    const ev = ['s', k, big ? 1 : 0];
+    if (x != null) ev.push(Math.round(x)); // Position nur mitschicken, wenn es eine gibt
+    NET.ev.push(ev);
   }
-  if (AC) synthSfx(key, AC.currentTime);
+
+  musDuck(k);
+  if (!acReady()) return;
+  const key = k == 'boom' && big ? 'boomBig' : k,
+    buf = AF.sfx[key];
+  if (buf) playBuffer(key, buf, x);
+  else synthSfx(key, AC.currentTime);
 }
 
 /**
@@ -1406,7 +1607,32 @@ function sfx(k, big, local) {
  */
 const SFX = {
   /* --- Spieler --- */
-  shot: (t, o) => tone(1100, t, 0.05, 'square', 0.035, o, 500),
+  // Die drei Hauptwaffen (js/weapons.js) sind am Klang zu unterscheiden. Sie laufen im Dauerfeuer, darum alle kurz.
+  shot: (t, o) => {
+    // Plasma: runder, weicher "Pju" mit etwas Bauch
+    tone(1000, t, 0.06, 'square', 0.03, o, 420);
+    tone(420, t, 0.07, 'sine', 0.07, o, 150, 0.003);
+  },
+  shotLance: (t, o) => {
+    // Lanze: harter, heller Riss mit Zischen und einem fallenden, sirrenden Schweif
+    noise(t, 0.022, 0.09, 'highpass', 4500, o);
+    tone(2600, t, 0.13, 'sawtooth', 0.03, o, 480, 0.002);
+    tone(2640, t, 0.13, 'sawtooth', 0.02, o, 500, 0.002);
+    tone(180, t, 0.06, 'sine', 0.09, o, 80, 0.002);
+  },
+  shotNeedle: (t, o) => {
+    // Schwarmnadeln: trockenes, insektenhaftes Schnippen aus zwei winzigen Klicks
+    tone(2300, t, 0.022, 'triangle', 0.09, o, 3400, 0.002);
+    tone(2900, t + 0.02, 0.022, 'triangle', 0.06, o, 1900, 0.002);
+    noise(t, 0.015, 0.06, 'bandpass', 5200, o);
+  },
+  shotCharge: (t, o, rev) => {
+    // Ladeschuss: satter Abschuss mit tiefem Rückstoß, darüber ein breiter, wegziehender Strahl
+    noise(t, 0.04, 0.35, 'highpass', 2200, o);
+    tone(170, t, 0.32, 'sine', 0.5, o, 42, 0.003);
+    chorus(520, t, 0.3, 'sawtooth', 0.07, o, 0.004);
+    tone(1500, t, 0.35, 'square', 0.04, rev, 240);
+  },
   homing: (t, o) => sweep(t, 0.18, 0.25, 900, 2600, o),
   hurt: (t, o) => {
     // Schildtreffer (v0.4.22, knackiger): heller Knacks, metallisches Klingen des Schilds, kurzer Schlag im Rumpf
@@ -1450,6 +1676,28 @@ const SFX = {
     noise(t, 0.7, 0.6, 'lowpass', 600, o);
     tone(90, t, 0.6, 'sawtooth', 0.15, o, 30);
     noise(t, 0.7, 0.3, 'lowpass', 800, rev);
+  },
+
+  killElite: (t, o, rev) => {
+    // Elite-Gegner zerlegt: schwerer Knall, darüber ein goldener, klirrender Glockenakkord
+    noise(t, 0.05, 0.7, 'highpass', 2400, o);
+    noise(t, 0.6, 0.55, 'lowpass', 750, o);
+    tone(120, t, 0.5, 'sine', 0.5, o, 32, 0.002);
+    [79, 86, 91].forEach((n, j) => bell(mtof(n), t + 0.03 + j * 0.045, 0.9, 0.07, rev));
+  },
+  chain: (t, o, rev) => {
+    // Kettenreaktion: kurzer, knisternder Überschlag, der nach oben springt
+    noise(t, 0.05, 0.4, 'bandpass', 3000, o);
+    tone(300, t, 0.09, 'sawtooth', 0.1, o, 1500, 0.002);
+    noise(t + 0.06, 0.12, 0.25, 'lowpass', 1500, o);
+    tone(1500, t + 0.05, 0.08, 'triangle', 0.04, rev, 2200);
+  },
+  waveEnd: (t, o, rev) => {
+    // Schlusspunkt einer Welle: dumpfer Schlag, dann ein heller, offener Zweiklang, der lange nachhallt
+    tone(98, t, 0.35, 'sine', 0.3, o, 49, 0.003);
+    bell(mtof(74), t + 0.02, 0.9, 0.09, rev);
+    bell(mtof(81), t + 0.1, 1.2, 0.09, rev);
+    sweep(t, 0.4, 0.07, 1500, 5000, rev);
   },
 
   /* --- Pickups und Kasse --- */
@@ -1898,12 +2146,27 @@ const SFX = {
 };
 
 /**
- * Pegelausgleich je Effekt in dB, damit alle Effekte gleich laut wirken.
- * Gemessen mit tools/export.mjs (lautestes 50-ms-Stück jedes Effekts),
- * häufige Effekte (shot, hit, coin) bewusst etwas leiser.
+ * Pegelausgleich je Effekt in dB, damit alle Effekte im Spiel richtig zueinander stehen.
+ *
+ * Ab v0.6.40 abgeglichen nach dem, was in ganzen Bot-Läufen (solo und zu zweit) wirklich zu hören ist. Gemessen wird
+ * das lauteste 200-ms-Stück der fertigen WAV, nach dem Gehör gewichtet (K-Filter wie bei Lautheit in LUFS).
+ * Ziele, je seltener und wichtiger, desto lauter:
+ *   Dauerfeuer und Abpraller (shot…, clink)  etwa -24 bis -26 dB   mehrmals pro Sekunde, nur Untergrund
+ *   Treffer, Gegnerschuss (hit, eshot)       etwa -21 bis -23 dB
+ *   Münzen, Menü, kleine Rückmeldung         etwa -18 bis -22 dB
+ *   Abschuss (boom)                          etwa -15 dB           hebt sich klar vom Dauerfeuer ab
+ *   Große Explosion, Elite, Boss, Schiff weg etwa -10 bis -12 dB   (Schlussknall bossFinal: -7 dB)
+ * Häufige Effekte neu gemessen einordnen, wenn sie dazukommen; kurze brauchen dafür mehr dB als lange.
  */
 const SFX_TRIM = {
-  shot: 21.6,
+  shot: 15.4,
+  shotLance: 14.8,
+  shotNeedle: 14.1,
+  shotCharge: 1.2,
+  // Abschüsse und Wellenende (ab v0.6.40)
+  killElite: 1.0,
+  chain: 8.5,
+  waveEnd: -0.6,
   homing: 9.0,
   hurt: 5.2, // v0.4.22 neu: etwas lauter als der alte Treffer, damit er heraussticht
   shieldLow: -10.4, // v0.4.22: bewusst leise (etwa 10 dB unter dem Treffer), er wiederholt sich
@@ -1914,13 +2177,13 @@ const SFX_TRIM = {
   revive: 9.2,
   hit: 15.7,
   eshot: 17.1,
-  boom: 9.7,
+  boom: 13.4,
   boomBig: 9.6,
-  coin: 15.1,
-  power: 11.7,
-  pickPower: 8.8,
+  coin: 14.1,
+  power: 7.7,
+  pickPower: 6.9,
   pickShield: 6.1,
-  pickRapid: 15.3,
+  pickRapid: 12.2,
   tick: 18.2,
   type: 8, // v0.4.23: Tippgeräusch der Story, bewusst leise (spielt sehr oft)
   uiMove: 14,
@@ -1933,7 +2196,7 @@ const SFX_TRIM = {
   ready: 4.9,
   shopOpen: -0.1,
   start: 12.5,
-  clear: 0.2,
+  clear: -0.4,
   victory: 6.8,
   gameOver: 3.9,
   connect: 6.9,
@@ -1942,9 +2205,9 @@ const SFX_TRIM = {
   thunder: 0.5,
   gust: 7.5,
   phase: 6.4,
-  bossRoar: -9.3,
+  bossRoar: -6.9,
   bossRage: 6.4,
-  clink: 18.1,
+  clink: 11.8,
   node: 6.8,
   open: 8.8,
   regrow: 8.4,
@@ -1952,7 +2215,7 @@ const SFX_TRIM = {
   laser: 6.8,
   shieldDown: 6.2,
   shieldUp: 7.3,
-  lock: 19.6,
+  lock: 13.6,
   overheat: 12.7,
   split: 5.3,
   bossDie: 0.7,
@@ -1970,20 +2233,20 @@ const SFX_TRIM = {
   creak: 4.7,
   mapSelect: 8.0, // Menüklick, etwas leiser
   mapConfirm: 0.8,
-  mapRadio: 7.5,
+  mapRadio: 3.1,
   // Ereignisse (v0.4.5, vorläufig nach Gehör gesetzt)
   heartbeat: 6,
   vortex: 6,
-  breach: 5,
+  breach: -8.7,
   nerve: 7,
   magnet: 6,
   // Glutschmiede und Singularität (v0.4.8, gemessen wie oben; Schwerkraft und Kollaps sind tief und laut)
-  sizzle: 1.0,
+  sizzle: -4.9,
   anvil: 0.7,
   magma: -1.4,
   gravity: -15.0,
   warp: 8.6,
-  implode: -11.5,
+  implode: -7.9,
   timeslow: 4.9,
   // Trugbild-Bastion (v0.4.42, gemessen wie oben; Bildfehler und Hologramme kommen oft, daher etwa -16 dB)
   glitch: 6.4,
@@ -1993,7 +2256,7 @@ const SFX_TRIM = {
   gaze: 1.2,
   crumble: -1.5,
   // Sonnenkorona (v0.4.44, gemessen wie oben: Eruption und Strahl etwa -15 dB, das häufige Flattern leiser)
-  flare: 2,
+  flare: 0.7,
   beam: 4,
   flutter: 8,
   // Resonanz (v0.4.47, gemessen wie oben): Zünden etwa wie der Ladeschuss, die volle Leiste leise
@@ -2003,7 +2266,7 @@ const SFX_TRIM = {
   sacHit: 0,
   sacFull: -1.5,
   // Bremsklötze der Feuerwalze: wie die Brutsäcke
-  brakeHit: 0,
+  brakeHit: 3.5,
   brakeFull: -1.5,
   arcReady: 0, // Leitrochen geladen (v0.5.14)
   resoSync: 0
@@ -2035,12 +2298,13 @@ function synthSfx(k, t) {
  *   SOUND.play('phase')     Effekt abspielen (online automatisch auch beim Gast)
  *   SOUND.play('boom', 1)   große Variante (nur boom)
  *   SOUND.music('boss')     Musik wechseln, mit Überblendung ('none' = Stille)
+ *   SOUND.play('hit', 0, x) mit Position 0..W: klingt links oder rechts
  *   SOUND.names()           Liste aller Effektnamen
  * Für Bosse gedacht: bossRoar (Auftritt), bossRage (Wut-Phase), phase, charge, laser, lock, shieldUp, shieldDown, open,
  * regrow, node, clink, overheat, split, warn, bossDie, bossLand (Landung), bossFinal (Schlussknall).
  */
 const SOUND = {
-  play: (name, big) => sfx(name, big),
+  play: (name, big, x) => sfx(name, big, false, x),
   music: name => setSong(name),
   names: () => Object.keys(SFX)
 };

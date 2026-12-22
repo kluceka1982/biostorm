@@ -428,7 +428,7 @@ function admiralHit(b, bl) {
     admiralDamage(b, bl.d * k, bl.o);
     b.flash = 0.05;
     b.hf = b.open > 0 ? 0.1 : 0.05;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     return 1;
   }

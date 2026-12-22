@@ -237,7 +237,7 @@ BOSS_EXT.horizon = {
     }
     if (d < HOR.coreR + (bl.fz ? 6 : 0)) {
       if (b.open > 0) {
-        sfx('hit');
+        sfx('hit', 0, 0, bl.x);
         pfxNet('bhit', bl.x, bl.y);
         horDamage(b, bl.d * HOR.dmg, bl.o);
         return 1;

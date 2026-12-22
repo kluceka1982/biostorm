@@ -304,7 +304,7 @@ function onData(raw) {
     for (const e of d.ev) {
       if (e[0] == 'x' && G) explode(e[1], e[2], e[3], e[4], e[5], e[6]);
       else if (e[0] == 'f' && G) pfxFromNet(e);
-      else if (e[0] == 's') sfx(e[1], e[2]);
+      else if (e[0] == 's') sfx(e[1], e[2], 0, e[3]); // e[3]: Position für links/rechts (fehlt = Mitte)
       else if (e[0] == 'b') badgeLocal(e[1]); // Abzeichen auch im Browser des Gastes (js/meta.js)
       else if (e[0] == 'z') xenoNet(e); // Abschuss fürs Xenoarchiv des Gastes (js/xeno.js)
     }

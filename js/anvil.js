@@ -229,7 +229,7 @@ BOSS_EXT.anvil = {
     }
     if (onArmor) {
       if (b.open > 0) {
-        sfx('hit');
+        sfx('hit', 0, 0, bl.x);
         pfxNet('bhit', bl.x, bl.y);
         anvilDamage(b, bl.d * ANVIL.dmg, bl.o);
       } else anvilHeat(b, bl);
@@ -309,13 +309,13 @@ function anvilHeat(b, bl) {
   if (b.white > 0) {
     // Weißglühend: Funken sprühen, mehr Hitze geht nicht
     pfxNet('sparks', bl.x, bl.y, 2, '#fff4c8', -Math.PI / 2, 1.2, 50, 140, 0.3);
-    sfx('clink');
+    sfx('clink', 0, 0, bl.x);
     return;
   }
   b.heat = Math.min(1, b.heat + (bl.d * (big ? ANVIL.charge : 1)) / ANVIL.heatFill);
   // Rückmeldung: Funken, je heißer desto heller
   pfxNet('sparks', bl.x, bl.y, big ? 10 : 2, b.heat > 0.7 ? '#ffd27a' : '#ff8a3a', -Math.PI / 2, 1.1, 40, 120, 0.35);
-  sfx(big || b.heat > 0.5 ? 'hit' : 'clink');
+  sfx(big || b.heat > 0.5 ? 'hit' : 'clink', 0, 0, bl.x);
   if (b.heat < 1) return;
   // Weißglut
   const k3 = b.st == 3 && anvilDuo(b) ? ANVIL.whiteK3 : 1; // allein bleibt die Weißglut gleich lang
@@ -341,7 +341,7 @@ function anvilHitValve(b, v, bl) {
   pfxNet('sparks', bl.x, bl.y, 2, '#dff6ff', -Math.PI / 2, 1, 30, 90, 0.3);
   if (v.arm > 0) return anvilBlast(b, v);
   v.p = Math.min(1, v.p + (bl.d * (bl.k == 'C' ? 2 : 1)) / (anvilDuo(b) ? ANVIL.valveFill : ANVIL.valveFillSolo));
-  sfx(v.p > 0.7 ? 'tick' : 'clink');
+  sfx(v.p > 0.7 ? 'tick' : 'clink', 0, 0, bl.x);
   if (v.p < 1) return;
   // Allein platzt das Ventil sofort (man fliegt in der Weißglut hin und hält drauf)
   if (!anvilDuo(b)) return anvilBlast(b, v);

@@ -1505,6 +1505,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.40 (Klang)
+  'Der Krieg bekommt ein Echo': 'The War Finds Its Echo',
+  'Jeder Schuss, jeder Treffer und jede Explosion klingt jetzt ein wenig anders, und was links im Bild geschieht, hört ihr auch links.':
+    'Every shot, every hit and every explosion now sounds a little different, and what happens on the left of the screen is heard on the left.',
+  'Das ständige Klirren am Panzer tritt zurück, Abschüsse knallen satter. Wenn ein Wächter erwacht, eine Pulsbombe zündet oder euer Schiff zerbricht, hält sogar die Musik den Atem an.':
+    'The constant clatter on armor steps back, kills land with more weight. When a guardian wakes, a pulse bomb goes off or your ship breaks apart, even the music holds its breath.',
   // Changelog 0.6.39 (Xenoarchiv)
   'Akten der Grenzwache': 'Files of the Border Guard',
   'Unter Extras wartet jetzt das Xenoarchiv: Jede Kreatur, die ihr erlegt, bekommt eine Akte der Grenzwache mit Bild, Fundort und einem Funkspruch von Wolf oder Rabe.':

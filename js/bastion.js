@@ -478,7 +478,7 @@ function bastHit(b, bl) {
     }
     bastDamage(b, bl.d * (b.melt > 0 ? 1 : diffChip(C.gapDamage)), bl.o); // alter Weg × Stufe (js/diff.js)
     b.flash = 0.05;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     return 1;
   }

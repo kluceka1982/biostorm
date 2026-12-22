@@ -273,7 +273,7 @@ function bossDie(b, by) {
 /** Treffer auf gepanzerte Stelle: Funken und Klirren, kein Schaden. */
 function clink(bl) {
   pfxNet('clink', bl.x, bl.y);
-  sfx('clink');
+  sfx('clink', 0, 0, bl.x);
 }
 
 /** Prüft einen Spielerschuss gegen Bossteile und Boss. Gibt 1 zurück, wenn der Schuss verbraucht ist. */
@@ -289,7 +289,7 @@ function bossHit(b, bl) {
     }
     p.hp -= bl.d;
     p.flash = 0.06;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     if (p.hp <= 0) destroyPart(b, p, bl.o);
     return 1;
@@ -304,7 +304,7 @@ function destroyPart(b, p, by) {
   explode(p.x, p.y, 24, { vein: '#b85a6f', gill: '#b08aff' }[p.k] || '#ffb02e', 1);
   pfxNet('burst', p.x, p.y, 1);
   addShake(3);
-  sfx('node');
+  sfx('node', 0, 0, p.x);
   if (by) by.score += 500; // Gasblasen-Treffer haben nicht immer einen Schützen
   if (p.k == 'gill') p.re = BOSS_CFG.levi.regrow * b.tw;
   if (BOSS_EXT[b.k] && BOSS_EXT[b.k].partDown) BOSS_EXT[b.k].partDown(b, p, by);

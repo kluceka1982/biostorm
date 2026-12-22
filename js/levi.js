@@ -493,7 +493,7 @@ function leviHit(b, bl) {
     if (d2(b.x, my) < C.mouthR ** 2) {
       leviDamage(b, bl.d * b.dmgK, bl.o);
       b.flash = 0.05;
-      sfx('hit');
+      sfx('hit', 0, 0, bl.x);
       pfxNet('bhit', bl.x, bl.y);
       return 1;
     }

@@ -454,7 +454,7 @@ function heartHit2(b, bl) {
     if (!h.alive || (bl.x - h.x) ** 2 + (bl.y - h.y) ** 2 >= C.halfR ** 2) continue;
     h.hp -= bl.d;
     h.flash = 0.05;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     if (h.hp > 0) return 1;
     h.alive = 0;
@@ -653,7 +653,7 @@ function heartHit3(b, bl) {
     if (heartSegD(bl.x, bl.y, o.x, o.y, v.x, v.y) > 14 || inHeart(b, bl.x, bl.y)) continue;
     v.hp -= bl.d;
     v.flash = 0.06;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     if (v.hp <= 0) {
       // Ranke gekappt: zuckt zurück, der Gefesselte ist frei
@@ -675,7 +675,7 @@ function heartHit3(b, bl) {
   if (b.open && (bl.x - o.x) ** 2 + (bl.y - o.y) ** 2 < C.coreR ** 2) {
     b.hp -= bl.d;
     b.flash = 0.05;
-    sfx('hit');
+    sfx('hit', 0, 0, bl.x);
     pfxNet('bhit', bl.x, bl.y);
     if (b.hp <= 0) {
       b.hp = 0;
