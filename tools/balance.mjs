@@ -15,9 +15,12 @@
 // Optionen: --runs 6 (Wiederholungen), --skill good|avg|weak (Reaktionszeit des Bots),
 //           --loadout 4,1,0 (Kanonenstufe, Flankenwerfer, Suchsporen für boss/mini; sonst je Sektor üblich)
 //           --route 0,4,5,3 (Weg über die Sternenkarte, Indizes in LV; ohne: jede Wahl zufällig)
+//           --sectors 1 (ganzer Lauf: nach so vielen Sektoren aufhören, z. B. nur das Brutnest messen)
 //           --hard (zu zweit auf Koop Hart statt Koop Normal, js/diff.js; allein gilt immer Solo)
 // Umgebung: BAL_NOCOOP=1 lässt den Bot die Koop-Züge der Mini-Bosse (js/coop.js) und der Endbosse (z. B. js/cryo.js, js/helio.js) auslassen (nur alter Weg),
 //           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
+//           BAL_NOROLL=1 lässt den Bot die Ausweichrolle nie nutzen, BAL_DRIFT=0|1|2 stellt die Trägheit (Aus/Leicht/Stark),
+//           BAL_NOPACE=1 schaltet das wechselnde Scroll-Tempo der Sektoren ab (alles js/flight.js),
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
 // So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
@@ -83,6 +86,10 @@ function playInBrowser(cfg) {
   if (cfg.nocoop) window.BAST_BOT_OLD = 1;
   // Für Sektor- und Bossdateien, die ihre Bot-Haken selbst mitbringen (z. B. Mutterkern in js/mcore.js)
   window.BAL_NOCOOP = !!cfg.nocoop;
+  window.BAL_NOPACE = !!cfg.nopace;
+  // Zähler für das Fluggefühl (js/flight.js): Rollen, Streifschüsse und ganze Credit-Ketten des Laufs
+  const flight = { roll: 0, graze: 0, coinRow: 0 };
+  window.sfx = k => k in flight && flight[k]++;
   // Schwierigkeitsstufe (js/diff.js): --hard spielt zu zweit Koop Hart, sonst wählt diffPick nach Pilotenzahl
   window.BAL_DIFF = cfg.n > 1 && cfg.hard ? 'hard' : '';
   if (cfg.mode == 'rush') startRush(cfg.n);
@@ -423,6 +430,7 @@ function playInBrowser(cfg) {
     const o = IN[i];
     for (const k of IN_KEYS) o[k] = o['p' + k] = false;
     o.f = true;
+    o.tr = cfg.drift; // Trägheit (js/flight.js)
     // Resonanz (js/reso.js): bei voller Leiste zünden; zu zweit wartet der Bot kurz auf den Partner, wenn dessen
     // Leiste fast voll ist, damit der Gleichklang gelingt. BAL_NORESO=1 misst ohne Resonanz.
     const pal = G.players[1 - i];
@@ -468,6 +476,9 @@ function playInBrowser(cfg) {
     o.r = c.dx > 0;
     o.u = c.dy < 0;
     o.d = c.dy > 0;
+    // Ausweichrolle (js/flight.js): nur, wenn eine Kugel gleich einschlägt; die Richtung ist die ohnehin gewählte
+    if (!cfg.noroll && p.rcd <= 0 && !(p.inv > 0))
+      o.pv = G.eb.some(b => Math.hypot(b.x + b.vx * 0.12 - p.x, b.y + b.vy * 0.12 - p.y) < HIT_CORE + 8);
     if (c.bomb) {
       o.pb = true;
       c.bomb = false;
@@ -558,6 +569,11 @@ function playInBrowser(cfg) {
     if ((state == 'map' || state == 'shop') && last == 'play' && cur) {
       cur.cash = G.cash;
       cur.power = G.players.map(p => p.power).join('/');
+      // --sectors N: nach N Sektoren aufhören (schnelle Messung der ersten Sektoren)
+      if (cfg.sectors && sectors.length >= cfg.sectors) {
+        result = 'geschafft';
+        break;
+      }
     }
     if (state == 'play' && last == 'shop') {
       newSector();
@@ -576,7 +592,7 @@ function playInBrowser(cfg) {
   }
   const taskAll = Object.fromEntries(taskIds.map(id => [id, taskDef(id).n + ' (' + taskDef(id).cash + ' Cr)']));
   const taskCash = G.tasks.filter(t => t.done).reduce((a, t) => a + taskDef(t.id).cash, 0);
-  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll, taskEnd: shadow };
+  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll, taskEnd: shadow, flight };
 }
 
 /* ---------- Läufe starten und auswerten ---------- */
@@ -601,7 +617,7 @@ for (const n of crews) {
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, hard: args.includes('--hard'), nocoop: !!process.env.BAL_NOCOOP, noreso: !!process.env.BAL_NORESO }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, hard: args.includes('--hard'), nocoop: !!process.env.BAL_NOCOOP, sectors: +opt('sectors', 0), noreso: !!process.env.BAL_NORESO, noroll: !!process.env.BAL_NOROLL, nopace: !!process.env.BAL_NOPACE, drift: +(process.env.BAL_DRIFT ?? 1) }));
     await page.close();
   }
 
@@ -618,6 +634,12 @@ for (const n of crews) {
   }
   console.log(`  Spielzeit Ø ${(avg(results.map(r => r.total)) / 60).toFixed(1)} Min. (mit Bonus-Etappen, ohne Händler-Bedienung)`);
   console.log('  Sektor              Wellen  Mini  Boss  Treffer  Tode  Kapsel-Cr  Kasse  Kanonen-Kapseln  Kugeln Ø  Kanone');
+  console.log(
+    '  Fluggefühl je Lauf: ' +
+      [['Rollen', 'roll'], ['Streifschüsse', 'graze'], ['volle Credit-Ketten', 'coinRow']]
+        .map(([label, key]) => label + ' Ø ' + avg(results.map(r => r.flight[key])).toFixed(1))
+        .join(', ')
+  );
   // Zeilen je Sektor (nach Name, weil die Läufe über die Sternenkarte verschiedene Wege nehmen können)
   const names = [...new Set(results.flatMap(r => r.sectors.map(x => x.name)))];
   for (const name of names) {

@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.41';
+const VERSION = '0.6.42';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.41';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.42',
+    date: '2026-12-23',
+    title: 'Schneller als der Tod',
+    notes: [
+      'Eure Schiffe beherrschen jetzt die Ausweichrolle: ein kurzer Stoß zur Seite, einmal um die eigene Achse, und der Kugelhagel greift ins Leere. Danach braucht das Triebwerk einen Atemzug.',
+      'Die Maschinen haben Gewicht bekommen, ihre Flammen strecken sich beim Vorstoß, und wer eine Kugel haarscharf vorbeiziehen lässt, spürt seine Resonanz wachsen. Wie träge euer Schiff gleitet, bestimmt ihr in den Optionen.',
+      'Das Brutnest zieht euch in seinen Schlund: mal ein Sturzflug durch enge Windungen, mal bange Stille vor der Brutmutter. Credit-Ketten locken dicht an die Wände.'
+    ]
+  },
   {
     v: '0.6.41',
     date: '2026-12-22',
@@ -1802,8 +1812,13 @@ cv.addEventListener('pointerdown', e => {
     // Einfangen nur, wenn die Maus auch lenkt (Modus "Nur Feuer" lässt den Zeiger frei)
     if (MOUSE_MODE == 'move') mouseLock();
     if (e.button == 2) MSTEER.bomb = true;
-    // Mittelklick oder Seitentasten (3 zurück, 4 vor) zünden die Resonanz (js/reso.js)
-    if (e.button == 1 || e.button == 3 || e.button == 4) {
+    // Hintere Seitentaste (3): Ausweichrolle (js/flight.js)
+    if (e.button == 3) {
+      MSTEER.roll = true;
+      e.preventDefault();
+    }
+    // Mittelklick oder vordere Seitentaste (4) zünden die Resonanz (js/reso.js)
+    if (e.button == 1 || e.button == 4) {
       MSTEER.reso = true;
       e.preventDefault();
     }
@@ -1885,6 +1900,7 @@ function readPads() {
     o.f = any(bind.f);
     o.b = any(bind.b);
     o.x = any(bind.x || []); // Resonanz (js/reso.js)
+    o.v = any(bind.v || []); // Ausweichrolle (js/flight.js)
     o.st = any(bind.st);
     o.bk = b(1); // Zurück in Menüs bleibt fest auf B/○
     o.ok = b(0); // Bestätigen in Menüs bleibt fest auf A/✕
@@ -1925,6 +1941,7 @@ function readInput() {
     orIn(loc, PADS[0]);
     // Online lenkt die Maus immer das eigene Schiff
     mouseSteer(loc, ownShip());
+    loc.tr = DRIFT_I; // eigene Trägheit (js/flight.js): der Gastgeber rechnet auch das Schiff des Gastes
     mobSteer(loc); // Touch-Stick und Knöpfe am Handy (js/mobile.js)
     if (NET.role == 'host') {
       Object.assign(IN[0], loc);
@@ -1936,6 +1953,7 @@ function readInput() {
       // Analoger Stick des Gastes (0 = in Ruhe)
       IN[1].sx = +r.sx || 0;
       IN[1].sy = +r.sy || 0;
+      IN[1].tr = clamp(r.tr | 0, 0, DRIFT_STEPS.length - 1); // Trägheit des Gastes
       // Mausziel des Gastes (null = keine Maussteuerung)
       IN[1].mx = typeof r.mx == 'number' ? r.mx : null;
       IN[1].my = typeof r.my == 'number' ? r.my : null;
@@ -1955,6 +1973,7 @@ function readInput() {
       o[k] = dn(c[k]);
       o['p' + k] = pr(c[k]);
     }
+    o.tr = DRIFT_I; // Trägheit (js/flight.js)
     o.sx = o.sy = 0; // ohne Gamepad kein Stickwert (orIn setzt ihn, wenn eins da ist)
     orIn(o, PADS[i]);
     // Die Maus gehört dem Piloten aus dem Optionsmenü; der andere bekommt kein Mausziel

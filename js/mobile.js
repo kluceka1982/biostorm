@@ -88,6 +88,7 @@ const MOB_UI = (() => {
     '<div class="mstick"><i></i></div>' +
     '<button type="button" class="mbtn mbomb" aria-label="Bombe"><span class="mic">✸</span><b></b></button>' +
     '<button type="button" class="mbtn mreso" aria-label="Resonanz"><span class="mic">≋</span></button>' +
+    '<button type="button" class="mbtn mroll" aria-label="Ausweichrolle"><span class="mic">↻</span></button>' +
     '<button type="button" class="mbtn msmall mpause" aria-label="Pause">❚❚</button>' +
     '<button type="button" class="mbtn msmall mfs" aria-label="Vollbild">⛶</button>' +
     '<div class="mrotate"><div class="mrot-ic"></div><p></p></div>' +
@@ -101,6 +102,7 @@ const MOB_UI = (() => {
     bomb: q('.mbomb'),
     bombN: q('.mbomb b'),
     reso: q('.mreso'),
+    roll: q('.mroll'),
     pause: q('.mpause'),
     fs: q('.mfs'),
     rotate: q('.mrotate p'),
@@ -145,6 +147,8 @@ function mobLayout() {
     rx = inGut ? bx : bx - b * 0.6;
   put(MOB_UI.bomb, side(bx), sh - b - 26, 2 * b);
   put(MOB_UI.reso, side(rx), sh - 3 * b - 44, 2 * b);
+  // Ausweichrolle links neben der Bombe: Der Daumen wippt zwischen beiden (js/flight.js)
+  put(MOB_UI.roll, side(bx - b * 2.15), sh - b * 0.85 - 26, 1.7 * b);
   // Pause und Vollbild klein oben in der Ecke
   const s = Math.round(clamp(sh * 0.1, 34, 46));
   put(MOB_UI.pause, side(sw - s / 2 - 12), s / 2 + 12, s);
@@ -293,6 +297,7 @@ function mobButton(el, fn) {
 }
 mobButton(MOB_UI.bomb, () => (MOB.bomb = true));
 mobButton(MOB_UI.reso, () => (MOB.reso = true));
+mobButton(MOB_UI.roll, () => (MOB.roll = true));
 mobButton(MOB_UI.pause, () => {
   if (state == 'play' && !paused) setPause(true);
 });
@@ -311,12 +316,12 @@ MOB_UI.code.addEventListener('keydown', e => {
 
 /**
  * Ergänzt die Eingabe o des Piloten, der auf diesem Gerät mit dem Finger fliegt (lokal Pilot 1, online das
- * eigene Schiff): Stick als sx/sy, Feuer solange der Daumen liegt, Bombe und Resonanz aus den Knöpfen.
+ * eigene Schiff): Stick als sx/sy, Feuer solange der Daumen liegt, Bombe, Resonanz und Rolle aus den Knöpfen.
  * Gerufen aus readInput (js/core.js) nach Tastatur, Gamepad und Maus.
  */
 function mobSteer(o) {
   if (!mobLive()) {
-    MOB.bomb = MOB.reso = MOB.pfire = false;
+    MOB.bomb = MOB.reso = MOB.roll = MOB.pfire = false;
     return;
   }
   if (MOB.stick) {
@@ -330,7 +335,8 @@ function mobSteer(o) {
   MOB.pfire = false;
   if (MOB.bomb) o.b = o.pb = true;
   if (MOB.reso) o.x = o.px = true;
-  MOB.bomb = MOB.reso = false;
+  if (MOB.roll) o.v = o.pv = true;
+  MOB.bomb = MOB.reso = MOB.roll = false;
 }
 
 /** Schiff des Fingerpiloten (für Anzeigen an den Knöpfen). */
@@ -349,8 +355,9 @@ function mobTick() {
     bombs = p ? p.bombs : 0,
     full = p ? (p.rs || 0) >= RESO.max || p.ro > 0 : false,
     fill = p ? Math.round(clamp(p.ro > 0 ? p.ro / RESO.dur : (p.rs || 0) / RESO.max, 0, 1) * 20) : 0,
+    rollK = p ? Math.round((1 - clamp(p.rcd / ROLL.cool, 0, 1)) * 10) : 0, // Ladestand der Ausweichrolle
     fsOk = !!stage.requestFullscreen && !document.fullscreenElement && !mobStandalone(),
-    key = [live, bombs, full, fill, fsOk, MOB.lefty].join();
+    key = [live, bombs, full, fill, rollK, fsOk, MOB.lefty].join();
   if (key == MOB.key) return;
   MOB.key = key;
   document.body.classList.toggle('mob-play', live);
@@ -359,6 +366,7 @@ function mobTick() {
   MOB_UI.bomb.classList.toggle('empty', !bombs);
   MOB_UI.reso.classList.toggle('full', full);
   MOB_UI.reso.style.setProperty('--k', fill * 5 + '%');
+  MOB_UI.roll.style.setProperty('--k', rollK * 10 + '%');
   MOB_UI.fs.style.display = fsOk ? '' : 'none';
 }
 
@@ -379,6 +387,7 @@ function mobLangDom() {
   MOB_UI.rotate.textContent = tr('Bitte das Gerät quer halten');
   MOB_UI.bomb.setAttribute('aria-label', tr('Bombe'));
   MOB_UI.reso.setAttribute('aria-label', tr('Resonanz'));
+  MOB_UI.roll.setAttribute('aria-label', tr('Ausweichrolle'));
   MOB_UI.pause.setAttribute('aria-label', tr('Pause'));
   MOB_UI.fs.setAttribute('aria-label', tr('Vollbild'));
   MOB_UI.code.setAttribute('aria-label', tr('Raumcode eingeben'));

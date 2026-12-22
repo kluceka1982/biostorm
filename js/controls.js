@@ -1,18 +1,18 @@
 /* Biostorm · Tastenbelegung: frei belegbar für Tastatur und Gamepad, je Pilot, im Browser gespeichert.
    core.js liest die Eingaben über BIND, das Optionsmenü "Tastenbelegung" (js/ui.js, js/main.js) ändert sie. */
 
-/** Aktionen eines Piloten auf der Tastatur: hoch, runter, links, rechts, Feuer, Bombe, Resonanz (ab v0.4.47, js/reso.js). */
-const ACTS = ['u', 'd', 'l', 'r', 'f', 'b', 'x'];
+/** Aktionen eines Piloten auf der Tastatur: hoch, runter, links, rechts, Feuer, Bombe, Resonanz (js/reso.js), Ausweichrolle (js/flight.js). */
+const ACTS = ['u', 'd', 'l', 'r', 'f', 'b', 'x', 'v'];
 /** Anzeigenamen der Aktionen (deutsch, tr() übersetzt). */
-const ACT_NAME = { u: 'Hoch', d: 'Runter', l: 'Links', r: 'Rechts', f: 'Feuer', b: 'Bombe', x: 'Resonanz' };
+const ACT_NAME = { u: 'Hoch', d: 'Runter', l: 'Links', r: 'Rechts', f: 'Feuer', b: 'Bombe', x: 'Resonanz', v: 'Ausweichrolle' };
 /** Gamepad-Aktionen eines Piloten (Richtungen bleiben fest auf Stick und Steuerkreuz). */
-const PAD_ACTS = ['f', 'b', 'x', 'st'];
-const PAD_ACT_NAME = { f: 'Pad Feuer', b: 'Pad Bombe', x: 'Pad Resonanz', st: 'Pad Pause' };
+const PAD_ACTS = ['f', 'b', 'x', 'v', 'st'];
+const PAD_ACT_NAME = { f: 'Pad Feuer', b: 'Pad Bombe', x: 'Pad Resonanz', v: 'Pad Ausweichrolle', st: 'Pad Pause' };
 /**
  * Alle Eingabefelder eines Piloten in IN[i] (je Feld auch 'p' + Feld = in diesem Bild neu gedrückt).
  * Eine Stelle für core.js, net.js und den Balance-Bot, damit eine neue Aktion nirgends fehlt.
  */
-const IN_KEYS = 'udlrfbx';
+const IN_KEYS = 'udlrfbxv';
 /** Allgemeine Tasten, die für beide Piloten gelten. */
 const GLOB_ACTS = ['pause', 'fs', 'music'];
 const GLOB_NAME = { pause: 'Pause', fs: 'Vollbild', music: 'Musik an/aus' };
@@ -20,11 +20,12 @@ const GLOB_NAME = { pause: 'Pause', fs: 'Vollbild', music: 'Musik an/aus' };
 /**
  * Standardbelegung (Phil, 2026-12-09): Bombe auf linker Shift-Taste, rechter Strg-Taste und Pad-Knopf B.
  * Resonanz (ab v0.4.47): P1 E (neben WASD), P2 Shift rechts (vorher zweite Bombentaste), Pad Y/△ und LB/L1.
+ * Ausweichrolle (ab v0.6.42): P1 Q (neben WASD), P2 die Taste neben Shift rechts oder Num 1, Pad LT/L2.
  */
 function defaultBind() {
   return {
     key: [
-      { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], f: ['Space'], b: ['ShiftLeft'], x: ['KeyE'] },
+      { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], f: ['Space'], b: ['ShiftLeft'], x: ['KeyE'], v: ['KeyQ'] },
       {
         u: ['ArrowUp'],
         d: ['ArrowDown'],
@@ -32,13 +33,14 @@ function defaultBind() {
         r: ['ArrowRight'],
         f: ['Enter', 'NumpadEnter', 'Numpad0'],
         b: ['ControlRight'],
-        x: ['ShiftRight']
+        x: ['ShiftRight'],
+        v: ['Slash', 'Numpad1']
       }
     ],
-    // Knopf-Nummern im Standard-Mapping: 0 A/✕, 1 B/○, 2 X/□, 3 Y/△, 4 LB/L1, 5 RB/R1, 7 RT/R2, 9 Start
+    // Knopf-Nummern im Standard-Mapping: 0 A/✕, 1 B/○, 2 X/□, 3 Y/△, 4 LB/L1, 5 RB/R1, 6 LT/L2, 7 RT/R2, 9 Start
     pad: [
-      { f: [0, 2, 5, 7], b: [1], x: [3, 4], st: [9] },
-      { f: [0, 2, 5, 7], b: [1], x: [3, 4], st: [9] }
+      { f: [0, 2, 5, 7], b: [1], x: [3, 4], v: [6], st: [9] },
+      { f: [0, 2, 5, 7], b: [1], x: [3, 4], v: [6], st: [9] }
     ],
     glob: { pause: ['Escape', 'KeyP'], fs: ['KeyF'], music: ['KeyM'] }
   };
@@ -385,10 +387,11 @@ const mouseMoves = () => MOUSE_MODE == 'move' && mouseLive();
  * Klappt das Einfangen nicht (z. B. in manchen eingebetteten Seiten), folgt das Schiff dem sichtbaren Zeiger.
  * on: die Maus lenkt gerade (nach einer Mausbewegung; jede Richtungstaste schaltet zurück auf Tastatur/Pad).
  * x/y: Ziel in logischen Koordinaten. mvx/mvy: eingefangene Bewegung seit dem letzten Frame.
- * bomb: Rechtsklick seit dem letzten Frame. reso: Mittelklick oder Seitentaste seit dem letzten Frame (Resonanz). unlockT: Zeitpunkt der letzten Freigabe (gegen doppeltes Esc).
+ * bomb: Rechtsklick seit dem letzten Frame. reso: Mittelklick oder vordere Seitentaste (Resonanz), roll: hintere
+ * Seitentaste (Ausweichrolle) seit dem letzten Frame. unlockT: Zeitpunkt der letzten Freigabe (gegen doppeltes Esc).
  * wake: gesammelte Bewegung, solange die Tastatur lenkt (erst ab MOUSE_WAKE übernimmt die Maus wieder).
  */
-const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, reso: false, unlockT: 0, wake: 0 };
+const MSTEER = { on: false, x: 0, y: 0, mvx: 0, mvy: 0, bomb: false, reso: false, roll: false, unlockT: 0, wake: 0 };
 
 /**
  * Empfindlichkeit der eingefangenen Maus (Schritt 5, v0.4.50): logische Spielpunkte je Bildschirmpixel Mausbewegung.
@@ -467,7 +470,7 @@ function mouseUnlock() {
 function mouseSteer(o, p) {
   o.mx = o.my = null;
   if (!mouseLive()) {
-    MSTEER.on = MSTEER.bomb = MSTEER.reso = false;
+    MSTEER.on = MSTEER.bomb = MSTEER.reso = MSTEER.roll = false;
     MSTEER.mvx = MSTEER.mvy = 0;
     mouseUnlock();
     return;
@@ -531,7 +534,7 @@ function mouseSteer(o, p) {
 
 /**
  * Maustasten für Pilot-Eingabe o: linke Taste halten = Feuer (loslassen lädt den Ladeschuss), Rechtsklick = Bombe,
- * Mittelklick oder Seitentaste = Resonanz (js/reso.js).
+ * Mittelklick oder vordere Seitentaste = Resonanz (js/reso.js), hintere Seitentaste = Ausweichrolle (js/flight.js).
  */
 function mouseButtons(o) {
   o.f = o.f || MOUSE.down;
@@ -543,6 +546,10 @@ function mouseButtons(o) {
   if (MSTEER.reso) {
     o.x = o.px = true;
     MSTEER.reso = false;
+  }
+  if (MSTEER.roll) {
+    o.v = o.pv = true;
+    MSTEER.roll = false;
   }
 }
 

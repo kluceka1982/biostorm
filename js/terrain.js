@@ -31,16 +31,33 @@
  *   slalom: step Abstand der Zähne, depth Zahntiefe als Anteil der Feldbreite
  *   spine:  hw halbe Wandbreite, win [von, bis] Durchbruch
  *   gate:   einzelne Schranke über die ganze Breite (ohne Wände)
+ *   coins:  Kette aus n Credits, hug 'wall'/'spine' = dicht an der Wand, auch in items (js/flight.js)
  *   isles:  n treibende Felsinseln (Tiefenschlund)
  * Schranken in Abschnitten: { at, k: 'gate', lane } mit lane 0 = linke Spur, 1 = rechte Spur, ohne = ganzer Gang.
  */
 const BAU = [
   // Sektor 1 · Brutnest: Gewebeschlauch mit Membran, Spaltwand aus Knorpel, Zahnreihen aus Fleisch
   [
-    { t: 14, k: 'pinch', len: 760, gap: 330, wig: 150, turns: 1.5, items: [{ at: 470, k: 'gate' }] },
-    { t: 40, k: 'spine', len: 820, hw: 58, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+    { t: 14, k: 'pinch', len: 760, gap: 330, wig: 150, turns: 1.5, items: [{ at: 470, k: 'gate' }, { at: 130, k: 'coins', hug: 'wall', n: 7 }] },
+    {
+      t: 40,
+      k: 'spine',
+      len: 820,
+      hw: 58,
+      items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }, { at: 90, k: 'coins', hug: 'spine', n: 7 }]
+    },
+    { t: 57, k: 'coins', n: 8 },
     { t: 66, k: 'gate' },
-    { t: 104, k: 'slalom', len: 960, step: 320, depth: 0.5 }
+    { t: 88, k: 'coins', n: 8 },
+    {
+      t: 104,
+      k: 'slalom',
+      len: 960,
+      step: 320,
+      depth: 0.5,
+      // je eine Kette dicht an der Spitze der ersten drei Zähne
+      items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 360, k: 'coins', hug: 'wall', n: 5 }, { at: 680, k: 'coins', hug: 'wall', n: 5 }]
+    }
   ],
   // Sektor 2 · Tiefenschlund: treibende Felsinseln, Kristallriff mit Kristallschranken, enger Wolkenschlund.
   // Nach dem Leitrochen (Wellenuhr ab 80 s) folgt Riff auf Riff ohne lange Leerlauf-Strecke (v0.5.20):
@@ -262,7 +279,8 @@ function buildPart(p) {
     soloLane = Math.random() < 0.5 ? 0 : 1;
   for (const it of p.items || []) {
     const y = -(a - SC + it.at);
-    if (it.k == 'laser') G.ob.push({ k: 'laser', y, t: R(0, 1), hp: [10, 10], ph: 'off' });
+    if (it.k == 'coins') flightCoins(y, it); // Credit-Kette (js/flight.js)
+    else if (it.k == 'laser') G.ob.push({ k: 'laser', y, t: R(0, 1), hp: [10, 10], ph: 'off' });
     // Allein bleibt in der Spaltwand eine Spur offen (sonst müsste ein Pilot zwei Schranken schaffen)
     else if (it.k == 'gate' && !(solo && it.lane !== undefined && it.lane != soloLane)) addGate(y, it.lane ?? -1);
   }

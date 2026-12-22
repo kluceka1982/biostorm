@@ -286,7 +286,8 @@ const REFL_TIME = 5,
   REFL_RANGE = 30;
 /** Fangradius für Credits und Kapseln ohne bzw. mit Magnet (logische Pixel). */
 function magnetRange(p, k) {
-  const base = k.k == 'c' ? 110 : 60;
+  // Credit-Ketten liegen absichtlich an riskanten Stellen: man muss fast hindurchfliegen (js/flight.js)
+  const base = k.ch ? COINS.magnet : k.k == 'c' ? 110 : 60;
   return p.magnet ? base * 2 : base;
 }
 

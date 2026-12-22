@@ -90,6 +90,8 @@ const OPTION_ITEMS = () => [
     : [{ grp: 'Eingabe', ic: 'mouse', n: 'Mausempfindlichkeit', val: mouseSensName, lr: stepMouseSens, a: () => stepMouseSens(0) }]),
   // Totzone des analogen Sticks (js/controls.js), links/rechts stuft ab und auf
   { grp: 'Eingabe', ic: 'pad', n: 'Stick-Totzone', val: stickDzName, lr: stepStickDz, a: () => stepStickDz(0) },
+  // Wie weich das Schiff anzieht und ausgleitet (js/flight.js)
+  { grp: 'Eingabe', ic: 'cross', n: 'Trägheit', val: driftName, lr: stepDrift, a: () => stepDrift(0) },
   // Rumble am Gamepad bei Treffern, Bomben und Bossen (js/feedback.js)
   { grp: 'Eingabe', ic: 'rumble', n: 'Rumble', val: rumbleName, a: toggleRumble },
   // Die Maus-Einträge fehlen am Handy (dort gibt es keine Maus, js/mobile.js).
@@ -340,7 +342,7 @@ function update(dt) {
   dt *= impStep(dt); // Trefferstopp: das Bild steht für einen Wimpernschlag fast still (js/impact.js)
   G.t += dt;
   G.banner = Math.max(0, G.banner - dt);
-  G.sv = G.phase == 'waves' ? 60 : G.phase == 'bonus' ? 110 : 40; // Bonus-Etappe: schneller Flug
+  flightPace(dt); // Scroll-Tempo G.sv, je Sektor mit eigenem Verlauf (js/flight.js)
   SC += G.sv * dt;
   // Bildschirmbeben klingt ab (auch ohne Boss, z. B. nach einer Pulsbombe)
   if (!G.boss) G.shake = Math.max(0, (G.shake || 0) - dt * 8);
@@ -466,6 +468,7 @@ function update(dt) {
       }
     if (bs && !bs.dying && bossTouch(bs, p)) hurt(p, 30);
   }
+  flightTick(); // Streifschüsse, Credit-Ketten (js/flight.js)
   // Pickups
   for (const k of G.pk) {
     k.t += dt;
@@ -506,6 +509,7 @@ function collect(p, k) {
   if (k.k == 'c') {
     G.cash += k.v;
     sfx('coin', 0, false, k.x);
+    if (k.ch) flightCoin(p, k); // Kette voll? (js/flight.js)
     if (k.v >= 10) fText(k.x, k.y, '+' + k.v, '#ffe9a8');
     return;
   }
@@ -752,6 +756,7 @@ function frame(now) {
       bossShowTick(dt); // Schlussblitz, Druckwellen, Nachglühen altern lassen (js/bossshow.js)
     }
     impTick(dt); // Trefferstopp bei Schwachstellen, Phasenwechsel und Tod, Mündungsblitze (js/impact.js)
+    if (state == 'play' && !paused && G) flightFx(dt * bossSlow() * IMP.k); // Lichtfäden der Flügel (js/flight.js)
     fbTick(dt); // Treffer-Feedback und Rumble aus dem Spielzustand ableiten (js/feedback.js)
     xenoTick(); // gesichtete Gegner fürs Xenoarchiv (js/xeno.js)
     if (typeof loadAheadTick == 'function') loadAheadTick(); // Kulisse des gewählten Sektors vorladen (js/loader.js)

@@ -1515,6 +1515,8 @@ const SFX_VARY = {
   shatter: { st: 1, db: 2 },
   thunder: { st: 1.5, db: 1.5 },
   sizzle: { st: 1, db: 2 },
+  roll: { st: 1, db: 1 },
+  graze: { st: 2, db: 3 },
   type: { st: 1, db: 2 }
 };
 /** Wie weit Effekte nach links/rechts wandern (0 = Mitte, 1 = ganz außen). Sanft, denn zu zweit sitzt man am selben Schirm. */
@@ -2094,6 +2096,28 @@ const SFX = {
     chorus(mtof(69), t + 0.05, 0.7, 'sawtooth', 0.05, rev, 0.02);
     bell(mtof(81), t + 0.12, 0.9, 0.06, rev);
   },
+  /* --- Fluggefühl (js/flight.js, ab v0.6.42) --- */
+  roll: (t, o) => {
+    // Ausweichrolle: Luft reißt auf und fällt wieder ab, darunter ein kurzer Triebwerksstoß
+    sweep(t, 0.16, 0.3, 500, 3200, o);
+    sweep(t + 0.13, 0.2, 0.2, 2800, 500, o);
+    tone(150, t, 0.22, 'sawtooth', 0.09, o, 60, 0.004);
+  },
+  graze: (t, o) => {
+    // Streifschuss: heller, sehr kurzer Zischer mit Funkenton
+    noise(t, 0.05, 0.3, 'highpass', 5200, o);
+    tone(2600, t, 0.07, 'triangle', 0.06, o, 3900, 0.002);
+  },
+  rush: (t, o, rev) => {
+    // Der Sektor beschleunigt: lang anschwellender Fahrtwind über einem tiefen Grollen
+    sweep(t, 1.1, 0.22, 200, 2600, o);
+    sweep(t + 0.9, 0.9, 0.16, 2400, 350, rev);
+    tone(48, t, 1.5, 'sawtooth', 0.12, o, 84, 0.4);
+  },
+  coinRow: (t, o, rev) => {
+    // Ganze Credit-Kette: drei schnelle, steigende Münztöne
+    [81, 86, 93].forEach((m, j) => bell(mtof(m), t + j * 0.06, 0.4, 0.07, rev));
+  },
   resoSync: (t, o, rev) => {
     // Gleichklang: zwei Stimmen treffen sich zum Dreiklang, darüber ein heller, singender Strahl
     tone(82, t, 0.5, 'sine', 0.45, o, 41, 0.003);
@@ -2261,6 +2285,11 @@ const SFX_TRIM = {
   flutter: 8,
   // Resonanz (v0.4.47, gemessen wie oben): Zünden etwa wie der Ladeschuss, die volle Leiste leise
   resoFull: 4.4,
+  // Fluggefühl (v0.6.42, gemessen wie oben): Rolle etwa -18 dB, der häufige Streifschuss wie ein Treffer
+  roll: 8.5,
+  graze: 9.5,
+  rush: 1,
+  coinRow: 0,
   reso: 3.4,
   // Brutsäcke (gemessen wie oben): Treffer etwa so laut wie ein normaler Treffer, die volle Seite etwas lauter
   sacHit: 0,

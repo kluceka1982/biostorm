@@ -82,6 +82,8 @@ const LOAD_TXT = {
 const LOAD_TIPS = [
   ['Zündet ihr beide die Resonanz fast gleichzeitig, wird das Band zwischen euch zur Klinge.', 'Trigger Resonance almost together and the bond between you becomes a blade.'],
   ['Bosse fallen nur mit Taktik. Achtet auf das, was leuchtet, blinkt und sich öffnet.', 'Bosses only fall to tactics. Watch what glows, flashes and opens up.'],
+  ['Während der Ausweichrolle seid ihr unverwundbar. Danach muss sie nachladen.', 'You are invulnerable during a dodge roll. Then it has to recharge.'],
+  ['Zieht eine Kugel haarscharf vorbei, lädt das eure Resonanz.', 'Bullets that miss you by a hair charge your Resonance.'],
   ['Die Kasse ist gemeinsam. Sprecht euch beim Händler ab, wer was bekommt.', 'You share one purse. Agree at the trader on who gets what.'],
   ['Jeder Abschuss des eigenen Schiffs kostet eine Waffenstufe.', 'Every time your ship goes down, it loses a weapon level.'],
   ['Zu zweit entscheidet ein gemeinsamer Zug den Kampf gegen jeden Mini-Boss.', 'With two pilots, a joint move decides every mini-boss fight.'],

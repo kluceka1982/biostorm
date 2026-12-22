@@ -14,9 +14,9 @@ in a browser (a double-click is enough).
 
 - Menu: arrows / WASD / stick to choose, fire to confirm (shortcuts 1–4)
 - **3** hosts an online game (shows a room code), **4** joins with a room code
-- Pilot 1: WASD + Space, pulse bomb Left Shift, resonance E · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl, resonance Right Shift
-- Gamepads (Xbox, PlayStation, Switch Pro): analog stick (slight tilt = slow, Options → Stick dead zone) or D-pad, bottom button fires, B / ○ drops a pulse bomb, Y / △ or LB / L1 ignites resonance, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
-- Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, middle click (or a side button) for resonance, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs; Options → Mouse sensitivity sets how far the mouse has to travel (five levels)
+- Pilot 1: WASD + Space, pulse bomb Left Shift, resonance E, dodge roll Q · Pilot 2: arrow keys + Enter / Num 0, pulse bomb Right Ctrl, resonance Right Shift, dodge roll / or Num 1
+- Gamepads (Xbox, PlayStation, Switch Pro): analog stick (slight tilt = slow, Options → Stick dead zone) or D-pad, bottom button fires, B / ○ drops a pulse bomb, Y / △ or LB / L1 ignites resonance, LT / L2 is the dodge roll, Start pauses; rumble on hits, bombs and bosses (Options → Rumble: Off / Soft / Full)
+- Mouse: click into the playfield to capture the mouse, move it to steer (never faster than with keys), hold left click to fire, right click for a pulse bomb, middle click (or the front side button) for resonance, rear side button for the dodge roll, Esc releases it and pauses. Options → Mouse control picks the pilot (Off / Pilot 1 / Pilot 2); solo and online it steers your own ship. Options → Mouse mode "Fire only" keeps steering on keyboard or gamepad while the mouse fires and bombs; Options → Mouse sensitivity sets how far the mouse has to travel (five levels)
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then V/E on the title show the story prologue/epilogue, C the epilogue and end credits, 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
@@ -44,6 +44,14 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.6.42
+- New fourth button: dodge roll (P1 `Q`, P2 `/` or numpad 1, gamepad LT/L2, rear mouse side button, own touch button). Short boost in the flight direction with a barrel roll and afterimages, invulnerable for 0.34 s, ready again after 1.6 s; not available in bonus stages. New flight school station
+- Option "Inertia" (Off/Light/Strong): ships ease in and glide out. Online every pilot's own setting counts
+- Visible thrust: the engine flame stretches when surging ahead and shrinks when braking, light threads at the wing tips on fast swings
+- Grazing: enemy bullets that miss by a hair give sparks, a sound and a little Resonance
+- The Brood Nest changes its scroll speed along the wave clock (rush before narrow passages, calm before the mini-boss) with speed lines, and has credit chains in risky spots. All values in `js/flight.js`
+- New effects `roll`, `graze`, `rush`, `coinRow`; `tools/balance.mjs` knows `--sectors N`, `BAL_NOROLL`, `BAL_DRIFT`, `BAL_NOPACE`
 
 ### 0.6.41
 - Sound effects now play through Web Audio (`playBuffer` in `js/audio.js`): frequent combat sounds vary slightly in pitch and volume (`SFX_VARY`), sounds with a position are panned left/right (`sfx(name, big, local, x)`, also online), and everything shares one limiter (`buildOutput`), so dense fights no longer clip.

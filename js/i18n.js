@@ -72,6 +72,14 @@ const I18N = {
   Rumble: 'Rumble',
   // v0.6.40: Trefferwucht (js/impact.js)
   Trefferstopp: 'Hit stop',
+  // v0.6.42: Fluggefühl (js/flight.js)
+  Ausweichrolle: 'Dodge roll',
+  'Pad Ausweichrolle': 'Pad dodge roll',
+  Rolle: 'Roll',
+  Trägheit: 'Inertia',
+  Leicht: 'Light',
+  Stark: 'Strong',
+  'Ein Kugelvorhang kommt: Rolle hindurch, dabei seid ihr unverwundbar': 'A curtain of bullets is coming: roll through it, you are invulnerable while rolling',
   Sanft: 'Soft',
   Voll: 'Full',
   // v0.4.9: Grafik und Musik Glutschmiede/Singularität
@@ -606,10 +614,10 @@ const I18N = {
   'Eure Resonanz ist voll: Zündet sie gleichzeitig, dann wird das Band zur Klinge':
     'Your resonance is full: ignite it at the same time and the link becomes a blade',
   'Deine Resonanz ist voll: Zünde sie für schnelleres Feuer': 'Your resonance is full: ignite it for faster fire',
-  'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz':
-    'Keys steer · left click fire · right click bomb · middle click resonance',
-  'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Esc gibt sie frei':
-    'Click captures the mouse · move to steer · left click fire · right click bomb · middle click resonance · Esc releases it',
+  'Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Seitentaste Rolle':
+    'Keys steer · left click fire · right click bomb · middle click resonance · side button roll',
+  'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Seitentaste Rolle · Esc gibt sie frei':
+    'Click captures the mouse · move to steer · left click fire · right click bomb · middle click resonance · side button roll · Esc releases it',
   'Pad Pause': 'Pad pause',
   'Musik an/aus': 'Music on/off',
   'Tastenbelegung': 'Key bindings',
@@ -1507,6 +1515,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.42 (Fluggefühl)
+  'Schneller als der Tod': 'Faster than Death',
+  'Eure Schiffe beherrschen jetzt die Ausweichrolle: ein kurzer Stoß zur Seite, einmal um die eigene Achse, und der Kugelhagel greift ins Leere. Danach braucht das Triebwerk einen Atemzug.':
+    'Your ships have learned the dodge roll: a short burst to the side, one spin around the axis, and the hail of bullets grasps at nothing. Afterwards the engine needs a moment to breathe.',
+  'Die Maschinen haben Gewicht bekommen, ihre Flammen strecken sich beim Vorstoß, und wer eine Kugel haarscharf vorbeiziehen lässt, spürt seine Resonanz wachsen. Wie träge euer Schiff gleitet, bestimmt ihr in den Optionen.':
+    'The machines have gained weight, their flames stretch as they surge ahead, and whoever lets a bullet pass by a hair feels their Resonance grow. How much your ship glides is up to you in the options.',
+  'Das Brutnest zieht euch in seinen Schlund: mal ein Sturzflug durch enge Windungen, mal bange Stille vor der Brutmutter. Credit-Ketten locken dicht an die Wände.':
+    'The Brood Nest drags you into its maw: now a plunge through tight coils, now an anxious hush before the Brood Mother. Chains of credits lure you close to the walls.',
   // Changelog 0.6.41 (Klang)
   'Der Krieg bekommt ein Echo': 'The War Finds Its Echo',
   'Jeder Schuss, jeder Treffer und jede Explosion klingt jetzt ein wenig anders, und was links im Bild geschieht, hört ihr auch links.':
@@ -1854,6 +1870,7 @@ const I18N_PAT = [
   // Etappe 4: zusammengesetzte Texte (Großschreibung der Menüs bleibt erhalten)
   [/^P(\d) (Lackierung|Startwaffe)$/i, m => upLike(m[0], 'P' + m[1] + ' ' + (/^l/i.test(m[2]) ? 'paint' : 'starting weapon'))],
   [/^Abzeichen: (.+)$/, m => 'Badge: ' + tr(m[1])],
+  [/^Kette \+(\d+)$/, m => 'Chain +' + m[1]], // Credit-Kette (js/flight.js)
   [/^Neue Akte: (.+)$/, m => 'New file: ' + tr(m[1])], // Xenoarchiv (js/xeno.js)
   [/^Unberührt: (.+)$/, m => 'Untouched: ' + tr(m[1])],
   [/^Auftrag erfüllt: (.+)$/, m => 'Contract done: ' + tr(m[1])],
@@ -1931,6 +1948,7 @@ function applyLangDom() {
       move = i => (i ? tr('Pfeile') : [k[0].u, k[0].l, k[0].d, k[0].r].map(bindText).join('')),
       // Resonanz (js/reso.js) nur, wenn sie eine Taste hat
       reso = i => (k[i].x && k[i].x.length ? ', ' + tr('Resonanz') + ' ' + bindText(k[i].x).split(' / ')[0] : ''),
+      roll = i => (k[i].v && k[i].v.length ? ', ' + tr('Rolle') + ' ' + bindText(k[i].v).split(' / ')[0] : ''), // js/flight.js
       pilot = i =>
         esc(
           move(i) +
@@ -1940,7 +1958,8 @@ function applyLangDom() {
             tr('Bombe') +
             ' ' +
             bindText(k[i].b).split(' / ')[0] +
-            reso(i)
+            reso(i) +
+            roll(i)
         );
     help.innerHTML =
       `<b class="a">P1</b> ${pilot(0)} · <b class="b">P2</b> ${pilot(1)} · ` +

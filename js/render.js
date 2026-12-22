@@ -181,10 +181,10 @@ function drawBG() {
   m7Fog();
   gxRect(0, 0, LW, LH, '#000', 0.18);
 }
-/** Triebwerksflamme (fein, flackernd): weißer Kern, Farbe, dunkles Ende. x/y in Spielpixeln. */
-function flame(x, y, c, n) {
+/** Triebwerksflamme (fein, flackernd): weißer Kern, Farbe, dunkles Ende. x/y in Spielpixeln. th Schub: -1 kurz … 1 lang. */
+function flame(x, y, c, n, th = 0) {
   for (let j = 0; j < n; j++) {
-    const l = 2 + ((Math.random() * 3) | 0),
+    const l = snap((2 + ((Math.random() * 3) | 0)) * (1 + 0.6 * Math.min(0, th)) + Math.max(0, th) * (4 + Math.random() * 2)),
       q = 1 / PXS; // ein feines Pixel
     gxRect(x, y, 1, 1, '#ffffff');
     gxRect(x, y + 1, 1, l, c);
@@ -192,8 +192,8 @@ function flame(x, y, c, n) {
     gxRect(x + q / 2, y + 1 + l, 1 - q, 1, shade(c, -0.5));
   }
 }
-/** Zeichnet Spielerschiff i, Neigung dx (-1..1) wählt den Frame. fl Blitz, rf Dauerfeuer (hellere Flammen). */
-function drawShipAt(i, x, y, dx, fl, rf) {
+/** Zeichnet Spielerschiff i, Neigung dx (-1..1) wählt den Frame. fl Blitz, rf Dauerfeuer (hellere Flammen), th Schub (js/flight.js). */
+function drawShipAt(i, x, y, dx, fl, rf, th = 0) {
   const f = clamp(Math.round((dx + 1) * 2), 0, 4),
     s = shipSprites(i)[f], // Schiffsform aus dem Hangar (js/meta.js), Werksform = SP.ship0/ship1
     paint = shipPaint(i), // Lackierung aus dem Hangar (js/meta.js)
@@ -202,10 +202,10 @@ function drawShipAt(i, x, y, dx, fl, rf) {
     bx = lx(x),
     by = lx(y);
   for (const ox of eng.xs) {
-    flame(bx + ox, by + eng.y, rf ? '#ffffff' : acc, 1);
-    if (rf) flame(bx + ox, by + eng.y + 3, acc, 1);
+    flame(bx + ox, by + eng.y, rf ? '#ffffff' : acc, 1, th);
+    if (rf) flame(bx + ox, by + eng.y + 3, acc, 1, th);
     // Licht des Triebwerks, flackert mit
-    gxGlow(bx + ox + 0.5, by + eng.y + 3, rf ? 11 : 8, acc, 0.5 + Math.random() * 0.25);
+    gxGlow(bx + ox + 0.5, by + eng.y + 3 + Math.max(0, th) * 2, (rf ? 11 : 8) * (1 + 0.35 * th), acc, 0.5 + Math.random() * 0.25);
   }
   // Heiße Abgase lassen die Luft hinter dem Schiff flimmern
   gxHeat(bx, by + 18, 12, 0.5);
@@ -244,7 +244,8 @@ function drawBombWave(f) {
 function drawPlayer(p) {
   if (p.out && G.n > 1) return drawCapsule(p);
   if (!alive(p)) return;
-  fbDrawShield(p); // Schildblase, solange unverwundbar (js/feedback.js), auch in den Blink-Lücken
+  flightDrawTrail(p); // Lichtfäden, Nachbilder der Ausweichrolle (js/flight.js)
+  if (!(p.rl > 0)) fbDrawShield(p); // Schildblase, solange unverwundbar (js/feedback.js), auch in den Blink-Lücken
   if (p.inv > 0.5 && ((tt * 16) | 0) % 2) return;
   for (let j = 0; j < p.drone; j++) {
     const a = p.da + j * Math.PI,
@@ -258,9 +259,10 @@ function drawPlayer(p) {
   // Trudeln in der Bonus-Etappe: das Schiff dreht sich um sich selbst (js/bonus.js)
   const spin = p.stun > 0;
   if (spin) gxGroup({ x: lx(p.x), y: lx(p.y), px: lx(p.x), py: lx(p.y), rot: p.stun * 14 });
+  const roll = !spin && flightRollOpen(p); // Ausweichrolle: Drehung um die Längsachse (js/flight.js)
   // Aufblitzen: kurzer Blitz vom Gastgeber (p.hf) plus mehrmaliges Blinken nach Treffern (js/feedback.js)
-  drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0 || fbShipFlash(p.i), p.rapid > 0);
-  if (spin) gxEndGroup();
+  drawShipAt(p.i, p.x, p.y, p.dx || 0, p.hf > 0 || fbShipFlash(p.i), p.rapid > 0, p.thr || 0);
+  if (spin || roll) gxEndGroup();
   // Trefferzone sichtbar machen, sobald eine Gegnerkugel nahe kommt (nur der Kern zählt, siehe HIT_CORE)
   let near = 1e9;
   for (const b of G.eb) near = Math.min(near, (b.x - p.x) ** 2 + (b.y - p.y) ** 2);
@@ -906,6 +908,7 @@ function drawWorld() {
   const shake = G.shake > 0.5 && !m7ReducedMotion() ? Math.min(2, G.shake * 0.4) : 0;
   gxGroup(shake ? { x: Math.round(R(-shake, shake)), y: Math.round(R(-shake, shake)) } : {});
   drawWalls();
+  flightDrawWind(); // Fahrtwind bei hohem Tempo (js/flight.js)
   drawSectorBelow(); // Pfützen, Wracks, Hindernisse, Laserschranken, Ranken
   bossShowBelow(); // Schatten-Überflug in der Warnung, Bossschatten am Boden, Aura (js/bossshow.js)
   const sl = SC / 2;

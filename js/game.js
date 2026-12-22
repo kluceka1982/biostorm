@@ -75,6 +75,14 @@ function mkP(i, n) {
     out: false,
     hf: 0,
     dx: 0,
+    // Fluggefühl (js/flight.js): Rest der Ausweichrolle, ihre Ladezeit und Richtung, geglättetes Tempo, Schub
+    rl: 0,
+    rcd: 0,
+    rdx: 0,
+    rdy: 0,
+    fvx: 0,
+    fvy: 0,
+    thr: 0,
     da: 0,
     alt: false,
     bombs: 2, // Pulsbomben (zweiter Knopf), höchstens BOMB_MAX

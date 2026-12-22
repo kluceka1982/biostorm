@@ -49,6 +49,21 @@ const SCHOOL = [
     done: S => G.players.some((p, i) => p.bombs < S.bombs[i])
   },
   {
+    // Ausweichrolle (js/flight.js, ab v0.6.42): dichte Reihen von Kugeln, jeder Pilot muss einmal rollen
+    t: 'Ausweichrolle',
+    d: () => tr('Ein Kugelvorhang kommt: Rolle hindurch, dabei seid ihr unverwundbar') + ' · ' + tr('Rolle') + ' ' + fireKeys('v'),
+    start: S => {
+      S.rolled = G.players.map(() => 0);
+      S.hail = 0.6;
+    },
+    tick: (S, dt) => {
+      if ((S.hail -= dt) > 0) return;
+      S.hail = 2.4;
+      for (let x = 60; x < W; x += 34) G.eb.push({ x, y: 40, vx: 0, vy: 150 });
+    },
+    done: S => S.rolled.every((r, i) => r || !alive(G.players[i])) && !G.players.some(p => p.rl > 0)
+  },
+  {
     t: 'Ladeschuss',
     d: () => tr('Die Panzerkapsel hält normalen Schüssen stand. Lass Feuer 1 Sekunde los, dann drück es wieder'),
     start: () => schoolTarget('jelly', W / 2, 150, 2, 15),

@@ -197,10 +197,10 @@ body.mob .stage{position:relative;gap:0;touch-action:none}
 body.mob .scr::after{display:none}
 body.mob #mob{display:block;position:absolute;inset:0;pointer-events:none;z-index:5}
 #mob .mstick,#mob .mbtn{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
-/* Stick, Bombe, Resonanz und Pause nur im Flug; der Vollbild-Knopf auch in Menüs */
-#mob .mstick,#mob .mbomb,#mob .mreso,#mob .mpause{display:none}
+/* Stick, Bombe, Resonanz, Ausweichrolle und Pause nur im Flug; der Vollbild-Knopf auch in Menüs */
+#mob .mstick,#mob .mbomb,#mob .mreso,#mob .mroll,#mob .mpause{display:none}
 #mob .mfs{display:flex}
-body.mob-play #mob .mstick,body.mob-play #mob .mbomb,body.mob-play #mob .mreso,body.mob-play #mob .mpause{display:flex}
+body.mob-play #mob .mstick,body.mob-play #mob .mbomb,body.mob-play #mob .mreso,body.mob-play #mob .mroll,body.mob-play #mob .mpause{display:flex}
 /* Fester Stick: Ring mit Knauf, leuchtet in Pilotenfarbe, solange der Daumen darauf liegt */
 #mob .mstick{align-items:center;justify-content:center;border-radius:50%;
   background:radial-gradient(circle,#ffffff10 0 55%,#ffffff06 56% 100%);border:2px solid #ffffff2a;opacity:.75}
@@ -220,6 +220,9 @@ body.mob-play #mob .mstick,body.mob-play #mob .mbomb,body.mob-play #mob .mreso,b
   background:radial-gradient(circle,#0b111a 0 62%,transparent 63%),conic-gradient(#9fe8ff var(--k),#ffffff22 0)}
 #mob .mreso.full{color:#fff;background:radial-gradient(circle,#1a2a3a 0 62%,transparent 63%),conic-gradient(#fff 100%,#fff 0);
   box-shadow:0 0 16px #9fe8ffaa;animation:mobpulse .8s ease-in-out infinite}
+/* Ausweichrolle: Ring füllt sich, während sie nachlädt */
+#mob .mroll{--k:100%;border:0;color:#dfe7ee;
+  background:radial-gradient(circle,#0b111a 0 64%,transparent 65%),conic-gradient(#dfe7ee var(--k),#ffffff22 0)}
 @keyframes mobpulse{50%{box-shadow:0 0 4px #9fe8ff55}}
 #mob .msmall{border-radius:8px;font-size:15px;opacity:.7}
 /* Hochkant: Hinweis "Gerät drehen" deckt alles ab (Phil: gespielt wird quer) */

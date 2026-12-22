@@ -160,7 +160,9 @@ function updPlayers(dt) {
     }
     // Maussteuerung: Schiff fliegt mit normalem Tempo zum Zeiger (js/controls.js, mouseSteer)
     if (c.mx != null) [dx, dy] = mouseDir(p, c.mx, c.my, sp * dt);
-    p.dx += (dx - p.dx) * Math.min(1, dt * 12);
+    // Trägheit und Ausweichrolle (js/flight.js)
+    [dx, dy] = flightSteer(p, c, dx, dy, sp, dt);
+    p.dx += (clamp(dx, -1, 1) - p.dx) * Math.min(1, dt * 12);
     p.x = clamp(p.x + dx * sp * dt, 14, W - 14);
     p.y = clamp(p.y + dy * sp * dt, 64, H - 24);
     const wl = wallL(p.y),

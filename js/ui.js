@@ -874,7 +874,11 @@ function drawHelp() {
       ' · ' +
       tr('Resonanz') +
       ' ' +
-      (bindText(k[i].x || []) || '—'),
+      (bindText(k[i].x || []) || '—') +
+      ' · ' +
+      tr('Rolle') +
+      ' ' +
+      (bindText(k[i].v || []) || '—'),
     pad = BIND.pad[0];
   const rows = [
     ['Pilot 1', pilot(0), '#38e8ff'],
@@ -893,7 +897,11 @@ function drawHelp() {
         ' · ' +
         tr('Resonanz') +
         ' ' +
-        padText(pad.x || []),
+        padText(pad.x || []) +
+        ' · ' +
+        tr('Rolle') +
+        ' ' +
+        padText(pad.v || []),
       '#e8f1f4'
     ],
     [
@@ -902,9 +910,9 @@ function drawHelp() {
       !MOUSE_PILOT
         ? tr('Maussteuerung') + ': ' + tr('Aus')
         : (MOUSE_MODE == 'fire'
-            ? tr('Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz')
+            ? tr('Tasten lenken · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Seitentaste Rolle')
             : tr(
-                'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Esc gibt sie frei'
+                'Klick fängt die Maus · bewegen lenkt · Linksklick Feuer · Rechtsklick Bombe · Mittelklick Resonanz · Seitentaste Rolle · Esc gibt sie frei'
               )) +
           ' (' +
           tr(mousePilotName()) +
@@ -932,7 +940,7 @@ function drawKeymap() {
   // Seit v0.4.47 (Resonanz) zwei Zeilen mehr: etwas höheres, breiteres Fenster und engere Zeilen (ROW)
   const x0 = W / 2 - 350,
     y0 = 40,
-    ROW = 26,
+    ROW = 23, // 18 Zeilen (seit der Ausweichrolle zwei mehr)
     rows = KM_ROWS(),
     colX = [x0 + 280, x0 + 490],
     colW = 190;
@@ -946,13 +954,13 @@ function drawKeymap() {
     txt(row.n, x0 + 30, y, 13, sel ? '#c6ff5e' : '#c9d4e2', 'left', 600);
     if (!row.grp) {
       // Aktionszeile (Zurücksetzen, Zurück): ganze Breite anklickbar
-      hot(x0 + 20, y - 18, 660, 24, {
+      hot(x0 + 20, y - 16, 660, 21, {
         hover: () => (KM.cur = j),
         click: () => !KEYCAP && kmActivate(j, 0)
       });
       if (sel) {
         ctx.fillStyle = '#c6ff5e';
-        ctx.fillRect(x0 + 20, y - 18, 3, 24);
+        ctx.fillRect(x0 + 20, y - 16, 3, 21);
       }
       return;
     }
@@ -969,14 +977,14 @@ function drawKeymap() {
           : tr('Taste drücken …')
         : (row.grp == 'pad' ? padText(list) : bindText(list)) || tr('nicht belegt');
       ctx.fillStyle = active ? '#1c2a36' : '#0c1219';
-      ctx.fillRect(x, y - 18, w, 24);
+      ctx.fillRect(x, y - 16, w, 21);
       if (active) {
         ctx.strokeStyle = waiting ? '#ffd25e' : '#c6ff5e';
         ctx.lineWidth = 2;
-        ctx.strokeRect(x + 1, y - 17, w - 2, 22);
+        ctx.strokeRect(x + 1, y - 15, w - 2, 19);
       }
       txt(label, x + w / 2, y, 12, waiting ? '#ffd25e' : list.length ? '#e8f1f4' : '#ff6b6b', 'center', 600, w - 12);
-      hot(x, y - 18, w, 24, {
+      hot(x, y - 16, w, 21, {
         hover: () => {
           KM.cur = j;
           if (row.two) KM.col = c;
