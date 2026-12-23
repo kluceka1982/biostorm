@@ -43,7 +43,9 @@ const PACE = { waves: 60, bonus: 110, rest: 40, ease: 2.5, windFrom: 68, windFul
 /**
  * Tempo-Verlauf je Sektor (Index in LV): Stützpunkte [Wellenuhr in Sekunden, Tempo], dazwischen gleichmäßig.
  * Ohne Eintrag gilt überall PACE.waves. Schranken müssen aufgeschossen werden, bevor sie das Schiff nach unten
- * drücken: Solange eine im Bild ist, bleibt das Tempo bei etwa 60. Die Uhr steht beim Mini-Boss still.
+ * drücken: Solange eine naht oder im Bild ist, bremst flightPace von selbst auf PACE.waves. Die Uhr steht beim
+ * Mini-Boss still, das Tempo an dieser Stelle gilt also für den ganzen Kampf. Ereignisse (event, event2) und die
+ * Rundtore der Gruft bleiben bei 60, weil ihre Mechanik darauf abgestimmt ist.
  */
 const FLIGHT_PACE = {
   // Brutnest: Sturz in den Gewebeschlauch, Anlauf zur Spaltwand, Stille vor der Brutmutter, Hetzjagd durch die Zahnreihen
@@ -52,6 +54,75 @@ const FLIGHT_PACE = {
     [37, 60], [39, 112], [42, 112], [44.5, 60],
     [74, 60], [78, 36], [82, 36], [86, 60],
     [100, 60], [103, 98], [118, 98], [121, 60]
+  ],
+  // Tiefenschlund: Strömung reißt mit, Stille der Tiefe vor dem Leitrochen, Hetzjagd durch das Nadelriff
+  1: [
+    [18, 60], [20.5, 112], [27, 112], [29.5, 60],
+    [70, 60], [73, 36], [77, 36], [79.5, 60],
+    [110, 60], [113, 92], [124, 92], [128, 116], [134, 116]
+  ],
+  // Station Kerberos: Flucht durch die Stahlzähne, Sprint zum Doppelgang, neben dem rasenden Panzerzug her, Alarm
+  2: [
+    [7, 60], [9, 96], [18, 96], [20, 60],
+    [27, 60], [29, 112], [33, 112], [35.5, 60],
+    [75, 60], [77.5, 88], [80, 88], [83, 60],
+    [117, 60], [120, 112], [134, 112]
+  ],
+  // Befallener Kern: Die Station pumpt, drei Stöße im Puls, dann Zucken vor dem Schwarmherz, das immer schneller zieht
+  3: [
+    [18, 60], [19, 100], [20.5, 100], [22, 56], [23, 108], [24.5, 108], [26, 56], [27, 116], [29, 116], [31, 60],
+    [70, 60], [73, 38], [77, 38], [79.5, 60],
+    [102, 60], [105, 94], [117, 94], [121, 70], [128, 122], [136, 122]
+  ],
+  // Frostschweif: Lawine nach der Eisschlucht, erstarrte Stille vor der Gletscherkrabbe, Schlittern durch die Eiszähne
+  4: [
+    [23, 60], [25.5, 120], [32, 120], [34.5, 60],
+    [71, 60], [74, 34], [77, 34], [79.5, 60],
+    [101, 60], [104, 96], [118, 96], [120, 112], [134, 112]
+  ],
+  // Schiffsfriedhof: Totenstille zwischen den Wracks, ein plötzlicher Ausbruch, am Ende Flucht aus der Trümmerspur
+  5: [
+    [20, 60], [23, 38], [28, 38], [31, 60],
+    [53, 60], [55.5, 110], [60, 110], [62.5, 60],
+    [118, 60], [121, 114], [133, 114]
+  ],
+  // Glutschmiede: Ritt über die Basaltzähne, Funkenflug vor der Schlackenschlucht, Endspurt aus der Esse
+  6: [
+    [9, 60], [11.5, 92], [22, 92], [24.5, 60],
+    [26, 60], [28, 114], [32, 114], [34, 60],
+    [72, 60], [74.5, 40], [77, 40], [79.5, 60],
+    [120, 60], [123, 114], [134, 114]
+  ],
+  // Singularität: Das Loch zieht immer stärker an, dann dehnt sich die Zeit, zuletzt der Sturz zum Horizont
+  7: [
+    [8, 60], [18, 60], [30, 118], [32, 60],
+    [52, 60], [54, 30], [58, 30], [60, 60],
+    [112, 60], [132, 132]
+  ],
+  // Sonnenkorona: Sprung durch die Protuberanzen, Sonnenböe vor den Schildfelsen, Flucht vor dem Licht
+  8: [
+    [3, 60], [5.5, 94], [15, 94], [18, 60],
+    [31, 60], [33.5, 112], [38, 112], [40, 60],
+    [72, 60], [74.5, 40], [77, 40], [79.5, 60],
+    [119, 60], [122, 112], [133, 112]
+  ],
+  // Echogrotte: Der Schlund atmet ein, in der Stille (event2) kriecht das Bild, dann der Sog zum Glockenwurm
+  9: [
+    [22, 60], [24.5, 112], [31, 112], [33.5, 60],
+    [39, 60], [41, 42], [48, 42], [51, 60],
+    [118, 60], [121, 112], [134, 112]
+  ],
+  // Vorläufergruft: Hast durch die Säulenhalle, ehrfürchtiges Schweigen vor dem Wächter, Flucht aus dem Grab
+  10: [
+    [5, 60], [7.5, 90], [17, 90], [20, 60],
+    [73, 60], [75.5, 36], [78, 36], [80, 60],
+    [123, 60], [126, 112], [136, 112]
+  ],
+  // Trugbild-Bastion: Datenrausch, dann stottert das Bild (Tempo springt), Maskenjagd durch die Zähne
+  11: [
+    [17, 60], [19, 110], [25, 110], [27.5, 60],
+    [52.7, 60], [53.1, 116], [54.3, 116], [54.7, 44], [55.7, 44], [56.1, 120], [57.5, 120], [57.9, 44], [58.9, 44], [59.5, 60],
+    [101, 60], [104, 94], [116, 94], [119, 60]
   ]
 };
 
@@ -148,8 +219,18 @@ function flightSteer(p, c, dx, dy, sp, dt) {
 
 /* ---------- 3. Tempo des Sektors ---------- */
 
-/** Gewünschtes Scroll-Tempo in diesem Augenblick. */
+/** Naht eine Schranke, oder ist sie schon im Bild? Vorlauf (logische Pixel), damit das Tempo rechtzeitig sinkt. */
+const PACE_GATE_AHEAD = 130;
+const flightGateNear = () => G.ob.some(o => o.k == 'gate' && o.y > -PACE_GATE_AHEAD && o.y < H);
+
+/** Gewünschtes Scroll-Tempo in diesem Augenblick; vor einer Schranke nie schneller als PACE.waves. */
 function flightPaceWant() {
+  const v = flightPaceCurve();
+  return G.phase == 'waves' && v > PACE.waves && flightGateNear() ? PACE.waves : v;
+}
+
+/** Tempo laut Verlauf des Sektors (FLIGHT_PACE) zur Wellenuhr, ohne Rücksicht auf Schranken. */
+function flightPaceCurve() {
   if (G.phase == 'bonus') return PACE.bonus;
   if (G.phase != 'waves') return PACE.rest;
   const P = window.BAL_NOPACE ? null : FLIGHT_PACE[secIdx()];

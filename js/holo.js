@@ -1327,9 +1327,12 @@ WAVES[11] = [
 // Bauplan: Holo-Riegel gleich zu Beginn, Doppelgang mit Schranken, ein langer Holo-Parcours, zum Schluss Zähne
 BAU[11] = [
   { t: 6, k: 'holo', n: 4, step: 230 },
-  { t: 28, k: 'spine', len: 820, hw: 56, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+  { t: 19, k: 'coins', n: 8 },
+  { t: 28, k: 'spine', len: 820, hw: 56, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+  { t: 50, k: 'coins', n: 8 },
   { t: 58, k: 'holo', n: 5, step: 200 },
-  { t: 102, k: 'slalom', len: 860, step: 310, depth: 0.46 },
+  { t: 102, k: 'slalom', len: 860, step: 310, depth: 0.46, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 350, k: 'coins', hug: 'wall', n: 5 }] },
+  { t: 119, k: 'coins', n: 7 },
   { t: 122, k: 'holo', n: 3, step: 240 }
 ];
 

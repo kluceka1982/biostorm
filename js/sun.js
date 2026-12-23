@@ -84,10 +84,14 @@ WAVES[8] = [
  * Schattenbahnen, eine Plasmaschranke quer übers Feld und ein glühender Engpass vor dem Boss.
  */
 BAU[8] = [
-  { t: 4, k: 'slalom', len: 700, step: 300, depth: 0.46 },
+  { t: 4, k: 'slalom', len: 700, step: 300, depth: 0.46, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 340, k: 'coins', hug: 'wall', n: 5 }] },
+  { t: 33, k: 'coins', n: 8 },
   { t: 44, k: 'isles', len: 0, n: 5 },
+  { t: 53, k: 'coins', n: 8 },
   { t: 58, k: 'gate' },
-  { t: 102, k: 'pinch', len: 820, gap: 330, wig: 140, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] }
+  { t: 70, k: 'coins', n: 7 },
+  { t: 102, k: 'pinch', len: 820, gap: 330, wig: 140, turns: 1.5, items: [{ at: 350, k: 'coins', hug: 'wall', n: 6 }, { at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+  { t: 122, k: 'coins', n: 8 }
 ];
 
 /* ---------- Platzhalter-Sprites (die richtigen kommen aus js/sectorart.js bzw. assets/) ---------- */

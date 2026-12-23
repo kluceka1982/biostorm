@@ -45,6 +45,11 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.44
+- All twelve sectors now have their own scroll speed curve (`FLIGHT_PACE` in `js/flight.js`): the current in the Abyss, a race beside the Armored Train, three pumping surges in the Infested Core, stretched time at the Singularity, a stuttering image in the Mirage Bastion and more
+- Credit chains in every sector, about the same value per sector everywhere (150 to 200 credits if you catch them all)
+- The scroll speed always drops to normal when a barrier is near or on screen, so no ship gets pinned at high speed
+
 ### 0.6.42
 - New fourth button: dodge roll (P1 `Q`, P2 `/` or numpad 1, gamepad LT/L2, rear mouse side button, own touch button). Short boost in the flight direction with a barrel roll and afterimages, invulnerable for 0.34 s, ready again after 1.6 s; not available in bonus stages. New flight school station
 - Option "Inertia" (Off/Light/Strong): ships ease in and glide out. Online every pilot's own setting counts

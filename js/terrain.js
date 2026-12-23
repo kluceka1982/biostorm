@@ -67,68 +67,87 @@ const BAU = [
   //         also bevor die Warnung zum Leviathan beginnt (letzte Welle 133 s + 6 s)
   [
     { t: 8, k: 'isles', len: 0, n: 6 },
-    { t: 30, k: 'spine', len: 800, hw: 52, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] },
+    { t: 20, k: 'coins', n: 8 },
+    { t: 30, k: 'spine', len: 800, hw: 52, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] },
     { t: 58, k: 'gate' },
+    { t: 63, k: 'coins', n: 8 },
     { t: 81, k: 'slalom', len: 780, step: 260, depth: 0.4 },
-    { t: 96, k: 'pinch', len: 700, gap: 320, wig: 120, turns: 2, items: [{ at: 230, k: 'laser' }, { at: 500, k: 'gate' }] },
-    { t: 109, k: 'slalom', len: 780, step: 260, depth: 0.48 }
+    { t: 96, k: 'pinch', len: 700, gap: 320, wig: 120, turns: 2, items: [{ at: 270, k: 'coins', hug: 'wall', n: 5 }, { at: 230, k: 'laser' }, { at: 500, k: 'gate' }] },
+    { t: 109, k: 'slalom', len: 780, step: 260, depth: 0.48, items: [{ at: 34, k: 'coins', hug: 'wall', n: 4 }, { at: 294, k: 'coins', hug: 'wall', n: 4 }, { at: 554, k: 'coins', hug: 'wall', n: 4 }] }
   ],
   // Sektor 3 · Station Kerberos: Stahlzähne, Doppelgang mit Panzertoren, Schleuse mit Tor
   [
-    { t: 8, k: 'slalom', len: 760, step: 300, depth: 0.46 },
-    { t: 36, k: 'spine', len: 820, hw: 60, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+    { t: 8, k: 'slalom', len: 760, step: 300, depth: 0.46, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 340, k: 'coins', hug: 'wall', n: 5 }] },
+    { t: 27, k: 'coins', n: 8 },
+    { t: 36, k: 'spine', len: 820, hw: 60, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
     { t: 63, k: 'gate' },
-    { t: 100, k: 'pinch', len: 900, gap: 340, wig: 100, turns: 1, items: [{ at: 300, k: 'laser' }, { at: 650, k: 'gate' }] }
+    { t: 68, k: 'coins', n: 8 },
+    { t: 100, k: 'pinch', len: 900, gap: 340, wig: 100, turns: 1, items: [{ at: 370, k: 'coins', hug: 'wall', n: 6 }, { at: 300, k: 'laser' }, { at: 650, k: 'gate' }] },
+    { t: 121, k: 'coins', n: 8 }
   ],
   // Sektor 4 · Befallener Kern: Schlund mit Nervenschranke, Spaltwand mit Durchbruch, Wucherzähne
   [
-    { t: 6, k: 'pinch', len: 760, gap: 330, wig: 140, turns: 1.5, items: [{ at: 480, k: 'gate' }] },
+    { t: 6, k: 'pinch', len: 760, gap: 330, wig: 140, turns: 1.5, items: [{ at: 130, k: 'coins', hug: 'wall', n: 7 }, { at: 480, k: 'gate' }] },
+    { t: 25, k: 'coins', n: 8 },
     {
       t: 33,
       k: 'spine',
       len: 900,
       hw: 56,
       win: [430, 560],
-      items: [{ at: 250, k: 'gate', lane: 0 }, { at: 250, k: 'gate', lane: 1 }]
+      items: [{ at: 250, k: 'gate', lane: 0 }, { at: 250, k: 'gate', lane: 1 }, { at: 590, k: 'coins', hug: 'spine', n: 6 }]
     },
     { t: 62, k: 'gate' },
-    { t: 103, k: 'slalom', len: 900, step: 330, depth: 0.5 }
+    { t: 67, k: 'coins', n: 8 },
+    { t: 103, k: 'slalom', len: 900, step: 330, depth: 0.5, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 370, k: 'coins', hug: 'wall', n: 5 }] },
+    { t: 124, k: 'coins', n: 7 }
   ],
   // Sektor 5 · Frostschweif: Eisschlucht mit Frostschranke, Eisbrocken-Inseln, Spaltwand aus Eis (Schranken frieren nach)
   [
-    { t: 10, k: 'pinch', len: 780, gap: 320, wig: 140, turns: 1.5, items: [{ at: 460, k: 'gate' }] },
+    { t: 10, k: 'pinch', len: 780, gap: 320, wig: 140, turns: 1.5, items: [{ at: 130, k: 'coins', hug: 'wall', n: 7 }, { at: 460, k: 'gate' }] },
+    { t: 27, k: 'coins', n: 8 },
     { t: 34, k: 'isles', len: 0, n: 5 },
     { t: 46, k: 'gate' }, // Eiswall quer über das Feld: bricht schnell unter Hitze (Verbundschuss, js/coopfly.js)
-    { t: 58, k: 'spine', len: 820, hw: 54, items: [{ at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
-    { t: 102, k: 'slalom', len: 900, step: 320, depth: 0.48, items: [] }
+    { t: 58, k: 'spine', len: 820, hw: 54, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 400, k: 'gate', lane: 0 }, { at: 400, k: 'gate', lane: 1 }] },
+    { t: 102, k: 'slalom', len: 900, step: 320, depth: 0.48, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 360, k: 'coins', hug: 'wall', n: 5 }] },
+    { t: 123, k: 'coins', n: 8 }
   ],
   // Sektor 6 · Schiffsfriedhof: Zickzack durch Rumpfteile, Wrackgasse mit Gittertor, Doppelgang zwischen zwei Rümpfen
   [
-    { t: 8, k: 'slalom', len: 800, step: 300, depth: 0.46 },
-    { t: 33, k: 'pinch', len: 820, gap: 330, wig: 110, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+    { t: 8, k: 'slalom', len: 800, step: 300, depth: 0.46, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 340, k: 'coins', hug: 'wall', n: 5 }] },
+    { t: 25, k: 'coins', n: 8 },
+    { t: 33, k: 'pinch', len: 820, gap: 330, wig: 110, turns: 1.5, items: [{ at: 350, k: 'coins', hug: 'wall', n: 6 }, { at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+    { t: 55, k: 'coins', n: 8 },
     { t: 62, k: 'gate' },
-    { t: 100, k: 'spine', len: 840, hw: 58, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] }
+    { t: 100, k: 'spine', len: 840, hw: 58, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] },
+    { t: 121, k: 'coins', n: 8 }
   ],
   // Sektor 7 · Glutschmiede: Basaltzähne, Schlackenschlucht mit Hitzeschranke und Tor, Doppelgang zwischen zwei Essen
   [
-    { t: 10, k: 'slalom', len: 780, step: 300, depth: 0.46 },
-    { t: 34, k: 'pinch', len: 800, gap: 330, wig: 130, turns: 1.5, items: [{ at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
+    { t: 10, k: 'slalom', len: 780, step: 300, depth: 0.46, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 340, k: 'coins', hug: 'wall', n: 5 }] },
+    { t: 27, k: 'coins', n: 8 },
+    { t: 34, k: 'pinch', len: 800, gap: 330, wig: 130, turns: 1.5, items: [{ at: 350, k: 'coins', hug: 'wall', n: 6 }, { at: 300, k: 'laser' }, { at: 600, k: 'gate' }] },
     { t: 62, k: 'gate' },
-    { t: 102, k: 'spine', len: 840, hw: 56, items: [{ at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] }
+    { t: 66, k: 'coins', n: 8 },
+    { t: 102, k: 'spine', len: 840, hw: 56, items: [{ at: 90, k: 'coins', hug: 'spine', n: 7 }, { at: 420, k: 'gate', lane: 0 }, { at: 420, k: 'gate', lane: 1 }] },
+    { t: 123, k: 'coins', n: 8 }
   ],
   // Sektor 8 · Singularität: treibende Trümmer, zerrissene Spaltwand mit Durchbruch, gewundener Schlund zum Horizont
   [
     { t: 8, k: 'isles', len: 0, n: 5 },
+    { t: 15, k: 'coins', n: 8 },
     {
       t: 32,
       k: 'spine',
       len: 880,
       hw: 54,
       win: [420, 540],
-      items: [{ at: 240, k: 'gate', lane: 0 }, { at: 240, k: 'gate', lane: 1 }]
+      items: [{ at: 240, k: 'gate', lane: 0 }, { at: 240, k: 'gate', lane: 1 }, { at: 570, k: 'coins', hug: 'spine', n: 7 }]
     },
+    { t: 54, k: 'coins', n: 8 },
     { t: 60, k: 'gate' },
-    { t: 101, k: 'pinch', len: 820, gap: 330, wig: 150, turns: 2, items: [{ at: 500, k: 'gate' }] }
+    { t: 101, k: 'pinch', len: 820, gap: 330, wig: 150, turns: 2, items: [{ at: 130, k: 'coins', hug: 'wall', n: 7 }, { at: 500, k: 'gate' }] },
+    { t: 121, k: 'coins', n: 8 }
   ]
 ];
 

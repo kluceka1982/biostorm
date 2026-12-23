@@ -1158,17 +1158,22 @@ WAVES[9] = [
 // Sektor 10 · Echogrotte (ab v0.4.42): Kristallschlucht mit Klangschranke (Wände werfen Schüsse zurück), Kristallsäulen
 // als Inseln (Banden mitten im Feld), Spaltwand aus Kristall, an der beide Spuren über Bande schießen
 BAU[9] = [
-  { t: 9, k: 'pinch', len: 780, gap: 340, wig: 110, turns: 1, items: [{ at: 420, k: 'gate' }] },
+  { t: 9, k: 'pinch', len: 780, gap: 340, wig: 110, turns: 1, items: [{ at: 130, k: 'coins', hug: 'wall', n: 7 }, { at: 420, k: 'gate' }] },
+  { t: 26, k: 'coins', n: 8 },
   { t: 34, k: 'isles', len: 0, n: 5 },
+  { t: 53, k: 'coins', n: 8 },
   { t: 62, k: 'gate' },
+  { t: 68, k: 'coins', n: 7 },
   {
     t: 100,
     k: 'spine',
     len: 840,
     hw: 54,
     items: [
+      { at: 90, k: 'coins', hug: 'spine', n: 7 },
       { at: 420, k: 'gate', lane: 0 },
       { at: 420, k: 'gate', lane: 1 }
     ]
-  }
+  },
+  { t: 121, k: 'coins', n: 8 }
 ];

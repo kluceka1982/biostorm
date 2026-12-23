@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.42';
+const VERSION = '0.6.44';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.42';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.44',
+    date: '2026-12-23',
+    title: 'Der Puls der Sektoren',
+    notes: [
+      'Jeder Ort eurer Route hat jetzt seinen eigenen Puls: In der Tiefe reißt euch die Strömung mit, neben dem Panzerzug rast ihr durch Kerberos, und im Befallenen Kern pumpt die Station euch Stoß um Stoß voran.',
+      'Dann wieder Stille. Zwischen den Wracks treibt ihr fast lautlos dahin, am Rand der Singularität dehnt sich die Zeit, und kurz vor so manchem Wächter hält der ganze Sektor den Atem an.',
+      'Überall locken jetzt Credit-Ketten, die schönsten dort, wo die Wände am nächsten sind.'
+    ]
+  },
   {
     v: '0.6.42',
     date: '2026-12-23',

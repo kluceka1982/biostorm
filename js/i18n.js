@@ -1515,6 +1515,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.44 (Tempo und Credit-Ketten in allen Sektoren)
+  'Der Puls der Sektoren': 'The Pulse of the Sectors',
+  'Jeder Ort eurer Route hat jetzt seinen eigenen Puls: In der Tiefe reißt euch die Strömung mit, neben dem Panzerzug rast ihr durch Kerberos, und im Befallenen Kern pumpt die Station euch Stoß um Stoß voran.':
+    'Every place on your route now has its own pulse: in the deep the current sweeps you along, beside the Armored Train you race through Kerberos, and in the Infested Core the station pumps you onward, surge after surge.',
+  'Dann wieder Stille. Zwischen den Wracks treibt ihr fast lautlos dahin, am Rand der Singularität dehnt sich die Zeit, und kurz vor so manchem Wächter hält der ganze Sektor den Atem an.':
+    'Then silence again. Among the wrecks you drift almost without a sound, at the edge of the Singularity time stretches, and just before many a guardian the whole sector holds its breath.',
+  'Überall locken jetzt Credit-Ketten, die schönsten dort, wo die Wände am nächsten sind.':
+    'Chains of credits now beckon everywhere, the finest where the walls are closest.',
   // Changelog 0.6.42 (Fluggefühl)
   'Schneller als der Tod': 'Faster than Death',
   'Eure Schiffe beherrschen jetzt die Ausweichrolle: ein kurzer Stoß zur Seite, einmal um die eigene Achse, und der Kugelhagel greift ins Leere. Danach braucht das Triebwerk einen Atemzug.':

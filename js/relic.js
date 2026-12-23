@@ -1257,19 +1257,22 @@ WAVES[10] = [
  * Schranken, enger Gang zum Schluss. Die Rundtore (SEAL.times 24, 58, 100) liegen in den Lücken dazwischen.
  */
 BAU[10] = [
-  { t: 6, k: 'slalom', len: 760, step: 300, depth: 0.44 },
+  { t: 6, k: 'slalom', len: 760, step: 300, depth: 0.44, items: [{ at: 40, k: 'coins', hug: 'wall', n: 5 }, { at: 340, k: 'coins', hug: 'wall', n: 5 }] },
   {
     t: 36,
     k: 'spine',
     len: 820,
     hw: 56,
     items: [
+      { at: 90, k: 'coins', hug: 'spine', n: 7 },
       { at: 400, k: 'gate', lane: 0 },
       { at: 400, k: 'gate', lane: 1 }
     ]
   },
+  { t: 63, k: 'coins', n: 8 },
   { t: 68, k: 'gate' },
-  { t: 110, k: 'pinch', len: 800, gap: 330, wig: 120, turns: 1.5, items: [{ at: 500, k: 'gate' }] }
+  { t: 110, k: 'pinch', len: 800, gap: 330, wig: 120, turns: 1.5, items: [{ at: 130, k: 'coins', hug: 'wall', n: 7 }, { at: 500, k: 'gate' }] },
+  { t: 126, k: 'coins', n: 8 }
 ];
 
 /* Zweites Koop-Manöver der Gruft und das Rätsel der Tore (js/coopfly.js: flyFeat, Abzeichen sidebyside/flyall) */
