@@ -1520,12 +1520,22 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
-  // Changelog 0.6.45 (Power-up-Kapseln)
+  // Changelog 0.6.47 (Power-up-Kapseln)
   'Beute mit Wahl': 'Salvage of Your Choice',
   'Was aus den Trümmern treibt, erkennt ihr jetzt auf einen Blick: große, leuchtende Kapseln mit klarem Zeichen und Namen.':
     'You can now tell at a glance what drifts out of the wreckage: large, glowing capsules with a clear symbol and name.',
   'Und sie warten nicht still. Kanone, Schild, Schnellfeuer, Bombe: Solange niemand zugreift, schaltet die Kapsel weiter, und ihr Lichtkranz verrät, was als Nächstes kommt. Greift sofort zu oder wartet auf das, was ihr braucht, solange der Schwarm euch lässt.':
     'And they do not wait quietly. Cannon, shield, rapid fire, bomb: as long as nobody grabs it, the capsule keeps switching, and its ring of light reveals what comes next. Take it at once or wait for what you need, for as long as the swarm lets you.',
+  // Changelog 0.6.46 (längere Kettenreaktionen)
+  'Lauffeuer im Schwarm': 'Wildfire in the Swarm',
+  'Zerreißt es jetzt einen Großen, läuft die Glut weiter: von ihm zum Nächsten und von dort zum Übernächsten. Wartet, bis der Schwarm dicht steht, dann genügt ein einziger guter Schuss.':
+    'When a big one tears apart, the embers now run on: from it to the next, and from there to the one after. Wait until the swarm is packed tight, and a single good shot is all it takes.',
+  // Changelog 0.6.45 (Schildbogen, größere Seitenleisten)
+  'Schild im Blick': 'Shield in Sight',
+  'Unter eurem Heck glimmt jetzt ein Lichtbogen: der Rest eures Schilds, immer dort, wo ihr ohnehin hinseht. Mit jedem Treffer erlischt ein Stück davon, und wenn er rot pulsiert, trennt euch nur noch wenig vom Vakuum.':
+    'An arc of light now glows beneath your stern: what is left of your shield, right where your eyes already are. Every hit puts out a piece of it, and once it pulses red, little stands between you and the vacuum.',
+  'Auch die Bordinstrumente links und rechts wachsen auf großen Bildschirmen mit. Kein Blinzeln mehr, während der Schwarm näher kommt.':
+    'The instruments to your left and right now grow with large screens as well. No more squinting while the swarm closes in.',
   // Changelog 0.6.44 (Tempo und Credit-Ketten in allen Sektoren)
   'Der Puls der Sektoren': 'The Pulse of the Sectors',
   'Jeder Ort eurer Route hat jetzt seinen eigenen Puls: In der Tiefe reißt euch die Strömung mit, neben dem Panzerzug rast ihr durch Kerberos, und im Befallenen Kern pumpt die Station euch Stoß um Stoß voran.':

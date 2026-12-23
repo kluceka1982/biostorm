@@ -938,6 +938,7 @@ function drawWorld() {
   drawPlayerShots();
   drawWeaponFx();
   G.players.forEach(drawPlayer);
+  G.players.forEach(fbDrawShieldArc); // Schildanzeige über Schiff und Triebwerkslicht, immer sichtbar (js/feedback.js)
   drawBonusWorld(true); // Minispiel: Objekte, die gerade auf der Spielebene ankommen
   if (G.bfx) drawBombWave(G.bfx);
   // Partikel vorne: Funken, Glut, Tropfen, Feuerbälle mit Lichtblitz und Druckwelle (js/particles.js)

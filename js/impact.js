@@ -203,7 +203,7 @@ function impKill(e, by, mat) {
     dir = by && by.x != null ? Math.atan2(e.y - by.y, e.x - by.x) : -Math.PI / 2;
   pfxNet('kill', e.x, e.y, tier, dir, mat || '');
   if (tier == 3) impSfx('killElite', 'boomBig', e.x);
-  if (tier >= 2) impChainFrom(e, by);
+  if (tier >= 2 || ENEMY[e.k].hp >= IMP_CHAIN.ignite[LV[secIdx()].layer]) impChainFrom(e, by, 0);
   impWaveKill(e, by);
 }
 
@@ -240,11 +240,28 @@ function impKillFx(x, y, tier, dir, mat) {
 /* ---------- 4. Kettenreaktion ---------- */
 
 /**
- * range: Reichweite über den Leib des großen Gegners hinaus (Logikpixel), hp: Grundenergie, die ein Kettentreffer
- * nimmt (wird wie die Energie der Gegner mit Sektor und Stufe skaliert), v: Tempo der Druckwelle (px/s),
- * lag: Verzögerung des ersten Treffers, max: höchstens so viele Mitgerissene je Abschuss.
+ * ignite: ab dieser Grundenergie zündet ein Abschuss die Kette (dazu alle großen und Elite-Gegner), je Ebene der
+ * Sternenkarte; auf den ersten beiden früher, weil dort weniger große Gegner unterwegs sind.
+ * wide: Faktor auf alle Reichweiten je Ebene; im Brutnest fliegen die Gegner weit auseinander. hp: Grundenergie,
+ * die ein Kettentreffer nimmt (wird wie die Energie der Gegner mit Sektor und Stufe skaliert), v: Tempo der
+ * Druckwelle (px/s), lag: Verzögerung des ersten Treffers.
+ * hops: ein Eintrag je Sprung. Der erste geht vom großen Gegner aus, jeder weitere vom zuletzt Mitgerissenen;
+ * range: Reichweite über den Leib hinaus (Logikpixel), max: höchstens so viele Mitgerissene je Sprung.
+ * total: so viele reißt eine Kette insgesamt höchstens mit, damit dichte Schwärme nicht von allein verschwinden.
  */
-const IMP_CHAIN = { range: 130, hp: 4, v: 700, lag: 0.07, max: 4 };
+const IMP_CHAIN = {
+  ignite: [4, 4, 5, 5],
+  wide: [1.5, 1, 1, 1],
+  hp: 4,
+  v: 700,
+  lag: 0.07,
+  total: 7,
+  hops: [
+    { range: 190, max: 4 },
+    { range: 110, max: 2 },
+    { range: 90, max: 1 }
+  ]
+};
 /**
  * Kleine Gegner, die mitgerissen werden. Bewusst eine Liste: Gepanzerte, Trugbilder, Nervenknoten, Gasblasen und
  * Teile von Mini-Bossen bleiben außen vor, weil bei ihnen die Taktik des Sektors zählt.
@@ -254,19 +271,27 @@ const IMP_FRY = new Set([
   'mseg', 'salv', 'dmine', 'boarder', 'orbiter', 'flutter', 'rdrone', 'pjellyS', 'scomet'
 ]);
 
-/** Großer Gegner e zerplatzt: merkt die nächsten kleinen Gegner in Reichweite für die Druckwelle vor. */
-function impChainFrom(e, by) {
+/**
+ * Gegner e zerplatzt: merkt die nächsten kleinen Gegner in Reichweite des Sprungs hop für die Druckwelle vor.
+ * run zählt alle Mitgerissenen derselben Kette und wandert von Sprung zu Sprung mit.
+ */
+function impChainFrom(e, by, hop, run = { n: 0 }) {
+  const reach = IMP_CHAIN.hops[hop];
+  if (!reach) return;
+  const range = reach.range * IMP_CHAIN.wide[LV[secIdx()].layer];
   // Im Bosskampf und beim Mini-Boss bleibt es beim gezielten Schießen
   if (G.boss || miniAlive()) return;
   const near = [];
   for (const o of G.en) {
     if (o == e || o.dead || o.hid || o.mini || o.elite || o.shielded || o.tut || !IMP_FRY.has(o.k)) continue;
     const d = Math.hypot(o.x - e.x, o.y - e.y) - e.r;
-    if (d < IMP_CHAIN.range && !IMP.chain.some(c => c.e == o)) near.push({ d, o });
+    if (d < range && !IMP.chain.some(c => c.e == o)) near.push({ d, o });
   }
   near.sort((a, b) => a.d - b.d);
-  for (const { d, o } of near.slice(0, IMP_CHAIN.max))
-    IMP.chain.push({ t: IMP_CHAIN.lag + Math.max(0, d) / IMP_CHAIN.v, e: o, by, x: e.x, y: e.y });
+  for (const { d, o } of near.slice(0, Math.min(reach.max, IMP_CHAIN.total - run.n))) {
+    run.n++;
+    IMP.chain.push({ t: IMP_CHAIN.lag + Math.max(0, d) / IMP_CHAIN.v, e: o, by, x: e.x, y: e.y, hop, run });
+  }
 }
 
 /** Je Spielschritt (nur Gastgeber, aus update): fällige Kettentreffer ausführen. */
@@ -276,14 +301,17 @@ function impUpdate(dt) {
   for (const c of IMP.chain) if ((c.t -= dt) <= 0) due.push(c);
   if (!due.length) return;
   IMP.chain = IMP.chain.filter(c => c.t > 0);
-  for (const { e, by, x, y } of due) {
+  for (const { e, by, x, y, hop, run } of due) {
     // Inzwischen anders gefallen, verschwunden oder aus einem früheren Sektor
     if (e.dead || !G.en.includes(e)) continue;
     e.hp -= IMP_CHAIN.hp * bal().hp * diffK('waveHp');
     e.flash = 0.1;
     pfxNet('chain', x, y, e.x, e.y);
     impSfx('chain', '', e.x);
-    if (e.hp <= 0) killE(e, by);
+    if (e.hp > 0) continue;
+    killE(e, by);
+    // Wer mitgerissen wird, reißt selbst weiter
+    impChainFrom(e, by, hop + 1, run);
   }
 }
 

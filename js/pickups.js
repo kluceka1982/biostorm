@@ -1,4 +1,4 @@
-/* Biostorm · Power-up-Kapseln: Symbole, Farben, Wechsel der Art, Zeichnen und Beschriftung (ab v0.6.45)
+/* Biostorm · Power-up-Kapseln: Symbole, Farben, Wechsel der Art, Zeichnen und Beschriftung (ab v0.6.47)
  *
  * Phil, 2026-12-23: Die Kapseln waren zu undeutlich. Jetzt zeigt jede Kapsel groß, was sie bringt
  * (Farbe + Symbol + Name darunter), und schaltet reihum weiter, solange sie niemand einsammelt.
@@ -108,9 +108,11 @@ const PICKUP_ICON = {
     Math.hypot(x + 0.8, y - 1.4) < 4.3 ||
     Math.hypot(x - 2.4, y + 2.4) < 1.5 ||
     (Math.abs(x - y * -0.9 - 0.4) < 0.9 && y < -2 && y > -5.6),
-  // Plasma: Mündung unten, daraus ein Fächer aus drei Strahlen nach oben
+  // Plasma: Fächer aus drei Kugeln, deren dünne Bahnen unten zusammenlaufen
   W0: (x, y) =>
-    Math.hypot(x, y - 5) < 2 || (y > -6 && y < 1.6 && [-0.62, 0, 0.62].some(s => Math.abs(x - s * (5 - y)) < 1.1) && Math.abs(x) < 6.8),
+    [[-4.6, -1.8], [0, -4.2], [4.6, -1.8]].some(
+      ([kx, ky]) => Math.hypot(x - kx, y - ky) < 2 || (y > ky && y < 6 && Math.abs(x - (kx * (6 - y)) / (6 - ky)) < 0.6)
+    ),
   // Lanze: langer Speer mit breiter Spitze
   W1: (x, y) => (Math.abs(x) < 1.1 && y > -3 && y < 7) || (y > -7 && y < -0.5 && Math.abs(x) < (y + 7) * 0.62),
   // Schwarmnadeln: fünf versetzte kurze Nadeln

@@ -430,7 +430,8 @@ function sideFit() {
     for (const el of [SIDE.L, SIDE.R])
       for (let k = 1; k <= SIDE_TIGHT_MAX; k++) el.classList.toggle('tight' + k, k <= SIDE.tight);
   };
-  const cut = () => [SIDE.L, SIDE.R].some(el => el.scrollHeight > el.clientHeight + 1);
+  // 2 Pixel Spielraum: Vergrößerte Karten (--ss) runden auf krumme Höhen
+  const cut = () => [SIDE.L, SIDE.R].some(el => el.scrollHeight > el.clientHeight + 2);
   while (SIDE.tight < SIDE_TIGHT_MAX && cut()) {
     SIDE.tight++;
     apply();
