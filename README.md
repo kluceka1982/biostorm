@@ -50,6 +50,9 @@ The version is shown in the main menu (`VERSION` in `js/core.js`). Every release
 - Credit chains in every sector, about the same value per sector everywhere (150 to 200 credits if you catch them all)
 - The scroll speed always drops to normal when a barrier is near or on screen, so no ship gets pinned at high speed
 
+### 0.6.43
+- All four weapon sounds (plasma, lance, needles, charge shot) are darker and about 3 dB quieter; the weapons stay distinguishable
+
 ### 0.6.42
 - New fourth button: dodge roll (P1 `Q`, P2 `/` or numpad 1, gamepad LT/L2, rear mouse side button, own touch button). Short boost in the flight direction with a barrel roll and afterimages, invulnerable for 0.34 s, ready again after 1.6 s; not available in bonus stages. New flight school station
 - Option "Inertia" (Off/Light/Strong): ships ease in and glide out. Online every pilot's own setting counts

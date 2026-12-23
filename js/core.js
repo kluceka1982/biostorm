@@ -20,6 +20,14 @@ const CHANGELOG = [
     ]
   },
   {
+    v: '0.6.43',
+    date: '2026-12-23',
+    title: 'Gedämpftes Feuer',
+    notes: [
+      'Eure Bordwaffen grollen jetzt dunkler und leiser. Auch im längsten Dauerfeuer bleibt Platz für das, was da draußen nach euch schreit.'
+    ]
+  },
+  {
     v: '0.6.42',
     date: '2026-12-23',
     title: 'Schneller als der Tod',

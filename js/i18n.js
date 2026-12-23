@@ -1523,6 +1523,10 @@ const I18N = {
     'Then silence again. Among the wrecks you drift almost without a sound, at the edge of the Singularity time stretches, and just before many a guardian the whole sector holds its breath.',
   'Überall locken jetzt Credit-Ketten, die schönsten dort, wo die Wände am nächsten sind.':
     'Chains of credits now beckon everywhere, the finest where the walls are closest.',
+  // Changelog 0.6.43 (Schussklänge)
+  'Gedämpftes Feuer': 'Muffled Fire',
+  'Eure Bordwaffen grollen jetzt dunkler und leiser. Auch im längsten Dauerfeuer bleibt Platz für das, was da draußen nach euch schreit.':
+    'Your guns now growl darker and quieter. Even in the longest barrage there is room to hear what is out there screaming for you.',
   // Changelog 0.6.42 (Fluggefühl)
   'Schneller als der Tod': 'Faster than Death',
   'Eure Schiffe beherrschen jetzt die Ausweichrolle: ein kurzer Stoß zur Seite, einmal um die eigene Achse, und der Kugelhagel greift ins Leere. Danach braucht das Triebwerk einen Atemzug.':

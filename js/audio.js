@@ -1609,31 +1609,37 @@ function sfx(k, big, local, x) {
  */
 const SFX = {
   /* --- Spieler --- */
-  // Die drei Hauptwaffen (js/weapons.js) sind am Klang zu unterscheiden. Sie laufen im Dauerfeuer, darum alle kurz.
+  // Die drei Hauptwaffen (js/weapons.js) sind am Klang zu unterscheiden. Sie laufen im Dauerfeuer, darum alle kurz,
+  // leise und dunkel (Phil, 2026-12-23): Ein Tiefpass je Schuss nimmt die hellen Obertöne weg, die auf Dauer nerven.
   shot: (t, o) => {
     // Plasma: runder, weicher "Pju" mit etwas Bauch
-    tone(1000, t, 0.06, 'square', 0.03, o, 420);
-    tone(420, t, 0.07, 'sine', 0.07, o, 150, 0.003);
+    const dark = makeFilter('lowpass', 1800, 0.5, o);
+    tone(740, t, 0.065, 'square', 0.03, dark, 300);
+    tone(330, t, 0.075, 'sine', 0.08, dark, 130, 0.003);
   },
   shotLance: (t, o) => {
-    // Lanze: harter, heller Riss mit Zischen und einem fallenden, sirrenden Schweif
-    noise(t, 0.022, 0.09, 'highpass', 4500, o);
-    tone(2600, t, 0.13, 'sawtooth', 0.03, o, 480, 0.002);
-    tone(2640, t, 0.13, 'sawtooth', 0.02, o, 500, 0.002);
-    tone(180, t, 0.06, 'sine', 0.09, o, 80, 0.002);
+    // Lanze: gedämpfter Riss mit einem fallenden, surrenden Schweif
+    const dark = makeFilter('lowpass', 2300, 0.5, o);
+    noise(t, 0.022, 0.07, 'bandpass', 2000, dark);
+    tone(1500, t, 0.13, 'sawtooth', 0.03, dark, 300, 0.002);
+    tone(1525, t, 0.13, 'sawtooth', 0.02, dark, 312, 0.002);
+    tone(160, t, 0.07, 'sine', 0.09, dark, 75, 0.002);
   },
   shotNeedle: (t, o) => {
-    // Schwarmnadeln: trockenes, insektenhaftes Schnippen aus zwei winzigen Klicks
-    tone(2300, t, 0.022, 'triangle', 0.09, o, 3400, 0.002);
-    tone(2900, t + 0.02, 0.022, 'triangle', 0.06, o, 1900, 0.002);
-    noise(t, 0.015, 0.06, 'bandpass', 5200, o);
+    // Schwarmnadeln: trockenes, insektenhaftes Schnippen aus zwei winzigen, dumpfen Klicks
+    const dark = makeFilter('lowpass', 2400, 0.5, o);
+    tone(1250, t, 0.024, 'triangle', 0.09, dark, 1800, 0.002);
+    tone(1550, t + 0.02, 0.024, 'triangle', 0.06, dark, 1000, 0.002);
+    noise(t, 0.015, 0.05, 'bandpass', 2200, dark);
   },
   shotCharge: (t, o, rev) => {
     // Ladeschuss: satter Abschuss mit tiefem Rückstoß, darüber ein breiter, wegziehender Strahl
-    noise(t, 0.04, 0.35, 'highpass', 2200, o);
-    tone(170, t, 0.32, 'sine', 0.5, o, 42, 0.003);
-    chorus(520, t, 0.3, 'sawtooth', 0.07, o, 0.004);
-    tone(1500, t, 0.35, 'square', 0.04, rev, 240);
+    const dark = makeFilter('lowpass', 1900, 0.5, o),
+      darkRev = makeFilter('lowpass', 1600, 0.5, rev);
+    noise(t, 0.05, 0.3, 'bandpass', 1300, dark);
+    tone(160, t, 0.32, 'sine', 0.5, dark, 42, 0.003);
+    chorus(400, t, 0.3, 'sawtooth', 0.07, dark, 0.004);
+    tone(1000, t, 0.35, 'square', 0.04, darkRev, 180);
   },
   homing: (t, o) => sweep(t, 0.18, 0.25, 900, 2600, o),
   hurt: (t, o) => {
@@ -2175,7 +2181,7 @@ const SFX = {
  * Ab v0.6.41 abgeglichen nach dem, was in ganzen Bot-Läufen (solo und zu zweit) wirklich zu hören ist. Gemessen wird
  * das lauteste 200-ms-Stück der fertigen WAV, nach dem Gehör gewichtet (K-Filter wie bei Lautheit in LUFS).
  * Ziele, je seltener und wichtiger, desto lauter:
- *   Dauerfeuer und Abpraller (shot…, clink)  etwa -24 bis -26 dB   mehrmals pro Sekunde, nur Untergrund
+ *   Dauerfeuer und Abpraller (shot…, clink)  etwa -24 bis -29 dB   mehrmals pro Sekunde, nur Untergrund
  *   Treffer, Gegnerschuss (hit, eshot)       etwa -21 bis -23 dB
  *   Münzen, Menü, kleine Rückmeldung         etwa -18 bis -22 dB
  *   Abschuss (boom)                          etwa -15 dB           hebt sich klar vom Dauerfeuer ab
@@ -2183,10 +2189,10 @@ const SFX = {
  * Häufige Effekte neu gemessen einordnen, wenn sie dazukommen; kurze brauchen dafür mehr dB als lange.
  */
 const SFX_TRIM = {
-  shot: 15.4,
-  shotLance: 14.8,
-  shotNeedle: 14.1,
-  shotCharge: 1.2,
+  shot: 10.3,
+  shotLance: 11.0,
+  shotNeedle: 10.2,
+  shotCharge: -2.5,
   // Abschüsse und Wellenende (ab v0.6.41)
   killElite: 1.0,
   chain: 8.5,
