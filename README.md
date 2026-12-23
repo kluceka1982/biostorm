@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.46
+- Chain reactions happen about three to six times as often: more enemy types set them off, and enemies caught in a chain pass it on for up to three hops (at most seven per chain). Mini-bosses and bosses are still excluded.
+
 ### 0.6.45
 - Shield display at the ship: an arc of ten segments below the stern in the pilot's color, flashing white on hits and pulsing red at 30 shield or less (`fbDrawShieldArc` in `js/feedback.js`)
 - The side panels scale with the playfield on high resolutions (`sideScale` in `js/core.js`, `--ss` in `css/style.css`); the help line and the fullscreen button grow as well

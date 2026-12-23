@@ -1515,6 +1515,10 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.46 (längere Kettenreaktionen)
+  'Lauffeuer im Schwarm': 'Wildfire in the Swarm',
+  'Zerreißt es jetzt einen Großen, läuft die Glut weiter: von ihm zum Nächsten und von dort zum Übernächsten. Wartet, bis der Schwarm dicht steht, dann genügt ein einziger guter Schuss.':
+    'When a big one tears apart, the embers now run on: from it to the next, and from there to the one after. Wait until the swarm is packed tight, and a single good shot is all it takes.',
   // Changelog 0.6.45 (Schildbogen, größere Seitenleisten)
   'Schild im Blick': 'Shield in Sight',
   'Unter eurem Heck glimmt jetzt ein Lichtbogen: der Rest eures Schilds, immer dort, wo ihr ohnehin hinseht. Mit jedem Treffer erlischt ein Stück davon, und wenn er rot pulsiert, trennt euch nur noch wenig vom Vakuum.':
