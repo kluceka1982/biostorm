@@ -16,12 +16,15 @@ h1{margin:0;font:16px/1 "Press Start 2P",monospace;color:#c6ff5e;letter-spacing:
 .bar .sp{flex:1}
 button{font:600 14px "Chakra Petch",sans-serif;color:var(--ink);background:#111821;border:1px solid #2a3646;border-radius:6px;min-height:34px;padding:0 12px;cursor:pointer}
 button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
-.stage{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0}
+.stage{display:flex;align-items:center;justify-content:center;gap:calc(12px*var(--ss,1));width:100%;height:100%;min-height:0}
 /* Seitenleisten: je Pilot eine Karte (Punkte, Schild, Leben, Bomben, Waffe, Ladung, Modul-Kacheln, Zustände),
    dazu Sektor und Kasse. Gut lesbar: Chakra Petch für Zahlen und Namen, Pixelschrift nur für Überschriften,
-   Pixel-Icons aus js/ui.js (sideIcon). Höhe = Spielfeld (setzt updSide). */
-.side{flex:0 0 clamp(158px,13vw,210px);display:flex;flex-direction:column;gap:10px;font:600 13px/1.25 "Chakra Petch",system-ui,sans-serif;color:var(--ink);visibility:hidden;overflow:hidden}
+   Pixel-Icons aus js/ui.js (sideIcon). Höhe = Spielfeld (setzt updSide).
+   --ss (ab 1, setzt fit() in js/core.js) vergrößert die Leisten in hohen Auflösungen mit dem Spielfeld:
+   Die Leiste selbst wird breiter, ihre Karten skalieren samt Schrift und Icons über zoom. */
+.side{flex:0 0 calc(clamp(158px,13vw,210px)*var(--ss,1));display:flex;flex-direction:column;gap:calc(10px*var(--ss,1));font:600 13px/1.25 "Chakra Petch",system-ui,sans-serif;color:var(--ink);visibility:hidden;overflow:hidden}
 .side.on{visibility:visible}
+.side .card{zoom:var(--ss,1)}
 .side .card{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;background:linear-gradient(180deg,#0c121acc,#070a10cc);border:1px solid #1b2430;border-top:2px solid var(--pc);box-shadow:inset 0 0 24px #00000080}
 .side .info{margin-top:auto}
 .side .head{display:flex;flex-direction:column;gap:2px}
@@ -66,7 +69,7 @@ button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(-
 .side .chip b{margin-left:auto}
 /* Kleine Fenster: sideFit (js/ui.js) schaltet diese Stufen nacheinander zu, bis alles in die Spielfeldhöhe passt.
    1 = engere Abstände, 2 = Punkte und Modul-Kacheln flacher, 3 = Schwierigkeitsstufe und Balken der Aufträge weg */
-.side.tight1{gap:6px}
+.side.tight1{gap:calc(6px*var(--ss,1))}
 .side.tight1 .card{gap:6px;padding:7px 10px 8px}
 .side.tight1 .sec{gap:4px;padding-top:5px}
 .side.tight2 .card{gap:4px;padding:5px 10px 6px}
@@ -86,8 +89,9 @@ button:hover{border-color:var(--p1)}button:focus-visible{outline:2px solid var(-
 /* Fußzeile: Tastenhilfe mittig, Vollbild-Knopf unten rechts (Phil, v0.4.19).
    Die Versionsanzeige liegt im Spielfeld-Canvas, der Knopf darunter außerhalb: keine Überdeckung. */
 .foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;width:100%}
-.foot #fs{justify-self:end}
-.help{margin:0;font-size:13px;color:var(--mut);text-align:center;white-space:normal}
+/* Schrift und Knopf wachsen ab etwa 1080 Pixel Fensterhöhe mit */
+.foot #fs{justify-self:end;font-size:clamp(14px,1.3vh,26px);min-height:max(34px,2.4em)}
+.help{margin:0;font-size:clamp(13px,1.2vh,24px);color:var(--mut);text-align:center;white-space:normal}
 .help b{color:var(--ink);font-weight:600}.help .a{color:var(--p1)}.help .b{color:var(--p2)}
 .stage:fullscreen{background:#000}
 

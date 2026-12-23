@@ -1515,6 +1515,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.45 (Schildbogen, größere Seitenleisten)
+  'Schild im Blick': 'Shield in Sight',
+  'Unter eurem Heck glimmt jetzt ein Lichtbogen: der Rest eures Schilds, immer dort, wo ihr ohnehin hinseht. Mit jedem Treffer erlischt ein Stück davon, und wenn er rot pulsiert, trennt euch nur noch wenig vom Vakuum.':
+    'An arc of light now glows beneath your stern: what is left of your shield, right where your eyes already are. Every hit puts out a piece of it, and once it pulses red, little stands between you and the vacuum.',
+  'Auch die Bordinstrumente links und rechts wachsen auf großen Bildschirmen mit. Kein Blinzeln mehr, während der Schwarm näher kommt.':
+    'The instruments to your left and right now grow with large screens as well. No more squinting while the swarm closes in.',
   // Changelog 0.6.44 (Tempo und Credit-Ketten in allen Sektoren)
   'Der Puls der Sektoren': 'The Pulse of the Sectors',
   'Jeder Ort eurer Route hat jetzt seinen eigenen Puls: In der Tiefe reißt euch die Strömung mit, neben dem Panzerzug rast ihr durch Kerberos, und im Befallenen Kern pumpt die Station euch Stoß um Stoß voran.':

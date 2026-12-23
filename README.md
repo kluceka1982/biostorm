@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.45
+- Shield display at the ship: an arc of ten segments below the stern in the pilot's color, flashing white on hits and pulsing red at 30 shield or less (`fbDrawShieldArc` in `js/feedback.js`)
+- The side panels scale with the playfield on high resolutions (`sideScale` in `js/core.js`, `--ss` in `css/style.css`); the help line and the fullscreen button grow as well
+
 ### 0.6.44
 - All twelve sectors now have their own scroll speed curve (`FLIGHT_PACE` in `js/flight.js`): the current in the Abyss, a race beside the Armored Train, three pumping surges in the Infested Core, stretched time at the Singularity, a stuttering image in the Mirage Bastion and more
 - Credit chains in every sector, about the same value per sector everywhere (150 to 200 credits if you catch them all)

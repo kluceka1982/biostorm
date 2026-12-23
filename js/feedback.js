@@ -13,7 +13,7 @@
    erste Gamepad zu Pilot 1. Online lenkt das erste Gamepad das eigene Schiff, also rumpelt es nur bei
    Ereignissen dieses Schiffs. Der rote Bildrand erscheint online nur für das eigene Schiff.
 
-   Haken: fbTick in frame() (js/main.js), fbShipFlash/fbDrawShield in drawPlayer (js/render.js),
+   Haken: fbTick in frame() (js/main.js), fbShipFlash/fbDrawShield in drawPlayer, fbDrawShieldArc in drawWorld (js/render.js),
    fbDrawVignette in drawPlay und fbCardClass in sidePilot (js/ui.js), Option "Rumble" in OPTION_ITEMS
    (js/main.js), Flacker-Stil .card.hit in css/style.css. Globale Namen beginnen mit fb/FB_. */
 
@@ -328,6 +328,41 @@ function fbDrawShield(p) {
   gxRing(x, y, r, r * 0.92, p.c, (0.35 + 0.4 * hit) * fade * pulse);
   gxRing(x, y, r - 1.5, (r - 1.5) * 0.92, '#ffffff', (0.12 + 0.5 * hit) * fade);
   if (GX.modern) gxGlow(x, y, r + 4, p.c, 0.18 * fade * pulse);
+}
+
+/**
+ * Schildanzeige am Schiff (ab v0.6.45, Phil): Lichtbogen aus zehn Segmenten unter dem Heck, kein Rahmen.
+ * r = Radius in Spielpixeln, from/to = Winkel des Bogens (0 = rechts, PI/2 = unten), fill = links voll nach rechts,
+ * gap = Lücke zwischen den Segmenten (Anteil eines Segments), w = Strichstärke.
+ */
+const FB_ARC = { n: 10, r: 16.5, from: Math.PI * 0.86, to: Math.PI * 0.14, gap: 0.24, w: 1.5 };
+/**
+ * Zeichnet den Schildbogen von Pilot p: volle Segmente in Pilotenfarbe, das angebrochene schwächer, verlorene
+ * dunkel. Nach einem Treffer blitzt der Rest weiß auf, unter FB_LOW ist er rot und pulsiert. Der dunkle Grund
+ * hält ihn auf hellem Boden lesbar. In Bonus-Etappen fehlt er, dort kosten Treffer keinen Schild.
+ */
+function fbDrawShieldArc(p) {
+  if (!alive(p) || inBonus()) return;
+  const x = lx(p.x),
+    y = lx(p.y),
+    A = FB_ARC,
+    step = (A.to - A.from) / A.n,
+    left = clamp(p.energy / 100, 0, 1) * A.n, // gefüllte Segmente, mit Bruchteil
+    low = p.energy <= FB_LOW,
+    col = fbShipFlash(p.i) ? '#ffffff' : low ? '#ff4b4b' : p.c,
+    a = low ? 0.75 + 0.25 * Math.sin(tt * (p.energy <= FB_CRIT ? 16 : 10)) : 0.85;
+  /** Strich von Segment j, w breit. */
+  const seg = (j, w, c, al) => {
+    const a0 = A.from + step * (j + A.gap / 2),
+      a1 = A.from + step * (j + 1 - A.gap / 2);
+    gxLine(x + Math.cos(a0) * A.r, y + Math.sin(a0) * A.r, x + Math.cos(a1) * A.r, y + Math.sin(a1) * A.r, w, c, al);
+  };
+  for (let j = 0; j < A.n; j++) {
+    const k = clamp(left - j, 0, 1); // Füllung dieses Segments
+    seg(j, A.w + 1, '#04060a', 0.6);
+    seg(j, A.w, '#56647a', 0.45);
+    if (k > 0) seg(j, A.w, col, a * (0.35 + 0.65 * k));
+  }
 }
 
 /**

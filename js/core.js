@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.44';
+const VERSION = '0.6.45';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.44';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.45',
+    date: '2026-12-23',
+    title: 'Schild im Blick',
+    notes: [
+      'Unter eurem Heck glimmt jetzt ein Lichtbogen: der Rest eures Schilds, immer dort, wo ihr ohnehin hinseht. Mit jedem Treffer erlischt ein Stück davon, und wenn er rot pulsiert, trennt euch nur noch wenig vom Vakuum.',
+      'Auch die Bordinstrumente links und rechts wachsen auf großen Bildschirmen mit. Kein Blinzeln mehr, während der Schwarm näher kommt.'
+    ]
+  },
   {
     v: '0.6.44',
     date: '2026-12-23',
@@ -1482,12 +1491,31 @@ let DPR = 1;
 /** Bildschirm-Element und Overlay-Canvas für Text und HUD. */
 const scr = document.getElementById('scr'),
   stage = document.getElementById('stage');
+/**
+ * Maße der Seitenleisten bei Faktor 1: Breite, Abstand zum Spielfeld und die Spielfeldhöhe, bei der alle Karten
+ * (auch zu zweit, online und mit Zuständen) locker hineinpassen. Kleineres `fieldH` = größere Schrift, dafür
+ * bleibt auf 16:9-Bildschirmen weniger Breite für das Spielfeld.
+ */
+const SIDE_FIT = { w: 210, gap: 12, fieldH: 800 };
+/**
+ * Vergrößerung der Seitenleisten für eine Bühne von sw x sh Pixeln: Sie wachsen im selben Verhältnis wie das
+ * Spielfeld, damit sie in jeder Auflösung gleich gut lesbar sind. Nie unter 1 (kleine Fenster regelt das CSS).
+ * Gesucht ist Faktor k mit Spielfeldhöhe = k * fieldH, einmal durch die Höhe und einmal durch die Breite begrenzt.
+ */
+function sideScale(sw, sh) {
+  const byHeight = sh / SIDE_FIT.fieldH,
+    // Breite der Bühne = Spielfeld (Höhe * W / H) + zwei Leisten samt Abstand, alles mal k
+    byWidth = sw / ((SIDE_FIT.fieldH * W) / H + 2 * (SIDE_FIT.w + SIDE_FIT.gap));
+  return Math.max(1, Math.min(byHeight, byWidth));
+}
 /** Passt die Canvas-Größe an das Fenster an (stufenlos, so groß wie Platz ist). */
 const fit = () => {
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  // Breite der Seitenleisten abziehen
+  // Zuerst die Seitenleisten skalieren (--ss in css/style.css), dann ihre Breite abziehen
   const side = document.getElementById('sideL'),
-    aw = stage.clientWidth - 2 * ((side ? side.offsetWidth : 0) + 12),
+    ss = sideScale(stage.clientWidth, stage.clientHeight);
+  stage.style.setProperty('--ss', ss.toFixed(3));
+  const aw = stage.clientWidth - 2 * ((side ? side.offsetWidth : 0) + SIDE_FIT.gap * ss),
     ah = stage.clientHeight;
   // Stufenlos skalieren (Phil, v0.4.20): früher rastete das Spielfeld ab 2x auf halbe Stufen ein und ließ
   // dadurch je nach Fenster viel schwarzen Rand; die Pixel bleiben durch image-rendering: pixelated scharf genug
