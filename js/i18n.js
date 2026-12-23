@@ -1515,6 +1515,10 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.43 (Schussklänge)
+  'Gedämpftes Feuer': 'Muffled Fire',
+  'Eure Bordwaffen grollen jetzt dunkler und leiser. Auch im längsten Dauerfeuer bleibt Platz für das, was da draußen nach euch schreit.':
+    'Your guns now growl darker and quieter. Even in the longest barrage there is room to hear what is out there screaming for you.',
   // Changelog 0.6.42 (Fluggefühl)
   'Schneller als der Tod': 'Faster than Death',
   'Eure Schiffe beherrschen jetzt die Ausweichrolle: ein kurzer Stoß zur Seite, einmal um die eigene Achse, und der Kugelhagel greift ins Leere. Danach braucht das Triebwerk einen Atemzug.':

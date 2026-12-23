@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.42';
+const VERSION = '0.6.43';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,14 @@ const VERSION = '0.6.42';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.43',
+    date: '2026-12-23',
+    title: 'Gedämpftes Feuer',
+    notes: [
+      'Eure Bordwaffen grollen jetzt dunkler und leiser. Auch im längsten Dauerfeuer bleibt Platz für das, was da draußen nach euch schreit.'
+    ]
+  },
   {
     v: '0.6.42',
     date: '2026-12-23',
