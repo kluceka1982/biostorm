@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.48
+- The shield arc at the ship is twice as thick, slightly wider, has a bright core and a dark outline, and glows with modern graphics (`FB_ARC` in `js/feedback.js`)
+
 ### 0.6.47
 - Power-up capsules are twice as large, with a clear symbol, a color and a name underneath (`js/pickups.js`)
 - Capsules cycle through cannon, shield, rapid fire and bomb until someone collects them; the ring of light fills with the color of the next one. The content is locked as soon as a ship pulls the capsule in

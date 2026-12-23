@@ -1520,6 +1520,10 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.48 (kräftigerer Schildbogen)
+  'Schild unter Volllast': 'Shield at Full Burn',
+  'Der Lichtbogen unter eurem Heck brennt jetzt breit und hell. Selbst im dichtesten Kugelhagel genügt ein Blick, und ihr wisst, wie viel euer Schild noch schluckt.':
+    'The arc of light beneath your stern now burns wide and bright. Even in the thickest hail of bullets, one glance tells you how much your shield can still swallow.',
   // Changelog 0.6.47 (Power-up-Kapseln)
   'Beute mit Wahl': 'Salvage of Your Choice',
   'Was aus den Trümmern treibt, erkennt ihr jetzt auf einen Blick: große, leuchtende Kapseln mit klarem Zeichen und Namen.':
