@@ -483,6 +483,7 @@ function update(dt) {
       k.x += Math.cos(a) * s * dt;
       k.y += Math.sin(a) * s * dt;
     } else {
+      pickupCycle(k, dt); // Art wechselt, solange niemand die Kapsel anzieht (js/pickups.js)
       k.y += k.vy * dt;
       k.x += k.vx * dt;
       k.vx *= 0.98;

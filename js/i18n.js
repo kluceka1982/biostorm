@@ -596,6 +596,11 @@ const I18N = {
   'Rechts': 'Right',
   'Feuer': 'Fire',
   'Bombe': 'Bomb',
+  // Namen unter den Power-up-Kapseln (js/pickups.js)
+  'KANONE': 'CANNON',
+  'SCHILD': 'SHIELD',
+  'SCHNELLFEUER': 'RAPID FIRE',
+  'BOMBE': 'BOMB',
   'Pad Feuer': 'Pad fire',
   'Pad Bombe': 'Pad bomb',
   // Resonanz (js/reso.js, ab v0.4.47)
@@ -1515,6 +1520,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.45 (Power-up-Kapseln)
+  'Beute mit Wahl': 'Salvage of Your Choice',
+  'Was aus den Trümmern treibt, erkennt ihr jetzt auf einen Blick: große, leuchtende Kapseln mit klarem Zeichen und Namen.':
+    'You can now tell at a glance what drifts out of the wreckage: large, glowing capsules with a clear symbol and name.',
+  'Und sie warten nicht still. Kanone, Schild, Schnellfeuer, Bombe: Solange niemand zugreift, schaltet die Kapsel weiter, und ihr Lichtkranz verrät, was als Nächstes kommt. Greift sofort zu oder wartet auf das, was ihr braucht, solange der Schwarm euch lässt.':
+    'And they do not wait quietly. Cannon, shield, rapid fire, bomb: as long as nobody grabs it, the capsule keeps switching, and its ring of light reveals what comes next. Take it at once or wait for what you need, for as long as the swarm lets you.',
   // Changelog 0.6.44 (Tempo und Credit-Ketten in allen Sektoren)
   'Der Puls der Sektoren': 'The Pulse of the Sectors',
   'Jeder Ort eurer Route hat jetzt seinen eigenen Puls: In der Tiefe reißt euch die Strömung mit, neben dem Panzerzug rast ihr durch Kerberos, und im Befallenen Kern pumpt die Station euch Stoß um Stoß voran.':

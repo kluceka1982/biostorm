@@ -304,14 +304,8 @@ function reflect(p) {
   }
 }
 
-/* ---------- Waffenkapsel (W1) ---------- */
+/* ---------- Waffenkapsel (W1), Wechsel und Aussehen in js/pickups.js ---------- */
 
-/** Sekunden je Farbe der Waffenkapsel: wer sie einsammelt, bekommt die gerade angezeigte Waffe. */
-const WPN_CYCLE = 1.2;
-/** Index der Waffe, die Kapsel k gerade anzeigt (0 Plasma, 1 Lanze, 2 Nadeln). */
-const wpnCycle = k => Math.floor((k.t || 0) / WPN_CYCLE) % WPN_ORDER.length;
-/** Sprite- und Farbschlüssel eines Pickups (Waffenkapsel je nach Farbe W0, W1, W2). */
-const capKey = k => (k.k == 'W' ? 'W' + wpnCycle(k) : k.k);
 /** Pilot p sammelt eine Waffenkapsel: wechselt zur angezeigten Waffe, dieselbe Waffe gibt 50 Credits. */
 function pickWeapon(p, k) {
   const id = WPN_ORDER[wpnCycle(k)];

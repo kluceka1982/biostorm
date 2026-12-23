@@ -919,21 +919,7 @@ function drawWorld() {
       spr(s, k.x, k.y, { sh: 4 });
       gxGlow(lx(k.x), lx(k.y), 7, '#ffd25e', 0.25);
       if (k.v >= 10 && ((tt * 6) | 0) % 2) gxRect(lx(k.x), lx(k.y) - 3, 1, 1, '#fff');
-    } else {
-      // Upgrade-Kapsel deutlich sichtbar: pulsierender Lichthof, kreisende Lichtpunkte in der Typfarbe
-      const col = PICK_COL[capKey(k)] || '#fff', // Waffenkapsel wechselt die Farbe (js/weapons.js)
-        bob = Math.sin(k.t * 6) * 2,
-        x = lx(k.x),
-        y = lx(k.y + bob),
-        pulse = 0.5 + 0.5 * Math.sin(k.t * 8);
-      gxGlow(x, y, 14 + pulse * 6, col, 0.45 + pulse * 0.3);
-      gxCircle(x, y, 8, col, 0.12 + pulse * 0.1);
-      for (let j = 0; j < 6; j++) {
-        const a = k.t * 3 + (j / 6) * TAU;
-        gxRect(snap(x + Math.cos(a) * 9), snap(y + Math.sin(a) * 9), 1, 1, j % 2 ? '#ffffff' : col);
-      }
-      spr(SP['cap' + capKey(k)], k.x, k.y + bob, { sh: 5 });
-    }
+    } else drawPickup(k); // Power-up-Kapsel mit Symbol und Uhr (js/pickups.js)
   }
   G.en.forEach(drawEnemy);
   bossShowMiniGhosts(); // zerbrechende Mini-Bosse (js/bossshow.js)

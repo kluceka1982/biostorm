@@ -80,6 +80,7 @@ const LOAD_TXT = {
 
 /** Spieltipps, die während des Ladens wechseln (deutsch, englisch). */
 const LOAD_TIPS = [
+  ['Kapseln wechseln ihren Inhalt. Der Lichtkranz zeigt die Farbe, die als Nächstes kommt.', 'Capsules keep switching. The ring of light shows the color that comes next.'],
   ['Zündet ihr beide die Resonanz fast gleichzeitig, wird das Band zwischen euch zur Klinge.', 'Trigger Resonance almost together and the bond between you becomes a blade.'],
   ['Bosse fallen nur mit Taktik. Achtet auf das, was leuchtet, blinkt und sich öffnet.', 'Bosses only fall to tactics. Watch what glows, flashes and opens up.'],
   ['Während der Ausweichrolle seid ihr unverwundbar. Danach muss sie nachladen.', 'You are invulnerable during a dodge roll. Then it has to recharge.'],

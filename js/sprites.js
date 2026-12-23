@@ -247,28 +247,6 @@ function deepComb(cu, cv, gw = 1e6, gh = 1e6) {
   return { id: (((col % gw) + gw) % gw) * 131 + (((row % gh) + gh) % gh) * 17, d, wall: d > 0.4 };
 }
 
-/** Kleine Pixel-Symbole (z. B. auf Pickups). */
-/** Leuchtfarbe der Pickup-Kapseln: Power, Schild (Energie), Schnellfeuer, Pulsbombe. */
-/** Waffenkapsel W0/W1/W2 = Plasma, Lanze, Schwarmnadeln in deren Farben (js/weapons.js). */
-const PICK_COL = {
-  P: '#ff3b6b',
-  E: '#38e8ff',
-  R: '#ffd25e',
-  B: '#cdb8ff',
-  W0: WPN.plasma.c,
-  W1: WPN.lance.c,
-  W2: WPN.needle.c
-};
-const GLYPH = {
-  P: ['111', '101', '111', '100', '100'],
-  E: ['111', '100', '110', '100', '111'],
-  R: ['110', '101', '110', '101', '101'],
-  B: ['110', '101', '110', '101', '110'], // Pulsbombe
-  W0: ['101', '101', '010', '010', '010'], // Plasma: Fächer
-  W1: ['010', '111', '010', '010', '010'], // Lanze: Speer
-  W2: ['101', '010', '101', '010', '101'] // Schwarmnadeln: Streuung
-};
-
 /** Alle Sprites, nach Name. Werden von buildSprites() erzeugt und von assets.js durch Dateien ersetzt. */
 const SP = {};
 /** Spielerschiff i mit Neigung tilt (-1..1). Neigung hebt eine Seite an, nur innerhalb der Form. */
@@ -1180,15 +1158,7 @@ function buildSprites() {
       Math.abs(u / sc) + Math.abs(v) < 1 ? Pt(3 - Math.abs(v) * 2, RAMP.hazard, { t: 1 }) : null
     )
   );
-  for (const g in GLYPH) {
-    const col = PICK_COL[g];
-    SP['cap' + g] = mkSpr(11, 11, (u, v, x, y) => {
-      const gx = x - 4,
-        gy = y - 3;
-      if (gx >= 0 && gx < 3 && gy >= 0 && gy < 5 && GLYPH[g][gy][gx] == '1') return { h: 4, c: col };
-      return Pt(box(u, v, 0.95, 0.95, 4), RAMP.steel);
-    });
-  }
+  buildPickupSprites(); // Power-up-Kapseln (js/pickups.js)
   SP.merchant = mkSpr(40, 44, (u, v) => {
     for (const [ex, ey] of [
       [-0.2, -0.22],

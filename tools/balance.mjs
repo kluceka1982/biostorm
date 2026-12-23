@@ -21,6 +21,7 @@
 //           BAL_NORESO=1 lässt den Bot die Resonanz (js/reso.js) nie zünden,
 //           BAL_NOROLL=1 lässt den Bot die Ausweichrolle nie nutzen, BAL_DRIFT=0|1|2 stellt die Trägheit (Aus/Leicht/Stark),
 //           BAL_NOPACE=1 schaltet das wechselnde Scroll-Tempo der Sektoren ab (alles js/flight.js),
+//           BAL_NOPICK=1 lässt den Bot jede Kapsel sofort nehmen, statt auf die passende Art zu warten (js/pickups.js),
 //           BAL_LOG=1 schreibt die Spielkonsole mit.
 //
 // So funktioniert es: requestAnimationFrame wird vor dem Laden abgeschaltet, damit frame() nie läuft.
@@ -151,14 +152,23 @@ function playInBrowser(cfg) {
   }
   // Credits und Kanonen-Kapseln beim Einsammeln mitzählen
   const collectOrig = collect;
+  const caps = {}; // eingesammelte Kapseln des Laufs je Art (js/pickups.js), dazu X = gezündete Pulsbomben
   window.collect = (p, k) => {
     if (cur && k.k == 'P') cur.powerCaps++;
     if (cur && k.k == 'c') cur.pickupCr += k.v;
+    if (k.k != 'c') caps[k.k] = (caps[k.k] || 0) + 1;
     collectOrig(p, k);
   };
 
   /* --- Ziel und Gefahr --- */
   const prevPos = new Map(); // Gegnerpositionen im letzten Bild, um ihr Tempo zu schätzen
+
+  /** Welche Art Kapsel braucht Pilot p gerade am meisten? Schild bei Schaden, dann Kanone, Bombe, Schnellfeuer. */
+  function pickWish(p) {
+    if (p.energy < 50) return 'E';
+    if (p.power < diffK('pickMax')) return 'P';
+    return p.bombs < BOMB_MAX ? 'B' : 'R';
+  }
 
   /** Wohin will Pilot p? Unter die nächste Schwachstelle des Bosses, sonst unter den nächsten Gegner. */
   function goal(p) {
@@ -208,6 +218,11 @@ function playInBrowser(cfg) {
     if (pk) {
       tx = pk.x;
       ty = Math.max(pk.y, 200);
+      // Kapseln wechseln ihre Art (js/pickups.js): daneben warten, bis die gewünschte erscheint, kurz vor dem Rand zugreifen
+      if (!cfg.nopick && pk.k != 'W' && !pk.own && pk.y < H - 120 && pk.k != pickWish(p)) {
+        tx += pk.x > W / 2 ? -100 : 100;
+        ty = Math.min(H - 60, pk.y + 60);
+      }
     }
     if (G.n == 2) tx += p.i ? 40 : -40; // zu zweit leicht versetzt
     return [tx, ty];
@@ -481,6 +496,7 @@ function playInBrowser(cfg) {
       o.pv = G.eb.some(b => Math.hypot(b.x + b.vx * 0.12 - p.x, b.y + b.vy * 0.12 - p.y) < HIT_CORE + 8);
     if (c.bomb) {
       o.pb = true;
+      caps.X = (caps.X || 0) + 1;
       c.bomb = false;
     }
     // Rettungskapsel des Partners einsammeln (nicht im Bosskampf)
@@ -592,7 +608,7 @@ function playInBrowser(cfg) {
   }
   const taskAll = Object.fromEntries(taskIds.map(id => [id, taskDef(id).n + ' (' + taskDef(id).cash + ' Cr)']));
   const taskCash = G.tasks.filter(t => t.done).reduce((a, t) => a + taskDef(t.id).cash, 0);
-  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll, taskEnd: shadow, flight };
+  return { result, total, sectors, shop: shopLog, taskDone, taskCash, taskAll, taskEnd: shadow, flight, caps };
 }
 
 /* ---------- Läufe starten und auswerten ---------- */
@@ -617,7 +633,7 @@ for (const n of crews) {
     await page.goto(url.pathToFileURL(path.join(root, 'index.html')).href);
     await page.waitForFunction(() => typeof LOAD != 'undefined' && LOAD.done, null, { timeout: 120000 }); // Ladebildschirm abwarten (js/loader.js)
     await page.waitForTimeout(300);
-    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, hard: args.includes('--hard'), nocoop: !!process.env.BAL_NOCOOP, sectors: +opt('sectors', 0), noreso: !!process.env.BAL_NORESO, noroll: !!process.env.BAL_NOROLL, nopace: !!process.env.BAL_NOPACE, drift: +(process.env.BAL_DRIFT ?? 1) }));
+    results.push(await page.evaluate(playInBrowser, { n, skill, mode, level, loadout, route, hard: args.includes('--hard'), nocoop: !!process.env.BAL_NOCOOP, sectors: +opt('sectors', 0), noreso: !!process.env.BAL_NORESO, noroll: !!process.env.BAL_NOROLL, nopace: !!process.env.BAL_NOPACE, nopick: !!process.env.BAL_NOPICK, drift: +(process.env.BAL_DRIFT ?? 1) }));
     await page.close();
   }
 
@@ -638,6 +654,12 @@ for (const n of crews) {
     '  Fluggefühl je Lauf: ' +
       [['Rollen', 'roll'], ['Streifschüsse', 'graze'], ['volle Credit-Ketten', 'coinRow']]
         .map(([label, key]) => label + ' Ø ' + avg(results.map(r => r.flight[key])).toFixed(1))
+        .join(', ')
+  );
+  console.log(
+    '  Kapseln je Lauf: ' +
+      [['Kanone', 'P'], ['Schild', 'E'], ['Schnellfeuer', 'R'], ['Bombe', 'B'], ['Waffe', 'W'], ['gezündete Pulsbomben', 'X']]
+        .map(([label, key]) => label + ' Ø ' + avg(results.map(r => r.caps[key] || 0)).toFixed(1))
         .join(', ')
   );
   // Zeilen je Sektor (nach Name, weil die Läufe über die Sternenkarte verschiedene Wege nehmen können)

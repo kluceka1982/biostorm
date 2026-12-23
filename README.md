@@ -45,6 +45,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.45
+- Power-up capsules are twice as large, with a clear symbol, a color and a name underneath (`js/pickups.js`)
+- Capsules cycle through cannon, shield, rapid fire and bomb until someone collects them; the ring of light fills with the color of the next one. The content is locked as soon as a ship pulls the capsule in
+- The weapon capsule cycles a little slower (1.6 s per weapon) and has its own shape; a cannon level lost by a downed pilot never changes
+- Balance bot waits for the capsule it needs (`BAL_NOPICK=1` turns that off) and reports collected capsules by type
+
 ### 0.6.44
 - All twelve sectors now have their own scroll speed curve (`FLIGHT_PACE` in `js/flight.js`): the current in the Abyss, a race beside the Armored Train, three pumping surges in the Infested Core, stretched time at the Singularity, a stuttering image in the Mirage Bastion and more
 - Credit chains in every sector, about the same value per sector everywhere (150 to 200 credits if you catch them all)

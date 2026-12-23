@@ -530,6 +530,7 @@ function drawBossBar(b) {
 /** Overlay während des Spiels: HUD, Warnung, Sektor-Titel, schwebende Texte. */
 function drawPlay() {
   drawWorld();
+  drawPickupLabels(); // Namen unter den Power-up-Kapseln (js/pickups.js)
   fbDrawVignette(); // roter Rand nach Treffern (js/feedback.js)
   for (const f of G.ft) {
     ctx.globalAlpha = Math.min(1, f.t * 2);
