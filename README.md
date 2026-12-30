@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.49
+- Giant set pieces drift by deep below the ships, one per sector, between second 14 and 40 of the wave clock: beating ribcage (Brood Nest), whale (The Abyss), rotating docking ring (Kerberos), an eye that opens and follows the ships (Infested Core), a beast frozen in the glacier (Comet Tail), a battle cruiser breaking in two (Graveyard Fleet), a colossal sword under four forge hammers (The Forge), a planet torn to shards (The Maelstrom), a six-winged skeleton burning to ash (Solar Corona), a crawler with countless legs (Echo Grotto), an opening sarcophagus (Precursor Crypt) and a mask that is only a hologram (Mirage Bastion).
+- Purely visual: no damage, no collision, dimmed so enemies and bullets stay readable (`VISTA_DIM`). State is derived from `G.wt`, so nothing is synced online. Drawing in `js/vista.js`, artwork in `js/vistaart.js`, files in `assets/vistas/`, preloaded per sector.
+
 ### 0.6.48
 - The shield arc at the ship is twice as thick, slightly wider, has a bright core and a dark outline, and glows with modern graphics (`FB_ARC` in `js/feedback.js`)
 

@@ -1520,6 +1520,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.49 (große Kulissen)
+  'Giganten in der Tiefe': 'Giants in the Deep',
+  'Unter euch regt sich Riesiges. In jedem Sektor zieht jetzt etwas vorbei, gegen das eure Schiffe nur Staubkörner sind: ein schlagendes Herz im Brustkorb, ein Wal ohne Ende, ein Planet, der in Scherben geht.':
+    'Something vast stirs beneath you. In every sector, things now drift by that make your ships look like specks of dust: a heart beating inside its ribcage, a whale without end, a planet breaking into shards.',
+  'Es greift euch nicht an. Aber manches davon sieht euch nach.':
+    'It does not attack you. But some of it watches you go.',
   // Changelog 0.6.48 (kräftigerer Schildbogen)
   'Schild unter Volllast': 'Shield at Full Burn',
   'Der Lichtbogen unter eurem Heck brennt jetzt breit und hell. Selbst im dichtesten Kugelhagel genügt ein Blick, und ihr wisst, wie viel euer Schild noch schluckt.':

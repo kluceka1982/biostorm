@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.48';
+const VERSION = '0.6.49';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.48';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.49',
+    date: '2026-12-30',
+    title: 'Giganten in der Tiefe',
+    notes: [
+      'Unter euch regt sich Riesiges. In jedem Sektor zieht jetzt etwas vorbei, gegen das eure Schiffe nur Staubkörner sind: ein schlagendes Herz im Brustkorb, ein Wal ohne Ende, ein Planet, der in Scherben geht.',
+      'Es greift euch nicht an. Aber manches davon sieht euch nach.'
+    ]
+  },
   {
     v: '0.6.48',
     date: '2026-12-23',

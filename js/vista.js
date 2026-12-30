@@ -1,32 +1,51 @@
 /* Biostorm · Große Kulissen: Riesiges zieht tief unter den Schiffen vorbei (Polier-Konzept G7).
 
    Reine Optik: Kulissen liegen zwischen dem Mode-7-Boden und den Wänden, machen keinen Schaden und nehmen keine
-   Schüsse an. Damit sie nie wie ein Gegner wirken, sind sie dunkel getönt, bewegen sich langsam und liegen im Dunst.
+   Schüsse an. Damit Gegner und Kugeln klar davor stehen, sind sie dunkel getönt (VISTA_DIM), bewegen sich langsam
+   und liegen im Dunst.
 
    Der Zustand steckt ganz in der Wellenuhr (G.wt): Gastgeber und Gast sehen dasselbe Bild, ohne dass etwas
-   übertragen wird. Beim Mini-Boss steht die Uhr, deshalb liegen die Auftritte (VISTA_PLAN) davor oder danach.
+   übertragen wird. Beim Mini-Boss steht die Uhr, deshalb liegen die Auftritte (VISTA_PLAN) davor.
 
-   Aufbau: VISTA_PLAN nennt je Sektor (Index in LV) die Auftritte, VISTA_KINDS zeichnet sie. Die Bilder entstehen
-   erst beim ersten Auftritt bzw. über vistaPrepare(k).
+   Aufbau: VISTA_PLAN nennt je Sektor (Index in LV) die Auftritte, VISTA_KINDS zeichnet sie. Die Grafiken stehen in
+   js/vistaart.js (Dateien in assets/vistas/). Ein neuer Sektor bekommt eine Zeile in VISTA_PLAN, eine
+   Zeichenfunktion und seine Grafiken in VISTA_MAKE und assets/manifest.js.
 
-   Haken: drawBG → drawVista (js/render.js). Globale Namen beginnen mit vista / VISTA. */
+   Haken: drawBG → drawVista (js/render.js), Vorladen über vistaPrepare (js/loader.js).
+   Globale Namen beginnen mit vista / VISTA. */
 
-/** Auftritte je Sektor: t Beginn und dur Dauer in Sekunden auf der Wellenuhr, k Art, x Mitte in Spielpixeln. */
+/**
+ * Auftritte je Sektor: t Beginn und dur Dauer in Sekunden auf der Wellenuhr, k Art, x Mitte in Spielpixeln,
+ * art = benutzte Grafiken (zum Vorladen).
+ */
 const VISTA_PLAN = {
-  0: [{ t: 22, dur: 17, k: 'ribs', x: 240 }],
-  1: [{ t: 16, dur: 16, k: 'whale', x: 240 }],
-  5: [{ t: 17, dur: 19, k: 'wreck', x: 240 }],
-  7: [{ t: 14, dur: 20, k: 'planet', x: 240 }]
+  0: [{ t: 22, dur: 17, k: 'ribs', x: 240, art: ['ribs', 'heart'] }],
+  1: [{ t: 16, dur: 16, k: 'whale', x: 240, art: ['whale'] }],
+  2: [{ t: 15, dur: 21, k: 'dock', x: 240, art: ['dock'] }],
+  3: [{ t: 20, dur: 18, k: 'eye', x: 240, art: ['eyeSocket', 'eyeLid0', 'eyeLid1', 'eyeBall', 'eyeIris'] }],
+  4: [{ t: 23, dur: 16, k: 'beast', x: 240, art: ['beast'] }],
+  5: [{ t: 17, dur: 19, k: 'wreck', x: 240, art: ['wreck0', 'wreck1'] }],
+  6: [{ t: 17, dur: 19, k: 'sword', x: 240, art: ['sword', 'hammer'] }],
+  7: [{ t: 14, dur: 20, k: 'planet', x: 240, art: ['planet'] }],
+  8: [{ t: 16, dur: 19, k: 'seraph', x: 240, art: ['seraph', 'halo'] }],
+  9: [{ t: 20, dur: 18, k: 'crawler', x: 240, art: ['crawlSeg', 'crawlHead', 'crawlLeg'] }],
+  10: [{ t: 15, dur: 20, k: 'tomb', x: 240, art: ['tomb', 'tombLid'] }],
+  11: [{ t: 14, dur: 17, k: 'mask', x: 240, art: ['mask0', 'mask1'] }]
 };
 
-/** Fertige Bilder der Kulissen (Schlüssel → Sprite aus mkSpr bzw. Liste). */
-const VISTA_ART = {};
-
-/** Bild key holen; beim ersten Mal erzeugt make() es. */
-const vistaArt = (key, make) => VISTA_ART[key] || (VISTA_ART[key] = make());
+/** Wie stark die Kulissen zurücktreten: tint dunkelt die Bilder ab (0 … 1), glow schwächt ihre Lichter. */
+const VISTA_DIM = { tint: 0.4, glow: 0.5 };
+/** Tönung c, abgedunkelt nach VISTA_DIM. */
+const vistaTint = c => shade(c, -VISTA_DIM.tint);
+/** Licht einer Kulisse, abgeschwächt nach VISTA_DIM (sonst wie gxGlow). */
+const vistaGlow = (x, y, r, c, a) => gxGlow(x, y, r, c, a * VISTA_DIM.glow);
 
 /** Weiches Ein- und Ausblenden über den Fortschritt p (0 … 1). */
 const vistaFade = p => terSmooth(p / 0.12) * terSmooth((1 - p) / 0.12);
+
+/** Aufgaben zum Vorladen der Kulissen von Sektor k: Jede liefert Bildquellen für die Grafikkarte (js/loader.js). */
+const vistaPrepare = k =>
+  (VISTA_PLAN[k] || []).flatMap(v => v.art.map(key => () => [vistaArt(key)].flat().flatMap(s => [s.img, s.sh])));
 
 /** Laufende Kulisse zeichnen (aus drawBG, über dem Boden, unter Dunst und Wänden). */
 function drawVista() {
@@ -38,237 +57,17 @@ function drawVista() {
 }
 
 /**
- * Zeichnet Sprite s in waagerechten Streifen, jeder um off(j) Spielpixel seitlich versetzt: So schlängelt sich ein
- * Leib, ohne dass es viele Einzelbilder braucht. x = Mitte, y = Oberkante.
+ * Zeichnet Sprite s in waagerechten Streifen, jeder um off(j) Spielpixel seitlich versetzt (null = Streifen fehlt):
+ * So schlängelt sich ein Leib, ohne dass es viele Einzelbilder braucht. x = Mitte, y = Oberkante.
  */
 function vistaWave(s, x, y, off, o = {}) {
   const step = 3;
   for (let j = 0; j < s.h; j += step) {
-    const yy = y + j;
-    if (yy < -step || yy > LH) continue;
-    gxImg(s.img, snap(x - s.w / 2 + off(j)), snap(yy), { ...o, frame: [0, j, s.w, Math.min(step, s.h - j)] });
+    const yy = y + j,
+      dx = off(j);
+    if (dx == null || yy < -step || yy > LH) continue;
+    gxImg(s.img, snap(x - s.w / 2 + dx), snap(yy), { ...o, frame: [0, j, s.w, Math.min(step, s.h - j)] });
   }
-}
-
-/* ---------- Brutnest: ein Brustkorb, groß wie eine Kathedrale, darin schlägt ein Herz ---------- */
-
-/** Brustkorb von oben: Wirbelsäule in der Mitte, neun Rippenpaare, dazwischen gespannte Haut. */
-function vistaRibsArt() {
-  const pairs = 9,
-    spine = v => 0.025 * Math.sin(v * 5);
-  return mkSpr(400, 420, (u, v) => {
-    const cx = spine(v),
-      du = Math.abs(u - cx),
-      side = u < cx ? 0 : 1;
-    // Wirbel: Knubbel mit Dornfortsatz nach unten
-    const w = (v + 1) * 11,
-      wf = (w % 1) - 0.5,
-      vert = Math.max(ell(du, wf, 0, 0, 0.062, 0.46, 13), ell(du, wf, 0.05, -0.1, 0.05, 0.22, 9));
-    if (vert && Math.abs(v) < 0.95) return Pt(vert * (0.8 + 0.3 * vnoise(u * 60, v * 60)), RAMP.bone, { t: -1 });
-    // Rippen: Bögen, die nach außen unten schwingen; zur Mitte des Korbs am längsten
-    let best = 0;
-    for (let i = 0; i < pairs; i++) {
-      const v0 = -0.86 + (i / (pairs - 1)) * 1.5,
-        len = 0.5 + 0.42 * Math.sin(((i + 1) / (pairs + 1)) * Math.PI),
-        broken = hash(i, side + 7) > 0.8 ? 0.62 : 1; // manche Rippe ist abgebrochen
-      const k = du / len;
-      if (k > broken || k < 0.02) continue;
-      const mid = v0 - 0.05 * Math.sin(k * Math.PI) + 0.3 * k * k * k,
-        half = 0.03 * (1 - 0.55 * k) + 0.004 * vnoise(k * 30 + i, side),
-        q = 1 - ((v - mid) / half) ** 2;
-      if (q > 0) best = Math.max(best, Math.sqrt(q) * 9 * (1 - 0.4 * k));
-    }
-    if (best) return Pt(best, RAMP.bone, { t: vnoise(u * 26, v * 26) > 0.66 ? -2 : -1 });
-    // Haut zwischen den Rippen: löchrig, von Adern durchzogen
-    const env = du / (0.86 * Math.sin(clamp((v + 1.02) / 1.95, 0, 1) * Math.PI) ** 0.6 + 0.001),
-      skin = vnoise(u * 7 + 3, v * 9);
-    if (env < 0.92 && skin > 0.46) {
-      const vein = Math.abs(vnoise(u * 11 + 9, v * 11) - 0.5) < 0.035;
-      return Pt(2 + skin * 3, vein ? RAMP.red : RAMP.flesh, { t: vein ? -1 : -2 });
-    }
-    return null;
-  });
-}
-
-/** Herz im Brustkorb: Muskel mit Kranzadern und Gefäßstümpfen. */
-function vistaHeartArt() {
-  return mkSpr(120, 140, (u, v) => {
-    const body = Math.max(ell(u, v, -0.18, -0.05, 0.6, 0.62, 26), ell(u, v, 0.26, -0.1, 0.56, 0.55, 24), ell(u, v, 0.05, 0.3, 0.46, 0.62, 24)),
-      tube = Math.max(
-        (sprLimb(u, v, [[-0.2, -0.4], [-0.3, -0.75], [-0.62, -0.95]], 0.17, 15, 0.8) || { h: 0 }).h,
-        (sprLimb(u, v, [[0.2, -0.4], [0.24, -0.8], [0.6, -0.98]], 0.15, 13, 0.8) || { h: 0 }).h,
-        (sprLimb(u, v, [[0.5, 0], [0.85, 0.1], [0.98, 0.4]], 0.1, 9, 0.7) || { h: 0 }).h
-      );
-    if (!body) return Pt(tube, RAMP.flesh, { t: -1 });
-    const vein = Math.abs(Math.sin(u * 5 + v * 3 + vnoise(u * 5, v * 5) * 5)) < 0.1;
-    return Pt(body + (vein ? 2 : 0), vein ? RAMP.red : RAMP.flesh, { t: vein ? 1 : 0 });
-  });
-}
-
-/* ---------- Tiefenschlund: ein Schlundwal, länger als das Bild, gleitet unter den Schiffen hindurch ---------- */
-
-/** Halbe Breite des Walleibs an v (-1 Maul … 1 Schwanz). */
-function vistaWhaleHalf(v) {
-  const k = (v + 1) / 2;
-  return k < 0.2 ? 0.46 * Math.sqrt(Math.max(0, 1 - (1 - k / 0.2) ** 2)) ** 0.8 : 0.46 * (1 - terSmooth((k - 0.2) / 0.72)) + 0.035;
-}
-/** Leuchtpunkte entlang des Rückens: [u, v, Größe], auch für die Lichter beim Zeichnen. */
-const VISTA_WHALE_DOTS = [];
-for (let i = 0; i < 26; i++) {
-  const v = -0.74 + i * 0.058;
-  for (const s of [-1, 1]) {
-    VISTA_WHALE_DOTS.push([s * vistaWhaleHalf(v) * 0.72, v, i % 4 == 0 ? 1 : 0]);
-    if (i % 2) VISTA_WHALE_DOTS.push([s * vistaWhaleHalf(v) * 0.36, v + 0.02, 0]);
-  }
-}
-/** Wal von oben: breites Maul mit Nadelzähnen, Kiemenfurchen, Brustflossen, Schwanzfluke, Leuchtpunkt-Reihen. */
-function vistaWhaleArt() {
-  return mkSpr(300, 520, (u, v) => {
-    const half = vistaWhaleHalf(v),
-      du = Math.abs(u);
-    for (const [a, b, big] of VISTA_WHALE_DOTS)
-      if (Math.hypot((u - a) * 150, (v - b) * 260) < (big ? 2.6 : 1.3)) return { h: 30, c: big ? '#c8fff4' : '#4fc8b8' };
-    // Maul: offener Spalt vorn, davor Nadelzähne
-    const jaw = -0.9 + 0.75 * du * du;
-    if (du < half * 0.9 && v > jaw - 0.05 && v < jaw + 0.045) {
-      const tooth = Math.abs((((u + 1) * 34) % 1) - 0.5);
-      if (tooth < 0.32 * (1 - (v - jaw + 0.05) / 0.095)) return Pt(12, RAMP.bone, { t: 0 });
-      return Pt(1, RAMP.abyss, { t: -3 });
-    }
-    if (du < half && v < 0.92) {
-      const h = Math.sqrt(1 - (du / half) ** 2) * 46 * (0.4 + half * 1.5),
-        // Kiemenfurchen hinter dem Kopf, Falten auf dem Rücken
-        gill = v > -0.66 && v < -0.36 && du > half * 0.5 && ((v + du * 0.35) * 22) % 1 > 0.72,
-        ridge = du < 0.03 && (v * 30) % 1 > 0.3,
-        scar = Math.abs(vnoise(u * 6 + 4, v * 14) - 0.5) < 0.02;
-      if (gill) return Pt(h - 3, RAMP.abyss, { t: -3 });
-      if (ridge) return Pt(h + 4, RAMP.teal, { t: 0 });
-      return Pt(h * (0.92 + 0.12 * vnoise(u * 18, v * 30)), scar || vnoise(u * 9, v * 26) + 0.5 * vnoise(u * 30, v * 60) > 1.12 ? RAMP.teal : RAMP.abyss, { t: -1 });
-    }
-    // Brustflossen (weit nach hinten geschwungen) und zweites, kleines Paar
-    const fin = (a, b, len, wd) => {
-        const k = (du - a) / len;
-        if (k < 0 || k > 1) return 0;
-        const mid = b + 0.3 * k * k,
-          w = wd * (1 - k) ** 0.7 + 0.004;
-        return Math.abs(v - mid) < w ? (1 - Math.abs(v - mid) / w) * 9 + 3 : 0;
-      },
-      f = Math.max(fin(0.36, -0.42, 0.62, 0.12), fin(0.16, 0.24, 0.32, 0.05));
-    if (f) return Pt(f, ((v - du * 0.5) * 40) % 1 > 0.75 ? RAMP.teal : RAMP.abyss, { t: 0 });
-    // Fluke
-    const kf = du / 0.62,
-      mf = 0.84 + 0.1 * kf * kf;
-    if (kf < 1 && Math.abs(v - mf) < 0.055 * (1 - kf) ** 0.6 + 0.004) return Pt(8 * (1 - kf) + 3, RAMP.teal, { t: -1 });
-    return null;
-  });
-}
-
-/* ---------- Schiffsfriedhof: ein toter Schlachtkreuzer, der im Vorbeiziehen zerbricht ---------- */
-
-/** Fenster des Kreuzers: [u, v], Lichter flackern beim Zeichnen. */
-const VISTA_WINDOWS = [];
-for (let i = 0; i < 90; i++) VISTA_WINDOWS.push([(hash(i, 1) * 2 - 1) * 0.5, hash(i, 2) * 1.8 - 0.9]);
-/** Halbe Breite des Rumpfs an v (-1 Bug … 1 Heck), kantig gestuft. */
-function vistaHullHalf(v) {
-  if (v < -0.62) return 0.12 + ((v + 1) / 0.38) * 0.24;
-  if (v < -0.2) return 0.42;
-  if (v < 0.12) return 0.3;
-  if (v < 0.66) return 0.56;
-  return 0.4;
-}
-/** Bruchkante quer durch den Rumpf (gezackt), v an Stelle u. */
-const vistaCrack = u => -0.03 + 0.09 * (vnoise(u * 7 + 2, 3) - 0.5) * 2 + 0.035 * (hash(Math.floor(u * 28), 5) - 0.5) * 2;
-/** Kreuzer von oben; half 0 = Bugteil, 1 = Heckteil. */
-function vistaWreckArt(half) {
-  return mkSpr(270, 540, (u, v) => {
-    const c = vistaCrack(u);
-    if (half ? v < c : v > c) return null;
-    const du = Math.abs(u),
-      w = vistaHullHalf(v),
-      nearCrack = Math.abs(v - c);
-    // Geschütztürme mit Rohren auf der Mittellinie
-    for (const tv of [-0.5, -0.27, 0.27, 0.48]) {
-      const r = Math.hypot(u * 135, (v - tv) * 270);
-      if (r < 19) return Pt(26 + Math.sqrt(1 - (r / 19) ** 2) * 9, RAMP.hull, { t: r > 15 ? -1 : 1 });
-      if (Math.abs(du - 0.05) < 0.018 && v < tv && v > tv - 0.13) return Pt(28, RAMP.metal, { t: -1 });
-    }
-    // Brücke am Heck
-    if (du < 0.17 && v > 0.62 && v < 0.82) {
-      const top = du < 0.1 && v > 0.66 && v < 0.77;
-      return Pt(top ? 38 : 31, RAMP.hull, { t: (v * 120) % 4 < 1 ? -2 : 1 });
-    }
-    // Triebwerksglocken
-    if (v > 0.86) {
-      for (const e of [-0.27, 0, 0.27]) {
-        const r = Math.abs(u - e) / 0.1;
-        if (r < 1 && v < 0.98) return Pt(16 * Math.sqrt(1 - r * r) + 3, RAMP.scorch, { t: ((v * 60) | 0) % 2 ? -1 : 0 });
-      }
-      if (v > 0.9) return null;
-    }
-    if (du > w) {
-      // Ausleger und abgerissene Masten an den Seiten
-      const boom = (v > 0.3 && v < 0.36) || (v > -0.44 && v < -0.41);
-      return boom && du < 0.86 - 0.1 * hash(Math.floor(v * 40), u > 0 ? 1 : 0) ? Pt(8, RAMP.rust, { t: -1 }) : null;
-    }
-    // Rumpfplatten: Raster mit Fugen, Löchern (Spanten sichtbar) und Rostfahnen
-    const X = Math.floor((u + 1) * 135),
-      Y = Math.floor((v + 1) * 270),
-      px = Math.floor(X / 18),
-      py = Math.floor(Y / 26),
-      seam = X % 18 == 0 || Y % 26 == 0,
-      hole = vnoise(u * 5 + 11, v * 10 + 2) > 0.77 || nearCrack < 0.018 * vnoise(u * 30, 2),
-      edge = (1 - du / w) * w * 135,
-      h = Math.min(22, 8 + edge * 0.9) + (hash(px, py) > 0.6 ? 2 : 0);
-    if (hole) return X % 9 < 2 || Y % 13 < 2 ? Pt(9, RAMP.rust, { t: 0 }) : Pt(2, RAMP.hull, { t: -4 });
-    if (seam) return Pt(h - 1.5, RAMP.hull, { t: -2 });
-    const rust = vnoise(u * 9, v * 5 + 7) + 0.25 * vnoise(u * 40, v * 9);
-    return Pt(h, nearCrack < 0.06 ? RAMP.scorch : rust > 0.82 ? RAMP.rust : RAMP.hull, { t: hash(px * 3, py) > 0.75 ? 1 : 0 });
-  });
-}
-
-/* ---------- Singularität: ein Planet, den das Loch in Scherben reißt ---------- */
-
-/** Größe des Planeten (Spielpixel) und Mittelpunkte seiner Scherben in u, v. */
-const VISTA_PLANET = { size: 280, shards: [] };
-for (let i = 0; i < 13; i++) {
-  const a = i * 2.4,
-    r = 0.24 * Math.sqrt(i);
-  VISTA_PLANET.shards.push([Math.cos(a) * r, Math.sin(a) * r]);
-}
-/** Nächste Scherbe zu (u, v) und Abstand zur Bruchlinie (klein = am Rand der Scherbe). */
-function vistaShardAt(u, v) {
-  const wu = u + 0.09 * (vnoise(u * 6, v * 6) - 0.5) * 2,
-    wv = v + 0.09 * (vnoise(u * 6 + 9, v * 6) - 0.5) * 2;
-  let i0 = 0,
-    d0 = 9,
-    d1 = 9;
-  VISTA_PLANET.shards.forEach(([a, b], i) => {
-    const d = Math.hypot(wu - a, wv - b);
-    if (d < d0) [d1, d0, i0] = [d0, d, i];
-    else if (d < d1) d1 = d;
-  });
-  return [i0, d1 - d0];
-}
-/** Alle Scherben als eigene Bilder: Kruste mit Kratern und Schluchten, Bruchkanten glühen vom Erdinneren. */
-function vistaPlanetArt() {
-  const S = VISTA_PLANET.size,
-    box = 0.44; // halbe Kantenlänge eines Scherbenbilds in u, v
-  return VISTA_PLANET.shards.map(([a, b], i) =>
-    mkSpr(Math.round(S * box), Math.round(S * box), (p, q) => {
-      const u = a + p * box,
-        v = b + q * box,
-        r = Math.hypot(u, v);
-      if (r > 0.97) return null;
-      const [id, d] = vistaShardAt(u, v);
-      if (id != i || d < 0.012) return null;
-      if (d < 0.035) return { h: 20, c: d < 0.022 ? '#ffd890' : '#e8702a' };
-      if (d < 0.06) return Pt(30, RAMP.disk, { t: -1 });
-      const land = vnoise(u * 5 + 20, v * 5) * 0.65 + vnoise(u * 13, v * 13) * 0.35,
-        crater = vnoise(u * 9 + 50, v * 9),
-        h = Math.sqrt(1 - r * r) * 60 + land * 10 - (crater > 0.76 ? 5 : 0);
-      return Pt(h, land > 0.56 ? RAMP.umbra : land > 0.4 ? RAMP.hull : RAMP.storm, { t: crater > 0.76 ? -1 : 0 });
-    })
-  );
 }
 
 /* ---------- Zeichnen ---------- */
@@ -277,8 +76,8 @@ function vistaPlanetArt() {
 const VISTA_KINDS = {
   /** Brustkorb zieht vorbei, Herz schlägt in zwei Stößen, das Licht pulst durch die Rippen. */
   ribs(v, p, t) {
-    const S = vistaArt('ribs', vistaRibsArt),
-      H1 = vistaArt('heart', vistaHeartArt),
+    const S = vistaArt('ribs'),
+      H1 = vistaArt('heart'),
       a = vistaFade(p),
       y = -S.h + (LH + S.h) * p,
       c = (t * 0.9) % 1, // Herzschlag: kurz-kurz-Pause
@@ -286,42 +85,42 @@ const VISTA_KINDS = {
       hx = v.x + 6,
       hy = y + S.h * 0.44,
       k = 1 + 0.09 * beat;
-    gxGlow(hx, hy, 105 + 30 * beat, '#ff3a2a', (0.2 + 0.4 * beat) * a);
-    gxImg(H1.img, snap(hx - (H1.w * k) / 2), snap(hy - (H1.h * k) / 2), { w: H1.w * k, h: H1.h * k, a: a, tint: beat > 0.5 ? '#ffb0a0' : '#c08078' });
+    vistaGlow(hx, hy, 105 + 30 * beat, '#ff3a2a', (0.2 + 0.4 * beat) * a);
+    gxImg(H1.img, snap(hx - (H1.w * k) / 2), snap(hy - (H1.h * k) / 2), { w: H1.w * k, h: H1.h * k, a: a, tint: vistaTint(beat > 0.5 ? '#ffb0a0' : '#c08078') });
     gxImg(S.sh, snap(v.x - S.w / 2 + 5), snap(y + 9), { a: 0.7 * a });
-    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: '#a89a92' });
+    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#a89a92') });
   },
 
   /** Schlundwal überholt die Schiffe von unten, der Leib schlängelt sich, Leuchtpunkte laufen als Welle nach hinten. */
   whale(v, p, t) {
-    const S = vistaArt('whale', vistaWhaleArt),
+    const S = vistaArt('whale'),
       a = vistaFade(p),
       y = LH + 20 - (LH + S.h + 40) * p,
       cx = v.x + 46 * Math.sin(p * 4.2 - 1),
       off = j => (2 + 20 * (j / S.h) ** 1.6) * Math.sin(t * 1.5 - j * 0.013);
     vistaWave({ ...S, img: S.sh }, cx + 8, y + 12, off, { a }); // Schatten auf dem Grund
-    vistaWave(S, cx, y, off, { a, tint: '#b4ccd8' });
+    vistaWave(S, cx, y, off, { a, tint: vistaTint('#b4ccd8') });
     for (const [u, w, big] of VISTA_WHALE_DOTS) {
       const j = ((w + 1) / 2) * S.h,
         run = Math.max(0, Math.sin(t * 2.6 - w * 7)) ** 3;
-      if (big || run > 0.3) gxGlow(cx + (u * S.w) / 2 + off(j), y + j, big ? 11 : 6, '#7fe6d2', (0.12 + 0.5 * run) * a);
+      if (big || run > 0.3) vistaGlow(cx + (u * S.w) / 2 + off(j), y + j, big ? 11 : 6, '#7fe6d2', (0.12 + 0.5 * run) * a);
     }
   },
 
   /** Kreuzer: Bug und Heck treiben auseinander, im Bruch entlädt sich der Reaktor, Fenster flackern und erlöschen. */
   wreck(v, p, t) {
-    const S = [0, 1].map(h => vistaArt('wreck' + h, () => vistaWreckArt(h))),
+    const S = [0, 1].map(h => vistaArt('wreck' + h)),
       a = vistaFade(p),
       y = -S[0].h + (LH + S[0].h) * p,
       part = terSmooth((p - 0.3) / 0.6), // Bruch öffnet sich, sobald er im Bild ist
       cy = y + S[0].h * 0.485;
     const flick = Math.max(0, Math.sin(t * 7) * Math.sin(t * 17.3)) * part;
-    gxGlow(v.x, cy, 60 + 60 * part, '#ff8a3a', (0.12 + 0.35 * part * (0.6 + 0.4 * Math.sin(t * 9))) * a);
+    vistaGlow(v.x, cy, 60 + 60 * part, '#ff8a3a', (0.12 + 0.35 * part * (0.6 + 0.4 * Math.sin(t * 9))) * a);
     S.forEach((s, h) => {
       const dir = h ? 1 : -1;
       gxGroup({ x: v.x + dir * 10 * part, y: cy + dir * 24 * part, px: s.w / 2, py: s.h * 0.485, rot: dir * 0.1 * part + 0.06 });
       gxImg(s.sh, 6, 10, { a: 0.7 * a });
-      gxImg(s.img, 0, 0, { a, tint: '#868c8e' });
+      gxImg(s.img, 0, 0, { a, tint: vistaTint('#868c8e') });
       VISTA_WINDOWS.forEach(([u, w], i) => {
         if (w > -0.03 != !!h || Math.abs(u) > vistaHullHalf(w) - 0.05) return;
         const alive = hash(i, 9) > part * 0.9 && ((t * 5 + hash(i, 3) * 40) | 0) % 9 != 0;
@@ -341,13 +140,13 @@ const VISTA_KINDS = {
           gxLine(x, yy, nx, ny, 1, '#ffe0b0', a, true);
           [x, yy] = [nx, ny];
         }
-        gxGlow(x0, cy, 26, '#ffb060', 0.5 * a);
+        vistaGlow(x0, cy, 26, '#ffb060', 0.5 * a);
       }
   },
 
   /** Planet: Scherben lösen sich, die oberen zuerst, und werden nach oben zum Loch gezogen; Glutfäden folgen. */
   planet(v, p, t) {
-    const S = vistaArt('planet', vistaPlanetArt),
+    const S = vistaArt('planet'),
       R0 = VISTA_PLANET.size / 2,
       a = vistaFade(p),
       cx = v.x,
@@ -355,9 +154,9 @@ const VISTA_KINDS = {
       core = terSmooth((p - 0.32) / 0.55);
     // dunkle Scheibe dahinter: Der Boden mit seinen Glutströmen tritt zurück
     gxCircle(cx, cy, R0 * (1.02 + 0.3 * core), '#040208', 0.6 * a);
-    gxGlow(cx, cy, R0 * 0.95, '#c8481c', (0.06 + 0.2 * core) * a);
-    gxGlow(cx, cy, 34 + 8 * Math.sin(t * 5), '#ff9a50', core * 0.5 * a);
-    gxCircle(cx, cy, 30 * (1 - 0.6 * core), '#d87830', 0.8 * a);
+    vistaGlow(cx, cy, R0 * 0.95, '#c8481c', (0.06 + 0.2 * core) * a);
+    vistaGlow(cx, cy, 34 + 8 * Math.sin(t * 5), '#ff9a50', core * 0.5 * a);
+    gxCircle(cx, cy, 30 * (1 - 0.6 * core), vistaTint('#d87830'), 0.8 * a);
     S.forEach((s, i) => {
       const [u, w] = VISTA_PLANET.shards[i],
         // Scherben am oberen Rand spüren den Zug zuerst
@@ -368,7 +167,7 @@ const VISTA_KINDS = {
         g = gxGroup({ x, y, px: s.w / 2, py: s.h / 2, rot: (hash(i, 4) - 0.5) * (0.5 * core + 1.6 * pull) });
       // Gezeiten: je näher am Loch, desto schmaler und länger
       g.scale.set(1 - 0.55 * pull, 1 + 0.9 * pull);
-      gxImg(s.img, 0, 0, { a, tint: '#c4bcd0' });
+      gxImg(s.img, 0, 0, { a, tint: vistaTint('#c4bcd0') });
       gxEndGroup();
       if (pull > 0.02)
         for (let j = 0; j < 4; j++) {
@@ -376,5 +175,278 @@ const VISTA_KINDS = {
           gxLine(lxx, y + 20 + j * 7, cx + (lxx - cx) * 0.9, y - 60 - 90 * pull, 0.5, '#ff9a50', 0.45 * a * Math.min(1, pull * 4), true);
         }
     });
+  },
+
+  /** Dockring dreht sich langsam, rote Lichter laufen um, an zwei Schiffen wird geschweißt. */
+  dock(v, p, t) {
+    const S = vistaArt('dock'),
+      a = vistaFade(p),
+      R = S.w / 2,
+      cy = -R + (LH + S.h) * p,
+      turn = t * 0.16;
+    for (const [img, dx, dy, o] of [[S.sh, 9, 14, { a }], [S.img, 0, 0, { a, tint: vistaTint('#b4bcc8') }]]) {
+      gxGroup({ x: v.x + dx, y: cy + dy, px: R, py: R, rot: turn });
+      gxImg(img, 0, 0, o);
+      gxEndGroup();
+    }
+    const at = (ang, r) => [v.x + Math.cos(ang + turn) * r * R, cy + Math.sin(ang + turn) * r * R];
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = at((i / 24) * TAU, 0.86),
+        on = (i - Math.floor(t * 8)) % 8 == 0;
+      gxRect(snap(x - 1), snap(y - 1), 2, 2, on ? '#ff5a3a' : '#5a1410', a);
+      if (on) vistaGlow(x, y, 16, '#ff3a22', 0.6 * a);
+    }
+    vistaGlow(v.x, cy, 46 + 8 * Math.sin(t * 2), '#ff3a22', 0.4 * a);
+    // Schweißfunken in unregelmäßigen Stößen
+    for (const ang of [0.62, 3.05]) {
+      const step = (t * 14) | 0;
+      if (hash((t * 1.3) | 0, ang * 10) < 0.45 || hash(step, ang * 7) < 0.3) continue;
+      const [x, y] = at(ang, 0.66);
+      vistaGlow(x, y, 26, '#a8d8ff', 0.8 * a);
+      for (let j = 0; j < 5; j++) {
+        const d = hash(step, j) * TAU,
+          l = 4 + 9 * hash(j, step);
+        gxLine(x, y, x + Math.cos(d) * l, y + Math.sin(d) * l, 0.5, '#cfe8ff', 0.7 * a, true);
+      }
+    }
+  },
+
+  /** Auge: Lider öffnen sich in der Bildmitte, die Iris folgt den Schiffen, einmal blinzelt es. */
+  eye(v, p, t) {
+    const S = vistaArt('eyeSocket'),
+      ball = vistaArt('eyeBall'),
+      iris = vistaArt('eyeIris'),
+      a = vistaFade(p),
+      cy = -S.h / 2 + (LH + S.h) * p,
+      blink = Math.max(0, 1 - Math.abs(p - 0.56) / 0.018),
+      open = terSmooth((p - 0.26) / 0.1) * (1 - terSmooth((p - 0.8) / 0.08)) * (1 - blink),
+      seen = G.players.filter(q => !q.dead && q.x != null),
+      mean = f => (seen.length ? seen.reduce((s, q) => s + q[f], 0) / seen.length : 0),
+      ix = v.x + clamp((lx(mean('x')) - v.x) * 0.22, -52, 52),
+      iy = cy + clamp((lx(mean('y')) - cy) * 0.14, -16, 16),
+      body = vistaTint('#c0b0c4');
+    gxImg(S.sh, snap(v.x - S.w / 2 + 6), snap(cy - S.h / 2 + 10), { a });
+    if (open > 0) {
+      gxImg(ball.img, snap(v.x - ball.w / 2), snap(cy - ball.h / 2), { a, tint: vistaTint('#c8b0a8') });
+      gxImg(iris.img, snap(ix - iris.w / 2), snap(iy - iris.h / 2), { a, tint: vistaTint('#d8a890') });
+      vistaGlow(ix, iy, 74, '#ff7030', 0.4 * open * a);
+    }
+    for (const dir of [-1, 1]) {
+      const lid = vistaArt(dir < 0 ? 'eyeLid0' : 'eyeLid1');
+      gxImg(lid.img, snap(v.x - lid.w / 2), snap(dir < 0 ? cy - lid.h - 74 * open : cy + 74 * open), { a, tint: body });
+    }
+    gxImg(S.img, snap(v.x - S.w / 2), snap(cy - S.h / 2), { a, tint: body });
+  },
+
+  /** Ungeheuer im Eis: In der Mitte glimmen die Augen auf, dann springen Risse durchs Eis. */
+  beast(v, p, t) {
+    const S = vistaArt('beast'),
+      a = vistaFade(p),
+      y = -S.h + (LH + S.h) * p,
+      wake = terSmooth((p - 0.42) / 0.1),
+      crack = terSmooth((p - 0.5) / 0.12),
+      at = (u, w) => [v.x + (u * S.w) / 2, y + ((w + 1) * S.h) / 2];
+    gxImg(S.sh, snap(v.x - S.w / 2 + 5), snap(y + 10), { a });
+    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#a8c0d8') });
+    if (wake > 0)
+      for (const [u, w] of VISTA_BEAST_EYES)
+        for (const s of [-1, 1]) {
+          const [x, yy] = at(u * s, w),
+            f = wake * (0.8 + 0.2 * Math.sin(t * 6 + u * 40));
+          gxCircle(x, yy, 3.5 * f, '#8ae4ff', 0.9 * a);
+          vistaGlow(x, yy, 30, '#5ac8ff', 0.8 * f * a);
+        }
+    // Risse laufen vom Schädel nach außen
+    for (let i = 0; i < 9 && crack > 0; i++) {
+      let [x, yy] = at(0, 0.1),
+        d = (i / 9) * TAU + hash(i, 2);
+      const n = Math.ceil(9 * crack);
+      for (let j = 0; j < n; j++) {
+        d += (hash(i, j + 5) - 0.5) * 1.1;
+        const l = 13 + 12 * hash(j, i),
+          nx = x + Math.cos(d) * l,
+          ny = yy + Math.sin(d) * l;
+        if (j > 1) gxLine(x, yy, nx, ny, j < 5 ? 1.5 : 1, '#9cd0ec', 0.5 * a);
+        [x, yy] = [nx, ny];
+      }
+    }
+  },
+
+  /** Schwert auf dem Schmiedebett: Vier Hämmer schlagen reihum zu, jeder Schlag lässt die Klinge aufglühen. */
+  sword(v, p, t) {
+    const S = vistaArt('sword'),
+      H1 = vistaArt('hammer'),
+      a = vistaFade(p),
+      y = -S.h + (LH + S.h) * p,
+      beat = 0.8, // Sekunden zwischen zwei Schlägen
+      heat = Math.exp(-((t % beat) / beat) * 2.2);
+    gxImg(S.sh, snap(v.x - S.w / 2 + 8), snap(y + 12), { a });
+    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#c8b4a8') });
+    // Glut in der Klinge: dasselbe Bild noch einmal leuchtend darüber, nur ab der Parierstange
+    gxImg(S.img, snap(v.x - S.w / 2), snap(y + S.h * 0.2), { a: (0.35 + 0.35 * heat) * a, tint: vistaTint('#ff5a18'), add: true, frame: [0, S.h * 0.2, S.w, S.h * 0.8] });
+    for (let i = 0; i < 4; i++) vistaGlow(v.x, y + S.h * (0.3 + i * 0.18), 62, '#ff5a18', (0.25 + 0.3 * heat) * a);
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 ? 1 : -1, // -1 kommt von links, 1 von rechts
+        hy = y + S.h * [0.34, 0.5, 0.66, 0.82][i],
+        c = (t / beat + 4 - i) % 4, // 0 = Schlag, danach langsam heben
+        lift = c < 3.7 ? terSmooth(c / 1.6) : 1 - ((c - 3.7) / 0.3) ** 2,
+        size = 0.62 + 0.14 * lift,
+        x = v.x + side * (50 + 46 * lift);
+      for (const pass of [0, 1]) {
+        const g = gxGroup({ x: x + (pass ? 0 : 4 + 12 * lift), y: hy + (pass ? 0 : 6 + 20 * lift), px: H1.w / 2 + 86, py: H1.h / 2 });
+        g.scale.set(-side * size, size); // Vorlage zeigt mit dem Kopf nach rechts, also für die linke Wand
+        gxImg(pass ? H1.img : H1.sh, 0, 0, pass ? { a, tint: vistaTint('#b8a8a0') } : { a });
+        gxEndGroup();
+      }
+      // Funkenkranz kurz nach dem Schlag
+      if (c < 0.45) {
+        const k = c / 0.45;
+        vistaGlow(x, hy, 56, '#ffb050', (1 - k) * a);
+        for (let j = 0; j < 14; j++) {
+          const d = hash(j, i) * TAU,
+            r = 34 + k * (22 + 30 * hash(i, j));
+          gxLine(x + Math.cos(d) * r, hy + Math.sin(d) * r, x + Math.cos(d) * (r + 7), hy + Math.sin(d) * (r + 7), 1, '#ffb050', (1 - k) * 0.7 * a, true);
+        }
+      }
+    }
+  },
+
+  /** Seraph: Kranz dreht sich, Flügel heben und senken sich, vom Fuß her zerfällt er zu Asche. */
+  seraph(v, p, t) {
+    const S = vistaArt('seraph'),
+      halo = vistaArt('halo'),
+      a = vistaFade(p),
+      y = -S.h + (LH + S.h) * p,
+      hy = y + S.h * 0.22,
+      k = 1 + 0.035 * Math.sin(t * 1.4), // Flügelschlag: Breite atmet
+      gone = terSmooth((p - 0.45) / 0.5) * 1.1; // Anteil, der von unten her verbrannt ist
+    gxGroup({ x: v.x, y: hy, px: halo.w / 2, py: halo.h / 2, rot: t * 0.12 });
+    gxImg(halo.img, 0, 0, { a, tint: vistaTint('#c8a878') });
+    gxEndGroup();
+    vistaGlow(v.x, hy, 80, '#ffb040', (0.22 + 0.08 * Math.sin(t * 2)) * a);
+    const w = S.w * k,
+      step = 4;
+    for (let j = 0; j < S.h; j += step) {
+      const yy = y + j;
+      if (yy < -20 || yy > LH + 20) continue;
+      const burn = clamp((j / S.h - (1 - gone)) / 0.16, 0, 1), // 0 heil … 1 verbrannt
+        drift = burn * (hash(j, 3) - 0.5) * 60;
+      if (burn >= 1) continue;
+      const o = { w, h: Math.min(step, S.h - j), frame: [0, j, S.w, Math.min(step, S.h - j)] };
+      gxImg(S.sh, snap(v.x - w / 2 + 6 + drift), snap(yy + 10), { ...o, a: a * (1 - burn) });
+      gxImg(S.img, snap(v.x - w / 2 + drift), snap(yy + burn * 8), { ...o, a: a * (1 - burn), tint: vistaTint(burn > 0.05 ? '#ff9a50' : '#b8a080') });
+    }
+    for (const s of [-1, 1]) vistaGlow(v.x + s * 9, y + S.h * 0.225, 12, '#ffcf60', 0.7 * a);
+    // Aschefunken steigen aus der Brandkante
+    if (gone > 0)
+      for (let i = 0; i < 40; i++) {
+        const c = (t * 0.5 + hash(i, 6)) % 1,
+          x = v.x + (hash(i, 7) - 0.5) * w * 0.9 + 12 * Math.sin(t * 2 + i),
+          yy = y + S.h * (1 - gone) + 40 - c * 110;
+        gxRect(snap(x), snap(yy), 1.5, 1.5, i % 3 ? '#c86a28' : '#e8b860', (1 - c) * 0.7 * a);
+      }
+  },
+
+  /** Höhlenläufer: kriecht in Schlangenlinien von oben nach unten durchs Bild, Beine und Kehle im Takt der Grotte. */
+  crawler(v, p, t) {
+    const seg = vistaArt('crawlSeg'),
+      head = vistaArt('crawlHead'),
+      leg = vistaArt('crawlLeg'),
+      a = vistaFade(p),
+      n = 26,
+      gap = 27,
+      len = n * gap,
+      s0 = -60 + (LH + len + 160) * p, // Weg des Kopfs
+      at = s => [v.x + 120 * Math.sin(s * 0.0125 + 0.6), s],
+      beat = Math.exp(-((t % ECHO_BEAT) / ECHO_BEAT) * 3),
+      skin = vistaTint('#f0e4ff');
+    // vom Schwanz zum Kopf, damit jede Platte auf der hinteren liegt
+    for (let i = n; i >= 0; i--) {
+      const s = s0 - i * gap,
+        [x, y] = at(s);
+      if (y < -70 || y > LH + 70) continue;
+      const [x2, y2] = at(s + 4),
+        rot = Math.atan2(y2 - y, x2 - x) - Math.PI / 2,
+        k = i > n - 8 ? 0.45 + (0.55 * (n - i)) / 8 : 1; // Schwanz wird schmaler
+      if (i)
+        for (const side of [-1, 1]) {
+          const g = gxGroup({ x, y, px: 4, py: 26, rot: rot + side * (0.42 * Math.sin((t * Math.PI) / ECHO_BEAT + i * 0.9 + (side > 0 ? Math.PI : 0))) });
+          g.scale.set(side * k, k);
+          gxImg(leg.sh, 26, 9, { a });
+          gxImg(leg.img, 22, 0, { a, tint: skin });
+          gxEndGroup();
+        }
+      const S = i ? seg : head,
+        g = gxGroup({ x, y, px: S.w / 2, py: i ? S.h / 2 : 30, rot });
+      g.scale.set(k);
+      gxImg(S.sh, 5, 9, { a });
+      gxImg(S.img, 0, 0, { a, tint: skin });
+      gxEndGroup();
+      if (i % 4 == 2) vistaGlow(x, y - 8, 18, '#b48aff', (0.15 + 0.5 * beat) * a);
+    }
+    const [hx, hy] = at(s0 + 48);
+    vistaGlow(hx, hy, 34, '#ff7ad0', (0.15 + 0.6 * beat) * a);
+  },
+
+  /** Sarkophag: Runen zünden von den Füßen zum Kopf, dann rutscht der Deckel zur Seite, rote Augen gehen auf. */
+  tomb(v, p, t) {
+    const S = vistaArt('tomb'),
+      L = vistaArt('tombLid'),
+      a = vistaFade(p),
+      y = -S.h + (LH + S.h) * p,
+      lit = clamp((p - 0.16) / 0.26, 0, 1) * 1.05,
+      slide = terSmooth((p - 0.45) / 0.3),
+      shift = 128 * slide,
+      quake = slide > 0 && slide < 1 ? Math.sin(t * 40) * 0.5 : 0,
+      stone = vistaTint('#b8c4c8');
+    gxImg(S.sh, snap(v.x - S.w / 2 + 8), snap(y + 12), { a });
+    if (slide > 0) {
+      gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: stone });
+      vistaGlow(v.x, y + S.h * 0.36, 90, '#2af0c8', 0.3 * slide * a);
+      const wake = terSmooth((p - 0.62) / 0.06);
+      for (const s of [-1, 1]) {
+        gxCircle(v.x + s * 11.5, y + S.h * 0.195, 2.5 * wake, '#ff4a3a', a);
+        vistaGlow(v.x + s * 11.5, y + S.h * 0.195, 20, '#ff3a2a', 0.8 * wake * a);
+      }
+    }
+    gxGroup({ x: v.x + shift + quake, y: y + S.h / 2 + 14 * slide, px: L.w / 2, py: L.h / 2, rot: 0.13 * slide });
+    if (slide > 0) gxImg(L.sh, 7, 12, { a });
+    gxImg(L.img, 0, 0, { a, tint: stone });
+    VISTA_RUNES.forEach(([u, w], i) => {
+      const k = clamp(lit * 11 - (i >> 1), 0, 1);
+      if (k) gxRect(snap(((u + 1) * L.w) / 2 - 1.5), snap(((w + 1) * L.h) / 2 - 3), 3, 6, '#2af0c8', 0.45 * k * a);
+    });
+    gxEndGroup();
+    // Lichter liegen über allem, also außerhalb der Gruppe; sie folgen dem Deckel ohne dessen leichte Drehung
+    VISTA_RUNES.forEach(([u, w], i) => {
+      const k = clamp(lit * 11 - (i >> 1), 0, 1) * (1 - slide);
+      if (k) vistaGlow(v.x + shift + (u * L.w) / 2, y + ((w + 1) * L.h) / 2, 14, '#2af0c8', 0.5 * k * a);
+    });
+  },
+
+  /** Maske: ein Trugbild, also ohne Schatten (Regel des Sektors). Bildfehler zerreißen sie, kurz zeigt sie die Fratze. */
+  mask(v, p, t) {
+    const a = vistaFade(p),
+      c = (t % 3.1) / 3.1, // alle 3,1 s ein Bildfehler
+      glitch = c > 0.72 ? Math.sin(((c - 0.72) / 0.28) * Math.PI) : 0,
+      gone = terSmooth((p - 0.68) / 0.26), // am Ende zerfällt das Bild zeilenweise
+      S = vistaArt(glitch > 0.45 || p > 0.62 ? 'mask1' : 'mask0'),
+      y = -S.h + (LH + S.h) * p,
+      tick = (t * 16) | 0,
+      off = j => {
+        const row = Math.floor(j / 12);
+        if (hash(row, 21) < gone) return null; // Zeile schon zerfallen
+        const jump = hash(row, tick) < 0.5 * glitch + 0.5 * gone ? (hash(tick, row) - 0.5) * 70 : 0;
+        return jump * Math.max(glitch, gone) + 1.5 * Math.sin(t * 2 + j * 0.05);
+      },
+      split = 2 + 9 * glitch + 6 * gone;
+    vistaWave(S, v.x - split, y, off, { a: 0.4 * a, tint: vistaTint('#c020a0'), add: true });
+    vistaWave(S, v.x + split, y, off, { a: 0.4 * a, tint: vistaTint('#109ab0'), add: true });
+    vistaWave(S, v.x, y, off, { a: (0.82 - 0.4 * gone) * a, tint: vistaTint('#8c7c9c') });
+    // Abtastzeilen: Es ist nur ein Bild
+    for (let j = 0; j < S.h; j += 6) if (y + j > -2 && y + j < LH) gxRect(v.x - S.w / 2, snap(y + j), S.w, 0.5, '#0a0412', 0.5 * a);
+    const scan = y + ((t * 0.35) % 1) * S.h;
+    gxRect(v.x - S.w * 0.4, snap(scan), S.w * 0.8, 1, '#ff5ad8', 0.35 * a, true);
+    for (const s of [-1, 1]) vistaGlow(v.x + s * S.w * 0.15, y + S.h * 0.44, 34, '#ff4ad0', (0.25 + 0.5 * glitch) * (1 - gone) * a);
   }
 };

@@ -160,6 +160,11 @@ async function exportAll(only) {
     if (want(M.backgrounds[k])) out[M.backgrounds[k]] = png(layer(th, n));
   }
   for (const k in M.textures) if (want(M.textures[k])) out[M.textures[k]] = png(wallTex(k));
+  for (const k in M.vistas) {
+    // Große Kulissen: das eingebaute Bild erzeugen (dauert je Bild bis zu einigen Sekunden)
+    const f = M.vistas[k].file || M.vistas[k];
+    if (want(f)) out[f] = png(strip([VISTA_MAKE[k]()].flat().map(s => s.img)));
+  }
   for (const k in M.sfx) if (want(M.sfx[k])) out[M.sfx[k]] = wav(await renderSfx(k));
   for (const k in M.music) if (want(M.music[k])) out[M.music[k]] = wav(await renderSong(k));
   return out;

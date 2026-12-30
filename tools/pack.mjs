@@ -15,11 +15,12 @@ const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(assets, 'manifest.js'), 'utf8'), sandbox);
 const M = sandbox.window.BIOSTORM_ASSETS;
 
-// Alle Grafikdateien aus Sprites, Hintergründen und Texturen sammeln
+// Alle Grafikdateien aus Sprites, Hintergründen, Texturen und großen Kulissen sammeln
 const files = new Set();
 for (const e of Object.values(M.sprites || {})) files.add(typeof e == 'string' ? e : e.file);
 for (const f of Object.values(M.backgrounds || {})) files.add(f);
 for (const f of Object.values(M.textures || {})) files.add(f);
+for (const e of Object.values(M.vistas || {})) files.add(e.file || e);
 
 const out = {};
 let missing = 0;

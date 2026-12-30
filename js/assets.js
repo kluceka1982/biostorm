@@ -82,6 +82,11 @@
       i._res = Math.max(1, Math.floor(i.naturalWidth / 64));
       WTEX[k] = i;
     });
+  // Große Kulissen: nur ablegen, das Sprite baut vistaArt (js/vistaart.js) beim Vorladen des Sektors
+  for (const k in M.vistas || {}) {
+    const e = M.vistas[k];
+    img(e.file || e, i => (VISTA_FILE[k] = { img: i, frames: e.frames || 1 }));
+  }
   const aud = (f, cb) => {
     const a = new Audio();
     a.preload = 'auto';

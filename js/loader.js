@@ -294,6 +294,7 @@ function loadGpuList() {
   for (const k in SP) walk(SP[k], 0);
   for (const n of ['far', 'mid', 'fg']) out.add(layer(LV[0].th, n));
   out.add(wallTex(LV[0].th));
+  for (const job of vistaPrepare(0)) job().forEach(src => out.add(src)); // große Kulisse des Brutnests (js/vista.js)
   LOAD_AHEAD.add(LV[0].th); // muss im Spiel nicht noch einmal vorgeladen werden (loadAheadTick)
   for (const n of ['far', 'mid']) if (LFILE['map_' + n] || BG_GEN.map[n]) out.add(layer('map', n));
   return [...out];
@@ -355,9 +356,9 @@ function loadAheadTick() {
     if (!L || LOAD_AHEAD.has(L.th)) continue;
     LOAD_AHEAD.add(L.th);
     for (const n of ['far', 'mid', 'fg']) loadAheadQ.push(() => layer(L.th, n));
-    loadAheadQ.push(() => wallTex(L.th));
+    loadAheadQ.push(() => wallTex(L.th), ...vistaPrepare(G.route[s])); // zuletzt die große Kulisse (js/vista.js)
   }
-  if (loadAheadQ.length) loadUpload(loadAheadQ.shift()());
+  if (loadAheadQ.length) [loadAheadQ.shift()()].flat().forEach(loadUpload);
 }
 
 /* ---------- Zeichnen ---------- */

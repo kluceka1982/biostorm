@@ -537,6 +537,33 @@ window.BIOSTORM_ASSETS = {
     sun: 'textures/wall_sun.png',
     echo: 'textures/wall_echo.png'
   },
+  // Große Kulissen (js/vistaart.js): Riesiges, das tief unter den Schiffen vorbeizieht, doppelte Pixeldichte.
+  vistas: {
+    ribs: 'vistas/ribcage_bio.png',
+    heart: 'vistas/heart_bio.png',
+    whale: 'vistas/whale_deep.png',
+    dock: 'vistas/dockring_mech.png',
+    eyeSocket: 'vistas/eye_socket_hive.png',
+    eyeLid0: 'vistas/eye_lid_top_hive.png',
+    eyeLid1: 'vistas/eye_lid_bottom_hive.png',
+    eyeBall: 'vistas/eye_ball_hive.png',
+    eyeIris: 'vistas/eye_iris_hive.png',
+    beast: 'vistas/beast_ice.png',
+    wreck0: 'vistas/cruiser_bow_grave.png',
+    wreck1: 'vistas/cruiser_stern_grave.png',
+    sword: 'vistas/sword_forge.png',
+    hammer: 'vistas/hammer_forge.png',
+    planet: { file: 'vistas/planet_shards_void.png', frames: 13 },
+    seraph: 'vistas/seraph_sun.png',
+    halo: 'vistas/halo_sun.png',
+    crawlSeg: 'vistas/crawler_segment_echo.png',
+    crawlHead: 'vistas/crawler_head_echo.png',
+    crawlLeg: 'vistas/crawler_leg_echo.png',
+    tomb: 'vistas/sarcophagus_relic.png',
+    tombLid: 'vistas/sarcophagus_lid_relic.png',
+    mask0: 'vistas/mask_smile_holo.png',
+    mask1: 'vistas/mask_grimace_holo.png'
+  },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {
     shot: 'sfx/shot.wav',
