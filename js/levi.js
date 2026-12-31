@@ -51,7 +51,8 @@ BOSS_CFG.levi = {
  * Ablauf. Listen mit vier Einträgen gelten je Phase (Index 1–3, Index 0 ungenutzt).
  * st2/st3: Energieanteil, ab dem Phase 2 bzw. 3 beginnt; surge: so lange bäumt er sich beim Wechsel auf (s).
  * swayK: Tempo des Pendelns; cycle: Pause zwischen zwei Angriffen (s).
- * breath: Atemzug (every s Abstand, first s bis zum ersten, warn s Ansaugen, win s offen zu zweit, winSolo allein,
+ * breath: Atemzug (every s Abstand, first s bis zum ersten, warn s Ansaugen, win s offen zu zweit, winSolo allein
+ *   (4 statt 3,4: allein entscheidet das Fenster über die Kampfdauer, nicht die Energie; Bot rund 100 s),
  *   hpK Energie der Kiemen im Fenster relativ zu gillHp (ohne Stufen-Faktor, damit auch eine schwache Kanone sie
  *   bricht), still Pendeltempo beim Atemzug, farK allein: Energie der Kieme über der Gasblase, so gering,
  *   dass die Feuerwolke sie sicher aufreißt; bubDx/bubDy Lage der Blase unter der Kieme, zur Mitte hin versetzt, aber außerhalb des Rumpfs, sonst fängt der Kopf die Schüsse).
@@ -69,7 +70,7 @@ const LEVI = {
   surge: 1.8,
   swayK: [0, 1, 1.25, 1.45],
   cycle: [0, 2.2, 2.1, 2.0],
-  breath: { every: [0, 6.5, 6, 5.5], first: 4, warn: 1.1, win: 2.2, winSolo: 3.4, hpK: 0.35, farK: 0.3, still: 0.15, bubDx: 45, bubDy: 70 },
+  breath: { every: [0, 6.5, 6, 5.5], first: 4, warn: 1.1, win: 2.2, winSolo: 4, hpK: 0.35, farK: 0.3, still: 0.15, bubDx: 45, bubDy: 70 },
   choke: 5.5,
   old: { open: 2.4, dmgK: 0.35, dmgDuo: 0.15 },
   curtain: { warn: 1.4, hit: 0.35, gap: 90, reach: 170, dmg: 30, top: 70 },

@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.54';
+const VERSION = '0.6.55';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,12 @@ const VERSION = '0.6.54';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.55',
+    date: '2026-12-31',
+    title: 'Ein Atemzug länger',
+    notes: ['Wer dem Leviathan allein gegenübersteht, hat mehr Zeit, ihm die Luft zu nehmen. Er holt tiefer Atem, und das wird ihm zum Verhängnis.']
+  },
   {
     v: '0.6.54',
     date: '2026-12-31',

@@ -1522,6 +1522,10 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.55 (Leviathan allein: längeres Atemfenster)
+  'Ein Atemzug länger': 'One Breath Longer',
+  'Wer dem Leviathan allein gegenübersteht, hat mehr Zeit, ihm die Luft zu nehmen. Er holt tiefer Atem, und das wird ihm zum Verhängnis.':
+    'Those who face the Leviathan alone have more time to choke it. It breathes in deeper now, and that will be its undoing.',
   // Changelog 0.6.54 (Musik in Vorspann und Epilog)
   'Ohne Atempause': 'No Time to Breathe',
   'Die Musik von Vorspann und Epilog reißt nicht mehr ab: Ein Stück wächst aus dem anderen, bis der erste Sektor beginnt.':

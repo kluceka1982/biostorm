@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.55
+- Leviathan in Solo: the stranglehold window during the deep breath lasts 4 s instead of 3.4 s (`LEVI.breath.winSolo` in `js/levi.js`), which shortens the solo fight by about a quarter compared to 0.6.52
+
 ### 0.6.54
 - Prologue and epilogue music flows without gaps: silent panels removed (only the twist keeps its silence), sustained pads across bar lines (`legato`) and per-song crossfades (`blend`, `blendOut`) in `js/audio.js`
 
