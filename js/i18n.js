@@ -1522,10 +1522,16 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
-  // Changelog 0.6.53 (Musik in Vorspann und Epilog)
+  // Changelog 0.6.54 (Musik in Vorspann und Epilog)
   'Ohne Atempause': 'No Time to Breathe',
   'Die Musik von Vorspann und Epilog reißt nicht mehr ab: Ein Stück wächst aus dem anderen, bis der erste Sektor beginnt.':
     'The music of prologue and epilogue no longer breaks off: each piece grows out of the last until the first sector begins.',
+  // Changelog 0.6.53 (Bosse und Mini-Bosse mit weniger Energie)
+  'Risse im Panzer': 'Cracks in the Armor',
+  'Die Bosse des Schwarms und ihre Vorboten halten weniger aus und fallen früher. Ihre Tricks kennen sie noch alle.':
+    'The bosses of the swarm and their heralds can take less and fall sooner. They still know all their tricks.',
+  'Nur wer zu zweit auf Hart fliegt, trifft sie in alter Stärke.':
+    'Only pairs flying on Hard will meet them at full strength.',
   // Changelog 0.6.52 (Epilog, Sieg und Game Over)
   'Im Rachen des Schwarms': 'In the Maw of the Swarm',
   'Wer fällt, treibt zwischen den Zähnen des Schwarms, und das Auge sieht zu, bis das letzte Licht im Cockpit erlischt.':

@@ -276,7 +276,9 @@ function trainLokStart() {
   if (!e) return;
   const duo = G.players.length > 1 && G.players.every(alive);
   e.mini = 1;
-  e.hp = e.max = TRAIN.ram.hp * bal().hp * (duo ? COOP_HP : 1);
+  // Die Lok entsteht erst im Kampf, spawnMini (js/sector.js) verrechnet miniHp für sie nicht. Nur die Erleichterung gilt
+  // auch hier, der Aufschlag von Koop Hart nicht (war dort nie dabei).
+  e.hp = e.max = TRAIN.ram.hp * bal().hp * (duo ? COOP_HP : 1) * Math.min(1, diffK('miniHp'));
   e.dmgK = 1;
   T.lok = { st: 'turn', t: 0, tx: e.x, who: 0 };
   trainSfx('bossRage', 'alarm');

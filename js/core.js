@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.53';
+const VERSION = '0.6.54';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,10 +10,19 @@ const VERSION = '0.6.53';
  */
 const CHANGELOG = [
   {
-    v: '0.6.53',
+    v: '0.6.54',
     date: '2026-12-31',
     title: 'Ohne Atempause',
     notes: ['Die Musik von Vorspann und Epilog reißt nicht mehr ab: Ein Stück wächst aus dem anderen, bis der erste Sektor beginnt.']
+  },
+  {
+    v: '0.6.53',
+    date: '2026-12-31',
+    title: 'Risse im Panzer',
+    notes: [
+      'Die Bosse des Schwarms und ihre Vorboten halten weniger aus und fallen früher. Ihre Tricks kennen sie noch alle.',
+      'Nur wer zu zweit auf Hart fliegt, trifft sie in alter Stärke.'
+    ]
   },
   {
     v: '0.6.52',

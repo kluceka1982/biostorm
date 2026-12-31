@@ -45,8 +45,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
-### 0.6.53
+### 0.6.54
 - Prologue and epilogue music flows without gaps: silent panels removed (only the twist keeps its silence), sustained pads across bar lines (`legato`) and per-song crossfades (`blend`, `blendOut`) in `js/audio.js`
+
+### 0.6.53
+- All bosses and mini-bosses have 25% less energy in Solo and Co-op Normal (`bossHp` and `miniHp` in `js/diff.js`); Co-op Hard is unchanged. `bossHp` now applies to Solo as well, on top of each boss's `soloHp`.
+- Leviathan's gills keep their old toughness, otherwise they break one by one and block the stranglehold (`js/levi.js`)
 
 ### 0.6.52
 - Developer intro: the workbench behind the studio logo is gone, bread and controller stand in front of black again (`js/intro.js`)
