@@ -13,6 +13,19 @@
 const M7_TILT = 0.45;
 /** Wie stark die Kamera mitrollt, wenn die Schiffe zur Seite fliegen (0 = gar nicht). */
 const M7_ROLL = 0.4;
+/**
+ * Mitschwingende Kamera (Polier-Konzept G6). Bewegt nur Boden und große Kulissen, nie Schiffe, Wände, Gegner oder
+ * Kugeln: Das Zielen und Ausweichen bleibt genau gleich. Alle Werte gelten für Stufe 1 und wachsen mit M7_SWAY_LEVEL.
+ * side   seitlicher Versatz des Bodens (Spielpixel), wenn die Schiffe ganz am Rand fliegen
+ * bank   Schräglage (Bogenmaß) bei vollem seitlichem Tempo, bankV = dieses Tempo (logische Pixel je Sekunde)
+ * speed  zusätzliche Neigung bei Scroll-Tempo PACE.windFull: Der Horizont rückt näher, der Boden streckt sich
+ * look   zusätzliche Neigung, wenn die Schiffe ganz oben im Bild fliegen (Blick nach vorn)
+ * ease   Angleichung je Sekunde (klein = träge und weich)
+ */
+const M7_SWAY = { side: 32, bank: 0.06, bankV: 330, speed: 0.09, look: 0.03, ease: 3.2 };
+/** Stufe der mitschwingenden Kamera: 0 aus (wie bis v0.6.49), 1 sanft, 2 deutlich. */
+let M7_SWAY_LEVEL = 1;
+
 /** Dauer des Sturzflugs am Ende eines Sektors und des Auftauchens im neuen Sektor (Sekunden). */
 const M7_DIVE_T = 1.6;
 const M7_EMERGE_T = 1.8;
@@ -22,6 +35,10 @@ const M7_BOSS_T = 2.6;
 /** Laufender Zustand der Effekte, nur lokal (wird nicht übers Netz geschickt). */
 const M7 = {
   roll: 0, // geglättete Rolldrehung der Kamera
+  side: 0, // geglätteter seitlicher Versatz der Kamera (Spielpixel)
+  bank: 0, // geglättete Schräglage in Kurven
+  pitch: 0, // geglättete zusätzliche Neigung durch Tempo und Blick nach vorn
+  px: null, // mittlere x-Lage der Schiffe im letzten Bild (für ihr seitliches Tempo)
   extra: 0, // zusätzlicher Flugweg beim Sturzflug (Bodenpixel)
   flash: 0, // weißer Blitz beim Eintauchen, klingt von selbst ab
   lastT: 0, // letzte Zeit von tt, um die Bildzeit zu messen
@@ -35,10 +52,39 @@ const m7Ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
  * Zeichnet eine Ebene als perspektivischen Boden in die Welt. Die eigentliche Rechnung
  * (Horizont, Abstand je Bildzeile, Drehung, Zoom) macht ein Shader auf der Grafikkarte, siehe gxMode7 in js/gfx.js.
  * img Ebenenbild (wird in beide Richtungen gekachelt), off Scrollversatz in Bodenpixeln,
- * tilt Neigung, rot Drehung um die Kamera (Bogenmaß), zoom Maßstab, alpha Deckkraft.
+ * tilt Neigung, rot Drehung um die Kamera (Bogenmaß), zoom Maßstab, alpha Deckkraft,
+ * side seitlicher Versatz der Kamera in Bodenpixeln.
  */
-function m7Plane(img, off, tilt, rot, zoom, alpha) {
-  gxMode7(img, off, tilt, rot, zoom, alpha);
+function m7Plane(img, off, tilt, rot, zoom, alpha, side = 0) {
+  gxMode7(img, off, tilt, rot, zoom, alpha, side);
+}
+
+/**
+ * Mitschwingende Kamera: gleicht Versatz, Schräglage und Neigung weich an die Schiffe und das Tempo an.
+ * live = lebende Piloten. Leitet sich nur aus Lage und Scroll-Tempo ab, online braucht es keine Übertragung.
+ * Nur in Wellen und Bosskampf; Bonus-Etappen haben eigene Kameras.
+ */
+function m7Sway(live, dt) {
+  const k = m7ReducedMotion() ? 0 : M7_SWAY_LEVEL,
+    on = k > 0 && live.length > 0 && (G.phase == 'waves' || G.phase == 'warn' || G.phase == 'boss');
+  let side = 0,
+    bank = 0,
+    pitch = 0;
+  if (on) {
+    const mean = f => live.reduce((s, p) => s + p[f], 0) / live.length,
+      x = mean('x'),
+      // Seitliches Tempo aus der Lage; ein Sprung (Wiedereinstieg, Pilot fällt aus) zählt nicht als Schwenk
+      vx = M7.px === null || dt <= 0 ? 0 : (x - M7.px) / dt,
+      wind = clamp((G.sv - PACE.waves) / (PACE.windFull - PACE.waves), -0.4, 1);
+    M7.px = x;
+    side = ((x - W / 2) / (W / 2)) * M7_SWAY.side * k;
+    bank = Math.abs(vx) > 1500 ? 0 : -clamp(vx / M7_SWAY.bankV, -1, 1) * M7_SWAY.bank * k;
+    pitch = (wind * M7_SWAY.speed + clamp(1 - mean('y') / (H * 0.75), 0, 1) * M7_SWAY.look) * k;
+  } else M7.px = null;
+  const e = Math.min(1, dt * M7_SWAY.ease);
+  M7.side += (side - M7.side) * e;
+  M7.bank += (bank - M7.bank) * e;
+  M7.pitch += (pitch - M7.pitch) * e * 0.6; // Neigung träger, sonst pumpt der Boden
 }
 
 /**
@@ -57,16 +103,19 @@ function m7UpdateCamera() {
     boost = 0; // zusätzliche Fluggeschwindigkeit in Bodenpixeln pro Sekunde
 
   // Kamera rollt leicht in Richtung der Schiffe (Mittelwert aller lebenden Spieler)
-  let rollTarget = 0;
+  let rollTarget = 0,
+    live = [];
   if (state == 'play' && G && G.players) {
-    const live = G.players.filter(p => alive(p));
+    live = G.players.filter(p => alive(p));
     if (live.length) {
       const avgX = live.reduce((s, p) => s + p.x, 0) / live.length;
       rollTarget = (-(avgX - W / 2) / W) * 0.25 * M7_ROLL;
     }
   }
   M7.roll += (rollTarget - M7.roll) * Math.min(1, dt * 3);
-  rot = reduce ? 0 : M7.roll;
+  m7Sway(live, dt);
+  rot = reduce ? 0 : M7.roll + M7.bank;
+  tilt += M7.pitch;
 
   if (state == 'play' && G && !reduce) {
     // Sturzflug am Ende des Sektors: Boden kippt steil, Tempo steigt, Kamera schraubt sich hinein
@@ -106,7 +155,7 @@ function m7UpdateCamera() {
   }
   M7.extra += boost * dt;
   M7.flash = Math.max(0, M7.flash - dt * 2.5);
-  M7.cam = { tilt, rot, zoom };
+  M7.cam = { tilt, rot, zoom, side: M7.side };
 }
 
 /** true, wenn das System reduzierte Bewegung wünscht (dann kein Rollen und kein Sturzflug). */
@@ -127,7 +176,9 @@ function m7Layer(name, speed) {
   const off = (SC / 2 + M7.extra) * speed;
   // Die mittlere Ebene liegt näher an der Kamera und kippt daher etwas weniger
   const tilt = name == 'mid' ? cam.tilt * 0.85 : cam.tilt;
-  m7Plane(layer(PAL.th, name), off, tilt, cam.rot, cam.zoom, 1);
+  // Seitlich wie beim Scrollen: die nahe Ebene verschiebt sich stärker als die ferne, das gibt Tiefe
+  const side = (cam.side || 0) * (name == 'mid' ? 1 : 0.45);
+  m7Plane(layer(PAL.th, name), off, tilt, cam.rot, cam.zoom, 1, side);
 }
 
 /** Dunst in der Ferne: der obere Bildteil verschwimmt in der Raumfarbe des Sektors. */

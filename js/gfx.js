@@ -425,6 +425,7 @@ uniform sampler2D uLayer;
 uniform vec2 uLayerSize; // Größe der Ebene in Spielpixeln
 uniform vec4 uCam;       // x Horizont-Höhe, y Abstand der unteren Bildzeile (z0), z Drehung, w Zoom
 uniform float uOff;      // Scrollversatz in Bodenpixeln
+uniform float uSide;     // seitlicher Versatz der Kamera in Bodenpixeln (rechts positiv)
 uniform float uAlpha;
 uniform vec2 uView;      // Weltgröße (480, 320)
 void main(void) {
@@ -440,7 +441,7 @@ void main(void) {
   float c = cos(uCam.z), sn = sin(uCam.z);
   vec2 l = vec2(c * g.x + sn * g.y, -sn * g.x + c * g.y) / uCam.w;
   // Ebene liegt mit ihrer Mitte über der Kamera und scrollt um uOff
-  vec2 t = l - vec2(uView.x * 0.5, uOff);
+  vec2 t = l - vec2(uView.x * 0.5 - uSide, uOff);
   vec4 col = texture(uLayer, fract(t / uLayerSize));
   finalColor = col * uAlpha;
 }`;
@@ -640,7 +641,7 @@ function gxEnd(dt) {
  * Zeichnet die Ebene img als perspektivischen Boden über die ganze Welt.
  * off Scrollversatz in Bodenpixeln, tilt Neigung, rot Drehung, zoom Maßstab, a Deckkraft.
  */
-function gxMode7(img, off, tilt, rot, zoom, a = 1) {
+function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0) {
   const tex = gxTex(img);
   if (!tex) return;
   let m = GX.m7Pool[GX.m7Used];
@@ -652,6 +653,7 @@ function gxMode7(img, off, tilt, rot, zoom, a = 1) {
         uLayerSize: ['vec2<f32>', new Float32Array([LW, LH])],
         uCam: ['vec4<f32>', new Float32Array(4)],
         uOff: ['f32', 0],
+        uSide: ['f32', 0],
         uAlpha: ['f32', 1],
         uView: ['vec2<f32>', new Float32Array([LW, LH])]
       },
@@ -677,6 +679,7 @@ function gxMode7(img, off, tilt, rot, zoom, a = 1) {
   u.uCam[2] = rot;
   u.uCam[3] = zoom;
   u.uOff = off % tex.height;
+  u.uSide = side % tex.width;
   u.uAlpha = a;
   m.sprite.scale.set(LW / PIXI.Texture.WHITE.width, LH / PIXI.Texture.WHITE.height);
   GX.parent.addChild(m.sprite);
