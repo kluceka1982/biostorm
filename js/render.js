@@ -571,15 +571,15 @@ function drawMotherGore(b, X, Y, beat) {
       my = (y0 + y1) / 2 + Math.cos(j * 1.9) * 2,
       w = 0.9 + beat * 0.8,
       col = hot ? '#c43a2a' : beat > 0.3 ? '#8a1a2a' : '#3a0814';
-    gxLine(x0, y0, mx, my, w, col, 0.9);
-    gxLine(mx, my, x1, y1, w * 0.8, col, 0.9);
+    gxLine(x0, y0, mx, my, w * 0.8, col, 0.3 + beat * 0.4);
+    gxLine(mx, my, x1, y1, w * 0.65, col, 0.3 + beat * 0.4);
     if (hot || beat > 0.5) gxGlowLine(x0, y0, x1, y1, 1, '#ff4a3a', 0.25 + beat * 0.3);
   }
   // Larvennester: trübe Häute, darunter winden sich Larven im Kreis
   MOTHER_GORE.pocket.forEach(([u, v, rr], i) => {
     const [cx, cy] = P(u, v),
       R = rr * 52;
-    gxCircle(cx, cy, R * 0.8, hot ? '#c8b050' : '#8a8a3a', 0.35 + beat * 0.15);
+    gxCircle(cx, cy, R * 0.8, hot ? '#c8b050' : '#8a8a3a', 0.14 + beat * 0.2); // nur ein Hauch: die Haut selbst steckt im Sprite
     for (let j = 0; j < 3; j++) {
       const a = tt * (0.9 + j * 0.4) + i * 2 + j * 2.1,
         x = cx + Math.cos(a) * R * 0.45,
