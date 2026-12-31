@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.61
+- Precursor Crypt, solo only: the round gates open wider, their emergency gap opens earlier and wider, and the time rune charges faster and keeps its charge. Getting crushed below a gate used to be the most common cause of death there. Five waves around the third gate and the narrow corridor are smaller. Co-op is unchanged.
+- `tools/balance.mjs waves N` measures only the waves of one sector and lists deaths and damage by cause.
+
 ### 0.6.60
 - Swarm Heart: being grabbed now clearly asks for a reaction. The tendril yanks the ship towards the boss, then the game slows down and the field goes dark until the pilot pulls (only until they have torn the armor open once). A ghost ship demonstrates the pull, cracks grow in the armor with rising tones, and gamepads rumble on the grab.
 

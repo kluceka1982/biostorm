@@ -62,6 +62,10 @@ const GAZE_SELF = 0.4,
  * unter der Mauer, r Fangradius einer Rune, charge Aufladen einer Rune allein gehalten (s), glow so lange glimmt
  * sie danach (zu zweit), sync so lange müssen beide Runen gleichzeitig gehalten werden, solo Zeitrune (s),
  * times Wellenuhr-Zeiten der Tore (G.wt, in Lücken des Bauplans).
+ * easy überschreibt Werte nur auf der Stufe Solo (sealCfg): Allein fehlt der Partner, der den Rücken freihält,
+ * während man auf der Rune steht. Bis v0.6.60 war das Einklemmen am unteren Rand dort die häufigste Todesursache
+ * (Balance-Bot, "waves 10"). Deshalb öffnet die Tür weiter, der Notspalt früher und breiter, die Zeitrune lädt
+ * schneller und behält ihre Ladung (keep). Eingeklemmt kostet weiterhin ein Leben.
  */
 const SEAL = {
   h: 32,
@@ -76,8 +80,12 @@ const SEAL = {
   glow: 3.6,
   sync: 0.35,
   solo: 1.2,
-  times: [24, 58, 100]
+  times: [24, 58, 100],
+  easy: { hole: 100, slit: 0.6, slitY: H - 330, solo: 0.9, keep: true }
 };
+const SEAL_SOLO = { ...SEAL, ...SEAL.easy };
+/** Werte der Rundtore für die laufende Stufe (js/diff.js): Solo leichter, Koop Normal und Koop Hart wie gehabt. */
+const sealCfg = () => (G.diff == 'solo' ? SEAL_SOLO : SEAL);
 
 /** Obelisk: Vorwarnung, Strahl, Pause (s), halbe Breite der Strahlspalte, Schaden, Schüsse, bevor er versinkt. */
 const OBELISK = { warn: 1.0, fire: 0.7, rest: 1.6, half: 16, dmg: 26, shots: 3, glide: 70 };
@@ -588,7 +596,7 @@ function sealAdd() {
 }
 
 /** Halbe Breite der Öffnung des Tors s in Logik-Pixeln. */
-const sealHole = s => SEAL.hole * s.op;
+const sealHole = s => sealCfg().hole * s.op;
 
 /**
  * Pro Bild: Mauer scrollt mit, Runen laden sich unter den Schiffen auf, Tür öffnet sich oder die Mauer
@@ -598,7 +606,8 @@ function updSeal(s, dt) {
   s.y += G.sv * dt;
   if (s.y - SEAL.doorH > H + 20) s.dead = 1;
   if (s.mode == 'gone') return;
-  const solo = s.plates.length == 1;
+  const solo = s.plates.length == 1,
+    C = sealCfg();
   // Wer steht auf welcher Rune? (Runen liegen SEAL.dy unter der Mauer)
   for (const pl of s.plates) {
     const q = G.players.find(p => alive(p) && Math.hypot(p.x - pl.x, p.y - (s.y + SEAL.dy)) < SEAL.r);
@@ -607,7 +616,7 @@ function updSeal(s, dt) {
   if (s.mode == 'shut') {
     if (solo) {
       const pl = s.plates[0];
-      pl.ch = clamp(pl.ch + (pl.hold >= 0 ? dt / SEAL.solo : -dt * 0.4), 0, 1);
+      pl.ch = clamp(pl.ch + (pl.hold >= 0 ? dt / C.solo : C.keep ? 0 : -dt * 0.4), 0, 1);
       if (pl.ch >= 1) sealOpen(s);
     } else {
       const [a, b] = s.plates;
@@ -631,12 +640,12 @@ function updSeal(s, dt) {
       if (a.glow > 0 && b.glow > 0) sealOpen(s);
     }
     // Notspalt: Kurz vor dem unteren Rand gibt die Tür einen schmalen Spalt frei
-    if (s.mode == 'shut' && s.y > SEAL.slitY && !s.slit) {
+    if (s.mode == 'shut' && s.y > C.slitY && !s.slit) {
       s.slit = 1;
       sfx('creak');
     }
   }
-  const want = s.mode == 'open' ? 1 : s.slit ? SEAL.slit : 0;
+  const want = s.mode == 'open' ? 1 : s.slit ? C.slit : 0;
   s.op += clamp(want - s.op, -dt * 1.6, dt * 1.6);
   // Mauer und Tür schlucken Schüsse (beider Seiten)
   for (const list of [G.pb, G.eb])
@@ -1251,6 +1260,18 @@ WAVES[10] = [
   '131 mask m',
   '134 rdrone twin'
 ];
+
+/**
+ * Allein kleinere Wellen in der zweiten Hälfte: Am dritten Rundtor (Sekunde 100) und im engen Gang danach schluckt die
+ * Mauer die eigenen Schüsse, während sich davor Käfer und Pfeile stauen; ohne Partner war das kaum zu räumen.
+ */
+WAVES_SOLO[10] = {
+  '98 tomb big': '98 tomb',
+  '102 darts twin': '102 darts m',
+  '116 rdrone m big': '116 rdrone m',
+  '119 obelisk twin': '119 obelisk m', // zwei Strahlen drängten im engen Gang an die Wand
+  '125 tomb twin': '125 tomb'
+};
 
 /**
  * Bauplan der Gruft (läuft parallel zu den Wellen): Säulenhalle als Slalom, Grabkammer als Spaltwand mit

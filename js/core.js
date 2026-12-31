@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.60';
+const VERSION = '0.6.61';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.60';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.61',
+    date: '2026-12-31',
+    title: 'Allein unter Toten',
+    notes: [
+      'Wer ohne Partner in die Vorläufergruft hinabsteigt, findet die alten Tore gnädiger: Sie weichen weiter zurück, und die Zeitrune vergisst eure Berührung nicht mehr.',
+      'Auch die Gebundenen drängen sich vor einem einzelnen Schiff nicht mehr so dicht. Ruhen werden sie trotzdem nicht.'
+    ]
+  },
   {
     v: '0.6.60',
     date: '2026-12-31',

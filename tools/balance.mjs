@@ -8,6 +8,8 @@
 //                                             6 Glutschmiede, 7 Singularität, 8 Sonnenkorona, 9 Echogrotte,
 //                                             10 Vorläufergruft), solo und koop
 //   node tools/balance.mjs mini 2             nur der Mini-Boss von Sektor 2, solo und koop
+//   node tools/balance.mjs waves 10 [--coop]  nur die Wellen von Sektor 10 (ohne Mini-Boss und Boss, Leben unbegrenzt):
+//                                             zählt Tode und Schaden je Ursache (Funktion und Zeile, die hurt aufruft)
 //   node tools/balance.mjs rush [--coop]      Bossjagd: sechs zufällige Bosse am Stück mit Startkasse (rushRoute)
 //   node tools/balance.mjs bonus [id]         Bonus-Etappen (Minispiele) mit menschenähnlichem Bot, solo und zu zweit
 //                                             (eigene Datei tools/bonusbot.mjs, ab v0.6.28)
@@ -50,14 +52,14 @@ const opt = (name, def) => {
   const i = args.indexOf('--' + name);
   return i >= 0 ? args[i + 1] : def;
 };
-const mode = ['run', 'boss', 'mini', 'rush'].includes(args[0]) ? args[0] : 'run';
+const mode = ['run', 'boss', 'mini', 'waves', 'rush'].includes(args[0]) ? args[0] : 'run';
 const level = mode == 'run' || mode == 'rush' ? -1 : +(args[1] || 0);
 const runs = +opt('runs', 4);
 const skill = opt('skill', 'avg');
 const loadout = opt('loadout', '') ? opt('loadout').split(',').map(Number) : null;
 const route = opt('route', '') ? opt('route').split(',').map(Number) : null;
-// Ganzer Lauf: solo oder --coop; Boss und Mini-Boss: immer beides zum Vergleich
-const crews = mode == 'run' || mode == 'rush' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
+// Ganzer Lauf, Wellen und Bossjagd: solo oder --coop; Boss und Mini-Boss: immer beides zum Vergleich
+const crews = mode == 'run' || mode == 'rush' || mode == 'waves' ? [args.includes('--coop') ? 2 : 1] : [1, 2];
 
 /* ---------- Der Bot (läuft im Browser) ---------- */
 
@@ -95,7 +97,7 @@ function playInBrowser(cfg) {
   window.BAL_DIFF = cfg.n > 1 && cfg.hard ? 'hard' : '';
   if (cfg.mode == 'rush') startRush(cfg.n);
   else newGame(cfg.n, '', cfg.mode == 'run');
-  if (cfg.mode == 'boss' || cfg.mode == 'mini') {
+  if (cfg.mode == 'boss' || cfg.mode == 'mini' || cfg.mode == 'waves') {
     setSector(cfg.level); // Ebene und Weg passend zum Sektor (js/starmap.js)
     startLevel();
     const lo = cfg.loadout || LOADOUT[LV[cfg.level].layer]; // Ausrüstung nach Ebene, nicht nach Sektor
@@ -108,6 +110,9 @@ function playInBrowser(cfg) {
       // Wellen überspringen: Skript zu Ende, gleich kommt die Bosswarnung
       G.wi = G.script.length;
       G.wt = G.len + 1;
+    } else if (cfg.mode == 'waves') {
+      // Nur die Wellen: Mini-Boss aus dem Skript nehmen, alles andere (Ereignisse, Bauplan) läuft wie im Spiel
+      G.script = G.script.filter(w => w.k != 'mini');
     } else {
       // Kurz vor den Mini-Boss springen
       G.wi = G.script.findIndex(w => w.k == 'mini');
@@ -159,6 +164,27 @@ function playInBrowser(cfg) {
     if (k.k != 'c') caps[k.k] = (caps[k.k] || 0) + 1;
     collectOrig(p, k);
   };
+
+  /* --- Schaden je Ursache (Modus waves): Der Aufrufer von hurt() steht im Stapel des Browsers --- */
+  const harm = {}; // 'Funktion datei.js:Zeile' -> { n Treffer, dmg Schaden, kill Tode, at Wellenuhr der Tode }
+  if (cfg.mode == 'waves') {
+    const hurtOrig = hurt;
+    window.hurt = (p, a, wall) => {
+      const e0 = p.energy,
+        l0 = p.lives;
+      hurtOrig(p, a, wall);
+      if (p.energy == e0 && p.lives == l0) return; // unverwundbar oder schon tot
+      const m = /at (?:(\S+) )?\(?\S*\/([\w-]+\.js):(\d+)/.exec(new Error().stack.split('\n').slice(2).join('\n')),
+        key = m ? `${m[1] || '?'} ${m[2]}:${m[3]}` : '?',
+        h = (harm[key] = harm[key] || { n: 0, dmg: 0, kill: 0, at: [] });
+      h.n++;
+      h.dmg += Math.min(a, e0);
+      if (p.lives < l0) {
+        h.kill++;
+        h.at.push(Math.round(G.wt));
+      }
+    };
+  }
 
   /* --- Ziel und Gefahr --- */
   const prevPos = new Map(); // Gegnerpositionen im letzten Bild, um ihr Tempo zu schätzen
@@ -579,6 +605,14 @@ function playInBrowser(cfg) {
       if (miniAlive()) cur.mini += dt;
     }
     // Ende der Einzelmessungen
+    if (cfg.mode == 'waves') {
+      // Leben unbegrenzt, damit jeder Lauf alle Wellen sieht (lastP mitziehen, sonst zählt es als Treffer)
+      G.players.forEach((p, i) => {
+        p.lives = 4;
+        lastP[i] = [p.lives, p.energy];
+      });
+      if (G.phase != 'waves') return { result: 'geschafft', total, sectors, taskDone, harm };
+    }
     if (cfg.mode == 'boss' && G.phase == 'clear') return { result: 'geschafft', total, sectors, taskDone };
     if (cfg.mode == 'mini' && G.wi > miniIndex && !miniAlive()) return { result: 'geschafft', total, sectors, taskDone };
     // Sektorwechsel und Ende des ganzen Laufs
@@ -639,9 +673,26 @@ for (const n of crews) {
 
   const crew = n == 1 ? 'solo' : args.includes('--hard') ? 'zu zweit (Koop Hart)' : 'zu zweit';
   const ok = results.filter(r => r.result == 'geschafft').length;
-  console.log(`\n=== ${{ run: 'Ganzer Lauf', rush: 'Bossjagd', boss: 'Boss', mini: 'Mini-Boss' }[mode]} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
+  console.log(`\n=== ${{ run: 'Ganzer Lauf', rush: 'Bossjagd', boss: 'Boss', mini: 'Mini-Boss', waves: 'Wellen' }[mode]} ${crew}, Bot "${skill}", ${runs} Läufe: ${ok} geschafft`);
   for (const r of results) if (r.result != 'geschafft') console.log('  ' + r.result);
 
+  if (mode == 'waves') {
+    const S = results.map(r => r.sectors[0]);
+    console.log(`  ${S[0].name}: Wellen Ø ${r0(avg(S.map(x => x.wave)))} s, Treffer Ø ${avg(S.map(x => x.hits)).toFixed(1)}, Tode je Lauf: ${S.map(x => x.deaths).join(', ')} (Ø ${avg(S.map(x => x.deaths)).toFixed(1)})`);
+    // Ursachen aller Läufe zusammenzählen, die tödlichsten zuerst
+    const all = {};
+    for (const r of results)
+      for (const [k, h] of Object.entries(r.harm || {})) {
+        const a = (all[k] = all[k] || { n: 0, dmg: 0, kill: 0, at: [] });
+        a.n += h.n;
+        a.dmg += h.dmg;
+        a.kill += h.kill;
+        a.at.push(...h.at);
+      }
+    for (const [k, a] of Object.entries(all).sort((x, y) => y[1].kill - x[1].kill || y[1].dmg - x[1].dmg))
+      console.log(`    ${k.padEnd(34)} Tode ${String(a.kill).padStart(3)}  Schaden je Lauf ${String(r0(a.dmg / runs)).padStart(4)}  Tode bei s: ${a.at.sort((x, y) => x - y).join(' ')}`);
+    continue;
+  }
   if (mode == 'boss' || mode == 'mini') {
     const key = mode == 'boss' ? 'boss' : 'mini';
     const times = results.map(r => r.sectors[0][key]);

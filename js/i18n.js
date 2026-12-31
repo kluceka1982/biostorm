@@ -1522,6 +1522,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.61 (Vorläufergruft allein fairer)
+  'Allein unter Toten': 'Alone Among the Dead',
+  'Wer ohne Partner in die Vorläufergruft hinabsteigt, findet die alten Tore gnädiger: Sie weichen weiter zurück, und die Zeitrune vergisst eure Berührung nicht mehr.':
+    'Descend into the Precursor Crypt without a wingmate and the ancient gates show mercy: they draw back further, and the time rune no longer forgets your touch.',
+  'Auch die Gebundenen drängen sich vor einem einzelnen Schiff nicht mehr so dicht. Ruhen werden sie trotzdem nicht.':
+    'The Bound no longer crowd so tightly around a lone ship. That does not mean they rest.',
   // Changelog 0.6.60 (Schwarmherz: Griff der Ranke verständlicher)
   'Reiß dich los': 'Break Loose',
   'Packt euch die Ranke des Schwarmherzens, hält die Welt den Atem an. Ein Schatten eures Schiffs zeigt den einzigen Ausweg: dagegenhalten.':
