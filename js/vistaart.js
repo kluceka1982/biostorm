@@ -573,33 +573,93 @@ function vistaBeastArt() {
 
 /* ---------- Glutschmiede: ein Riesenschwert unter zwei Schmiedehämmern ---------- */
 
-/** Schwert von oben, Spitze nach unten: dornige Parierstange, Hohlkehle mit Runen. */
+/** Maße in Spielpixeln: Bild w x h; das Schwert darin ist 300 x 560 groß, seine Mitte liegt auf cy. */
+const VISTA_SWORD = { w: 420, h: 680, cy: 335 };
+/** Halbe Breite der Klinge auf Höhe Y ab der Schwertmitte, mit Scharten; side wählt die Schneide (3 oder 8). */
+const vistaBladeHalf = (Y, side) => {
+  const v = Y / 280;
+  return (v < 0.3 ? 78 - 12 * (v + 0.7) : 66 * Math.max(0, 1 - ((v - 0.3) / 0.6) ** 1.25)) - 20 * Math.max(0, vnoise(Y * 0.09, side) - 0.72);
+};
+/** Form des Schwerts bei (X, Y) ab seiner Mitte, Spitze nach unten: dornige Parierstange, Hohlkehle mit Runen. */
+function vistaSwordShape(X, Y) {
+  const v = Y / 280,
+    du = Math.abs(X) / 150;
+  // Griff und Knauf
+  if (v < -0.72) {
+    const knob = ell(X, Y, 0, -258, 20, 20, 24);
+    if (knob) return Pt(knob + 4, RAMP.iron, { t: 0 });
+    if (Math.abs(X) < 11 && v > -0.95) return Pt(8 + Math.sqrt(121 - X * X), RAMP.smeltHide, { t: (Y + X * 0.6 + 600) % 9 < 2 ? -2 : 0 });
+  }
+  // Parierstange mit Dornen
+  const bar = sprLimb(du, v, [[0, -0.69], [0.5, -0.67], [0.92, -0.76]], 0.055, 26, 0.3),
+    thorn = Math.max(sprSpike(du, v, 0.46, -0.68, 0.58, -0.55, 0.05, 16), sprSpike(du, v, 0.72, -0.7, 0.84, -0.6, 0.04, 13));
+  if (bar) return Pt(bar.h + 10, RAMP.iron, { t: 0 });
+  if (thorn) return Pt(thorn, RAMP.iron, { t: 0 });
+  // Klinge: zwei Schneiden, Grat, Hohlkehle. blade merkt sich, was glühen kann
+  const half = vistaBladeHalf(Y, X > 0 ? 3 : 8);
+  if (v < -0.72 || v > 1 || Math.abs(X) > half) return null;
+  if (Math.abs(X) < 15 && v < 0.36) {
+    const cell = Math.floor((Y + 280) / 26),
+      gy = ((Y + 280) % 26) / 26 - 0.5,
+      rune = Math.abs(gy) < 0.3 && (Math.abs(X - (hash(cell, 1) - 0.5) * 16) < 1.5 || Math.abs(gy * 20 - (hash(cell, 2) - 0.5) * X * 1.4) < 1.5);
+    return rune ? { h: 6, c: '#e8702a', blade: 1, rune: 1 } : Pt(6 + Math.abs(X) * 0.3, RAMP.basalt, { t: -1, blade: 1 });
+  }
+  return Pt(Math.min(half - Math.abs(X), 22) * 0.9 + 6, RAMP.iron, { t: vnoise(X * 0.05, Y * 0.2) > 0.6 ? 0 : -1, blade: 1 });
+}
+/** Wie weit das Schwert aus der Schlacke ragt (negativ = verschüttet). Spitze und Knauf versinken ganz. */
+function vistaSwordOver(X, Y, cell) {
+  if (!cell) return -30;
+  const v = Y / 280,
+    calm = 1 - 0.55 * terSmooth((v - 0.15) / 0.2), // vor der Spitze ruhiger, damit man sie erkennt, bevor sie versinkt
+    slag = 30 * calm * vnoise(X / 40 + 21, Y / 32 + 60) + 6 * vnoise(X / 9 + 2, Y / 9 + 40) - 1 + 22 * terSmooth((v - 0.58) / 0.28) + 24 * terSmooth((-0.76 - v) / 0.2);
+  // Die Hohlkehle liegt tiefer als die Schneiden, soll aber nicht zuerst volllaufen
+  return (cell.blade ? Math.max(cell.h, 21) : cell.h) - slag;
+}
+/** Abstand zum Umriss des Schwerts (0 = darin), grob aus Klinge, Parierstange und Griff. */
+function vistaSwordDist(X, Y) {
+  const box = (x, y, w, h) => Math.hypot(Math.max(0, Math.abs(X - x) - w), Math.max(0, Math.abs(Y - y) - h)),
+    blade = Math.hypot(Math.max(0, Math.abs(X) - Math.max(0, vistaBladeHalf(clamp(Y, -200, 240), 3))), Math.max(0, Y - 240, -200 - Y));
+  return Math.min(blade, box(0, -196, 138, 16), box(0, -240, 14, 36));
+}
+/**
+ * Schwert, im Schmiedebett eingesunken: Erstarrte Schlacke liegt in Schollen über Schneiden, Griff und Spitze, wo sie
+ * das Eisen berührt, steht noch flüssige Glut. Ringsum ist der Boden geborsten und glüht aus den Fugen, nach außen
+ * kühlt er ab und wird zum Boden der Glutschmiede (Platten wie in forgeFar). Liegt auf dem Boden (m7Decal).
+ */
 function vistaSwordArt() {
-  return mkSpr(300, 560, (u, v) => {
-    const du = Math.abs(u),
-      X = u * 150,
-      Y = v * 280;
-    // Griff und Knauf
-    if (v < -0.72) {
-      const knob = ell(X, Y, 0, -258, 20, 20, 24);
-      if (knob) return Pt(knob + 4, RAMP.iron, { t: 0 });
-      return Math.abs(X) < 11 && v > -0.95 ? Pt(8 + Math.sqrt(121 - X * X), RAMP.smeltHide, { t: (Y + X * 0.6 + 600) % 9 < 2 ? -2 : 0 }) : null;
+  const { w, h, cy } = VISTA_SWORD;
+  return vistaSink(w, h, (X, Y) => vistaSwordShape(X, Y - cy), (X, Y, lit, cell, fx, fy) => {
+    const y = Y - cy,
+      over = vistaSwordOver(X, y, cell),
+      d = vistaSwordDist(X, y),
+      far = d / 60 + (0.9 * (vnoise(X / 32 + 3, Y / 28) - 0.45) + 0.25 * (vnoise(X / 8, Y / 8) - 0.5)) * terSmooth(d / 14), // ab 1 nur noch Boden
+      hot = vnoise(X / 30 + 14, Y / 30 + 9); // wo die Schlacke noch heiß ist
+    if (over > 1.5) {
+      if (cell.rune) return vistaRgb(lit, 0.75);
+      return [lit[0] * 0.66, lit[1] * 0.56, lit[2] * 0.5, 255]; // Eisen im warmen Licht der Glut
     }
-    // Parierstange mit Dornen
-    const bar = sprLimb(du, v, [[0, -0.69], [0.5, -0.67], [0.92, -0.76]], 0.055, 26, 0.3),
-      thorn = Math.max(sprSpike(du, v, 0.46, -0.68, 0.58, -0.55, 0.05, 16), sprSpike(du, v, 0.72, -0.7, 0.84, -0.6, 0.04, 13));
-    if (bar) return Pt(bar.h + 10, RAMP.iron, { t: 0 });
-    if (thorn) return Pt(thorn, RAMP.iron, { t: 0 });
-    // Klinge: zwei Schneiden, Grat, Hohlkehle; Scharten am Rand
-    const half = (v < 0.62 ? 78 - 12 * (v + 0.7) : 62.2 * (1 - ((v - 0.62) / 0.38) ** 1.4)) - 5 * Math.max(0, vnoise(Y * 0.09, u > 0 ? 3 : 8) - 0.72) * 4;
-    if (Math.abs(X) > half) return null;
-    if (Math.abs(X) < 15 && v < 0.5) {
-      const cell = Math.floor((Y + 280) / 26),
-        gy = ((Y + 280) % 26) / 26 - 0.5,
-        rune = Math.abs(gy) < 0.3 && (Math.abs(X - (hash(cell, 1) - 0.5) * 16) < 1.5 || Math.abs(gy * 20 - (hash(cell, 2) - 0.5) * X * 1.4) < 1.5);
-      return rune ? { h: 6, c: '#e8702a' } : Pt(6 + Math.abs(X) * 0.3, RAMP.basalt, { t: -1 });
-    }
-    return Pt(Math.min(half - Math.abs(X), 22) * 0.9 + 6, RAMP.iron, { t: vnoise(X * 0.05, Y * 0.2) > 0.6 ? 0 : -1 });
+    // Naht zwischen Eisen und Schlacke: ein Faden flüssiger Glut, stellenweise schon erloschen
+    if (over > 0) return hot > 0.36 ? vistaRgb(bgLava(0.2 + hot * 0.7, fx, fy), 0.75) : [4, 2, 2, 255];
+    const fade = clamp((1 - far) / 0.5, 0, 1);
+    if (fade <= 0 || !vistaDither(fade * 1.5, fx, fy)) return fade > 0 ? [4, 2, 2, Math.round(150 * fade)] : null;
+    // Schollen: dieselben Obsidianplatten wie im Boden, Fugen glühen umso mehr, je näher das Schwert liegt
+    const c = bgCell(X + 240, Y, 16, 480, 640, 57),
+      e = c.d2 - c.d1,
+      heat = hot + 0.22 * (1 - clamp(d / 40, 0, 1)) - 0.12;
+    if (e < 0.8 + 1.6 * clamp(heat - 0.5, 0, 1)) return heat > 0.5 ? vistaRgb(bgLava((heat - 0.5) * 1.9, fx, fy), 0.65) : [3, 2, 2, 255];
+    if (heat > 0.56 && e < 2.8) return vistaRgb(rampPick(RGB.fire, 0.08, fx, fy, 0, 1), VISTA_FLOOR);
+    const a = hash(c.id, 58) * TAU,
+      tilt = (c.dx * Math.cos(a) + c.dy * Math.sin(a)) / 16; // jede Scholle liegt etwas anders gekippt
+    return vistaRgb(rampPick(RGB.basalt, 0.14 + hash(c.id, 59) * 0.14 + tilt * 0.3, fx, fy, 0, 4), VISTA_FLOOR);
+  });
+}
+/** Glut der Klinge als eigenes Bild (gleiche Maße): Blendet das Spiel bei jedem Hammerschlag über das Schwert. */
+function vistaSwordHotArt() {
+  const { w, h, cy } = VISTA_SWORD;
+  return vistaSink(w, h, (X, Y) => vistaSwordShape(X, Y - cy), (X, Y, lit, cell, fx, fy) => {
+    if (!cell || !cell.blade || vistaSwordOver(X, Y - cy, cell) < 1.5) return null;
+    const k = (lit[0] + lit[1] + lit[2]) / 420 + 0.25 * (vnoise(X / 24, Y / 20 + 3) - 0.5);
+    return vistaRgb(cell.rune ? BG_LIT.lavaHot : bgLava(clamp(0.12 + k * 0.7, 0, 0.8), fx, fy), 0.7);
   });
 }
 /** Schmiedehammer von oben: Kopf rechts, Stiel nach links in die Wand. */
@@ -892,6 +952,7 @@ const VISTA_MAKE = {
   wreck0: () => vistaWreckArt(0),
   wreck1: () => vistaWreckArt(1),
   sword: vistaSwordArt,
+  swordHot: vistaSwordHotArt,
   hammer: vistaHammerArt,
   planet: vistaPlanetArt,
   seraph: vistaSeraphArt,

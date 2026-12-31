@@ -1522,7 +1522,7 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
-  // Changelog 0.6.58 (Schwarmherz: Zerreißprobe)
+  // Changelog 0.6.59 (Schwarmherz: Zerreißprobe)
   'Zerreißprobe': 'Torn Apart',
   'Seine Ranken packen nach euch. Lasst sie. Wer dagegenhält, reißt dem Schwarmherz den Panzer vom Leib, und euer Partner feuert in die offene Wunde.':
     'Its tendrils reach for you. Let them. Hold your ground and you rip the armor off the Swarm Heart, while your partner fires into the open wound.',
@@ -1530,6 +1530,12 @@ const I18N = {
     'Together, pull the reactor apart until the arc snaps. Alone, hang on until the tendril gives way.',
   'Und wenn es stirbt, schlägt es mit allem um sich, was ihm geblieben ist.':
     'And when it is dying, it lashes out with everything it has left.',
+  // Changelog 0.6.58 (Riesenschwert steckt im Schmiedebett)
+  'Die Klinge im Schmiedebett': 'The Blade in the Forge Bed',
+  'In der Glutschmiede liegt das Riesenschwert nicht mehr obenauf. Schlacke ist über Schneide und Griff erstarrt, die Spitze steckt tief im glühenden Grund.':
+    'In the Forge the giant sword no longer lies on top. Slag has hardened over its edge and grip, and the tip is stuck deep in the glowing ground.',
+  'Die Hämmer schlagen trotzdem weiter. Mit jedem Schlag flammt die Klinge auf, als wäre sie noch nicht fertig.':
+    'The hammers keep striking all the same. With every blow the blade flares up, as if it were not finished yet.',
   // Changelog 0.6.57 (Sarkophag, Ungeheuer und Auge stecken im Boden)
   'Was der Boden festhält': 'What the Ground Holds',
   'Im Frostschweif ragt nur noch der Schädel aus dem Gletscher, der Rest des Ungeheuers verliert sich tief im Eis. In der Gruft haben Staub und geborstene Platten den Sarkophag halb begraben, und sein Deckel ist zerbrochen.':

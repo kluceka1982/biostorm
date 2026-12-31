@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.58';
+const VERSION = '0.6.59';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -10,13 +10,22 @@ const VERSION = '0.6.58';
  */
 const CHANGELOG = [
   {
-    v: '0.6.58',
+    v: '0.6.59',
     date: '2026-12-31',
     title: 'Zerreißprobe',
     notes: [
       'Seine Ranken packen nach euch. Lasst sie. Wer dagegenhält, reißt dem Schwarmherz den Panzer vom Leib, und euer Partner feuert in die offene Wunde.',
       'Zieht zu zweit den Reaktor auseinander, bis der Lichtbogen reißt. Allein haltet durch, bis die Ranke nachgibt.',
       'Und wenn es stirbt, schlägt es mit allem um sich, was ihm geblieben ist.'
+    ]
+  },
+  {
+    v: '0.6.58',
+    date: '2026-12-31',
+    title: 'Die Klinge im Schmiedebett',
+    notes: [
+      'In der Glutschmiede liegt das Riesenschwert nicht mehr obenauf. Schlacke ist über Schneide und Griff erstarrt, die Spitze steckt tief im glühenden Grund.',
+      'Die Hämmer schlagen trotzdem weiter. Mit jedem Schlag flammt die Klinge auf, als wäre sie noch nicht fertig.'
     ]
   },
   {

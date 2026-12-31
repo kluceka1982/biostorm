@@ -266,7 +266,7 @@ function bossDie(b, by) {
 
 /* ---------- 4c. Bastion-7: eigene Datei js/bastion.js (drei Phasen, ab v0.6.20) ---------- */
 
-/* ---------- 4d. Schwarmherz: eigene Dateien js/heart.js und js/heartrip.js (drei Phasen, Koop-Zug Zerreißprobe ab v0.6.58) ---------- */
+/* ---------- 4d. Schwarmherz: eigene Dateien js/heart.js und js/heartrip.js (drei Phasen, Koop-Zug Zerreißprobe ab v0.6.59) ---------- */
 
 /* ---------- 5. Treffer der Spieler auf den Boss ---------- */
 

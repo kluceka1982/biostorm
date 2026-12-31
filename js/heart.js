@@ -3,7 +3,7 @@
    Phil (2026-12-10): Das Finale soll imposanter, bedrohlicher und dreiphasig sein. Für Phase 3 wählte er
    "Herzschlag plus Ranken". Wie alle Bosse: keine Text-Hinweise, Taktik nur über Leuchten, Bewegung, Klänge.
 
-   Der Kampf selbst (Koop-Zug "Zerreißprobe", Angriffe, Treffer, Bot-Haken) steht ab v0.6.58 in js/heartrip.js
+   Der Kampf selbst (Koop-Zug "Zerreißprobe", Angriffe, Treffer, Bot-Haken) steht ab v0.6.59 in js/heartrip.js
    (Werte RIP). Diese Datei behält Körpermaße, Auftritt, Todeskampf, Zeichnen und die Sequenz vor dem Finale.
 
    Phase 1 · Reaktor        hängt überwuchert an Knochenklauen, drei gepanzerte Ventile an Kühlschläuchen

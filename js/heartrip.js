@@ -1,4 +1,4 @@
-/* Biostorm · Schwarmherz (Endboss des Befallenen Kerns, LV 3), ab v0.6.58 "Zerreißprobe"
+/* Biostorm · Schwarmherz (Endboss des Befallenen Kerns, LV 3), ab v0.6.59 "Zerreißprobe"
 
    Vorher reichte in Phase 1 und 2 Dauerfeuer, erst Phase 3 hatte mit den Fangranken einen Koop-Moment. Jetzt
    trägt ein einziger Zug den ganzen Kampf: Die Fangranke packt einen Piloten. Wer vom Boss WEG zieht, spannt sie,
