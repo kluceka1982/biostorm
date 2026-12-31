@@ -2,7 +2,7 @@
    Nur Bilder, keine Logik; gezeichnet und bewegt werden sie in js/titlescene.js (Titel) und js/intro.js (Intro).
    - Titel: Sternennebel, befallener Planet mit aufgerissenem Auge, Trümmer, Leitstand mit Konsole und Fenster
    - Klick-Bildschirm: Labor mit Brutzylinder, darin das schlafende Wesen
-   - Entwickler-Intro: Werkbank, Brotlaib und Controller
+   - Entwickler-Intro: Brot und Controller, Brotlaib und Controller
    Alle Bilder hängen sich in VISTA_MAKE ein (js/vistaart.js) und kommen damit wie die großen Kulissen aus
    Dateien (assets/title/, Abschnitt vistas in assets/manifest.js); fehlt eine, erzeugt vistaArt() sie hier.
    Maße in Spielpixeln (Bild 480 × 320), gezeichnet wird in doppelter Dichte. */
@@ -14,8 +14,7 @@ const TITLE_RAMP = {
   crust: ['#030206', '#0a060c', '#180c14', '#2e151d', '#4e2328', '#7c3c36', '#b86a4e', '#f2b482'],
   gore: ['#0a0205', '#22060f', '#480d1d', '#7a1a30', '#b0364c', '#ec7c84'],
   sick: ['#030806', '#0a1c13', '#163621', '#2d5a2c', '#5f963a', '#c2ec70'],
-  gun: ['#040508', '#0a0d13', '#121821', '#1d2632', '#2e3b4b', '#4a5c70'],
-  wood: ['#080504', '#160d09', '#2a1810', '#43281a', '#644026', '#8f6238']
+  gun: ['#040508', '#0a0d13', '#121821', '#1d2632', '#2e3b4b', '#4a5c70']
 };
 
 /* ---------- Werkzeuge ---------- */
@@ -613,78 +612,8 @@ function titleCrackArt(n) {
   });
 }
 
-/* ---------- Entwickler-Intro: Werkbank ---------- */
+/* ---------- Entwickler-Intro: Brot und Controller ---------- */
 
-/** Lage des Röhrenmonitors auf der Werkbank (Glas), für den laufenden Code in js/intro.js. */
-const TITLE_CRT = { x: 74, y: 88, w: 74, h: 54 };
-/** Werkbank im Halbdunkel: Lochwand mit Werkzeug, Röhrenmonitor, Regal mit Modulen, Hängelampe, Tischplatte. */
-function titleDeskArt() {
-  const C = TITLE_CRT,
-    cable = titleCurve([[196, 170], [178, 176], [168, 168], [158, 174], [150, 166], [146, 158]]),
-    cord = titleCurve([[240, -4], [241, 14], [240, 30]]);
-  return mkSpr(480, 320, (u, v) => {
-    const x = (u + 1) * 240,
-      y = (v + 1) * 160,
-      // Lichtkegel der Lampe: hell auf dem Tisch, nach außen dunkel
-      light = clamp(1.3 - Math.hypot((x - 240) / 150, (y - 150) / 105), 0, 1),
-      dim = light * 3.2 - 3.4,
-      n = titleFbm(x * 0.04, y * 0.12, 4),
-      parts = [];
-    if (y < 168) {
-      // Lochwand
-      const dx = (x % 10) - 5,
-        dy = (y % 10) - 5,
-        hole = dx * dx + dy * dy < 1.6;
-      parts.push(Pt(hole ? 0.5 : 2, TITLE_RAMP.gun, { t: (hole ? -1.5 : 0.6) + dim + (n - 0.5) * 1.5 }));
-      // Werkzeug an der Wand: Schraubenschlüssel, Zange, Lötkolben als Umrisse
-      const wrench = Math.max(titleBox(x, y, 173, 62, 178, 100, 3, 1.5), Math.abs(Math.hypot(x - 175.5, y - 57) - 5) < 2.4 && !(Math.abs(x - 175.5) < 2 && y < 56) ? 3 : 0),
-        iron = Math.max(titleBox(x, y, 293, 78, 299, 104, 4, 1.5), titleBox(x, y, 295, 56, 297, 80, 2, 0.8)),
-        plier = Math.max(titleTube(x - 316 - (y - 80) * 0.22, 2, 3) * (y > 60 && y < 104), titleTube(x - 316 + (y - 80) * 0.22, 2, 3) * (y > 60 && y < 104));
-      if (wrench) parts.push(Pt(4 + wrench, RAMP.steel, { t: dim * 0.6 }));
-      if (iron) parts.push(Pt(4 + iron, y > 78 ? RAMP.red : RAMP.steel, { t: dim * 0.6 }));
-      if (plier) parts.push(Pt(4 + plier, y > 82 ? RAMP.hazard : RAMP.steel, { t: dim * 0.6 }));
-      // Regal rechts mit alten Modulen in verschiedenen Farben
-      if (x > 338 && x < 440 && y > 118 && y < 123) parts.push(Pt(8, TITLE_RAMP.wood, { t: 1 + dim * 0.5 }));
-      if (x > 344 && x < 434 && y > 84 && y <= 118) {
-        const k = Math.floor((x - 344) / 15),
-          q = (x - 344) % 15,
-          top = 88 + hash(k, 4) * 6,
-          mats = [RAMP.metal, RAMP.rust, RAMP.purple, RAMP.steel2, RAMP.teal, RAMP.metal];
-        if (q > 1 && q < 14 && y > top) {
-          const label = q > 3.5 && q < 11.5 && y > top + 5 && y < top + 18;
-          parts.push(Pt(label ? 6 : 7 - (Math.abs(q - 7.5) > 5.5 ? 2 : 0), label ? RAMP.bone : mats[k], { t: dim * 0.5 + (label ? (Math.floor(y) % 4 == 0 ? -1.4 : 0) : 0.6) }));
-        }
-      }
-      // Röhrenmonitor: gewölbtes Glas im klobigen Gehäuse
-      const crt = titleBox(x, y, C.x - 11, C.y - 10, C.x + C.w + 11, C.y + C.h + 18, 12, 5);
-      if (crt) {
-        const gx = (x - C.x - C.w / 2) / (C.w / 2),
-          gy = (y - C.y - C.h / 2) / (C.h / 2),
-          glass = Math.abs(gx) ** 5 + Math.abs(gy) ** 5;
-        if (glass < 1) return { h: 7, c: Math.floor(y * 2) % 4 < 2 ? '#04110c' : '#030b09' };
-        parts.push(Pt(5 + crt - (glass < 1.4 ? 4 : 0), RAMP.steel2, { t: -1.2 + light + (glass < 1.4 ? -0.8 : 0) }));
-        if (Math.hypot(x - C.x - C.w + 2, y - C.y - C.h - 9) < 2) return { h: 20, c: '#c6ff5e' };
-        if (y > C.y + C.h + 7 && y < C.y + C.h + 11 && x > C.x && x < C.x + 34) parts.push(Pt(18, TITLE_RAMP.gun, { t: Math.floor(x / 2) % 2 ? -2 : 0 }));
-      }
-    } else {
-      // Tischplatte in Aufsicht mit Maserung, Kratzern und Vorderkante
-      const front = y > 214,
-        grain = Math.sin(y * 1.5 + n * 11 + x * 0.015),
-        board = Math.abs((x + (y - 168) * (x - 240) * 0.004) % 96) < 0.8;
-      if (y > 232) return { h: 1, c: '#020203' };
-      parts.push(Pt(front ? 5 - (y - 214) * 0.12 : y > 211 ? 6 : 3 + grain * 0.25, TITLE_RAMP.wood, { t: (front ? -1.8 : 0.5) + dim * 1.1 + grain * 0.4 - (board ? 1.5 : 0) + (hash(x * 0.4, y * 2) > 0.985 ? 1 : 0) }));
-      const cb = sprLimb(x, y, cable, 1.3, 3, 1);
-      if (cb) parts.push(Pt(8 + cb.h, TITLE_RAMP.gun, { t: 0 }));
-    }
-    // Hängelampe: Kabel, Schirm, Glühfaden
-    const cd = sprLimb(x, y, cord, 1, 2, 1);
-    if (cd) parts.push(Pt(10 + cd.h, TITLE_RAMP.gun));
-    const sh = (y - 28) / 18;
-    if (sh > 0 && sh < 1 && Math.abs(x - 240) < 7 + sh * 25) parts.push(Pt(12 + Math.sqrt(1 - ((x - 240) / (7 + sh * 25)) ** 2) * 9, RAMP.steel2, { t: -0.6 }));
-    if (y >= 46 && y < 49 && Math.abs(x - 240) < 13) return { h: 10, c: Math.abs(x - 240) < 8 ? '#fff4c8' : '#ffc24a' };
-    return Un(...parts);
-  }, null);
-}
 /** Brotlaib mit rissiger Kruste, vier glühenden Kerben und Mehlstaub (128 × 62). */
 function titleBreadArt() {
   return mkSpr(128, 62, (u, v) => {
@@ -784,9 +713,8 @@ Object.assign(VISTA_MAKE, {
   introCrack0: () => titleCrackArt(0),
   introCrack1: () => titleCrackArt(1),
   introCrack2: () => titleCrackArt(2),
-  introDesk: titleDeskArt,
   introBread: titleBreadArt,
   introPad: titlePadArt
 });
-/** Alle Bilder für Intro, Titel und Story, vorgeladen vom Ladebildschirm (js/loader.js). */
-const TITLE_ART = () => Object.keys(VISTA_MAKE).filter(k => /^(title|intro|st[A-Z])/.test(k));
+/** Alle Bilder für Intro, Titel, Story und die Endbildschirme, vorgeladen vom Ladebildschirm (js/loader.js). */
+const TITLE_ART = () => Object.keys(VISTA_MAKE).filter(k => /^(title|intro|(st|end)[A-Z])/.test(k));

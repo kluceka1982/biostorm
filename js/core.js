@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.51';
+const VERSION = '0.6.52';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.51';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.52',
+    date: '2026-12-31',
+    title: 'Im Rachen des Schwarms',
+    notes: [
+      'Wer fällt, treibt zwischen den Zähnen des Schwarms, und das Auge sieht zu, bis das letzte Licht im Cockpit erlischt.',
+      'Wer siegt, sieht die Sonne hinter der toten Welt aufgehen, während auf dem Landedeck die Überlebenden jubeln.',
+      'Auch der Epilog zeigt sich neu: das berstende Schwarmherz, das Erwachen von Kerberos, der Flug nach Hause. Und etwas, das übrig blieb.'
+    ]
+  },
   {
     v: '0.6.51',
     date: '2026-12-31',

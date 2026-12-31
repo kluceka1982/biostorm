@@ -1012,16 +1012,6 @@ function scanlines() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 }
-/** Atmosphärische Kulisse für Titel und Endbildschirme (Planet, Nebel). */
-function scene(th, planetY, tint) {
-  PAL = LV[th];
-  WK = 1;
-  drawBG();
-  if (planetY != null) gxImg(SP.planet.img, LW / 2 - 75 + snap(Math.sin(tt * 0.1) * 6), planetY, { a: 0.85 });
-  m7Layer('mid', 0.5); // mittlere Ebene vor dem Planeten, ebenfalls als gekippter Boden
-  drawWalls();
-  if (tint) gxRect(0, 0, LW, LH, tint);
-}
 /** Titelbildschirm mit Menü und Online-Eingabe. Die Kulisse (Leitstand, Planet, Schiffe) zeichnet js/titlescene.js. */
 function drawTitle() {
   const main = TM.mode == 'menu' && !OPT && !XMENU;
@@ -1155,27 +1145,6 @@ function fadeIn(age, start, dur = 0.8) {
   return k * k * (3 - 2 * k); // weicher Anfang und weiches Ende
 }
 
-/**
- * Treibender Nebel auf der Welt-Ebene: große, weiche Schwaden, die langsam
- * seitwärts ziehen. col = Farbe als 'r,g,b', a = Dichte.
- */
-function drawFog(col, a) {
-  for (let k = 0; k < 7; k++) {
-    // Jede Schwade hat ihre eigene Höhe, Größe und Geschwindigkeit
-    const r = 70 + hash(k, 7) * 90,
-      speed = 4 + hash(k, 8) * 8,
-      x =
-        ((((hash(k, 9) * (LW + 2 * r) + tt * speed * (k % 2 ? 1 : -1)) % (LW + 2 * r)) + LW + 2 * r) %
-          (LW + 2 * r)) -
-        r,
-      y = LH * (0.25 + hash(k, 10) * 0.7) + Math.sin(tt * 0.2 + k) * 8;
-    gxRadial(x, y, r, [
-      [0, `rgba(${col},${a})`],
-      [1, `rgba(${col},0)`]
-    ]);
-  }
-}
-
 /** Schwarzer Schleier, der beim Erscheinen des Bildschirms in dur Sekunden verschwindet. */
 function fadeFromBlack(age, dur) {
   const a = 1 - fadeIn(age, 0, dur);
@@ -1184,50 +1153,63 @@ function fadeFromBlack(age, dur) {
   ctx.fillRect(0, 0, W, H);
 }
 
+/** Monitor mit den Punkten, Oberkante y: Bild als Rahmen auf der Welt-Ebene, a = Deckkraft (js/endart.js). */
+function endMonitor(key, y, a) {
+  if (a > 0) gxImg(titleImg(key), (LW - END_FRAME.w) / 2, y / 2, { a });
+}
+/** Dunkler, weicher Streifen hinter einer Textzeile um die Höhe y, damit sie vor jedem Bild lesbar bleibt. */
+function endShade(y, h, col = '0,0,0') {
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, `rgba(${col},.8)`);
+  g.addColorStop(0.5, `rgba(${col},.5)`);
+  g.addColorStop(1, `rgba(${col},0)`);
+  ctx.save();
+  ctx.translate(W / 2, y);
+  ctx.scale(330, h);
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
 /** Game-Over-Bildschirm. */
 function drawOver() {
   const age = screenAge();
   endScreenClick(age);
-  scene(3, 150, '#3a000a66'); // Kulisse des Finales (Befallener Kern, LV[3])
-  drawFog('120,20,30', 0.22);
-  // Langsam fallende Glut
-  for (let k = 0; k < 14; k++) {
-    const x = (hash(k, 1) * LW + Math.sin(tt * 0.3 + k) * 10) | 0,
-      y = ((hash(k, 2) * LH + tt * (6 + (k % 4) * 3)) % LH) | 0;
-    gxRect(x, y, k % 4 ? 1 : 2, 1, k % 3 ? '#3a1626' : '#ff6a3a');
-    if (k % 3 == 0) gxGlow(x + 0.5, y + 0.5, 6, '#ff6a3a', 0.4);
-  }
-  // Roter Rand, der wie ein immer langsamerer Herzschlag pulsiert
-  const beat = Math.max(0, Math.sin(tt * (2.2 - Math.min(1.2, age * 0.08)))) ** 8,
-    vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9);
+  PAL = LV[3]; // Rahmen und Seitenleisten im Rot des Finales
+  WK = 1;
+  // Herzschlag, der immer langsamer wird: Kiefer, Auge und roter Rand pulsieren mit (js/endscene.js)
+  const beat = Math.max(0, Math.sin(tt * (2.2 - Math.min(1.2, age * 0.08)))) ** 8;
+  drawOverScene(age, beat);
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9);
   vig.addColorStop(0, 'rgba(120,0,10,0)');
-  vig.addColorStop(1, `rgba(120,0,10,${0.25 + beat * 0.25})`);
+  vig.addColorStop(1, `rgba(120,0,10,${0.12 + beat * 0.25})`);
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 
   // Gestaffelt einblenden: Titel, Satz, Punkte, Hinweis
   ctx.globalAlpha = fadeIn(age, 0.4, 1.2);
-  txt('GAME OVER', W / 2, 200, 36, '#ff3b30');
+  endShade(262, 62);
+  txt('GAME OVER', W / 2, 262, 36, '#ff3b30');
   ctx.globalAlpha = fadeIn(age, 1.4);
-  txt('Der Schwarm hat euch verschlungen.', W / 2, 236, 16, '#ffc2cf', undefined, 600);
+  txt('Der Schwarm hat euch verschlungen.', W / 2, 292, 16, '#ffc2cf', undefined, 600);
   ctx.globalAlpha = fadeIn(age, 2.2);
-  panel(W / 2 - 150, 268, 300, 170);
-  txt('TEAMSCORE ' + G.final, W / 2, 302, 16, '#fff');
-  G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 338 + i * 28, 12, p.c));
+  endMonitor('endFrameSick', 306, ctx.globalAlpha);
+  txt('TEAMSCORE ' + G.final, W / 2, 346, 16, '#fff');
+  G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 371 + i * 20, 12, p.c));
   txt(
     'Erreicht: Sektor ' + (G.level + 1) + ' · ' + curSec().name,
     W / 2,
-    404,
+    G.players.length > 1 ? 415 : 402,
     14,
     '#cfe',
     undefined,
     600
   );
-  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 428, 12, '#ffd25e');
-  else if (G.newBest) txt('NEUER BESTWERT', W / 2, 428, 12, '#ffd25e');
+  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 435, 12, '#ffd25e');
+  else if (G.newBest && !TAGIN) txt('NEUER BESTWERT', W / 2, 435, 12, '#ffd25e');
   ctx.globalAlpha = fadeIn(age, 3);
   // Continues (js/meta.js): Punkte fallen auf 0, der Lauf geht ab Sektorbeginn oder Bosswarnung weiter
   const cont = 'Feuer: Continue (' + G.conts + ' übrig)';
+  if (!TAGIN) endShade(508, 34);
   if (!TAGIN)
     txt(
       NET
@@ -1240,79 +1222,40 @@ function drawOver() {
           ? cont + ' · Esc: aufgeben'
           : 'Leertaste, Enter oder Start: zum Titel',
       W / 2,
-      500,
+      504,
       15,
       '#e8f1f4',
       undefined,
       600
     );
-  if (G.canCont && !TAGIN) txt('Ein Continue setzt die Punkte auf 0', W / 2, 526, 12, '#93a8b2', undefined, 500);
+  if (G.canCont && !TAGIN) txt('Ein Continue setzt die Punkte auf 0', W / 2, 528, 12, '#c9b0b8', undefined, 500);
   ctx.globalAlpha = 1;
   if (TAGIN && age > 2.5) drawTagInput(480);
   fadeFromBlack(age, 1.5);
 }
-/** Lichtstrahl für den Sieg-Bildschirm: schmaler Keil, an der Spitze links hell, nach rechts weich auslaufend. */
-const WIN_RAY = gxCanvas(
-  256,
-  32,
-  g => {
-    const gr = g.createLinearGradient(0, 0, 256, 0);
-    gr.addColorStop(0, 'rgba(255,220,140,0.6)');
-    gr.addColorStop(1, 'rgba(255,220,140,0.15)');
-    g.fillStyle = gr;
-    g.beginPath();
-    g.moveTo(0, 16);
-    g.lineTo(256, 0);
-    g.lineTo(256, 32);
-    g.closePath();
-    g.fill();
-  },
-  true
-);
 /** Sieg-Bildschirm. */
 function drawWin() {
   const age = screenAge();
   endScreenClick(age);
-  scene(0, 30, null);
-  drawFog('255,220,150', 0.12);
-  // Sonnenaufgang hinter dem Planeten: weiches Leuchten und langsam kreisende Lichtstrahlen
-  gxRadial(LW / 2, 105, 140, [
-    [0, '#fff4c8aa'],
-    [0.4, '#ffc24a33'],
-    [1, '#ffc24a00']
-  ]);
-  gxGlow(LW / 2, 105, 160, '#ffe0a0', 0.15);
-  // Langsam kreisende Lichtstrahlen: schmale Keile, additiv
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * TAU + tt * 0.05,
-      ray = gxImg(WIN_RAY, LW / 2, 105, { w: LW, h: LW * 0.12, a: 0.1, add: true });
-    ray.anchor.set(0, 0.5);
-    ray.rotation = a + 0.06;
-  }
-  // Funken, die aus dem Licht nach außen fliegen
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * TAU + tt * 0.2,
-      r = (tt * 30 + k * 13) % 140,
-      x = snap(LW / 2 + Math.cos(a) * r),
-      y = snap(105 + Math.sin(a) * r);
-    gxRect(x, y, 1, 1, k % 2 ? '#ffc24a' : '#fff4c8');
-    gxGlow(x + 0.5, y + 0.5, 5, '#ffc24a', 0.35);
-  }
-  for (let k = 0; k < 2; k++) drawShipAt(k, W / 2 + (k ? 50 : -50), 420 - ((tt * 40 + k * 30) % 520), 0, 0);
+  PAL = LV[0];
+  WK = 1;
+  drawWinScene(age); // Morgen über der befreiten Station (js/endscene.js)
 
   // Gestaffelt einblenden: Titel, Satz, Punkte, Hinweis
   ctx.globalAlpha = fadeIn(age, 0.3, 1);
-  txt('SIEG', W / 2, 330, 32, '#ffd25e');
+  endShade(320, 58, '10,5,8');
+  txt('SIEG', W / 2, 316, 32, '#ffd25e');
   ctx.globalAlpha = fadeIn(age, 1.2);
-  txt('Der Schwarm ist gebrochen. Die Station ist frei.', W / 2, 364, 16, '#fff4c8', undefined, 600);
+  txt('Der Schwarm ist gebrochen. Die Station ist frei.', W / 2, 346, 16, '#fff4c8', undefined, 600);
   ctx.globalAlpha = fadeIn(age, 2);
-  panel(W / 2 - 150, 392, 300, 120);
-  txt('TEAMSCORE ' + G.final, W / 2, 426, 16, '#fff');
-  G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 456 + i * 24, 12, p.c));
-  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 504, 12, '#ffd25e');
+  endMonitor('endFrame', 362, ctx.globalAlpha);
+  txt('TEAMSCORE ' + G.final, W / 2, 406, 16, '#fff');
+  G.players.forEach((p, i) => txt('P' + (i + 1) + '  ' + p.score, W / 2, 438 + i * 24, 12, p.c));
+  if (G.rank >= 0 && !TAGIN) txt('PLATZ ' + (G.rank + 1) + ' IN DER BESTENLISTE', W / 2, 490, 12, '#ffd25e');
   ctx.globalAlpha = fadeIn(age, 2.8);
   if (TAGIN) drawTagInput(520);
-  else txt(
+  else endShade(556, 30);
+  if (!TAGIN) txt(
     NET && NET.role == 'guest' ? 'Warte auf den Gastgeber' : 'Feuer: weiterfliegen (schwerer) · Esc: Titel',
     W / 2,
     560,

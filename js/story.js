@@ -19,7 +19,8 @@
    Online: Der Gastgeber zählt die Zeit (STORY) und spiegelt sie in G.sto; der Gast zeichnet daraus und
    schickt seine Tasten als {t:'story', a:'next'|'skip'} (js/net.js), so darf jeder für beide weiterblättern.
    Seit v0.6.51 sind die Bilder neu gezeichnet: Station, Gasriese mit Ring, Frachter und Hangar in js/storyart.js,
-   Himmel, Brocken, der Planet mit dem Auge und die großen Schiffe in js/titleart.js und js/titlescene.js. */
+   Himmel, Brocken, der Planet mit dem Auge und die großen Schiffe in js/titleart.js und js/titlescene.js.
+   Seit v0.6.52 auch Epilog und Twist: Herzhöhle, Horizont, Sonne und Spore in js/endart.js. */
 
 /* ---------- Inhalt ---------- */
 
@@ -601,35 +602,70 @@ const STORY_SCENES = {
     if (flash > 0) gxRect(0, 0, LW, LH, '#ffffff', flash * 0.8, true);
   },
 
-  /** E1 · Das Schwarmherz zerbricht: langsamer werdender Herzschlag, Explosionen, zum Schluss ein weißer Blitz. */
+  /** E1 · Das Schwarmherz zerbricht: Glutrisse fressen sich durchs Fleisch, der Herzschlag stolpert, die Höhle bricht ein. */
   heartdeath(t, len) {
-    gxRadial(240, 140, 260, [
-      [0, '#3a0a12'],
-      [1, '#06020a']
-    ]);
     const end = clamp((t - (len - 2.4)) / 2, 0, 1),
+      hurt = clamp((t - 0.6) / (len - 2.6), 0, 1), // wie weit die Risse schon sind
       period = 0.8 + t * 0.12, // der Takt wird immer langsamer
       beat = Math.max(0, Math.sin(((t % period) / period) * Math.PI)) ** 6,
+      quake = hurt * 1.2,
+      qx = snap(Math.sin(t * 31) * quake * 0.6),
       s = SP.heartBig,
       k = 1 + beat * 0.05 * (1 - end),
       w = s.w * k,
       h = s.h * k,
-      x = 240 - w / 2,
+      x = 240 - w / 2 + qx,
       y = 140 - h / 2;
-    gxImg(s.img, x, y, { w, h, a: 1 - end, tint: end > 0 ? '#c89090' : undefined });
-    gxImg(s.wh, x, y, { w, h, a: beat * 0.12 + end * 0.6 });
-    stGlow(240, 140, 90, '#ff3b6b', 0.2 + beat * 0.3);
-    // Explosionen an festen Stellen des Herzens, eine nach der anderen
+    gxImg(titleImg('stCavern'), qx * 0.5, 0, { tint: shade('#ffffff', -0.2 - 0.3 * hurt) });
+    stGlow(240, 140, 150, '#ff3b6b', 0.1 + beat * 0.16 * (1 - hurt));
+    // Lichtstrahlen brechen aus den Rissen, sobald sie das Herz durchziehen
+    for (let j = 0; j < 9; j++) {
+      const on = clamp(hurt * 9 - j, 0, 1);
+      if (on <= 0) continue;
+      const ray = gxImg(END_RAY, 240 + (hash(j, 51) - 0.5) * 120, 140 + (hash(j, 52) - 0.5) * 60, { w: 230, h: 18 + hash(j, 53) * 22, a: on * (0.2 + 0.1 * Math.sin(t * 7 + j)), add: true });
+      ray.anchor.set(0, 0.5);
+      ray.rotation = (j / 9) * TAU + hash(j, 54) * 0.5 + t * 0.03;
+    }
+    gxImg(s.img, x, y, { w, h, tint: shade('#ffffff', -0.45 * hurt) });
+    gxImg(s.wh, x, y, { w, h, a: beat * 0.1 + end * 0.7 });
+    // Erst reißen wenige große Sprünge auf, dann ein feines Netz
+    const glim = 0.75 + 0.25 * Math.sin(t * 11);
+    gxImg(titleImg('stHeartCrack0'), x, y, { w, h, a: clamp(hurt * 2.4, 0, 1) * glim, add: true });
+    gxImg(titleImg('stHeartCrack1'), x, y, { w, h, a: clamp(hurt * 2 - 0.8, 0, 1) * glim, add: true });
+    stGlow(240, 140, 90, '#ff7a24', hurt * (0.25 + beat * 0.3));
+    // Explosionen an festen Stellen des Herzens, dazu Fleischfetzen in hohem Bogen
     for (let j = 0; j < 14; j++) {
-      const at = 0.6 + j * 0.38,
+      const at = 0.6 + j * ((len - 3) / 14),
         age = t - at;
-      if (age < 0 || age > 0.7) continue;
+      if (age < 0 || age > 1.6) continue;
       const ex = 240 + (hash(j, 41) - 0.5) * 180,
-        ey = 140 + (hash(j, 43) - 0.5) * 90,
-        r = 3 + age * 22;
-      gxCircle(ex, ey, r, '#ffc24a', (1 - age / 0.7) * 0.8, true);
-      gxCircle(ex, ey, r * 0.5, '#ffffff', 1 - age / 0.7, true);
-      stGlow(ex, ey, r * 2, '#ff9a3a', (1 - age / 0.7) * 0.6);
+        ey = 140 + (hash(j, 43) - 0.5) * 90;
+      if (age < 0.7) {
+        const f = SP.expl[Math.min(6, Math.floor((age / 0.7) * 7))],
+          size = 30 + hash(j, 44) * 26;
+        gxImg(f.img || f, ex - size / 2, ey - size / 2, { w: size, h: size });
+        stGlow(ex, ey, 34, '#ff9a3a', 1 - age / 0.7);
+      }
+      for (let q = 0; q < 12; q++) {
+        const a = hash(j, q + 60) * TAU,
+          v = 26 + hash(q, j + 60) * 50,
+          size = 1 + Math.floor(hash(q, j) * 3);
+        gxRect(snap(ex + Math.cos(a) * v * age), snap(ey + Math.sin(a) * v * age + 40 * age * age), size, size, q % 3 ? '#7a1a30' : '#ec7c84', 1 - age / 1.6);
+      }
+    }
+    // Brocken lösen sich von der Decke, Staub rieselt
+    for (let j = 0; j < 16; j++) {
+      const p = t * (0.3 + hash(j, 71) * 0.25) - hash(j, 72) * 1.6;
+      if (p < 0) continue;
+      const f = p % 1,
+        art = vistaArt('titleShard' + (2 + (j % 3)));
+      gxImg(art.img, snap(hash(j, 73) * 460), snap(10 + f * f * 270), { tint: '#8a5a60', a: hurt > 0.15 ? 1 : 0 });
+    }
+    // Wolf und Rabe weichen zurück, das Licht des sterbenden Herzens auf dem Rumpf
+    for (const i of [0, 1]) {
+      const col = shipPaint(i).acc || (i ? '#ffb02e' : '#38e8ff');
+      drawTitleShip(i, (i ? 300 : 180) + Math.sin(t * 0.9 + i * 2) * 4 + (i ? 1 : -1) * hurt * 26, 228 + Math.sin(t * 1.3 + i) * 2 + hurt * 6, 1.5, t, storyA);
+      stGlow(i ? 300 : 180, 214, 22, col, 0.12);
     }
     if (end > 0) {
       gxRect(0, 0, LW, LH, '#ffffff', end * 0.9, true);
@@ -637,72 +673,173 @@ const STORY_SCENES = {
     }
   },
 
-  /** E2 · Die Nester welken: Adern ziehen sich zurück, die Fenster gehen wieder an, Funk meldet sich zurück. */
+  /** E2 · Die Nester welken: Ranken werden grau und bröckeln ab, der Schwarm fällt leblos, die Fenster gehen wieder an. */
   wither(t) {
     storySky(t, '#a8b8d0', -2);
-    gxImg(titleImg('stGiant'), -110, 30);
-    const k = 1.1,
-      x = 280 - (ST_STATION_W * k) / 2,
-      y = 140 - (ST_STATION_H * k) / 2;
-    storyStation(x, y, t, clamp((t - 1) / 3, 0, 1), k);
-    // Befall wird grau und bröckelt ab, die Adern werden kürzer und braun
-    const rest = clamp(1 - (t - 0.8) / 3.2, 0, 1);
-    if (rest > 0) gxImg(titleImg('stStationSick'), x, y, { w: ST_STATION_W * k, h: ST_STATION_H * k, a: rest, tint: '#8a7a6a' });
-    storyVeins(280, y + ST_STATION_H * k * 0.88, clamp(1 - t / 3.5, 0, 1), 1.4, '#5a4a32', t);
-    // Funk wieder da, in kühlem Blau
-    storyRadio(280, y + 4, t, clamp((t - 2.2) / 1, 0, 1), '#7fd8ff', 2.2);
+    storyGiant(24, 150, t);
+    storyRocks(t, 8, -4, 131, false);
+    const k = 1.25,
+      cx = 296,
+      sw = ST_STATION_W * k,
+      sh = ST_STATION_H * k,
+      x = cx - sw / 2,
+      y = 142 - sh / 2 + Math.sin(t * 0.4) * 1.5,
+      lit = clamp((t - 1) / 3, 0, 1);
+    storyStation(x, y, t, lit, k);
+    // Der Befall vergilbt, dann zerfällt er spaltenweise von oben nach unten (Gegenstück zu Szene 3)
+    const sick = titleImg('stStationSick'),
+      cols = 26,
+      cw = sick.width / PXS / cols,
+      dry = clamp(t / 1.6, 0, 1);
+    for (let j = 0; j < cols; j++) {
+      const rest = clamp(1.25 - (t - 1) / 3.4 - hash(j, 19) * 0.25, 0, 1),
+        part = Math.round(rest * 20) / 20; // feste Stufen, damit nur wenige Ausschnitte entstehen
+      if (part <= 0) continue;
+      const h = ST_STATION_H * part,
+        top = ST_STATION_H - h;
+      gxImg(sick, x + j * cw * k, y + top * k, { frame: [j * cw, top, cw, h], w: cw * k, h: h * k, tint: dry < 0.5 ? '#a8a8a0' : '#7a9a90' });
+      // An der Bruchkante rieselt Asche
+      if (part < 1)
+        for (let q = 0; q < 2; q++) {
+          const p = (t * 0.7 + hash(j, q + 5)) % 1;
+          gxRect(snap(x + (j + hash(q, j)) * cw * k + p * 6), snap(y + top * k + p * 36), 1, 1, q ? '#6a5a48' : '#a8967a', 1 - p);
+        }
+    }
+    // Schwarmtiere trudeln leblos davon
+    for (let j = 0; j < 60; j++) {
+      const a = hash(j, 9) * TAU,
+        r = 70 + hash(j, 13) * 120 + t * 5,
+        bx = cx + Math.cos(a) * r,
+        by = 142 + Math.sin(a) * r * 0.45 + t * (3 + hash(j, 3) * 7),
+        spin = Math.sin(t * 2 + j) > 0;
+      gxRect(snap(bx), snap(by), spin ? 2 : 1, spin ? 1 : 2, '#4a3c38', clamp(1.2 - t / 8, 0, 1));
+    }
+    // Reparaturtrupps: Schweißfunken am Ring
+    for (let j = 0; j < 4; j++) {
+      const on = t - 2.6 - j * 0.6;
+      if (on < 0 || (on * 0.9 + j) % 1 > 0.6) continue;
+      const [wx, wy] = stationRingPt(x, y, 0.5 + j * 1.5, k);
+      stGlow(wx, wy, 13, '#9cd8ff', 0.4 + 0.6 * hash(Math.floor(t * 30), j));
+      for (let q = 0; q < 6; q++) {
+        const p = (t * 1.7 + q / 6) % 1;
+        gxRect(snap(wx + (hash(q, j) - 0.5) * 20 * p), snap(wy + p * p * 20), 1, 1, q % 2 ? '#ffd98a' : '#ffffff', 1 - p, true);
+      }
+    }
+    // Zwei Versorger setzen zum Andocken an
+    for (const j of [0, 1]) {
+      const u = terSmooth(clamp((t - 2 - j * 0.8) / 5, 0, 1)),
+        px = 500 + j * 40 - u * (150 - j * 20),
+        py = 212 - j * 22 - u * 12;
+      if (u <= 0) continue;
+      const fr = vistaArt('stFreighter');
+      gxImg(fr.img, snap(px), snap(py), { w: fr.w * 0.22, h: fr.h * 0.22, flip: true });
+      stGlow(px + fr.w * 0.22, py + 12, 9, '#ff9a3a', 0.8 * (1 - u));
+      if (t % 1.2 < 0.5) stGlow(px + 12, py + 2, 6, '#ff3b30', 0.8);
+    }
+    storyRadio(cx + 4, y + 5, t, clamp((t - 2.2) / 1, 0, 1), '#7fd8ff', 2.2);
+    storyRocks(t, 2, -12, 147, true);
   },
 
-  /** E3 · Heimflug: Über dem Horizont des Gasriesen geht die Sonne auf, die zwei Schiffe fliegen ihr entgegen. */
+  /** E3 · Heimflug: Hinter dem Horizont des Gasriesen geht die Sonne auf, die zwei Schiffe fliegen ihr entgegen. */
   home(t) {
-    const rise = clamp(t / 10, 0, 1);
-    storyStars(t, 0, 2, 0, 1 - rise * 0.7);
-    // Sonne steigt hinter dem Horizont auf
-    gxRadial(300, 210 - rise * 40, 140, [
-      [0, 'rgba(255,240,200,0.9)'],
-      [0.25, 'rgba(255,190,110,0.45)'],
-      [1, 'rgba(255,120,60,0)']
-    ], 0.4 + rise * 0.6, true);
-    stGlow(300, 210 - rise * 40, 80, '#ffd98a', 0.5 + rise * 0.5);
-    // Gasriese als großer Horizont unten
-    gxImg(titleImg('stGiant'), -60, 200, { w: 600, h: 600 });
-    gxGradRect('v', 0, 196, LW, 12, [
-      [0, 'rgba(255,170,100,0)'],
-      [1, 'rgba(255,170,100,0.5)']
-    ], 1, true);
-    // Die Schiffe fliegen klein in Richtung Sonne, mit Lichtspur
-    [
-      [-12, 0],
-      [12, 1]
-    ].forEach(([dx, i]) => {
-      const u = clamp(t / 12, 0, 1),
-        k = 1 - u * 0.6,
-        big = titleShip(i, 2), // doppelt so fein gezeichnet, hier in halber Größe
-        s = { img: big.img, w: big.w * 0.6, h: big.h * 0.6 },
-        x = 230 + dx * k + u * 70 - (s.w * k) / 2,
-        y = 236 - u * 70 - (s.h * k) / 2,
-        col = i ? '#ffb02e' : '#38e8ff';
-      gxLine(x + (s.w * k) / 2, y + s.h * k, x + (s.w * k) / 2 - 8 * k, y + s.h * k + 20 * k, 1, col, 0.7, true);
-      stGlow(x + (s.w * k) / 2, y + s.h * k, 8, col, 0.8);
-      gxImg(s.img, x, y, { w: s.w * k, h: s.h * k });
-    });
+    const rise = terSmooth(clamp(t / 9, 0, 1)),
+      hy = 172, // Oberkante des Horizontbilds
+      sx = ST_HORIZON.sun,
+      sy = hy + 34 - rise * 58;
+    gxImg(titleImg('titleSky'), 0, 0, { tint: shade('#ffd8c8', -0.3) });
+    storyStars(t, 0, 2, 0, 1 - rise * 0.6);
+    // Morgenrot, Strahlen und Sonnenscheibe
+    gxRadial(sx, sy, 260, [[0, 'rgba(255,200,120,0.5)'], [0.25, 'rgba(255,140,70,0.28)'], [0.6, 'rgba(170,50,50,0.16)'], [1, 'rgba(90,20,60,0)']], 0.35 + rise * 0.65, true);
+    for (let k = 0; k < 9; k++) {
+      const ray = gxImg(END_RAY, sx, sy, { w: 260 + (k % 3) * 60, h: 20 + (k % 4) * 10, a: (0.16 + 0.06 * Math.sin(t * 0.8 + k * 2)) * rise, add: true });
+      ray.anchor.set(0, 0.5);
+      ray.rotation = Math.PI + (k / 8) * Math.PI + Math.sin(t * 0.1) * 0.05;
+    }
+    gxImg(titleImg('stSun'), snap(sx - 48), snap(sy - 48), { tint: '#ffd890' });
+    stGlow(sx, sy, 90, '#ffb860', 0.12 + rise * 0.14);
+    // Station Kerberos in der Ferne, alle Lichter brennen
+    storyStation(44, 62 + Math.sin(t * 0.4), t, 1, 0.5, '#c8a8a0');
+    // Der Gasriese als gewaltiger Horizont, sein Rand gleißt
+    gxImg(titleImg('stHorizon'), 0, hy);
+    for (let j = -60; j <= 60; j++) {
+      const x = sx + j * 2.4,
+        limb = ST_HORIZON.top + ST_HORIZON.r - Math.sqrt(ST_HORIZON.r ** 2 - (x - 240) ** 2);
+      gxRect(snap(x), snap(hy + limb) - 0.5, 2.5, 1, '#fff4c8', (1 - Math.abs(j) / 61) ** 2 * rise, true);
+    }
+    stGlow(sx, hy + 14, 120, '#ffb060', 0.12 + rise * 0.14);
+    // Letzte tote Nester treiben als schwarze Schatten vorbei
+    storyRocks(t, 3, -9, 163, true);
+    // Die Schiffe ziehen in weitem Bogen zur Sonne, mit Lichtspur
+    for (const i of [1, 0]) {
+      const at = q => {
+          const u = clamp(q / 11, 0, 1);
+          return [(i ? 246 : 176) + u * u * (i ? 26 : 62), 232 - u * (i ? 118 : 112) - Math.sin(u * Math.PI) * 10, 1 - u * 0.78];
+        },
+        [x, y, z] = at(t),
+        s = titleShip(i, 3),
+        paint = shipPaint(i),
+        col = paint.acc || (i ? '#ffb02e' : '#38e8ff');
+      for (let j = 1; j < 22; j++) {
+        const [x0, y0, z0] = at(t - j * 0.09),
+          [x1, y1] = at(t - (j - 1) * 0.09);
+        gxLine(x0, y0 + 24 * z0, x1, y1 + 24 * z0, 2.4 * z0, col, 0.5 * (1 - j / 22), true);
+      }
+      for (const ex of shipEngines(i).xs) {
+        const fx = x + (ex + 0.5) * 3 * z,
+          fy = y + 23 * z,
+          fl = (16 + Math.sin(t * 40 + i) * 3) * z;
+        gxGradRect('v', fx - 2 * z, fy, 4 * z, fl * 1.5, [[0, col], [1, col + '00']], 1, true);
+        gxGradRect('v', fx - z, fy, 2 * z, fl, [[0, '#ffffff'], [1, '#ffffff00']], 1, true);
+        stGlow(fx, fy + 3, 22 * z, col, 0.7);
+      }
+      gxImg(s.img, x - (s.w * z) / 2, y - (s.h * z) / 2, { w: s.w * z, h: s.h * z, tint: paint.tint });
+      gxImg(s.wh, x - (s.w * z) / 2, y - (s.h * z) / 2, { w: s.w * z, h: s.h * z, tint: '#ffb060', a: 0.16 * rise, add: true }); // Morgenlicht auf dem Rumpf
+    }
   },
 
-  /** E4 · Der Twist: Eine einzelne Spore treibt durch das dunkle All, dreht sich und pulsiert grün. */
+  /** E4 · Der Twist: Die letzte Spore treibt durchs dunkle All, etwas regt sich darin. Zum "ENDE?" öffnet sich ein Auge. */
   spore(t) {
-    storyStars(t, -1.5, 0, 0, 0.8);
-    const s = SP.sporeB,
-      k = 3 + t * 0.12, // treibt langsam auf uns zu
-      cx = 150 + t * 7,
-      cy = 132 + Math.sin(t * 0.7) * 4,
+    const wake = STORY_TEXT_AT + tr(STORY_TWIST[1].text).length / STORY_CPS + 0.8, // zugleich mit dem Schriftzug
+      open = terSmooth(clamp((t - wake) / 0.9, 0, 1)) * (t - wake > 1.8 && (t - wake) % 2.7 < 0.14 ? 0.05 : 1),
+      cx = 214 + t * 1.6,
+      cy = 116 + Math.sin(t * 0.7) * 4,
+      k = 0.62 + t * 0.028, // treibt langsam auf uns zu
       period = 2, // im Takt des Herzschlags im Stück 'epilogEnd' (60 BPM, zwei Schläge je Takt)
       ph = (t % period) / period,
-      pulse = Math.max(0, 1 - ph * 3);
-    stGlow(cx, cy, 30 + pulse * 30, '#9cff6a', 0.3 + pulse * 0.7);
-    gxGroup({ x: cx, y: cy, px: s.w / 2, py: s.h / 2, rot: t * 0.25, scale: k, a: storyA });
+      pulse = Math.max(0, 1 - ph * 3),
+      s = vistaArt('stSpore');
+    gxImg(titleImg('titleSky'), snap(-t * 0.6), 0, { w: LW + 16, h: LH + 11, tint: '#6a7888' });
+    storyStars(t, -1.5, 0, 0, 0.6);
+    // Weit weg die Sonne des Systems, das sich gerettet glaubt
+    gxImg(titleImg('stSun'), 404, 48, { w: 9, h: 9 });
+    stGlow(408.5, 52.5, 16, '#ffd98a', 0.6);
+    storyRocks(t, 7, -4, 177, false);
+    // Schleimfäden und Keime ziehen hinterher
+    for (let j = 0; j < 30; j++) {
+      const p = (t * (0.06 + hash(j, 81) * 0.06) + j / 30) % 1,
+        gx = cx - 20 - p * 190,
+        gy = cy + (hash(j, 82) - 0.5) * (30 + p * 60) + Math.sin(t + j) * 3,
+        size = j % 4 ? 1 : 2;
+      gxRect(snap(gx), snap(gy), size, size, j % 3 ? '#5f963a' : '#c6ff5e', (1 - p) * 0.8, true);
+      if (size > 1) stGlow(gx + 1, gy + 1, 6, '#9cff6a', (1 - p) * 0.4);
+    }
+    stGlow(cx, cy, 50 + pulse * 40, '#9cff6a', 0.08 + pulse * 0.2);
+    gxGroup({ x: cx, y: cy, px: s.w / 2, py: s.h / 2, rot: t * 0.12, scale: k * (1 + pulse * 0.03) });
     gxImg(s.img, 0, 0);
-    gxImg(s.wh, 0, 0, { tint: '#9cff6a', a: pulse * 0.6, add: true });
+    gxImg(s.wh, 0, 0, { tint: '#9cff6a', a: pulse * 0.22, add: true });
     gxEndGroup();
+    // Das Auge: erst nur ein Schatten, der sich unter der Haut windet, dann ein Spalt, dann weit offen
+    const ew = 40 * k,
+      eh = 26 * k * Math.max(0.06, open),
+      lx = Math.sin(t * 0.9) * 2 * (1 - open);
+    if (open > 0) {
+      gxImg(titleImg('stSporeEye'), cx - ew / 2 + lx, cy - eh / 2, { w: ew, h: eh });
+      stGlow(cx, cy, 30, '#ff7a24', open * 0.22);
+    } else {
+      const stir = clamp((t - 1.5) / 3, 0, 1);
+      gxCircle(cx + lx * 3, cy + Math.cos(t * 1.3) * 3, 7 * k, '#0a1c13', 0.55 * stir);
+      gxCircle(cx + lx * 3 + 6 * k, cy + Math.cos(t * 1.3) * 3 + 6 * k, 4 * k, '#0a1c13', 0.5 * stir);
+    }
   }
 };
 

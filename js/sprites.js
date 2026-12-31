@@ -1154,7 +1154,7 @@ function buildSprites() {
     },
     null
   );
-  // Pickups, Kugeln, Händler, Planet
+  // Pickups, Kugeln, Händler
   SP.gem = [1, 0.6, 0.22, 0.6].map(sc =>
     mkSpr(6, 8, (u, v) =>
       Math.abs(u / sc) + Math.abs(v) < 1 ? Pt(3 - Math.abs(v) * 2, RAMP.hazard, { t: 1 }) : null
@@ -1175,19 +1175,6 @@ function buildSprites() {
       Pt(ell(u, v, 0.55, 0.45, 0.18, 0.18, 13), RAMP.hazard)
     );
   });
-  SP.planet = mkSpr(
-    150,
-    150,
-    (u, v) => {
-      const q = ell(u, v, 0, 0, 1, 1, 70);
-      if (!q) return null;
-      const n = vnoise(u * 5 + 9, v * 5 + 3) + vnoise(u * 11, v * 11) * 0.5;
-      return Pt(q, n > 0.95 ? RAMP.chitin : RAMP.flesh, {
-        t: -1.5 + (n > 1.1 ? 1 : 0) + (Math.abs(Math.sin(n * 9)) < 0.15 ? -1 : 0)
-      });
-    },
-    null
-  );
   /* --- Intro: Logo im Entwickler-Intro (die übrigen Bilder stehen in js/titleart.js) --- */
   // Entwickler-Logo: spitze Klammern mit leuchtendem Kreuz, Cyan nach Violett
   SP.glowish = mkSpr(

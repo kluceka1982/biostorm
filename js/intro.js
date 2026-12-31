@@ -1,7 +1,7 @@
 /* Biostorm · Intro bei jedem Start: erst ein Klick-Bildschirm (Browser geben Ton erst nach einer Eingabe frei),
    dann das Entwickler-Intro mit dem Pixel-Brot, um das ein Leuchten läuft und mit einem Ping endet. Danach Titel.
    Seit v0.6.51: Der Klick-Bildschirm ist ein Labor mit Brutzylinder, in dem ein Wesen schläft; der Klick weckt es
-   (Auge auf, Glas springt). Das Entwickler-Intro spielt an einer Werkbank. Grafiken: js/titleart.js. */
+   (Auge auf, Glas springt). Das Entwickler-Intro bleibt schlicht: Brot und Controller vor Schwarz. Grafiken: js/titleart.js. */
 
 /**
  * Zustand des Intros.
@@ -231,25 +231,6 @@ function drawIntroClick(w = 0) {
   hot(0, 0, W, H, { click: introNext });
 }
 
-/** Programmzeilen auf dem Röhrenmonitor: bunte Blöcke statt lesbarer Schrift, tippen sich ein und rollen hoch. */
-function drawIntroCode(t) {
-  const C = TITLE_CRT,
-    done = t * 5 + 6, // so viele Zeilen sind getippt
-    cols = ['#7dff8a', '#38e8ff', '#ffd25e', '#c6ff5e'];
-  for (let r = 0; r < 11; r++) {
-    const line = Math.floor(done) - 10 + r,
-      typed = r == 10 ? done % 1 : 1;
-    let x = C.x + 9 + Math.floor(hash(line, 1) * 3) * 5; // Einrückung
-    for (let k = 0; k < 4; k++) {
-      const w = 4 + Math.floor(hash(line * 5 + k, 2) * 12);
-      if (x + w > C.x + C.w - 8 || k / 4 > typed) break;
-      gxRect(x, C.y + 6 + r * 4, w, 1.5, cols[Math.floor(hash(line * 5 + k, 3) * 4)], 0.7, true);
-      x += w + 2;
-    }
-  }
-  gxGlow(C.x + C.w / 2, C.y + C.h / 2, 56, '#5dff8a', 0.2 + 0.03 * Math.sin(t * 40));
-}
-
 /** Entwickler-Intro: Brot mit Controller, umlaufendes Leuchten mit Ping, Schriftzug und Logo. */
 function drawIntroStudio() {
   const t = INTRO.t,
@@ -258,23 +239,15 @@ function drawIntroStudio() {
     vis = Math.min(fadeIn, fadeOut),
     lapT = (t - STUDIO.glowStart) / STUDIO.glowLap, // 0..1 während der Runde
     afterPing = t - (STUDIO.glowStart + STUDIO.glowLap);
-  const flick = 0.94 + 0.06 * vnoise(t * 9, 3); // die Lampe flackert kaum merklich
   gxRect(0, 0, LW, LH, '#000');
   // Alles Sichtbare liegt in einer Gruppe, die ein- und ausblendet
   gxGroup({ a: vis });
-  gxImg(titleImg('introDesk'), 0, 0);
-  drawIntroCode(t);
-  // Lichtkegel der Lampe, warmer Schein hinter dem Brot, nach dem Ping kurz heller
+  // Bewusst ohne Kulisse: nur ein warmer Schein hinter dem Brot, nach dem Ping kurz heller
   const flash = afterPing > 0 ? Math.max(0, 1 - afterPing / 0.9) : 0;
-  introHalo(240, 140, 130, '#ffb868', (0.13 + flash * 0.1) * flick);
-  gxGlow(240, 50, 34, '#ffe0a0', 0.8 * vis * flick);
-  gxGlow(240, 140, 90, '#ffa050', (0.1 + flash * 0.1) * vis * flick);
-  // Staub tanzt im Licht
-  for (let j = 0; j < 26; j++) {
-    const x = 240 + (hash(j, 1) - 0.5) * 170 + Math.sin(t * 0.5 + j) * 6,
-      y = 60 + ((hash(j, 2) * 110 + t * (2 + hash(j, 3) * 3)) % 110);
-    gxRect(snap(x), snap(y), 0.5, 0.5, '#ffe6b8', 0.25 + 0.35 * Math.sin(t + j * 2) ** 2, true);
-  }
+  introHalo(240, 144, 130, '#c2602a', 0.16 + flash * 0.2);
+  // Kabel: vom Controller nach links in einer Schlaufe ins Dunkel
+  gxBezier([202, 184], [184, 180], [180, 198], [166, 191], '#2a3440');
+  gxBezier([166, 191], [152, 184], [148, 199], [130, 194], '#2a3440');
   const bread = vistaArt('introBread'),
     bx = 240 - bread.w / 2,
     by = 144 - bread.h / 2;

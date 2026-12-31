@@ -232,7 +232,6 @@ window.BIOSTORM_ASSETS = {
     capW1: { file: 'sprites/pickup_weapon_lance.png', frames: 1 },
     capW2: { file: 'sprites/pickup_weapon_needles.png', frames: 1 },
     merchant: { file: 'sprites/npc_quoll.png', frames: 1 },
-    planet: { file: 'sprites/title_planet.png', frames: 1 },
     glowish: { file: 'sprites/intro_glowish_logo.png', frames: 1 },
     logo: { file: 'sprites/ui_logo.png', frames: 1 },
     expl: { file: 'sprites/fx_explosion.png', frames: 7 },
@@ -576,7 +575,6 @@ window.BIOSTORM_ASSETS = {
     introCrack0: 'title/intro_crack_0.png',
     introCrack1: 'title/intro_crack_1.png',
     introCrack2: 'title/intro_crack_2.png',
-    introDesk: 'title/intro_workbench.png',
     introBread: 'title/intro_bread.png',
     introPad: 'title/intro_controller.png',
     // Story-Bilder (js/storyart.js)
@@ -586,7 +584,23 @@ window.BIOSTORM_ASSETS = {
     stDisc0: 'title/story_ring_back.png',
     stDisc1: 'title/story_ring_front.png',
     stFreighter: 'title/story_freighter.png',
-    stHangar: 'title/story_hangar.png'
+    stHangar: 'title/story_hangar.png',
+    // Epilog, Twist, Sieg und Game Over (js/endart.js)
+    stCavern: 'title/story_heart_cavern.png',
+    stHeartCrack0: 'title/story_heart_crack_0.png',
+    stHeartCrack1: 'title/story_heart_crack_1.png',
+    stHorizon: 'title/story_horizon.png',
+    stSun: 'title/story_sun.png',
+    stSpore: 'title/story_spore.png',
+    stSporeEye: 'title/story_spore_eye.png',
+    endMawTop: 'title/end_maw_top.png',
+    endMawBottom: 'title/end_maw_bottom.png',
+    endFrame: 'title/end_monitor.png',
+    endFrameSick: 'title/end_monitor_infested.png',
+    endDeck: 'title/end_deck.png',
+    endPlanet: 'title/end_planet_dead.png',
+    endLid0: 'title/end_lid_top_dead.png',
+    endLid1: 'title/end_lid_bottom_dead.png'
   },
   // Soundeffekte: kurze Dateien (wav, ogg oder mp3).
   sfx: {

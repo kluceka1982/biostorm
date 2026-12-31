@@ -1522,6 +1522,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.52 (Epilog, Sieg und Game Over)
+  'Im Rachen des Schwarms': 'In the Maw of the Swarm',
+  'Wer fällt, treibt zwischen den Zähnen des Schwarms, und das Auge sieht zu, bis das letzte Licht im Cockpit erlischt.':
+    'Those who fall drift between the teeth of the swarm, and the eye watches until the last cockpit light dies.',
+  'Wer siegt, sieht die Sonne hinter der toten Welt aufgehen, während auf dem Landedeck die Überlebenden jubeln.':
+    'Those who win see the sun rise behind the dead world while the survivors cheer on the landing deck.',
+  'Auch der Epilog zeigt sich neu: das berstende Schwarmherz, das Erwachen von Kerberos, der Flug nach Hause. Und etwas, das übrig blieb.':
+    'The epilogue has a new look too: the Swarm Heart bursting, Kerberos waking up, the flight home. And something that was left behind.',
   // Changelog 0.6.51 (Titelbild, Intro, Vorspann, Logo)
   'Das Auge im Dunkel': 'The Eye in the Dark',
   'Hinter der Kommandobrücke hängt eine befallene Welt, und sie hat euch längst bemerkt. Seht ihr hin, sieht sie zurück.':

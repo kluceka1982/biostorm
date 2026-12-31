@@ -45,6 +45,12 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.52
+- Developer intro: the workbench behind the studio logo is gone, bread and controller stand in front of black again (`js/intro.js`)
+- Game over screen redrawn: the view out of a giant maw with both wrecks drifting past the infested planet, scores on an infested monitor (`js/endscene.js`, artwork in `js/endart.js`)
+- Victory screen redrawn: the sun rises behind the dead planet, both ships fly laps of honour over a landing deck with a cheering crew
+- Epilogue and twist panels redrawn: the Swarm Heart cracks open in its cavern, the infestation crumbles off Kerberos Station, sunrise over the gas giant, and a large spore whose eye opens (`js/story.js`)
+
 ### 0.6.51
 - New title screen: the bridge of a derelict looks out on an infested planet with a living eye that follows the mouse and the menu cursor, with both ships from the hangar, drifting rocks, sinews and warning lamps (`js/titlescene.js`, artwork in `js/titleart.js`)
 - New game logo with thorns, sinews, dripping slime and battered steel (`js/logo.js`), also on the loading screen, in the page header and in the credits
