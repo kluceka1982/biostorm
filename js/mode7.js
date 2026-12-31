@@ -208,11 +208,11 @@ function m7Layer(name, speed) {
 /**
  * Einzelnes Bild, das fest auf dem Boden der mittleren Ebene liegt (z. B. der Brustkorb des Brutnests, js/vista.js):
  * gleiche Kamera, gleiche Perspektive, also wächst es mit dem Boden zusammen. top = Oberkante in Bodenpixeln relativ
- * zur unteren Bildkante (negativ = weiter weg), die Bildmitte liegt auf der Mitte der Strecke.
+ * zur unteren Bildkante (negativ = weiter weg), die Bildmitte liegt um x neben der Mitte der Strecke.
  */
-function m7Decal(img, top, a = 1) {
+function m7Decal(img, top, a = 1, x = 0) {
   const cam = M7.cam;
-  gxMode7(img, top, cam.tilt * 0.85, cam.rot, cam.zoom, a, cam.side || 0, true);
+  gxMode7(img, top, cam.tilt * 0.85, cam.rot, cam.zoom, a, (cam.side || 0) - x, true);
 }
 /**
  * Wo ein Punkt der mittleren Bodenebene im Bild erscheint (Umkehrung der Rechnung im Shader GX_M7_FRAG).

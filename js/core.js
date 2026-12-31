@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.56';
+const VERSION = '0.6.57';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.56';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.57',
+    date: '2026-12-31',
+    title: 'Was der Boden festhält',
+    notes: [
+      'Im Frostschweif ragt nur noch der Schädel aus dem Gletscher, der Rest des Ungeheuers verliert sich tief im Eis. In der Gruft haben Staub und geborstene Platten den Sarkophag halb begraben, und sein Deckel ist zerbrochen.',
+      'Und im Befallenen Kern schlägt das Fleisch selbst ein Auge auf. Es hat euch gesehen.'
+    ]
+  },
   {
     v: '0.6.56',
     date: '2026-12-31',

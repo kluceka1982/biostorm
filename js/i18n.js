@@ -1522,6 +1522,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.57 (Sarkophag, Ungeheuer und Auge stecken im Boden)
+  'Was der Boden festhält': 'What the Ground Holds',
+  'Im Frostschweif ragt nur noch der Schädel aus dem Gletscher, der Rest des Ungeheuers verliert sich tief im Eis. In der Gruft haben Staub und geborstene Platten den Sarkophag halb begraben, und sein Deckel ist zerbrochen.':
+    'In the Comet Tail only the skull still breaks through the glacier, the rest of the beast fades into the depths of the ice. In the crypt, dust and shattered slabs have half buried the sarcophagus, and its lid is broken.',
+  'Und im Befallenen Kern schlägt das Fleisch selbst ein Auge auf. Es hat euch gesehen.':
+    'And in the Infested Core the flesh itself opens an eye. It has seen you.',
   // Changelog 0.6.56 (Brustkorb im Boden versunken)
   'Vom Nest verschlungen': 'Swallowed by the Nest',
   'Der Brustkorb unter euch liegt nicht mehr obenauf. Das Nest hat ihn halb verschlungen: Rippen versinken im Gewebe, Ranken kriechen darüber, und tief darin schlägt noch immer das Herz.':

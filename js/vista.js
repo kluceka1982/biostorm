@@ -19,18 +19,19 @@
  * art = benutzte Grafiken (zum Vorladen).
  */
 const VISTA_PLAN = {
-  // Der Brustkorb ist im Boden verwachsen: Er zieht mit ihm vorbei (Unterkante anfangs far Bodenpixel voraus)
+  // Brustkorb, Auge, Ungeheuer und Sarg stecken im Boden: Sie ziehen mit ihm vorbei (Unterkante anfangs far
+  // Bodenpixel voraus), dauern also länger; dur ist nur die Obergrenze
   0: [{ t: 0, dur: 62, k: 'ribs', x: 240, far: 480, art: ['ribs', 'heart'] }],
   1: [{ t: 16, dur: 16, k: 'whale', x: 240, art: ['whale'] }],
   2: [{ t: 15, dur: 21, k: 'dock', x: 240, art: ['dock'] }],
-  3: [{ t: 20, dur: 18, k: 'eye', x: 240, art: ['eyeSocket', 'eyeLid0', 'eyeLid1', 'eyeBall', 'eyeIris'] }],
-  4: [{ t: 23, dur: 16, k: 'beast', x: 240, art: ['beast'] }],
+  3: [{ t: 0, dur: 75, k: 'eye', x: 240, far: 480, art: ['eyeSocket', 'eyeLid0', 'eyeLid1', 'eyeBall', 'eyeIris'] }],
+  4: [{ t: 0, dur: 75, k: 'beast', x: 240, far: 480, art: ['beast'] }],
   5: [{ t: 17, dur: 19, k: 'wreck', x: 240, art: ['wreck0', 'wreck1'] }],
   6: [{ t: 17, dur: 19, k: 'sword', x: 240, art: ['sword', 'hammer'] }],
   7: [{ t: 14, dur: 20, k: 'planet', x: 240, art: ['planet'] }],
   8: [{ t: 16, dur: 19, k: 'seraph', x: 240, art: ['seraph', 'halo'] }],
   9: [{ t: 20, dur: 18, k: 'crawler', x: 240, art: ['crawlSeg', 'crawlHead', 'crawlLeg'] }],
-  10: [{ t: 15, dur: 20, k: 'tomb', x: 240, art: ['tomb', 'tombLid'] }],
+  10: [{ t: 0, dur: 75, k: 'tomb', x: 240, far: 400, art: ['tomb', 'tombLid'] }],
   11: [{ t: 14, dur: 17, k: 'mask', x: 240, art: ['mask0', 'mask1'] }]
 };
 
@@ -70,6 +71,18 @@ function vistaWave(s, x, y, off, o = {}) {
     if (dx == null || yy < -step || yy > LH) continue;
     gxImg(s.img, snap(x - s.w / 2 + dx), snap(yy), { ...o, frame: [0, j, s.w, Math.min(step, s.h - j)] });
   }
+}
+
+/**
+ * Lage einer Kulisse, die im Boden steckt: top = Oberkante für m7Decal, q = Weg des Bildpunkts mid (ab der Oberkante)
+ * durchs Bild, 0 am oberen und 1 am unteren Bildrand. q steuert, wann etwas erwacht: So passiert es immer am selben
+ * Ort im Bild, egal wie schnell der Sektor gerade scrollt. null = schon ganz vorbei.
+ */
+function vistaGround(v, h, mid) {
+  const top = m7Travel() - v.far - h,
+    z0 = LH - gxHorizon(M7_TILT * 0.85),
+    view = (z0 * LH) / (z0 - LH); // so viele Bodenpixel sind vom unteren bis zum oberen Bildrand zu sehen
+  return top > 0 ? null : { top, q: 1 + (top + mid) / view };
 }
 
 /* ---------- Zeichnen ---------- */
@@ -219,63 +232,77 @@ const VISTA_KINDS = {
     }
   },
 
-  /** Auge: Lider öffnen sich in der Bildmitte, die Iris folgt den Schiffen, einmal blinzelt es. */
+  /** Auge, im Fleisch des Bodens verwachsen: Lider öffnen sich, die Iris folgt den Schiffen, zweimal blinzelt es. */
   eye(v, p, t) {
     const S = vistaArt('eyeSocket'),
       ball = vistaArt('eyeBall'),
       iris = vistaArt('eyeIris'),
-      a = vistaFade(p),
-      cy = -S.h / 2 + (LH + S.h) * p,
-      blink = Math.max(0, 1 - Math.abs(p - 0.56) / 0.018),
-      open = terSmooth((p - 0.26) / 0.1) * (1 - terSmooth((p - 0.8) / 0.08)) * (1 - blink),
-      seen = G.players.filter(q => !q.dead && q.x != null),
-      mean = f => (seen.length ? seen.reduce((s, q) => s + q[f], 0) / seen.length : 0),
-      ix = v.x + clamp((lx(mean('x')) - v.x) * 0.22, -52, 52),
-      iy = cy + clamp((lx(mean('y')) - cy) * 0.14, -16, 16),
-      body = vistaTint('#c0b0c4');
-    gxImg(S.sh, snap(v.x - S.w / 2 + 6), snap(cy - S.h / 2 + 10), { a });
+      pos = vistaGround(v, S.h, VISTA_SOCKET.cy);
+    if (!pos) return;
+    const { top, q } = pos,
+      blink = Math.max(0, 1 - Math.abs(q - 0.56) / 0.008, 1 - Math.abs(q - 0.74) / 0.008),
+      open = 0.95 * terSmooth((q - 0.36) / 0.07) * (1 - terSmooth((q - 0.9) / 0.06)) * (1 - blink),
+      at = m7Point(0, top + VISTA_SOCKET.cy),
+      seen = G.players.filter(o => !o.dead && o.x != null),
+      mean = f => (seen.length ? seen.reduce((s, o) => s + o[f], 0) / seen.length : 0),
+      ix = clamp((lx(mean('x')) - at.x) * 0.22, -52, 52),
+      iy = clamp((lx(mean('y')) - at.y) * 0.14, -16, 16);
+    // Augapfel und Lider liegen unter der Höhle, perspektivisch gestaucht; deren Rand verdeckt die Kanten
+    const g = gxGroup({ x: at.x, y: at.y, rot: M7.cam.rot });
+    g.scale.set(at.sx, at.sy);
     if (open > 0) {
-      gxImg(ball.img, snap(v.x - ball.w / 2), snap(cy - ball.h / 2), { a, tint: vistaTint('#c8b0a8') });
-      gxImg(iris.img, snap(ix - iris.w / 2), snap(iy - iris.h / 2), { a, tint: vistaTint('#d8a890') });
-      vistaGlow(ix, iy, 74, '#ff7030', 0.4 * open * a);
+      gxImg(ball.img, -ball.w / 2, -ball.h / 2, { tint: vistaTint('#b8a098') });
+      gxImg(iris.img, ix - iris.w / 2, iy - iris.h / 2, { tint: vistaTint('#d8a890') });
     }
+    // Lider spaltenweise: Jede Spalte zieht sich von der Mittellinie bis zum Rand des Spalts zusammen
+    const step = 3;
     for (const dir of [-1, 1]) {
       const lid = vistaArt(dir < 0 ? 'eyeLid0' : 'eyeLid1');
-      gxImg(lid.img, snap(v.x - lid.w / 2), snap(dir < 0 ? cy - lid.h - 74 * open : cy + 74 * open), { a, tint: body });
+      for (let i = 0; i < lid.w; i += step) {
+        const x = i + step / 2 - lid.w / 2,
+          edge = vistaSlit(x) * open,
+          hh = lid.h * (1 - open);
+        gxImg(lid.img, x - step / 2, dir < 0 ? -edge - hh : edge, { w: step, h: hh, tint: vistaTint('#c0b0c4'), frame: [i, 0, step, lid.h] });
+      }
     }
-    gxImg(S.img, snap(v.x - S.w / 2), snap(cy - S.h / 2), { a, tint: body });
+    gxEndGroup();
+    m7Decal(S.img, top);
+    if (open > 0) vistaGlow(at.x + ix * at.sx, at.y + iy * at.sy, 74 * at.sx, '#ff7030', 0.4 * open);
   },
 
   /** Ungeheuer im Eis: In der Mitte glimmen die Augen auf, dann springen Risse durchs Eis. */
   beast(v, p, t) {
     const S = vistaArt('beast'),
-      a = vistaFade(p),
-      y = -S.h + (LH + S.h) * p,
-      wake = terSmooth((p - 0.42) / 0.1),
-      crack = terSmooth((p - 0.5) / 0.12),
-      at = (u, w) => [v.x + (u * S.w) / 2, y + ((w + 1) * S.h) / 2];
-    gxImg(S.sh, snap(v.x - S.w / 2 + 5), snap(y + 10), { a });
-    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#a8c0d8') });
+      { cy, bw, bh } = VISTA_BEAST,
+      pos = vistaGround(v, S.h, cy);
+    if (!pos) return;
+    const { top, q } = pos,
+      wake = terSmooth((q - 0.46) / 0.08),
+      crack = terSmooth((q - 0.56) / 0.12);
+    m7Decal(S.img, top);
     if (wake > 0)
       for (const [u, w] of VISTA_BEAST_EYES)
         for (const s of [-1, 1]) {
-          const [x, yy] = at(u * s, w),
+          const o = m7Point((u * s * bw) / 2, top + cy + (w * bh) / 2),
             f = wake * (0.8 + 0.2 * Math.sin(t * 6 + u * 40));
-          gxCircle(x, yy, 3.5 * f, '#8ae4ff', 0.9 * a);
-          vistaGlow(x, yy, 30, '#5ac8ff', 0.8 * f * a);
+          gxCircle(o.x, o.y, 3.2 * f * o.sx, '#8ae4ff', 0.75);
+          vistaGlow(o.x, o.y, 30 * o.sx, '#5ac8ff', 0.8 * f);
         }
-    // Risse laufen vom Schädel nach außen
+    // Risse laufen vom Schädel nach außen durch die Eisdecke
     for (let i = 0; i < 9 && crack > 0; i++) {
-      let [x, yy] = at(0, 0.1),
+      let x = 0,
+        y = top + cy + bh * 0.05,
+        from = null,
         d = (i / 9) * TAU + hash(i, 2);
       const n = Math.ceil(9 * crack);
       for (let j = 0; j < n; j++) {
         d += (hash(i, j + 5) - 0.5) * 1.1;
-        const l = 13 + 12 * hash(j, i),
-          nx = x + Math.cos(d) * l,
-          ny = yy + Math.sin(d) * l;
-        if (j > 1) gxLine(x, yy, nx, ny, j < 5 ? 1.5 : 1, '#9cd0ec', 0.5 * a);
-        [x, yy] = [nx, ny];
+        const l = 13 + 12 * hash(j, i);
+        x += Math.cos(d) * l;
+        y += Math.sin(d) * l;
+        const to = m7Point(x, y);
+        if (j > 1) gxLine(from.x, from.y, to.x, to.y, j < 5 ? 1.5 : 1, '#9cd0ec', 0.4 * (1 - j / 11));
+        from = to;
       }
     }
   },
@@ -396,39 +423,41 @@ const VISTA_KINDS = {
     vistaGlow(hx, hy, 34, '#ff7ad0', (0.15 + 0.6 * beat) * a);
   },
 
-  /** Sarkophag: Runen zünden von den Füßen zum Kopf, dann rutscht der Deckel zur Seite, rote Augen gehen auf. */
+  /**
+   * Sarkophag, im Boden versunken: Runen zünden von den Füßen her, dann rutscht die obere Hälfte des zerbrochenen
+   * Deckels knirschend zur Seite, rote Augen gehen auf.
+   */
   tomb(v, p, t) {
     const S = vistaArt('tomb'),
       L = vistaArt('tombLid'),
-      a = vistaFade(p),
-      y = -S.h + (LH + S.h) * p,
-      lit = clamp((p - 0.16) / 0.26, 0, 1) * 1.05,
-      slide = terSmooth((p - 0.45) / 0.3),
-      shift = 128 * slide,
+      { y0, skull } = VISTA_TOMB,
+      pos = vistaGround(v, S.h, y0 + 250);
+    if (!pos) return;
+    const { top, q } = pos,
+      lit = clamp((q - 0.26) / 0.24, 0, 1) * 1.05,
+      slide = terSmooth((q - 0.52) / 0.16),
       quake = slide > 0 && slide < 1 ? Math.sin(t * 40) * 0.5 : 0,
-      stone = vistaTint('#b8c4c8');
-    gxImg(S.sh, snap(v.x - S.w / 2 + 8), snap(y + 12), { a });
+      at = (u, w) => m7Point(u * 115, top + y0 + (w + 1) * 250);
+    m7Decal(S.img, top);
     if (slide > 0) {
-      gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: stone });
-      vistaGlow(v.x, y + S.h * 0.36, 90, '#2af0c8', 0.3 * slide * a);
-      const wake = terSmooth((p - 0.62) / 0.06);
-      for (const s of [-1, 1]) {
-        gxCircle(v.x + s * 11.5, y + S.h * 0.195, 2.5 * wake, '#ff4a3a', a);
-        vistaGlow(v.x + s * 11.5, y + S.h * 0.195, 20, '#ff3a2a', 0.8 * wake * a);
-      }
+      const chest = at(0, -0.28);
+      vistaGlow(chest.x, chest.y, 90 * chest.sx, '#2af0c8', 0.3 * slide);
     }
-    gxGroup({ x: v.x + shift + quake, y: y + S.h / 2 + 14 * slide, px: L.w / 2, py: L.h / 2, rot: 0.13 * slide });
-    if (slide > 0) gxImg(L.sh, 7, 12, { a });
-    gxImg(L.img, 0, 0, { a, tint: stone });
+    // Lose Deckelhälfte: gleitet über Rand und Schutt hinweg nach rechts
+    m7Decal(L.img, top + y0 + 7 * slide, 1, 104 * slide + quake);
+    const wake = terSmooth((q - 0.63) / 0.03);
+    if (wake > 0)
+      for (const s of [-1, 1]) {
+        const o = at(s * 0.1, skull * 2 - 1);
+        gxCircle(o.x, o.y, 2.5 * wake * o.sx, '#ff4a3a', 0.9);
+        vistaGlow(o.x, o.y, 20 * o.sx, '#ff3a2a', 0.8 * wake);
+      }
     VISTA_RUNES.forEach(([u, w], i) => {
-      const k = clamp(lit * 11 - (i >> 1), 0, 1);
-      if (k) gxRect(snap(((u + 1) * L.w) / 2 - 1.5), snap(((w + 1) * L.h) / 2 - 3), 3, 6, '#2af0c8', 0.45 * k * a);
-    });
-    gxEndGroup();
-    // Lichter liegen über allem, also außerhalb der Gruppe; sie folgen dem Deckel ohne dessen leichte Drehung
-    VISTA_RUNES.forEach(([u, w], i) => {
-      const k = clamp(lit * 11 - (i >> 1), 0, 1) * (1 - slide);
-      if (k) vistaGlow(v.x + shift + (u * L.w) / 2, y + ((w + 1) * L.h) / 2, 14, '#2af0c8', 0.5 * k * a);
+      const k = clamp(lit * 9 - (i >> 1), 0, 1);
+      if (!k) return;
+      const o = at(u, w);
+      gxRect(o.x - 1.5 * o.sx, o.y - 3 * o.sy, 3 * o.sx, 6 * o.sy, '#2af0c8', 0.4 * k);
+      vistaGlow(o.x, o.y, 14 * o.sx, '#2af0c8', 0.5 * k);
     });
   },
 

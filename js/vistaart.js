@@ -7,6 +7,42 @@
    Aufbau: je Sektor ein Abschnitt mit den Bild-Erzeugern, am Ende VISTA_MAKE und vistaArt (Zugriff).
    Braucht die Rampen aller Art-Dateien, wird also nach ihnen geladen. Globale Namen beginnen mit vista / VISTA. */
 
+/* ---------- Gemeinsame Helfer für Kulissen, die im Boden stecken ---------- */
+
+/** RGB-Farbe c (0 … 255), mit k abgedunkelt, als Hex-Farbe für mkSpr. */
+const vistaHex = (c, k) => '#' + c.slice(0, 3).map(q => Math.round(q * k).toString(16).padStart(2, '0')).join('');
+/** Deckkraft a (0 … 1) mit Bayer-Muster statt weichem Verlauf, wie die übrigen Übergänge im Spiel (x, y feine Pixel). */
+const vistaDither = (a, x, y) => a > BAY[(y & 3) * 4 + (x & 3)] + 0.5;
+/** So dunkel erscheint die ferne Bodenebene im Spiel (drawBG legt Schwarz darüber): Faktor für mitgemalten Boden. */
+const VISTA_FLOOR = 0.55;
+
+/**
+ * Bild einer Kulisse, die im Boden steckt, w x h Spielpixel. Erst entsteht die Form mit Licht und Schatten (mkSpr),
+ * dann entscheidet blend je Pixel, was davon aus dem Boden schaut und was der Boden verschluckt.
+ * shape(X, Y) → Zelle wie bei mkSpr; X ab der Mitte, Y ab der Oberkante, in Spielpixeln.
+ * blend(X, Y, lit, cell, fx, fy) → [r, g, b, a] oder null; lit = beleuchtete Farbe der Form (null = nichts),
+ * cell = deren Zelle, fx/fy = feine Pixel fürs Dithering.
+ */
+function vistaSink(w, h, shape, blend) {
+  const W = w * PXS,
+    cells = [];
+  const s = mkSpr(w, h, (u, v) => (cells[cells.length] = shape((u * w) / 2, ((v + 1) * h) / 2) || null), null),
+    g = s.img.getContext('2d'),
+    id = g.getImageData(0, 0, W, h * PXS), // eigenes Canvas, nie "tainted"
+    d = id.data;
+  cells.forEach((cell, i) => {
+    const fx = i % W,
+      fy = Math.floor(i / W),
+      o = i * 4,
+      c = blend((fx + 0.5) / PXS - w / 2, (fy + 0.5) / PXS, cell && [d[o], d[o + 1], d[o + 2]], cell, fx, fy);
+    for (let j = 0; j < 4; j++) d[o + j] = c ? (c[j] ?? 255) : 0;
+  });
+  g.putImageData(id, 0, 0);
+  return s;
+}
+/** RGB-Farbe c mit Faktor k abdunkeln, Deckkraft a (0 … 255) anhängen. */
+const vistaRgb = (c, k, a = 255) => [c[0] * k, c[1] * k, c[2] * k, a];
+
 /* ---------- Brutnest: ein Brustkorb, groß wie eine Kathedrale, darin schlägt ein Herz ---------- */
 
 /**
@@ -30,8 +66,6 @@ const VISTA_RIB_LIST = [0, 1].flatMap(side =>
     };
   })
 );
-/** RGB-Farbe c (0 … 255), mit k abgedunkelt, als Hex-Farbe für mkSpr. */
-const vistaHex = (c, k) => '#' + c.slice(0, 3).map(q => Math.round(q * k).toString(16).padStart(2, '0')).join('');
 /** Mittellinie der Wirbelsäule: leicht gewunden, das untere Ende biegt zur Seite weg. */
 const vistaSpineX = y => 7 * Math.sin(y / 62) + 34 * terSmooth((y - 400) / 130) - 12 * terSmooth((70 - y) / 90);
 
@@ -74,8 +108,6 @@ function vistaRibsBone(x, y) {
  */
 function vistaRibsArt() {
   const { w, h, heart, pit } = VISTA_RIBS;
-  // Deckkraft a (0 … 1) mit Bayer-Muster statt weichem Verlauf, wie die übrigen Übergänge im Spiel
-  const dither = (a, x, y) => a > BAY[(y & 3) * 4 + (x & 3)] + 0.5;
   return mkSpr(
     w,
     h,
@@ -104,7 +136,7 @@ function vistaRibsArt() {
       // Wulst: schmaler Saum aus Fleisch, der am Knochen hochschwappt
       if (bone > -1.8) return Pt(5 + bone * 1.1, RAMP.flesh, { t: -1.9 });
       // Darüber gewachsener Boden: dieselben Schuppen wie im Nest (bioFar), sie verschlucken die Knochen
-      if (bone > -13 && hole > 1 && dither(clamp((bone + 13) / 7, 0, 1) * (0.25 + inside * 1.5), fx, fy)) {
+      if (bone > -13 && hole > 1 && vistaDither(clamp((bone + 13) / 7, 0, 1) * (0.25 + inside * 1.5), fx, fy)) {
         const c = bioFar(X + 240, Y + 40, fx, fy, 480, 640);
         return { h: 1, c: vistaHex(c, 0.62) };
       }
@@ -117,7 +149,7 @@ function vistaRibsArt() {
       }
       // Zwischen den Rippen: eingesunkene Haut mit dunklen Adern, sonst der Boden im Schatten des Korbs
       const skin = vnoise(X / 30 + 3, Y / 24) + 0.25 * (vnoise(X / 7, Y / 7) - 0.5);
-      if (skin > 0.5 && dither((skin - 0.5) * 6 * inside, fx, fy)) {
+      if (skin > 0.5 && vistaDither((skin - 0.5) * 6 * inside, fx, fy)) {
         const vein = Math.abs(vnoise(X / 21 + 9, Y / 21) - 0.5) < 0.03;
         return Pt(1 + skin * 4 + (vein ? 1 : 0), vein ? MK_VEIN : RAMP.flesh, { t: vein ? 0 : -2.3 });
       }
@@ -359,38 +391,71 @@ function vistaDockArt() {
 
 /** Halbe Höhe des Lidspalts (Spielpixel) im Abstand x von der Mitte; Spalt 260 breit, 150 hoch. */
 const vistaSlit = x => 76 * Math.max(0, 1 - (Math.abs(x) / 130) ** 2) ** 0.8;
-/** Augenhöhle: Fleischwulst mit mandelförmigem Loch, Dornenkranz, Adern und Pusteln. */
-function vistaSocketArt() {
-  return mkSpr(430, 350, (u, v) => {
-    const x = u * 215,
-      y = v * 175,
-      slit = vistaSlit(x),
-      ay = Math.abs(y);
-    if (Math.abs(x) < 130 && ay < slit) return null; // Loch: darunter liegen Lider und Augapfel
-    const an = Math.atan2(v, u),
-      r = Math.hypot(u, v),
-      rim = 0.72 + 0.07 * (vnoise(an * 3 + 20, 2) - 0.5) + 0.03 * Math.sin(an * 9);
-    if (r < rim) {
-      const rise = Math.max(0, 1 - Math.hypot(Math.max(0, Math.abs(x) - 118), ay - slit) / 26), // Wulst um den Spalt
-        n = vnoise(u * 12 + 5, v * 11),
-        vein = Math.abs(vnoise(u * 7 + 31, v * 7) - 0.5) < 0.022,
-        fold = Math.sin(ay * 0.42 + Math.abs(x) * 0.05) * 2 * rise,
-        pus = vnoise(u * 15 + 70, v * 13) > 0.87;
-      return Pt(10 + 16 * Math.sqrt(1 - (r / rim) ** 2) + rise * 12 + fold + n * 5, pus ? RAMP.nestPus : vein ? RAMP.nestBruise : RAMP.nestHive, {
-        t: pus ? 0 : vein ? 1 : rise > 0.8 ? 1 : 0
-      });
-    }
-    // Dornenkranz: lange Stacheln, die sich zum Rand hin krümmen
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * TAU + (hash(i, 8) - 0.5) * 0.16,
-        len = 0.84 + 0.15 * hash(i, 2),
-        s = sprSpike(u, v, Math.cos(a) * 0.66, Math.sin(a) * 0.66, Math.cos(a + 0.09) * len, Math.sin(a + 0.09) * len, 0.045, 14);
-      if (s) return Pt(s, r > 0.86 ? RAMP.bone : RAMP.nestHive, { t: 0 });
-    }
-    return null;
+/** Maße der Augenhöhle in Spielpixeln: Bild w x h, Mitte des Auges auf cy ab der Oberkante. */
+const VISTA_SOCKET = { w: 480, h: 440, cy: 220 };
+/** Dornen, die ringsum aus dem Fleisch brechen: Winkel, Ansatz und Länge (Anteil der Höhle), jeder anders. */
+const VISTA_THORNS = Array.from({ length: 17 }, (_, i) => ({
+  a: (i / 17) * TAU + (hash(i, 8) - 0.5) * 0.3,
+  r0: 0.6 + 0.1 * hash(i, 4),
+  len: 0.12 + 0.22 * hash(i, 2) ** 1.5,
+  bow: (hash(i, 6) - 0.5) * 0.3
+}));
+/** Form der Augenhöhle bei (x, y) ab der Augenmitte: Wulst um den Spalt, Falten, Adern, Pusteln und Dornen. */
+function vistaSocketShape(x, y) {
+  const u = x / 215,
+    v = y / 175,
+    slit = vistaSlit(x),
+    ay = Math.abs(y);
+  if (Math.abs(x) < 130 && ay < slit) return null; // Loch: darunter liegen Lider und Augapfel
+  for (const t of VISTA_THORNS) {
+    const s = sprSpike(u, v, Math.cos(t.a) * t.r0, Math.sin(t.a) * t.r0, Math.cos(t.a + t.bow) * (t.r0 + t.len), Math.sin(t.a + t.bow) * (t.r0 + t.len), 0.045, 14);
+    // Unten steckt der Dorn in einer aufgeworfenen Hautfalte, erst darüber ist er blanker Knochen
+    const up = (Math.hypot(u, v) - t.r0) / t.len + 0.25 * (vnoise(x / 4, y / 4) - 0.5);
+    if (s) return Pt(s + 14, up < 0.3 ? RAMP.nestBruise : RAMP.bone, { t: up < 0.3 ? 0 : -1, thorn: 1 });
+  }
+  const r = Math.hypot(u, v),
+    rise = Math.max(0, 1 - Math.hypot(Math.max(0, Math.abs(x) - 118), ay - slit) / 26), // Wulst um den Spalt
+    vein = Math.abs(vnoise(u * 7 + 31, v * 7) - 0.5) < 0.022,
+    fold = Math.sin(ay * 0.42 + Math.abs(x) * 0.05) * 2 * rise,
+    pus = vnoise(u * 15 + 70, v * 13) > 0.87;
+  return Pt(10 + 16 * Math.sqrt(Math.max(0, 1 - r * r)) + rise * 12 + fold + vnoise(u * 12 + 5, v * 11) * 5, pus ? RAMP.nestPus : vein ? RAMP.nestBruise : RAMP.nestHive, {
+    t: pus ? 0 : vein || rise > 0.8 ? 1 : 0
   });
 }
-/** Lid (dir -1 oben, 1 unten): halbe Mandel, die beim Öffnen unter die Wulst gleitet. */
+/**
+ * Augenhöhle, mit der Biomasse des Kern-Bodens verwachsen: Nach außen gehen die Falten in dieselben Wülste über, die
+ * auch die Station überwuchern (hiveFlesh), am Rand kriechen Adern übers Metall. Liegt auf dem Boden (m7Decal).
+ */
+function vistaSocketArt() {
+  const { w, h, cy } = VISTA_SOCKET;
+  return vistaSink(w, h, (X, Y) => vistaSocketShape(X, Y - cy), (X, Y, lit, cell, fx, fy) => {
+    const y = Y - cy,
+      slit = vistaSlit(X);
+    // Offenes Auge: nur der Schatten des Oberlids fällt hinein
+    if (!lit) {
+      const drop = slit + y; // Abstand zum oberen Rand des Spalts
+      return y < 0 && drop < 16 ? [5, 1, 6, Math.round(190 * (1 - drop / 16))] : null;
+    }
+    const rim = Math.hypot(X / 228, y / 205),
+      rough = 0.42 * (vnoise(X / 44 + 9, Y / 44 + 2) - 0.5) + 0.16 * (vnoise(X / 13 + 5, Y / 13) - 0.5),
+      own = Math.hypot(X / 200, y / 128) + rough * 0.8, // bis etwa 1 gehört die Haut dem Auge
+      m = 0.52 + (0.9 - rim - rough * 1.1) * 0.55, // Befallswert wie bgInfest: zum Rand hin läuft er aus
+      thorn = cell.thorn && rim < 0.99;
+    if (thorn) return vistaRgb(lit, 0.62);
+    // Wulst und Falten rund um den Spalt; sie lösen sich gedithert in die Zellen des Bodens auf
+    if (vistaDither(clamp((1 - own) / 0.22, 0, 1), fx, fy) || own < 0.78) return vistaRgb(lit, 0.6);
+    const U = X + 240,
+      V = Y + 90;
+    if (m > HIVE_FLESH) return vistaRgb(hiveFlesh(U, V, fx, fy, 480, 640, m), VISTA_FLOOR);
+    // Rand: dicke Adern kriechen hinaus und werden dünner (wie in hiveFar), daneben ihr Schatten
+    const vr = bgRidge(U, V, 40, 2, 480, 640, 35),
+      vw = 0.975 - (m - 0.38) * 0.7;
+    if (m > 0.37 && vr > vw) return vistaRgb(rampPick(RGB.nestHive, 0.15 + ((vr - vw) / (1 - vw)) * 0.55, fx, fy, 0, 5), VISTA_FLOOR);
+    const shade = clamp((m - 0.4) / 0.12, 0, 1);
+    return shade ? [8, 2, 10, Math.round(150 * shade)] : null;
+  });
+}
+/** Lid (dir -1 oben, 1 unten): halbe Mandel; beim Öffnen zieht sie sich unter die Wulst zusammen (js/vista.js). */
 function vistaLidArt(dir) {
   return mkSpr(264, 80, (u, v) => {
     const x = u * 132,
@@ -425,51 +490,84 @@ function vistaIrisArt() {
 
 /* ---------- Frostschweif: ein Ungeheuer, im Gletscher eingefroren ---------- */
 
-/** Mittelpunkte der Augen in u, v (auch für die Lichter beim Zeichnen). */
+/** Maße in Spielpixeln: Bild w x h, der Leib darin bw x bh um die Mitte cy (u, v des Leibs laufen von -1 bis 1). */
+const VISTA_BEAST = { w: 480, h: 570, bw: 420, bh: 480, cy: 285 };
+/** Mittelpunkte der Augen in u, v des Leibs (auch für die Lichter beim Zeichnen). */
 const VISTA_BEAST_EYES = [[0.13, 0.03], [0.2, -0.1]];
-/** Ungeheuer von vorn oben: gehörnter Langschädel, offenes Maul, zwei Arme mit Krallen, dahinter das Rückgrat. */
+/** Form des Ungeheuers bei (u, v): gehörnter Langschädel, offenes Maul, zwei Arme mit Krallen, dahinter das Rückgrat. */
+function vistaBeastShape(u, v) {
+  const du = Math.abs(u),
+    n = vnoise(u * 14, v * 16),
+    ps = [];
+  // Augenhöhlen
+  for (const [a, b] of VISTA_BEAST_EYES) if (Math.hypot((du - a) * 1.1, v - b) < 0.04) return { h: 20, c: '#03060c' };
+  // Schädel: breite Stirn, lange Schnauze
+  const half = v < -0.02 ? 0.3 * Math.sqrt(Math.max(0, 1 - ((v + 0.02) / 0.24) ** 2)) : 0.3 - 0.36 * terSmooth((v + 0.02) / 0.5) * 0.5;
+  if (v > -0.26 && v < 0.46 && du < half) {
+    const jaw = 0.16 + du * 0.4; // Maul öffnet sich nach unten
+    if (v > jaw && du < half - 0.03) {
+      const tooth = Math.abs(((v * 26) % 1) - 0.5) * 0.09;
+      if (du > half - 0.03 - tooth * 1.6) return Pt(22, RAMP.frost, { t: 0 });
+      return Pt(3, RAMP.rime, { t: -2 });
+    }
+    const brow = v < 0 && Math.abs(v + 0.05 + du * 0.3) < 0.02 ? 6 : 0;
+    ps.push(Pt(20 + Math.sqrt(1 - (du / half) ** 2) * 30 + brow + n * 4, RAMP.rimeFlesh, { t: Math.abs(vnoise(u * 9, v * 9 + 7) - 0.5) < 0.03 ? -2 : 0 }));
+  }
+  // Hörner: weit geschwungen, geringelt
+  const horn = sprLimb(du, v, [[0.2, -0.16], [0.46, -0.3], [0.62, -0.16], [0.6, 0.06]], 0.07, 22, 0.12);
+  if (horn) ps.push(Pt(horn.h + 8 + ((horn.t * 26) % 1 > 0.6 ? 2 : 0), RAMP.frost, { t: -1 }));
+  // Rückgrat und Rippen nach oben ins Eis
+  if (v < -0.2) {
+    const w = ((v + 1) * 13) % 1;
+    ps.push(Pt(ell(du, w - 0.5, 0, 0, 0.07, 0.45, 20), RAMP.rimeBruise, { t: 0 }));
+    const rib = (v + du * du * 0.7 + 1.2) * 9,
+      env = 0.52 * Math.sin(clamp((v + 1.05) / 0.9, 0, 1) * Math.PI) ** 0.5;
+    if (du < env && Math.abs((rib % 1) - 0.5) < 0.2 && v > -0.96) ps.push(Pt(11 * (1 - du / (env + 0.1)) + 3, RAMP.rimeBruise, { t: 0 }));
+  }
+  // Arme und Krallen: greifen nach vorn
+  const arm = sprLimb(du, v, [[0.34, -0.52], [0.76, -0.34], [0.84, 0.14], [0.66, 0.42]], 0.11, 26, 0.6);
+  if (arm) ps.push(Pt(arm.h + n * 4, RAMP.rimeFlesh, { t: Math.abs(vnoise(u * 11 + 3, v * 11) - 0.5) < 0.03 ? -2 : 0 }));
+  for (let i = 0; i < 4; i++) {
+    const s = sprSpike(du, v, 0.58 + i * 0.055, 0.42, 0.42 + i * 0.13, 0.78 - Math.abs(i - 1.5) * 0.05, 0.036, 18);
+    if (s) ps.push(Pt(s + 6, RAMP.frost, { t: 0 }));
+  }
+  return Un(...ps);
+}
+/**
+ * Ungeheuer, im Gletscher eingeschlossen: Nur was höher liegt als das Eis, ragt bereift heraus (Schädeldach, Hörner,
+ * Krallen). Alles andere liegt darunter und verliert sich nach unten im Blau, über ihm laufen die Risse der Eisdecke.
+ * Zum Rand hin wird das Bild durchsichtig. Liegt auf dem Boden (m7Decal).
+ */
 function vistaBeastArt() {
-  return mkSpr(420, 480, (u, v) => {
-    const du = Math.abs(u),
-      n = vnoise(u * 14, v * 16),
-      ps = [];
-    // Augenhöhlen
-    for (const [a, b] of VISTA_BEAST_EYES) if (Math.hypot((du - a) * 1.1, v - b) < 0.04) return { h: 20, c: '#03060c' };
-    // Schädel: breite Stirn, lange Schnauze
-    const half = v < -0.02 ? 0.3 * Math.sqrt(Math.max(0, 1 - ((v + 0.02) / 0.24) ** 2)) : 0.3 - 0.36 * terSmooth((v + 0.02) / 0.5) * 0.5;
-    if (v > -0.26 && v < 0.46 && du < half) {
-      const jaw = 0.16 + du * 0.4; // Maul öffnet sich nach unten
-      if (v > jaw && du < half - 0.03) {
-        const tooth = Math.abs(((v * 26) % 1) - 0.5) * 0.09;
-        if (du > half - 0.03 - tooth * 1.6) return Pt(22, RAMP.frost, { t: 0 });
-        return Pt(3, RAMP.rime, { t: -2 });
-      }
-      const brow = v < 0 && Math.abs(v + 0.05 + du * 0.3) < 0.02 ? 6 : 0;
-      ps.push(Pt(20 + Math.sqrt(1 - (du / half) ** 2) * 30 + brow + n * 4, RAMP.rimeFlesh, { t: Math.abs(vnoise(u * 9, v * 9 + 7) - 0.5) < 0.03 ? -2 : 0 }));
+  const { w, h, bw, bh, cy } = VISTA_BEAST,
+    deep = RGB.rime[2]; // Farbe des Eises, in der die Tiefe verschwindet
+  return vistaSink(w, h, (X, Y) => vistaBeastShape((X * 2) / bw, ((Y - cy) * 2) / bh), (X, Y, lit, cell, fx, fy) => {
+    const y = Y - cy,
+      r = Math.hypot(X / 205, y / 250) + 0.4 * (vnoise(X / 50 + 4, Y / 50) - 0.5) + 0.12 * (vnoise(X / 12, Y / 12 + 30) - 0.5),
+      near = clamp((1.06 - r) / 0.5, 0, 1), // 1 in der Mitte, 0 am ausgefransten Rand
+      // Oberfläche des Eises: Verwehungen, die nach außen ansteigen und den Leib verschlucken
+      level = 15 + 20 * vnoise(X / 38 + 11, Y / 34) + 5 * vnoise(X / 9, Y / 9 + 5) + 16 * terSmooth((r - 0.45) / 0.5),
+      over = cell ? cell.h - level : -40,
+      U = X + 240,
+      V = Y + 40;
+    if (over > 0) {
+      // Freigelegt: am Übergang ein Kragen aus Reif, der am Leib hochgekrochen ist
+      if (over < 1.6 + 2 * vnoise(X / 5, Y / 5)) return vistaRgb(rampPick(RGB.frost, 0.42 + 0.25 * vnoise(X / 4, Y / 4 + 9), fx, fy, 1, 4), 0.62);
+      return vistaRgb(lit, 0.62);
     }
-    // Hörner: weit geschwungen, geringelt
-    const horn = sprLimb(du, v, [[0.2, -0.16], [0.46, -0.3], [0.62, -0.16], [0.6, 0.06]], 0.07, 22, 0.12);
-    if (horn) ps.push(Pt(horn.h + 8 + ((horn.t * 26) % 1 > 0.6 ? 2 : 0), RAMP.frost, { t: -1 }));
-    // Rückgrat und Rippen nach oben ins Eis
-    if (v < -0.2) {
-      const w = ((v + 1) * 13) % 1;
-      ps.push(Pt(ell(du, w - 0.5, 0, 0, 0.07, 0.45, 20), RAMP.rimeBruise, { t: 0 }));
-      const rib = (v + du * du * 0.7 + 1.2) * 9,
-        env = 0.52 * Math.sin(clamp((v + 1.05) / 0.9, 0, 1) * Math.PI) ** 0.5;
-      if (du < env && Math.abs((rib % 1) - 0.5) < 0.2 && v > -0.96) ps.push(Pt(11 * (1 - du / (env + 0.1)) + 3, RAMP.rimeBruise, { t: 0 }));
-    }
-    // Arme und Krallen: greifen nach vorn
-    const arm = sprLimb(du, v, [[0.34, -0.52], [0.76, -0.34], [0.84, 0.14], [0.66, 0.42]], 0.11, 26, 0.6);
-    if (arm) ps.push(Pt(arm.h + n * 4, RAMP.rimeFlesh, { t: Math.abs(vnoise(u * 11 + 3, v * 11) - 0.5) < 0.03 ? -2 : 0 }));
-    for (let i = 0; i < 4; i++) {
-      const s = sprSpike(du, v, 0.58 + i * 0.055, 0.42, 0.42 + i * 0.13, 0.78 - Math.abs(i - 1.5) * 0.05, 0.036, 18);
-      if (s) ps.push(Pt(s + 6, RAMP.frost, { t: 0 }));
-    }
-    const best = Un(...ps);
-    if (!best) return null;
-    // Trübes Eis davor: Schlieren verdecken einzelne Stellen
-    const veil = vnoise(u * 4 + 12, v * 9 + 3) * 0.7 + vnoise(u * 16, v * 30) * 0.3;
-    return veil > 0.7 ? Pt(best.h * 0.35 + 6, RAMP.rime, { t: 1 }) : best;
+    if (near <= 0) return null;
+    // Risse der Eisdecke: laufen über den Leib hinweg, also liegt er sichtbar darunter
+    const jit = (vnoise(X / 6, Y / 6) - 0.5) * 5,
+      c = bgCell(U + jit, V - jit, 80, 480, 640, 23),
+      e = c.d2 - c.d1;
+    if (e < 1.1) return vistaRgb(rampPick(RGB.ice, 0.62, fx, fy, 2, 4), 0.6, Math.round(235 * near));
+    if (e < 2.6) return [2, 5, 12, Math.round(190 * near)];
+    if (!cell) return [2, 6, 14, Math.round(130 * near)]; // dunkles Klareis rund um den Leib
+    // Unter dem Eis: je tiefer, desto blauer und blasser; Schlieren trüben einzelne Stellen
+    const sunk = clamp(-over / 30, 0, 1),
+      veil = clamp((vnoise(X / 52 + 12, Y / 27 + 3) - 0.5) * 2.2, 0, 1),
+      k = clamp(0.25 + 0.55 * sunk + 0.35 * veil, 0, 0.92);
+    return [...bgMix(vistaRgb(lit, 0.55), vistaRgb(deep, 0.6), k).slice(0, 3), Math.round(255 * Math.min(1, near * 2.2) * (1 - 0.35 * sunk))];
   });
 }
 
@@ -624,50 +722,123 @@ function vistaCrawlLegArt() {
 /** Halbe Breite des Sarkophags an v: runder Kopf, breite Schultern, schmaler Fuß. */
 const vistaTombHalf = v =>
   v < -0.52 ? 0.56 * Math.sqrt(Math.max(0, 1 - ((v + 0.52) / 0.46) ** 2)) + 0.02 : v < -0.36 ? 0.58 + (terSmooth((v + 0.52) / 0.16) * 0.38) : 0.96 - 0.4 * ((v + 0.36) / 1.34);
-/** Leuchtrunen auf dem Deckel: [u, v], zünden der Reihe nach von den Füßen zum Kopf. */
+/**
+ * Maße in Spielpixeln: Bild w x h; der Sarg darin ist 230 x 500 groß und beginnt auf Höhe y0. rim Breite des
+ * Steinrands, lid Bild der losen Deckelhälfte (w x h, Oberkante ebenfalls y0), skull Höhe der Augen.
+ */
+const VISTA_TOMB = { w: 390, h: 660, y0: 74, rim: 12, lid: { w: 250, h: 290 }, skull: 0.195 };
+/** Leuchtrunen auf der unteren Deckelhälfte: [u, v] im Sarg, zünden der Reihe nach von den Füßen zum Bruch. */
 const VISTA_RUNES = [];
-for (let i = 0; i < 11; i++) for (const s of [-1, 1]) VISTA_RUNES.push([s * (0.16 + 0.05 * (i % 2)), 0.86 - i * 0.085]);
-/** Wanne mit dem gebundenen Riesen darin. */
+for (let i = 0; i < 9; i++) for (const s of [-1, 1]) VISTA_RUNES.push([s * (0.16 + 0.05 * (i % 2)), 0.72 - i * 0.078]);
+/** Bildhöhe Y, auf der der Deckel quer durchgebrochen ist (schräg und gezackt). */
+const vistaTombBreak = X => VISTA_TOMB.y0 + 236 + X * 0.16 + 16 * (vnoise(X / 17 + 3, 4) - 0.5) + 6 * (vnoise(X / 4, 8) - 0.5);
+/** Lage im Sarg: u, v von -1 bis 1 und e = Abstand zum Außenrand (negativ = außerhalb), aus Bildpunkten. */
+function vistaTombAt(X, Y) {
+  const u = X / 115,
+    v = (Y - VISTA_TOMB.y0) / 250 - 1;
+  // Außerhalb der Enden zählt der Abstand zum Kopf- oder Fußende
+  const vc = clamp(v, -0.97, 0.97),
+    out = Math.max(0, Math.abs(v) - 0.97) * 250,
+    side = vistaTombHalf(vc) * 115 - Math.abs(X);
+  return { u, v, e: out ? -Math.hypot(out, Math.min(0, side)) : Math.min(side, (0.98 - Math.abs(v)) * 250) };
+}
+/** Oberfläche des Deckels: Langschädel-Maske, Kragen, Querfugen, Runen. */
+function vistaTombLidShape(u, v, e) {
+  const du = Math.abs(u),
+    base = Math.min(20, 6 + (e - VISTA_TOMB.rim) * 0.9);
+  if (Math.abs(vnoise(u * 5 + 3, v * 9) - 0.5) < 0.012) return Pt(Math.max(1, base - 4), RAMP.obsid, { t: -3 }); // Sprung
+  for (const [a, b] of VISTA_RUNES) {
+    const p = Math.abs(du - Math.abs(a)),
+      q = Math.abs(v - b);
+    if (p < 0.035 && q < 0.02 && (p < 0.012 || q < 0.006)) return Pt(base - 2, RAMP.rune, { t: -1 });
+  }
+  // Maske: lange Stirn, schmale Augen, strenger Mund
+  const face = ell(u, v, 0, -0.6, 0.36, 0.26, 28);
+  if (face) {
+    if (Math.abs(v + 0.58 - du * 0.12) < 0.014 && du > 0.07 && du < 0.25) return Pt(base, RAMP.rune, { t: -1 });
+    if (Math.abs(v + 0.44) < 0.007 && du < 0.1) return Pt(base, RAMP.obsid, { t: -3 });
+    return Pt(base + face + (du < 0.03 && v > -0.62 && v < -0.49 ? 7 : 0), RAMP.obsid, { t: 1 });
+  }
+  // Kragen aus Ringen, darunter Längsstreifen
+  const ring = Math.hypot(u, (v + 0.6) * 2.2);
+  if (ring < 0.95 && v > -0.6) return Pt(base + ((ring * 16) % 1 < 0.5 ? 4 : 0), (ring * 16) % 4 < 1 ? RAMP.relicLinen : RAMP.obsid, { t: (ring * 16) % 4 < 1 ? -1 : 0 });
+  return Pt(base + ((v * 30 + 60) % 1 < 0.12 ? -4 : 0) + (du < 0.06 ? 5 : 0), RAMP.obsid, { t: 0 });
+}
+/** Gebundener Riese in der Wanne: langer Schädel, verschränkte Arme, Beine; Binden laufen schräg. */
+function vistaTombBodyShape(u, v) {
+  const du = Math.abs(u),
+    skull = ell(u, v, 0, -0.62, 0.27, 0.19, 34),
+    body = Math.max(ell(du, v, 0.16, -0.22, 0.42, 0.28, 32), ell(du, v, 0.17, 0.35, 0.2, 0.52, 26)),
+    arm = sprLimb(u, v, [[-0.5, -0.3], [-0.1, -0.02], [0.3, -0.2]], 0.1, 42, 0.8) || sprLimb(u, v, [[0.5, -0.3], [0.1, 0.02], [-0.3, -0.16]], 0.1, 40, 0.8);
+  if (skull && Math.hypot((du - 0.1) * 1.1, (v + 0.61) * 2) < 0.055) return { h: 30, c: '#080403' };
+  const h = Math.max(skull + (skull ? 6 : 0), body, arm ? arm.h : 0);
+  if (!h) return Pt(2, RAMP.obsid, { t: -3 });
+  const band = (v * 34 + u * (arm ? -14 : 5) + 0.9 * vnoise(u * 5, v * 9) + 60) % 1;
+  return Pt(h - (band < 0.16 ? 3 : 0), RAMP.relicLinen, { t: band < 0.16 ? -3 : vnoise(u * 8, v * 14) > 0.7 ? -2 : -1 });
+}
+/** Aufgeworfene Bodenplatten rings um den Sarg: gekippte Bruchstücke, nach außen seltener. d = Abstand zum Sarg. */
+function vistaTombRubble(X, Y, d) {
+  const c = bgCell(X + 240, Y, 32, 480, 640, 47),
+    gap = c.d2 - c.d1;
+  if (gap < 2.2 || hash(c.id, 48) > 1.15 - d / 46) return null;
+  const tilt = (c.dx * (hash(c.id, 49) - 0.5) + c.dy * (hash(c.id, 50) - 0.5)) * 0.7;
+  return Pt(8 + 7 * hash(c.id, 51) + tilt + Math.min(3, gap - 2.2), RAMP.obsid, { t: hash(c.id, 52) > 0.5 ? 1 : 0 });
+}
+/** Höhe des Mondstaubs, der den Sarg verschüttet: Verwehungen, am Fußende am höchsten, in der offenen Wanne tief. */
+function vistaTombDust(X, Y, v, e) {
+  const open = clamp((e - VISTA_TOMB.rim) / 8, 0, 1) * terSmooth((vistaTombBreak(X) - Y) / 12);
+  return 26 * vnoise(X / 42 + 6, Y / 36 + 2) + 6 * vnoise(X / 11, Y / 10) - 6 + 26 * terSmooth((v - 0.4) / 0.6) + 8 * terSmooth((-0.72 - v) / 0.3) - 20 * open;
+}
+/**
+ * Sarg, im Boden der Gruft versunken: Ringsum sind die Platten geborsten, Mondstaub liegt über Rand und Fußende. Die
+ * untere Hälfte des Deckels steckt fest, die obere (vistaTombLidArt) rutscht im Spiel zur Seite. Liegt auf dem Boden.
+ */
 function vistaTombArt() {
-  return mkSpr(230, 500, (u, v) => {
-    const du = Math.abs(u),
-      half = vistaTombHalf(v);
-    if (du > half || Math.abs(v) > 0.98) return null;
-    const rim = Math.min((half - du) * 115, (0.98 - Math.abs(v)) * 250);
-    if (rim < 11) return Pt(14 + Math.min(rim, 11 - rim) * 1.4, RAMP.obsid, { t: 0 });
-    // Gebundener: langer Schädel, verschränkte Arme, Beine; Binden laufen schräg
-    const skull = ell(u, v, 0, -0.62, 0.27, 0.19, 34),
-      body = Math.max(ell(du, v, 0.16, -0.22, 0.42, 0.28, 32), ell(du, v, 0.17, 0.35, 0.2, 0.52, 26)),
-      arm = sprLimb(u, v, [[-0.5, -0.3], [-0.1, -0.02], [0.3, -0.2]], 0.1, 42, 0.8) || sprLimb(u, v, [[0.5, -0.3], [0.1, 0.02], [-0.3, -0.16]], 0.1, 40, 0.8);
-    if (skull && Math.hypot((du - 0.1) * 1.1, (v + 0.61) * 2) < 0.055) return { h: 30, c: '#080403' };
-    const h = Math.max(skull + (skull ? 6 : 0), body, arm ? arm.h : 0);
-    if (!h) return Pt(2, RAMP.obsid, { t: -3 });
-    const band = (v * 34 + u * (arm ? -14 : 5) + 0.9 * vnoise(u * 5, v * 9) + 60) % 1;
-    return Pt(h - (band < 0.16 ? 3 : 0), RAMP.relicLinen, { t: band < 0.16 ? -3 : vnoise(u * 8, v * 14) > 0.7 ? -2 : -1 });
+  const { w, h, rim } = VISTA_TOMB;
+  const shape = (X, Y) => {
+    const { u, v, e } = vistaTombAt(X, Y);
+    if (e <= 0) return vistaTombRubble(X, Y, -e);
+    if (e < rim) return vnoise(X / 9 + 2, Y / 9) > 0.8 ? Pt(7, RAMP.obsid, { t: -1 }) : Pt(14 + Math.min(e, rim - e) * 1.4, RAMP.obsid, { t: 0 });
+    return Y > vistaTombBreak(X) ? vistaTombLidShape(u, v, e) : vistaTombBodyShape(u, v);
+  };
+  return vistaSink(w, h, shape, (X, Y, lit, cell, fx, fy) => {
+    const { v, e } = vistaTombAt(X, Y),
+      d = Math.max(0, -e),
+      far = d / 58 + 1.1 * (vnoise(X / 36 + 3, Y / 30) - 0.42) * terSmooth(d / 18) + 0.25 * (vnoise(X / 7, Y / 7) - 0.5), // ab 1 nur noch Boden
+      fade = clamp((1 - far) / 0.45, 0, 1),
+      soil = vistaTombDust(X, Y, v, e),
+      over = (cell ? cell.h : 0) - soil;
+    if (d && fade <= 0) return null;
+    if (lit && over > 0 && (!d || vistaDither(fade * 1.6, fx, fy))) {
+      // Unter der Bruchkante des Deckels liegt Schatten auf dem Gebundenen
+      const lip = e > rim ? clamp(1 - (vistaTombBreak(X) - Y) / 14, 0, 1) * (Y < vistaTombBreak(X) ? 1 : 0) : 0,
+        wall = e > rim && Y < vistaTombBreak(X) ? clamp(1 - (e - rim) / 12, 0, 1) : 0;
+      return vistaRgb(lit, 0.62 * (1 - 0.7 * Math.max(lip, wall)));
+    }
+    // Mondstaub wie im Boden (relicFar), mit Licht von oben links auf den Verwehungen
+    if (soil > 9 + 22 * clamp(far, 0, 1) && (!d || vistaDither(fade * 1.5, fx, fy))) {
+      const light = soil - vistaTombDust(X - 1.5, Y - 1.5, v, e);
+      return vistaRgb(rampPick(RGB.frost, 0.13 + light * 0.05 + 0.06 * vnoise(X / 5, Y / 5), fx, fy, 0, 2), VISTA_FLOOR);
+    }
+    // Fugen zwischen den geborstenen Platten: schwarz, in der Tiefe stellenweise Runenlicht
+    const c = bgCell(X + 240, Y, 32, 480, 640, 47);
+    if (d && d < 40 && c.d2 - c.d1 < 0.8 && vnoise(X / 24, Y / 24 + 7) > 0.5) return vistaRgb(rampPick(RGB.rune, 0.7, fx, fy, 2, 4), VISTA_FLOOR, Math.round(255 * fade));
+    return [2, 4, 5, Math.round((d ? 190 : 255) * (d ? fade : 1))];
   });
 }
-/** Deckel mit Langschädel-Maske, verschränkten Zeichen und Runenspur. */
+/** Lose obere Deckelhälfte mit der Maske, samt Schlagschatten und Staub in den Vertiefungen. */
 function vistaTombLidArt() {
-  return mkSpr(230, 500, (u, v) => {
-    const du = Math.abs(u),
-      half = vistaTombHalf(v) - 0.03;
-    if (du > half || Math.abs(v) > 0.965) return null;
-    const edge = Math.min((half - du) * 115, (0.965 - Math.abs(v)) * 250),
-      base = Math.min(20, 6 + edge * 0.9),
-      crack = Math.abs(vnoise(u * 5 + 3, v * 9) - 0.5) < 0.012;
-    if (crack) return Pt(base - 4, RAMP.obsid, { t: -3 });
-    for (const [a, b] of VISTA_RUNES) if (Math.abs(du - Math.abs(a)) < 0.035 && Math.abs(v - b) < 0.02 && (Math.abs(du - Math.abs(a)) < 0.012 || Math.abs(v - b) < 0.006)) return Pt(base - 2, RAMP.rune, { t: 0 });
-    // Maske: lange Stirn, schmale Augen, strenger Mund
-    const face = ell(u, v, 0, -0.6, 0.36, 0.26, 28);
-    if (face) {
-      if (Math.abs(v + 0.58 - du * 0.12) < 0.014 && du > 0.07 && du < 0.25) return Pt(base, RAMP.rune, { t: -1 });
-      if (Math.abs(v + 0.44) < 0.007 && du < 0.1) return Pt(base, RAMP.obsid, { t: -3 });
-      return Pt(base + face + (du < 0.03 && v > -0.62 && v < -0.49 ? 7 : 0), RAMP.obsid, { t: 1 });
-    }
-    // Kragen aus Ringen, darunter Längsstreifen
-    const ring = Math.hypot(u, (v + 0.6) * 2.2);
-    if (ring < 0.95 && v > -0.6) return Pt(base + ((ring * 16) % 1 < 0.5 ? 4 : 0), (ring * 16) % 4 < 1 ? RAMP.relicLinen : RAMP.obsid, { t: (ring * 16) % 4 < 1 ? -1 : 0 });
-    return Pt(base + ((v * 30 + 60) % 1 < 0.12 ? -4 : 0) + (du < 0.06 ? 5 : 0), RAMP.obsid, { t: 0 });
+  const { y0, rim, lid } = VISTA_TOMB,
+    // Zelle des Deckels an einem Bildpunkt des Sargs; null außerhalb oder unterhalb des Bruchs
+    at = (X, Y) => {
+      const { u, v, e } = vistaTombAt(X, Y);
+      return e > rim && Y < vistaTombBreak(X) - 1.5 ? vistaTombLidShape(u, v, e) : null;
+    };
+  return vistaSink(lid.w, lid.h, (X, Y) => at(X, Y + y0), (X, Y, lit, cell, fx, fy) => {
+    if (!lit) return at(X - 6, Y + y0 - 9) ? [0, 0, 0, 130] : null; // Schatten nach unten rechts
+    const drift = 30 * vnoise(X / 30 + 8, Y / 26) + 6 * vnoise(X / 8, Y / 8);
+    if (drift > cell.h + 3) return vistaRgb(rampPick(RGB.frost, 0.12 + 0.08 * vnoise(X / 5, Y / 5), fx, fy, 0, 2), VISTA_FLOOR);
+    return vistaRgb(lit, 0.62);
   });
 }
 
