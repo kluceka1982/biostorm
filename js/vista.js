@@ -52,7 +52,8 @@ function drawVista() {
   if (!G || G.phase != 'waves') return;
   for (const v of VISTA_PLAN[secIdx()] || []) {
     const p = (G.wt - v.t) / v.dur;
-    if (p > 0 && p < 1) VISTA_KINDS[v.k](v, p, G.wt - v.t);
+    // Mitschwingende Kamera (js/mode7.js): Kulissen liegen über dem Boden, gleiten also etwas weiter zur Seite
+    if (p > 0 && p < 1) VISTA_KINDS[v.k]({ ...v, x: v.x - M7.side * 1.3 }, p, G.wt - v.t);
   }
 }
 

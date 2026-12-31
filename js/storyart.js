@@ -1,4 +1,4 @@
-/* Biostorm · Grafik der Story-Bilder (Vorspann und Epilog, Ablauf in js/story.js), seit v0.6.50 neu und größer.
+/* Biostorm · Grafik der Story-Bilder (Vorspann und Epilog, Ablauf in js/story.js), seit v0.6.51 neu und größer.
    Nur Bilder, keine Logik: Station Kerberos (gesund und überwuchert), der Gasriese mit Trümmerring, der Erzfrachter,
    der die erste Spore an Bord bringt, und der Hangar der Grenzwache. Was sich bewegt (Lichter, Sporen, Adern,
    Schwarm), zeichnet js/story.js mit den gx*-Funktionen darüber. Himmel, Brocken, Planet und die großen Schiffe

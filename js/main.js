@@ -103,6 +103,8 @@ const OPTION_ITEMS = () => [
   { grp: 'Anzeige', ic: 'pixel', n: 'Grafik', val: () => (GX.modern ? 'Modern' : 'Klassisch'), a: toggleGfx },
   // Kurzes Anhalten bei großen Treffern (js/impact.js)
   { grp: 'Anzeige', ic: 'burst', n: 'Trefferstopp', val: hitStopName, a: toggleHitStop },
+  // Kamera legt sich in Kurven und streckt den Boden bei Tempo (js/mode7.js)
+  { grp: 'Anzeige', ic: 'tilt', n: 'Kamera', val: m7SwayName, lr: stepM7Sway, a: () => stepM7Sway(0) },
   { grp: 'Anzeige', ic: 'globe', n: 'Sprache', val: () => (LANG == 'en' ? 'English' : 'Deutsch'), a: toggleLang },
   { ic: 'back', n: 'Zurück', a: () => (OPT = null) }
 ];

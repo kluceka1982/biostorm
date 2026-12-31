@@ -1,4 +1,4 @@
-/* Biostorm · Grafik für Intro und Titelbild (seit v0.6.50, Präfix title/TITLE_).
+/* Biostorm · Grafik für Intro und Titelbild (seit v0.6.51, Präfix title/TITLE_).
    Nur Bilder, keine Logik; gezeichnet und bewegt werden sie in js/titlescene.js (Titel) und js/intro.js (Intro).
    - Titel: Sternennebel, befallener Planet mit aufgerissenem Auge, Trümmer, Leitstand mit Konsole und Fenster
    - Klick-Bildschirm: Labor mit Brutzylinder, darin das schlafende Wesen

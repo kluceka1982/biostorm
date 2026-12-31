@@ -18,7 +18,7 @@
 
    Online: Der Gastgeber zählt die Zeit (STORY) und spiegelt sie in G.sto; der Gast zeichnet daraus und
    schickt seine Tasten als {t:'story', a:'next'|'skip'} (js/net.js), so darf jeder für beide weiterblättern.
-   Seit v0.6.50 sind die Bilder neu gezeichnet: Station, Gasriese mit Ring, Frachter und Hangar in js/storyart.js,
+   Seit v0.6.51 sind die Bilder neu gezeichnet: Station, Gasriese mit Ring, Frachter und Hangar in js/storyart.js,
    Himmel, Brocken, der Planet mit dem Auge und die großen Schiffe in js/titleart.js und js/titlescene.js. */
 
 /* ---------- Inhalt ---------- */

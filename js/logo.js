@@ -1,5 +1,5 @@
 /* Biostorm · Spiel-Logo: Pixel-Schriftzug "BIOSTORM" als Sprite (SP.logo) plus lebendige Effekte.
-   Idee (seit v0.6.50 neu gezeichnet): "BIO" ist gewachsen (gerippter Chitinpanzer mit Dornen, Adern und Eiterlichtern),
+   Idee (seit v0.6.51 neu gezeichnet): "BIO" ist gewachsen (gerippter Chitinpanzer mit Dornen, Adern und Eiterlichtern),
    im O sitzt ein Auge des Schwarms. "STORM" ist geschmiedeter Stationsstahl mit Chromglanz, Nieten, Rissen und
    Klingen. Der Befall kriecht von links in den Stahl hinein, Sehnen spannen sich zwischen den Buchstaben.
    Alles sitzt auf einer dunklen Rückenplatte, damit der Schriftzug vor jeder Kulisse lesbar bleibt.

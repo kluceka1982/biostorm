@@ -1,6 +1,6 @@
 /* Biostorm · Intro bei jedem Start: erst ein Klick-Bildschirm (Browser geben Ton erst nach einer Eingabe frei),
    dann das Entwickler-Intro mit dem Pixel-Brot, um das ein Leuchten läuft und mit einem Ping endet. Danach Titel.
-   Seit v0.6.50: Der Klick-Bildschirm ist ein Labor mit Brutzylinder, in dem ein Wesen schläft; der Klick weckt es
+   Seit v0.6.51: Der Klick-Bildschirm ist ein Labor mit Brutzylinder, in dem ein Wesen schläft; der Klick weckt es
    (Auge auf, Glas springt). Das Entwickler-Intro spielt an einer Werkbank. Grafiken: js/titleart.js. */
 
 /**
@@ -87,7 +87,7 @@ function updIntro(dt) {
       INTRO.cracks++;
       sfx(INTRO.cracks < 3 ? 'crack' : 'shatter');
     }
-    if (INTRO.t >= WAKE.end || (INTRO.t > 0.3 && introKey())) introNext();
+    if (INTRO.t >= WAKE.end || introKey()) introNext();
     return;
   }
   // Entwickler-Intro: Schimmern zum Start der Runde, Ping am Ende

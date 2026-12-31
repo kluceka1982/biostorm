@@ -1,4 +1,4 @@
-/* Biostorm · Bewegtes Titelbild (seit v0.6.50): Blick aus einem überwucherten Leitstand auf den befallenen Planeten.
+/* Biostorm · Bewegtes Titelbild (seit v0.6.51): Blick aus einem überwucherten Leitstand auf den befallenen Planeten.
    Der Planet ist aufgerissen, darunter liegt ein riesiges Auge. Es folgt der Maus, sonst der gewählten Menüzeile,
    schweift ab und zu umher und blinzelt. Trümmer der Kruste kreisen um ihn, Schwarmpunkte lösen sich aus dem Riss,
    im Nebel wetterleuchtet es. Davor stehen Wolf und Rabe in ihren Schiffen aus dem Hangar.
