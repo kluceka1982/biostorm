@@ -38,6 +38,7 @@ const MENU_ICONS = {
   speaker: ['0000100', '0011100', '1111101', '1111101', '1111101', '0011100', '0000100'],
   screen: ['1110111', '1000001', '1000001', '0000000', '1000001', '1000001', '1110111'],
   burst: ['1001001', '0101010', '0000000', '1101011', '0000000', '0101010', '1001001'], // Einschlag (Option Trefferstopp)
+  tilt: ['0000011', '0001100', '0110000', '1001001', '0000110', '0011000', '1100000'], // gekippter Horizont (Option Kamera)
   pixel: ['1100110', '1100110', '0011001', '0011001', '1100110', '1100110', '0011001'],
   globe: ['0011100', '0101010', '1111111', '1001001', '1111111', '0101010', '0011100'],
   skull: ['0111110', '1111111', '1001001', '1111111', '0110110', '0111110', '0101010'],
@@ -89,7 +90,7 @@ function flyEase(age, row) {
 const ROW_H = 28,
   ROW_H_SUB = 46,
   GROUP_H = 26;
-/** Engere Zeilen für das Optionsmenü (14 Einträge in drei Gruppen, ab v0.6.40 mit Trefferstopp). */
+/** Engere Zeilen für das Optionsmenü (16 Einträge in drei Gruppen, ab v0.6.50 mit Kamera). */
 const OPT_ROW_H = 23;
 
 /**
@@ -115,7 +116,7 @@ const LIST_BOTTOM = H - 50;
  */
 function groupListRowH(items, y0) {
   const gaps = groupListHeight(items) - items.reduce((h, it) => h + (it.sub ? ROW_H_SUB : ROW_H), 0); // nur Gruppen-Abstände
-  return clamp(Math.floor((LIST_BOTTOM - y0 - gaps) / Math.max(1, items.length - 1)), 20, ROW_H);
+  return clamp(Math.floor((LIST_BOTTOM - y0 - gaps) / Math.max(1, items.length - 1)), 18, ROW_H);
 }
 
 /**

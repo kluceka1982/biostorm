@@ -72,6 +72,8 @@ const I18N = {
   Rumble: 'Rumble',
   // v0.6.40: Trefferwucht (js/impact.js)
   Trefferstopp: 'Hit stop',
+  Kamera: 'Camera sway',
+  Deutlich: 'Strong',
   // v0.6.42: Fluggefühl (js/flight.js)
   Ausweichrolle: 'Dodge roll',
   'Pad Ausweichrolle': 'Pad dodge roll',
@@ -1520,6 +1522,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.50 (mitschwingende Kamera)
+  Schräglage: 'Banking Hard',
+  'Zieht ihr hart zur Seite, legt sich die Welt unter euch in die Kurve. Und wenn der Sektor Fahrt aufnimmt, reißt es den Boden dem Horizont entgegen.':
+    'Pull hard to the side and the world beneath you leans into the turn. And when the sector picks up speed, the ground is torn towards the horizon.',
+  'Wem dabei flau wird: In den Optionen lässt sich die Kamera beruhigen oder noch wilder stellen.':
+    'If your stomach objects: the options let you calm the camera down, or make it wilder still.',
   // Changelog 0.6.49 (große Kulissen)
   'Giganten in der Tiefe': 'Giants in the Deep',
   'Unter euch regt sich Riesiges. In jedem Sektor zieht jetzt etwas vorbei, gegen das eure Schiffe nur Staubkörner sind: ein schlagendes Herz im Brustkorb, ein Wal ohne Ende, ein Planet, der in Scherben geht.':

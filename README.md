@@ -20,7 +20,7 @@ in a browser (a double-click is enough).
 - Every key and gamepad button can be rebound in Options → Key bindings (saved in the browser)
 - Testing: open `index.html#debug`, then V/E on the title show the story prologue/epilogue, C the epilogue and end credits, 7/8/9/0 on the title start Brood Nest / The Abyss / Kerberos Station / Infested Core, 5/6 Comet Tail / Graveyard Fleet; `index.html#debug-unlock` also unlocks all badges and modes; in game 7 jumps to the boss, 8 ends the sector, 9 toggles invincibility, 0 adds credits and a bomb, B starts a bonus stage (press again for the next minigame), N ends it, L builds the next level section (corridor, gate) right away
 - **Esc / P / Start** pause menu (paused for both players online) · **F** fullscreen · **M** music
-- Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), hit stop, language (saved in the browser)
+- Options: controls, music and effects volume, fullscreen, graphics (Modern with light and bloom, or Classic), hit stop, camera sway, language (saved in the browser)
 - Needs a browser with WebGL (any current desktop browser)
 
 ## Game
@@ -44,6 +44,10 @@ in a browser (a double-click is enough).
 ## Changelog
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
+
+### 0.6.50
+- Swaying camera (`M7_SWAY` in `js/mode7.js`): the ground shifts sideways with the ships, banks into turns and tilts further at high scroll speed. Only the ground and the giant set pieces move; ships, walls, enemies and bullets stay exactly where they were, so aiming is unchanged.
+- New option Camera sway (Off, Soft, Strong; default Soft, Off when the system asks for reduced motion). Derived from local state, nothing is synced online.
 
 ### 0.6.49
 - Giant set pieces drift by deep below the ships, one per sector, between second 14 and 40 of the wave clock: beating ribcage (Brood Nest), whale (The Abyss), rotating docking ring (Kerberos), an eye that opens and follows the ships (Infested Core), a beast frozen in the glacier (Comet Tail), a battle cruiser breaking in two (Graveyard Fleet), a colossal sword under four forge hammers (The Forge), a planet torn to shards (The Maelstrom), a six-winged skeleton burning to ash (Solar Corona), a crawler with countless legs (Echo Grotto), an opening sarcophagus (Precursor Crypt) and a mask that is only a hologram (Mirage Bastion).

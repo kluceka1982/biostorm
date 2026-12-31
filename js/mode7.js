@@ -23,8 +23,29 @@ const M7_ROLL = 0.4;
  * ease   Angleichung je Sekunde (klein = träge und weich)
  */
 const M7_SWAY = { side: 32, bank: 0.06, bankV: 330, speed: 0.09, look: 0.03, ease: 3.2 };
-/** Stufe der mitschwingenden Kamera: 0 aus (wie bis v0.6.49), 1 sanft, 2 deutlich. */
-let M7_SWAY_LEVEL = 1;
+/** Namen der Stufen für die Option "Kamera". Stufe 0 = ruhige Kamera wie bis v0.6.49. */
+const M7_SWAY_STEPS = ['Aus', 'Sanft', 'Deutlich'];
+/** Schlüssel im localStorage für die Option "Kamera". */
+const M7_SWAY_KEY = 'biostorm-camera';
+/** Gewählte Stufe. Standard "Sanft", außer das Betriebssystem verlangt weniger Bewegung. */
+let M7_SWAY_LEVEL = (() => {
+  try {
+    const v = localStorage.getItem(M7_SWAY_KEY);
+    if (v !== null) return clamp(Math.round(+v) || 0, 0, M7_SWAY_STEPS.length - 1);
+  } catch (e) {}
+  return m7ReducedMotion() ? 0 : 1;
+})();
+/** Anzeige der Option im Menü. */
+const m7SwayName = () => M7_SWAY_STEPS[M7_SWAY_LEVEL];
+/** Option "Kamera" umstellen (dir -1/+1 stuft ab und auf, 0 schaltet reihum weiter) und speichern. */
+function stepM7Sway(dir) {
+  const n = M7_SWAY_STEPS.length;
+  M7_SWAY_LEVEL = dir ? clamp(M7_SWAY_LEVEL + dir, 0, n - 1) : (M7_SWAY_LEVEL + 1) % n;
+  try {
+    localStorage.setItem(M7_SWAY_KEY, String(M7_SWAY_LEVEL));
+  } catch (e) {}
+  sfx('select');
+}
 
 /** Dauer des Sturzflugs am Ende eines Sektors und des Auftauchens im neuen Sektor (Sekunden). */
 const M7_DIVE_T = 1.6;
@@ -65,7 +86,7 @@ function m7Plane(img, off, tilt, rot, zoom, alpha, side = 0) {
  * Nur in Wellen und Bosskampf; Bonus-Etappen haben eigene Kameras.
  */
 function m7Sway(live, dt) {
-  const k = m7ReducedMotion() ? 0 : M7_SWAY_LEVEL,
+  const k = M7_SWAY_LEVEL,
     on = k > 0 && live.length > 0 && (G.phase == 'waves' || G.phase == 'warn' || G.phase == 'boss');
   let side = 0,
     bank = 0,
@@ -114,7 +135,7 @@ function m7UpdateCamera() {
   }
   M7.roll += (rollTarget - M7.roll) * Math.min(1, dt * 3);
   m7Sway(live, dt);
-  rot = reduce ? 0 : M7.roll + M7.bank;
+  rot = (reduce ? 0 : M7.roll) + M7.bank; // die Schräglage regelt die Option "Kamera"
   tilt += M7.pitch;
 
   if (state == 'play' && G && !reduce) {
