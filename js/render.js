@@ -177,7 +177,7 @@ function drawBG() {
   m7UpdateCamera();
   m7Layer('far', 0.22);
   gxRect(0, 0, LW, LH, '#000', 0.45);
-  m7Layer('mid', 0.5);
+  m7Layer('mid', M7_MID);
   drawVista(); // große Kulissen tief unter den Schiffen (js/vista.js)
   m7Fog();
   gxRect(0, 0, LW, LH, '#000', 0.18);

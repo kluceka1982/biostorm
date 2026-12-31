@@ -53,6 +53,9 @@ const M7_EMERGE_T = 1.8;
 /** Dauer des Boss-Auftritts aus der Tiefe (Sekunden Boss-Zeit). */
 const M7_BOSS_T = 2.6;
 
+/** Scroll-Tempo der mittleren Bodenebene gegenüber den Wänden. */
+const M7_MID = 0.5;
+
 /** Laufender Zustand der Effekte, nur lokal (wird nicht übers Netz geschickt). */
 const M7 = {
   roll: 0, // geglättete Rolldrehung der Kamera
@@ -200,6 +203,41 @@ function m7Layer(name, speed) {
   // Seitlich wie beim Scrollen: die nahe Ebene verschiebt sich stärker als die ferne, das gibt Tiefe
   const side = (cam.side || 0) * (name == 'mid' ? 1 : 0.45);
   m7Plane(layer(PAL.th, name), off, tilt, cam.rot, cam.zoom, 1, side);
+}
+
+/**
+ * Einzelnes Bild, das fest auf dem Boden der mittleren Ebene liegt (z. B. der Brustkorb des Brutnests, js/vista.js):
+ * gleiche Kamera, gleiche Perspektive, also wächst es mit dem Boden zusammen. top = Oberkante in Bodenpixeln relativ
+ * zur unteren Bildkante (negativ = weiter weg), die Bildmitte liegt auf der Mitte der Strecke.
+ */
+function m7Decal(img, top, a = 1) {
+  const cam = M7.cam;
+  gxMode7(img, top, cam.tilt * 0.85, cam.rot, cam.zoom, a, cam.side || 0, true);
+}
+/**
+ * Wo ein Punkt der mittleren Bodenebene im Bild erscheint (Umkehrung der Rechnung im Shader GX_M7_FRAG).
+ * x ab der Mitte der Strecke, y ab der unteren Bildkante (negativ = weiter weg), beides in Bodenpixeln.
+ * Liefert { x, y, sx, sy }: Lage in Spielpixeln und Maßstab in Breite und Höhe.
+ */
+function m7Point(x, y) {
+  const cam = M7.cam,
+    horizonY = gxHorizon(cam.tilt * 0.85),
+    z0 = LH - horizonY,
+    c = Math.cos(cam.rot),
+    sn = Math.sin(cam.rot),
+    lx0 = x - (cam.side || 0),
+    gx = (c * lx0 - sn * y) * cam.zoom,
+    gy = (sn * lx0 + c * y) * cam.zoom,
+    s = Math.max(0.05, (z0 - gy) / z0); // Entfernung: 1 an der unteren Bildkante, größer = weiter weg
+  return { x: LW / 2 + gx / s, y: horizonY + z0 / s, sx: cam.zoom / s, sy: cam.zoom / (s * s) };
+}
+/**
+ * Weg des Bodens (mittlere Ebene) seit dem Sektorstart in Bodenpixeln. Während des Auftauchens fehlt der Rest des
+ * Sturzflug-Schubs (Integral von boost in m7UpdateCamera). Hängt nur an SC und G.t, gilt also auch beim Gast.
+ */
+function m7Travel() {
+  const left = m7ReducedMotion() ? 0 : clamp(1 - G.t / M7_EMERGE_T, 0, 1) ** 4 * 600 * (M7_EMERGE_T / 4);
+  return (SC / 2 - left) * M7_MID;
 }
 
 /** Dunst in der Ferne: der obere Bildteil verschwimmt in der Raumfarbe des Sektors. */

@@ -9,42 +9,122 @@
 
 /* ---------- Brutnest: ein Brustkorb, groß wie eine Kathedrale, darin schlägt ein Herz ---------- */
 
-/** Brustkorb von oben: Wirbelsäule in der Mitte, neun Rippenpaare, dazwischen gespannte Haut. */
+/**
+ * Maße des Brustkorbs in Spielpixeln (Bild w x h; x ab der Mitte, y ab der Oberkante):
+ * pairs Rippenpaare ab Höhe y0 im Abstand gap, heart Mitte des Herzens, pit halbe Größe der Höhlung um das Herz.
+ */
+const VISTA_RIBS = { w: 470, h: 500, pairs: 9, y0: 82, gap: 37, heart: { x: 4, y: 232 }, pit: { x: 62, y: 72 } };
+
+/** Rippen vorab auswürfeln, damit keine der anderen gleicht: Ansatz y, Länge, Durchhang, Dicke und Bruchstelle. */
+const VISTA_RIB_LIST = [0, 1].flatMap(side =>
+  Array.from({ length: VISTA_RIBS.pairs }, (_, i) => {
+    const r = n => hash(i * 7 + n, side + 71) - 0.5, // Streuung -0,5 … 0,5
+      mid = Math.sin(((i + 1.2) / (VISTA_RIBS.pairs + 1.4)) * Math.PI); // zur Mitte des Korbs am längsten
+    return {
+      side,
+      y: VISTA_RIBS.y0 + i * VISTA_RIBS.gap + r(1) * 9,
+      len: 88 + 122 * mid + r(2) * 34,
+      sag: 52 + r(3) * 34,
+      wide: 6.4 + r(4) * 1.6,
+      snapAt: hash(i, side + 7) > 0.8 ? 0.5 + r(5) * 0.2 : 9 // manche Rippe ist abgebrochen
+    };
+  })
+);
+/** RGB-Farbe c (0 … 255), mit k abgedunkelt, als Hex-Farbe für mkSpr. */
+const vistaHex = (c, k) => '#' + c.slice(0, 3).map(q => Math.round(q * k).toString(16).padStart(2, '0')).join('');
+/** Mittellinie der Wirbelsäule: leicht gewunden, das untere Ende biegt zur Seite weg. */
+const vistaSpineX = y => 7 * Math.sin(y / 62) + 34 * terSmooth((y - 400) / 130) - 12 * terSmooth((70 - y) / 90);
+
+/** Höhe der Knochen über ihrem Bett bei (x, y); sinkt zu den Enden hin unter den Boden (negativ). */
+function vistaRibsBone(x, y) {
+  const du = x - vistaSpineX(y),
+    au = Math.abs(du),
+    side = du < 0 ? 0 : 1;
+  // Wirbelsäule: zu beiden Enden schmaler und tiefer im Boden
+  const end = Math.min(terSmooth((y - 8) / 90), terSmooth((492 - y) / 110)),
+    size = 0.55 + 0.45 * end,
+    n = y / 18.5,
+    f = (n % 1) - 0.5,
+    lean = (hash(Math.floor(n), 5) - 0.5) * 0.3; // jeder Wirbel sitzt etwas schief
+  let h = Math.max(
+    ell(du, f + (du / 60) * lean, 0, 0, 10 * size, 0.5, 11),
+    ell(au, f, 11 * size, 0.1, 9 * size, 0.24, 7),
+    ell(du, f, 0, 0.1, 4 * size, 0.55, 14)
+  );
+  h = h ? h - 9 * (1 - end) : -20;
+  // Rippen: Bögen nach außen unten, deren Spitzen im Gewebe verschwinden
+  for (const r of VISTA_RIB_LIST) {
+    const k = au / r.len;
+    if (r.side != side || k > 1.1) continue;
+    // Bruchkante gesplittert statt glatt
+    if (k > r.snapAt + 0.09 * (vnoise(y * 0.9, r.y) - 0.5) + 0.05 * (vnoise(y * 0.35, r.y + 9) - 0.5)) continue;
+    const mid = r.y - 9 * Math.sin(Math.min(1, k) * Math.PI) + r.sag * k ** 2.6 + 5 * (vnoise(k * 5, r.y) - 0.5),
+      slope = (r.sag * 2.6 * k ** 1.6 - 9 * Math.PI * Math.cos(Math.min(1, k) * Math.PI)) / r.len,
+      half = r.wide * (1 - 0.45 * k) * (0.9 + 0.25 * vnoise(k * 9, r.y + 3)) * Math.hypot(1, slope),
+      q = 1 - ((y - mid) / half) ** 2;
+    if (q > -3) h = Math.max(h, (q > 0 ? Math.sqrt(q) : q * 0.7) * 9 * (1 - 0.35 * k) - 11 * terSmooth((k - 0.55) / 0.5) - 7 * (1 - end) * (1 - k));
+  }
+  return h;
+}
+
+/**
+ * Brustkorb von oben, im Brutnest versunken: Knochen ragen nur dort heraus, wo sie höher liegen als das Gewebe.
+ * Das Gewebe schwappt als Wulst an ihnen hoch, Ranken wie im Boden (bgTendril) wachsen darüber, und zum Rand
+ * hin löst sich alles in den Boden auf. Liegt als Einzelbild auf der mittleren Bodenebene (m7Decal).
+ */
 function vistaRibsArt() {
-  const pairs = 9,
-    spine = v => 0.025 * Math.sin(v * 5);
-  return mkSpr(400, 420, (u, v) => {
-    const cx = spine(v),
-      du = Math.abs(u - cx),
-      side = u < cx ? 0 : 1;
-    // Wirbel: Knubbel mit Dornfortsatz nach unten
-    const w = (v + 1) * 11,
-      wf = (w % 1) - 0.5,
-      vert = Math.max(ell(du, wf, 0, 0, 0.062, 0.46, 13), ell(du, wf, 0.05, -0.1, 0.05, 0.22, 9));
-    if (vert && Math.abs(v) < 0.95) return Pt(vert * (0.8 + 0.3 * vnoise(u * 60, v * 60)), RAMP.bone, { t: -1 });
-    // Rippen: Bögen, die nach außen unten schwingen; zur Mitte des Korbs am längsten
-    let best = 0;
-    for (let i = 0; i < pairs; i++) {
-      const v0 = -0.86 + (i / (pairs - 1)) * 1.5,
-        len = 0.5 + 0.42 * Math.sin(((i + 1) / (pairs + 1)) * Math.PI),
-        broken = hash(i, side + 7) > 0.8 ? 0.62 : 1; // manche Rippe ist abgebrochen
-      const k = du / len;
-      if (k > broken || k < 0.02) continue;
-      const mid = v0 - 0.05 * Math.sin(k * Math.PI) + 0.3 * k * k * k,
-        half = 0.03 * (1 - 0.55 * k) + 0.004 * vnoise(k * 30 + i, side),
-        q = 1 - ((v - mid) / half) ** 2;
-      if (q > 0) best = Math.max(best, Math.sqrt(q) * 9 * (1 - 0.4 * k));
-    }
-    if (best) return Pt(best, RAMP.bone, { t: vnoise(u * 26, v * 26) > 0.66 ? -2 : -1 });
-    // Haut zwischen den Rippen: löchrig, von Adern durchzogen
-    const env = du / (0.86 * Math.sin(clamp((v + 1.02) / 1.95, 0, 1) * Math.PI) ** 0.6 + 0.001),
-      skin = vnoise(u * 7 + 3, v * 9);
-    if (env < 0.92 && skin > 0.46) {
-      const vein = Math.abs(vnoise(u * 11 + 9, v * 11) - 0.5) < 0.035;
-      return Pt(2 + skin * 3, vein ? RAMP.red : RAMP.flesh, { t: vein ? -1 : -2 });
-    }
-    return null;
-  });
+  const { w, h, heart, pit } = VISTA_RIBS;
+  // Deckkraft a (0 … 1) mit Bayer-Muster statt weichem Verlauf, wie die übrigen Übergänge im Spiel
+  const dither = (a, x, y) => a > BAY[(y & 3) * 4 + (x & 3)] + 0.5;
+  return mkSpr(
+    w,
+    h,
+    (u, v) => {
+      const X = (u * w) / 2,
+        Y = ((v + 1) * h) / 2,
+        fx = Math.floor((X + w / 2) * PXS),
+        fy = Math.floor(Y * PXS),
+        // Gewebe: grobe Wellen, die Knochen stellenweise ganz verschlucken, dazu feine Falten
+        soil = 15 * vnoise(X / 36 + 20, Y / 30) + 3 * vnoise(X / 9 + 5, Y / 9) - 3.5,
+        bone = vistaRibsBone(X, Y) - soil,
+        // Wie weit innen im Korb: 1 Mitte, 0 Rand; der Rand ist ausgefranst
+        rim = Math.hypot(X / 215, (Y - 245) / 238) + 0.5 * (vnoise(X / 38 + 3, Y / 38) - 0.5) + 0.16 * (vnoise(X / 9, Y / 9 + 40) - 0.5),
+        inside = clamp((0.98 - rim) / 0.4, 0, 1),
+        hole = Math.hypot((X - heart.x) / pit.x, (Y - heart.y) / pit.y) + 0.35 * (vnoise(X / 13, Y / 13 + 8) - 0.5);
+      // Ranken über den Knochen, vor allem an Kopf- und Schwanzende; laufen spitz aus
+      const cover = clamp(1.15 - Math.abs(rim - 0.72) / 0.34, 0, 1) * terSmooth((hole - 1) / 0.4),
+        r = cover > 0 ? bgTendril(X + 240, Y + 60, 480, 640, 29) : null;
+      if (r && r.t > 1 - cover) return Pt(14 + Math.sqrt(r.t) * 5, RAMP.flesh, { t: -1.6 });
+      // Knochen: dunkel, fleckig, am Übergang zum Gewebe blutig
+      if (bone > 0) {
+        const stain = vnoise(X / 11, Y / 11);
+        if (bone < 1.3) return Pt(5 + bone, RAMP.flesh, { t: -1.6 });
+        return Pt(5 + bone, stain > 0.84 ? MK_BRUISE : RAMP.bone, { t: -1.5 - (stain > 0.55 ? 0.6 : 0) - 0.8 * vnoise(X / 3, Y / 3) });
+      }
+      // Wulst: schmaler Saum aus Fleisch, der am Knochen hochschwappt
+      if (bone > -1.8) return Pt(5 + bone * 1.1, RAMP.flesh, { t: -1.9 });
+      // Darüber gewachsener Boden: dieselben Schuppen wie im Nest (bioFar), sie verschlucken die Knochen
+      if (bone > -13 && hole > 1 && dither(clamp((bone + 13) / 7, 0, 1) * (0.25 + inside * 1.5), fx, fy)) {
+        const c = bioFar(X + 240, Y + 40, fx, fy, 480, 640);
+        return { h: 1, c: vistaHex(c, 0.62) };
+      }
+      if (inside <= 0) return null;
+      if (hole < 1) {
+        // Höhlung mit Blick auf das Herz: nur ein Schattenrand und einzelne gespannte Sehnen
+        const sinew = Math.abs(vnoise(X / 26 + 4, Y / 60 + 2) - 0.5);
+        if (sinew < 0.03) return Pt(3, RAMP.flesh, { t: -1.5 });
+        return hole > 0.72 ? { h: 0.5, c: '#050103', a: Math.round(210 * ((hole - 0.72) / 0.28)) || 1 } : null;
+      }
+      // Zwischen den Rippen: eingesunkene Haut mit dunklen Adern, sonst der Boden im Schatten des Korbs
+      const skin = vnoise(X / 30 + 3, Y / 24) + 0.25 * (vnoise(X / 7, Y / 7) - 0.5);
+      if (skin > 0.5 && dither((skin - 0.5) * 6 * inside, fx, fy)) {
+        const vein = Math.abs(vnoise(X / 21 + 9, Y / 21) - 0.5) < 0.03;
+        return Pt(1 + skin * 4 + (vein ? 1 : 0), vein ? MK_VEIN : RAMP.flesh, { t: vein ? 0 : -2.3 });
+      }
+      return { h: 0.5, c: '#050103', a: Math.round(150 * inside) || 1 };
+    },
+    null
+  );
 }
 
 /** Herz im Brustkorb: Muskel mit Kranzadern und Gefäßstümpfen. */

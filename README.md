@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.56
+- The ribcage in the Brood Nest is now part of the ground: it lies in the perspective of the floor, scrolls exactly with it, sinks into the tissue, and its ribs and spine fade out irregularly instead of ending in straight cuts.
+
 ### 0.6.55
 - Leviathan in Solo: the stranglehold window during the deep breath lasts 4 s instead of 3.4 s (`LEVI.breath.winSolo` in `js/levi.js`), which shortens the solo fight by about a quarter compared to 0.6.52
 

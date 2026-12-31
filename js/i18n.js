@@ -1522,6 +1522,10 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.56 (Brustkorb im Boden versunken)
+  'Vom Nest verschlungen': 'Swallowed by the Nest',
+  'Der Brustkorb unter euch liegt nicht mehr obenauf. Das Nest hat ihn halb verschlungen: Rippen versinken im Gewebe, Ranken kriechen darüber, und tief darin schlägt noch immer das Herz.':
+    'The ribcage beneath you no longer lies on the surface. The nest has half swallowed it: ribs sink into the tissue, tendrils crawl across them, and deep inside the heart still beats.',
   // Changelog 0.6.55 (Leviathan allein: längeres Atemfenster)
   'Ein Atemzug länger': 'One Breath Longer',
   'Wer dem Leviathan allein gegenübersteht, hat mehr Zeit, ihm die Luft zu nehmen. Er holt tiefer Atem, und das wird ihm zum Verhängnis.':

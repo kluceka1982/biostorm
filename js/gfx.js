@@ -427,6 +427,7 @@ uniform vec4 uCam;       // x Horizont-Höhe, y Abstand der unteren Bildzeile (z
 uniform float uOff;      // Scrollversatz in Bodenpixeln
 uniform float uSide;     // seitlicher Versatz der Kamera in Bodenpixeln (rechts positiv)
 uniform float uAlpha;
+uniform float uOnce;     // 1 = Ebene liegt nur einmal auf dem Boden (nicht gekachelt)
 uniform vec2 uView;      // Weltgröße (480, 320)
 void main(void) {
   // Position im Bild in Spielpixeln (0..480, 0..320)
@@ -442,7 +443,9 @@ void main(void) {
   vec2 l = vec2(c * g.x + sn * g.y, -sn * g.x + c * g.y) / uCam.w;
   // Ebene liegt mit ihrer Mitte über der Kamera und scrollt um uOff
   vec2 t = l - vec2(uView.x * 0.5 - uSide, uOff);
-  vec4 col = texture(uLayer, fract(t / uLayerSize));
+  vec2 k = t / uLayerSize;
+  vec4 col = texture(uLayer, fract(k));
+  if (uOnce > 0.5 && (k.x < 0.0 || k.x >= 1.0 || k.y < 0.0 || k.y >= 1.0)) col = vec4(0.0);
   finalColor = col * uAlpha;
 }`;
 
@@ -637,11 +640,14 @@ function gxEnd(dt) {
 
 /* ---------- Mode-7-Boden ---------- */
 
+/** Höhe des Horizonts über dem Bild: je stärker die Neigung, desto näher rückt er heran (höchstens 60 Pixel darüber). */
+const gxHorizon = tilt => Math.min(-60, LH - (LH / Math.max(0.001, tilt)) * 0.9);
+
 /**
  * Zeichnet die Ebene img als perspektivischen Boden über die ganze Welt.
  * off Scrollversatz in Bodenpixeln, tilt Neigung, rot Drehung, zoom Maßstab, a Deckkraft.
  */
-function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0) {
+function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0, once = false) {
   const tex = gxTex(img);
   if (!tex) return;
   let m = GX.m7Pool[GX.m7Used];
@@ -655,6 +661,7 @@ function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0) {
         uOff: ['f32', 0],
         uSide: ['f32', 0],
         uAlpha: ['f32', 1],
+        uOnce: ['f32', 0],
         uView: ['vec2<f32>', new Float32Array([LW, LH])]
       },
       { uLayer: tex.source },
@@ -665,9 +672,7 @@ function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0) {
     GX.m7Pool.push((m = { sprite, filter }));
   }
   GX.m7Used++;
-  // Horizont oberhalb des Bildes: je stärker die Neigung, desto näher rückt er heran (höchstens 60 Pixel darüber)
-  const t = Math.max(0.001, tilt),
-    horizonY = Math.min(-60, LH - (LH / t) * 0.9),
+  const horizonY = gxHorizon(tilt),
     z0 = LH - horizonY;
   const res = m.filter.resources;
   res.uLayer = tex.source;
@@ -678,8 +683,10 @@ function gxMode7(img, off, tilt, rot, zoom, a = 1, side = 0) {
   u.uCam[1] = z0;
   u.uCam[2] = rot;
   u.uCam[3] = zoom;
-  u.uOff = off % tex.height;
-  u.uSide = side % tex.width;
+  // Einzelbild: side meint die Lage der Kamera gegenüber seiner Mitte, off seine Oberkante; beides läuft nicht um
+  u.uOnce = once ? 1 : 0;
+  u.uOff = once ? off : off % tex.height;
+  u.uSide = once ? side + (LW + tex.width) / 2 : side % tex.width;
   u.uAlpha = a;
   m.sprite.scale.set(LW / PIXI.Texture.WHITE.width, LH / PIXI.Texture.WHITE.height);
   GX.parent.addChild(m.sprite);

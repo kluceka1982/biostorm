@@ -19,7 +19,8 @@
  * art = benutzte Grafiken (zum Vorladen).
  */
 const VISTA_PLAN = {
-  0: [{ t: 22, dur: 17, k: 'ribs', x: 240, art: ['ribs', 'heart'] }],
+  // Der Brustkorb ist im Boden verwachsen: Er zieht mit ihm vorbei (Unterkante anfangs far Bodenpixel voraus)
+  0: [{ t: 0, dur: 62, k: 'ribs', x: 240, far: 480, art: ['ribs', 'heart'] }],
   1: [{ t: 16, dur: 16, k: 'whale', x: 240, art: ['whale'] }],
   2: [{ t: 15, dur: 21, k: 'dock', x: 240, art: ['dock'] }],
   3: [{ t: 20, dur: 18, k: 'eye', x: 240, art: ['eyeSocket', 'eyeLid0', 'eyeLid1', 'eyeBall', 'eyeIris'] }],
@@ -75,21 +76,27 @@ function vistaWave(s, x, y, off, o = {}) {
 
 /** Zeichenfunktionen je Art: (v Auftritt, p Fortschritt 0 … 1, t Sekunden seit Beginn). */
 const VISTA_KINDS = {
-  /** Brustkorb zieht vorbei, Herz schlägt in zwei Stößen, das Licht pulst durch die Rippen. */
+  /**
+   * Brustkorb, halb im Boden versunken: liegt in der Perspektive des Bodens und zieht genau mit ihm vorbei.
+   * In der Höhlung darunter schlägt das Herz in zwei Stößen, sein Licht pulst durch die Rippen.
+   */
   ribs(v, p, t) {
     const S = vistaArt('ribs'),
       H1 = vistaArt('heart'),
-      a = vistaFade(p),
-      y = -S.h + (LH + S.h) * p,
-      c = (t * 0.9) % 1, // Herzschlag: kurz-kurz-Pause
+      top = m7Travel() - v.far - S.h;
+    if (top > 0) return; // ganz vorbei
+    const c = (t * 0.9) % 1, // Herzschlag: kurz-kurz-Pause
       beat = Math.max(0, 1 - Math.abs(c - 0.08) / 0.09) + 0.7 * Math.max(0, 1 - Math.abs(c - 0.3) / 0.1),
-      hx = v.x + 6,
-      hy = y + S.h * 0.44,
-      k = 1 + 0.09 * beat;
-    vistaGlow(hx, hy, 105 + 30 * beat, '#ff3a2a', (0.2 + 0.4 * beat) * a);
-    gxImg(H1.img, snap(hx - (H1.w * k) / 2), snap(hy - (H1.h * k) / 2), { w: H1.w * k, h: H1.h * k, a: a, tint: vistaTint(beat > 0.5 ? '#ffb0a0' : '#c08078') });
-    gxImg(S.sh, snap(v.x - S.w / 2 + 5), snap(y + 9), { a: 0.7 * a });
-    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#a89a92') });
+      at = m7Point(VISTA_RIBS.heart.x, top + VISTA_RIBS.heart.y),
+      k = 0.8 + 0.06 * beat;
+    // Höhlung und Herz liegen unter den Knochen, ebenfalls perspektivisch gestaucht
+    const g = gxGroup({ x: at.x, y: at.y, px: 0, py: 0, rot: M7.cam.rot });
+    g.scale.set(at.sx, at.sy);
+    gxImg(GX_DISC, -VISTA_RIBS.pit.x, -VISTA_RIBS.pit.y, { w: VISTA_RIBS.pit.x * 2, h: VISTA_RIBS.pit.y * 2, tint: '#0a0306' });
+    gxImg(H1.img, (-H1.w * k) / 2, (-H1.h * k) / 2, { w: H1.w * k, h: H1.h * k, tint: vistaTint(beat > 0.5 ? '#c88478' : '#8a5a54') });
+    gxEndGroup();
+    m7Decal(S.img, top);
+    vistaGlow(at.x, at.y, (80 + 25 * beat) * at.sx, '#ff3a2a', 0.12 + 0.3 * beat);
   },
 
   /** Schlundwal überholt die Schiffe von unten, der Leib schlängelt sich, Leuchtpunkte laufen als Welle nach hinten. */
