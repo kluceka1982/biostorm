@@ -331,7 +331,7 @@ const XENO_TXT = {
   'b:heart': {
     t: 'Das Schwarmherz. Ursprung der Spore, Stimme des Schwarms, schlagend im Kern des Systems. Alles, was in dieser Akte steht, ist durch dieses Herz gegangen.',
     r: ['Wolf', 'Es ist still geworden, Rabe. Hörst du das? Endlich still.'],
-    tip: 'Erst die Kühlschläuche des Reaktors, dann beide Hälften. Am Ende schlägt das nackte Herz: nur im Herzschlag-Fenster treffen und den Fangranken ausweichen.'
+    tip: 'Lasst euch von der Fangranke packen und zieht vom Herzen weg, bis der Panzer aufreißt. Der Partner schießt in die Wunde. Allein reißt die Ranke ab, und die Wunde bleibt kurz offen.'
   },
   'b:cryo': {
     t: 'Eisriese aus dem Kometenkern, eingeschlossen seit Jahrtausenden, geweckt vom Schwarm. Seine Fäuste lösen Gletscher, sein Atem friert Schiffe im Flug. Im Inneren glüht ein Kern, der wärmer ist als er sein dürfte.',

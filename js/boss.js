@@ -1,7 +1,7 @@
 /* Biostorm · Endbosse: gemeinsamer Rahmen (Werte, Helfer, Erzeugen, Treffer); Mutterkern (js/mcore.js), Leviathan (js/levi.js), Bastion-7 (js/bastion.js) und weitere in eigenen Dateien
 
    Grundidee: Kein Boss fällt durch reines Dauerfeuer. Jeder hat eine Schwachstelle, die erst durch
-   eine Taktik frei wird (Nährstränge kappen, Kiemen zerstören, Pylone zerstören, Kühlschläuche kappen). Zu zweit lassen
+   eine Taktik frei wird (Nährstränge kappen, Kiemen zerstören, Pylone zerstören, Fangranken spannen). Zu zweit lassen
    sich die Aufgaben aufteilen, solo gibt es weniger Trefferpunkte und längere Zeitfenster.
 
    Aufbau der Datei:
@@ -266,7 +266,7 @@ function bossDie(b, by) {
 
 /* ---------- 4c. Bastion-7: eigene Datei js/bastion.js (drei Phasen, ab v0.6.20) ---------- */
 
-/* ---------- 4d. Schwarmherz: eigene Datei js/heart.js (drei Phasen, ab v0.4.10) ---------- */
+/* ---------- 4d. Schwarmherz: eigene Dateien js/heart.js und js/heartrip.js (drei Phasen, Koop-Zug Zerreißprobe ab v0.6.58) ---------- */
 
 /* ---------- 5. Treffer der Spieler auf den Boss ---------- */
 
@@ -285,6 +285,7 @@ function bossHit(b, bl) {
     // Geschlossene Teile (Kiemen des Leviathans) lassen Schüsse abprallen
     if (p.shut) {
       clink(bl);
+      if (BOSS_EXT[b.k].shutHit) BOSS_EXT[b.k].shutHit(b, p, bl); // z. B. Splitter am Ventil (js/heartrip.js)
       return 1;
     }
     p.hp -= bl.d;

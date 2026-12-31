@@ -1522,6 +1522,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.58 (Schwarmherz: Zerreißprobe)
+  'Zerreißprobe': 'Torn Apart',
+  'Seine Ranken packen nach euch. Lasst sie. Wer dagegenhält, reißt dem Schwarmherz den Panzer vom Leib, und euer Partner feuert in die offene Wunde.':
+    'Its tendrils reach for you. Let them. Hold your ground and you rip the armor off the Swarm Heart, while your partner fires into the open wound.',
+  'Zieht zu zweit den Reaktor auseinander, bis der Lichtbogen reißt. Allein haltet durch, bis die Ranke nachgibt.':
+    'Together, pull the reactor apart until the arc snaps. Alone, hang on until the tendril gives way.',
+  'Und wenn es stirbt, schlägt es mit allem um sich, was ihm geblieben ist.':
+    'And when it is dying, it lashes out with everything it has left.',
   // Changelog 0.6.57 (Sarkophag, Ungeheuer und Auge stecken im Boden)
   'Was der Boden festhält': 'What the Ground Holds',
   'Im Frostschweif ragt nur noch der Schädel aus dem Gletscher, der Rest des Ungeheuers verliert sich tief im Eis. In der Gruft haben Staub und geborstene Platten den Sarkophag halb begraben, und sein Deckel ist zerbrochen.':
@@ -1866,7 +1874,7 @@ const I18N = {
   'Die Pylone speisen den Schildring. In einen Strahl fliegen bringt den Pylon zum Glühen, nur dann ist er zerstörbar. Beide kurz nacheinander zerstören, dann schmilzt der Kern frei.': 'The pylons feed the shield ring. Flying into a beam makes the pylon glow, and only then can it be destroyed. Destroy both in quick succession and the core melts open.',
   'Das Schwarmherz. Ursprung der Spore, Stimme des Schwarms, schlagend im Kern des Systems. Alles, was in dieser Akte steht, ist durch dieses Herz gegangen.': 'The Swarm Heart. Origin of the spore, voice of the swarm, beating in the core of the system. Everything in this archive has passed through this heart.',
   'Es ist still geworden, Rabe. Hörst du das? Endlich still.': 'It went quiet, Raven. Do you hear that? Finally quiet.',
-  'Erst die Kühlschläuche des Reaktors, dann beide Hälften. Am Ende schlägt das nackte Herz: nur im Herzschlag-Fenster treffen und den Fangranken ausweichen.': 'First the reactor cooling hoses, then both halves. At the end the bare heart beats: hit it only in the heartbeat window and dodge the snaring tendrils.',
+  'Lasst euch von der Fangranke packen und zieht vom Herzen weg, bis der Panzer aufreißt. Der Partner schießt in die Wunde. Allein reißt die Ranke ab, und die Wunde bleibt kurz offen.': 'Let the tendril snare you and pull away from the heart until its armor tears open. Your partner fires into the wound. Alone, the tendril snaps and the wound stays open for a moment.',
   'Eisriese aus dem Kometenkern, eingeschlossen seit Jahrtausenden, geweckt vom Schwarm. Seine Fäuste lösen Gletscher, sein Atem friert Schiffe im Flug. Im Inneren glüht ein Kern, der wärmer ist als er sein dürfte.': 'Ice giant from the comet core, sealed in for millennia, awakened by the swarm. Its fists break glaciers loose, its breath freezes ships in flight. Inside glows a core that is warmer than it should be.',
   'Mir ist immer noch kalt. Drei Sektoren später, und mir ist immer noch kalt.': 'I am still cold. Three sectors later, and I am still cold.',
   'Zwei Schmelznähte füllen sich mit Hitze, jede nur von ihrer Seite aus. Beide glühend lassen, dann liegt der Kern offen. Allein hilft der Ladeschuss.': 'Two melt seams fill with heat, each only from its own side. Get both glowing and the core lies open. Alone, the charge shot helps.',

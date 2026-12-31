@@ -111,6 +111,7 @@ const hitStopName = () => (IMP_STOP_ON ? 'An' : 'Aus');
  */
 const IMP_OPEN = {
   mother: b => b.cramp > 0,
+  heart: b => ripWounds(b).some(w => w.open > 0),
   levi: b => b.choke > 0,
   cryo: b => b.open > 0,
   anvil: b => b.open > 0,
