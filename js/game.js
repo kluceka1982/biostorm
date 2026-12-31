@@ -487,7 +487,7 @@ const WAVES = [
 ];
 
 /**
- * Kleinere Wellen nur für die Stufe Solo (js/diff.js), je Sektor: Eintrag aus WAVES[k] -> Ersatz zur selben Zeit.
+ * Kleinere Wellen nur für die Stufe Solo (js/diff.js), je Sektor: Eintrag aus WAVES[k] -> Ersatz, null = entfällt.
  * Sektordateien tragen sich selbst ein (z. B. js/relic.js); Koop Normal und Koop Hart fliegen immer das volle Skript.
  */
 const WAVES_SOLO = {};
@@ -504,6 +504,7 @@ function waveScript() {
   const k = secIdx();
   const swap = (G.diff == 'solo' && WAVES_SOLO[k]) || {};
   return (WAVES[k] || WAVES[LV[k].lend] || WAVES[0])
+    .filter(line => swap[line] !== null)
     .map(line => parseWave(swap[line] || line))
     .sort((a, b) => a.t - b.t);
 }

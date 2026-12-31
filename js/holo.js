@@ -43,10 +43,19 @@ for (const k of ['mimic', 'projector', 'scan']) ELITE_OK.add(k);
 /**
  * Holo-Wände: h Höhe eines Riegels (logische Pixel), gap Mindestbreite der Lücke bei Riegeln aus dem
  * Systemabsturz, scrape Schrammschaden je Sekunde, wenn eine echte Platte ein Schiff an den unteren Rand drückt.
+ * easy überschreibt Werte nur auf der Stufe Solo (holoWallCfg): Allein fehlt die Kreuzpeilung, die echte Platten
+ * entlarvt, und bis v0.6.61 kostete das Schrammen dort am meisten Schild (Balance-Bot, "waves 11"). single heißt:
+ * nie zwei echte Platten nebeneinander, die Umwege bleiben also kurz.
  */
-const HOLO_WALL = { h: 26, gap: 140, scrape: 45 };
-/** Systemabsturz: Dauer, Takt (ruhig, Vorwarnung, massiv), Abstand neuer Riegel (alles in Sekunden). */
-const HOLO_CRASH = { dur: 13, calm: 1.4, warn: 0.8, down: 1.5, rowT: 2.6 };
+const HOLO_WALL = { h: 26, gap: 140, scrape: 45, easy: { gap: 200, scrape: 25, single: true } };
+const HOLO_WALL_SOLO = { ...HOLO_WALL, ...HOLO_WALL.easy };
+/** Werte der Holo-Wände für die laufende Stufe (js/diff.js): Solo leichter, Koop wie gehabt. */
+const holoWallCfg = () => (G.diff == 'solo' ? HOLO_WALL_SOLO : HOLO_WALL);
+/**
+ * Systemabsturz: Dauer, Takt (ruhig, Vorwarnung, massiv), Abstand neuer Riegel (alles in Sekunden); rowSolo ist der
+ * Abstand auf der Stufe Solo.
+ */
+const HOLO_CRASH = { dur: 13, calm: 1.4, warn: 0.8, down: 1.5, rowT: 2.6, rowSolo: 3.3 };
 /**
  * Kreuzpeilung: tilt Neigung der Peilstrahlen zur Mitte (Bogenmaß), len Reichweite, r Fangradius am
  * Kreuzungspunkt, hold so lange muss er auf einem Ziel liegen (s), expose so lange bleibt ein Spiegelschiff
@@ -129,7 +138,8 @@ function holoSpr(s, x, y, a = 0.85, fl) {
  * gap = eine echte Lücke (beim Systemabsturz, wenn alle Platten massiv werden können).
  */
 function holoRowAdd(y, gap) {
-  const n = gap ? 3 : pick([3, 3, 4]),
+  const C = holoWallCfg(),
+    n = gap ? 3 : pick([3, 3, 4]),
     cuts = [0];
   for (let i = 1; i < n; i++) cuts.push((W * i) / n + R(-60, 60));
   cuts.push(W);
@@ -145,12 +155,14 @@ function holoRowAdd(y, gap) {
   // Ausgleich: beide Sorten kommen vor
   if (!fake) segs[(Math.random() * n) | 0][2] = 0;
   if (!real) segs[(Math.random() * n) | 0][2] = 1;
+  // Solo: neben einer echten Platte steht nie eine zweite echte
+  if (C.single) for (let i = 1; i < n; i++) if (segs[i - 1][2]) segs[i][2] = 0;
   if (gap) {
     // Eine Platte wird zur Lücke (nie ganz am Rand, damit man nicht in die Wand muss)
     const j = 1 + ((Math.random() * (n - 2)) | 0),
       s = segs[j],
       mid = (s[0] + s[1]) / 2;
-    segs.splice(j, 1, [s[0], mid - HOLO_WALL.gap / 2, s[2]], [mid + HOLO_WALL.gap / 2, s[1], 1 - s[2]]);
+    segs.splice(j, 1, [s[0], mid - C.gap / 2, s[2]], [mid + C.gap / 2, s[1], 1 - s[2]]);
   }
   G.hw.push({ y, segs, sd: (Math.random() * 1000) | 0, rv: 0 });
 }
@@ -209,7 +221,7 @@ function holoWallPush(p, dt) {
   else p.y = w.y + (dy < 0 ? -hh : hh);
   p.x = clamp(p.x, 14, W - 14);
   p.y = clamp(p.y, 64, H - 24);
-  if (holoWallAt(p.x, p.y, 8)) hurt(p, HOLO_WALL.scrape * dt, 1);
+  if (holoWallAt(p.x, p.y, 8)) hurt(p, holoWallCfg().scrape * dt, 1);
 }
 
 /**
@@ -576,7 +588,7 @@ function holoUpdCrash(ev, dt) {
   }
   ev.rowT = (ev.rowT ?? 0.3) - dt;
   if (ev.rowT <= 0 && ev.t < ev.dur - 3) {
-    ev.rowT = C.rowT;
+    ev.rowT = G.diff == 'solo' ? C.rowSolo : C.rowT;
     holoRowAdd(-20, 1);
   }
   // Eingefroren: Gegnerkugeln bewegen sich nicht (main.js bewegt sie danach, hier vorab zurück)
@@ -1324,6 +1336,18 @@ WAVES[11] = [
   '105 mimic twin', '108 blink m big', '111 split twin', '114 projector big', '117 scan', '120 mimic m',
   '123 blink twin', '126 jelly twin', '129 projector', '132 darts m big'
 ];
+/**
+ * Allein kleinere Wellen in der zweiten Hälfte. Die Laserschranke bei 102 entfällt: Sie lag im Slalom, und wer dort
+ * hinter einem Zahn wartete, konnte ihr allein kaum ausweichen.
+ */
+WAVES_SOLO[11] = {
+  '99 darts twin': '99 darts m',
+  '102 laser': null,
+  '105 mimic twin': '105 mimic m',
+  '108 blink m big': '108 blink m',
+  '111 split twin': '111 split m',
+  '132 darts m big': '132 darts m'
+};
 // Bauplan: Holo-Riegel gleich zu Beginn, Doppelgang mit Schranken, ein langer Holo-Parcours, zum Schluss Zähne
 BAU[11] = [
   { t: 6, k: 'holo', n: 4, step: 230 },

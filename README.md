@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.62
+- Mirage Bastion, solo only: two real plates of a holo wall never stand next to each other, scraping against them costs less shield, and the system crash has wider gaps with more time between rows. The laser gate inside the slalom is gone and five waves in the second half are smaller. Co-op is unchanged.
+
 ### 0.6.61
 - Precursor Crypt, solo only: the round gates open wider, their emergency gap opens earlier and wider, and the time rune charges faster and keeps its charge. Getting crushed below a gate used to be the most common cause of death there. Five waves around the third gate and the narrow corridor are smaller. Co-op is unchanged.
 - `tools/balance.mjs waves N` measures only the waves of one sector and lists deaths and damage by cause.

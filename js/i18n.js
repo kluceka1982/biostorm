@@ -1522,6 +1522,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.62 (Trugbild-Bastion allein fairer)
+  'Risse im Trugbild': 'Cracks in the Mirage',
+  'Allein in der Trugbild-Bastion verrät sich die Lüge schneller: Neben jeder echten Platte flimmert jetzt eine falsche, und im Systemabsturz klaffen die Lücken weiter.':
+    'Alone in the Mirage Bastion, the lie gives itself away sooner: beside every real plate a false one flickers, and during the system crash the gaps yawn wider.',
+  'Zwischen den Zähnen des Slaloms lauert auf einsame Piloten keine Laserschranke mehr. Die Masken warten trotzdem.':
+    'No laser gate lurks between the teeth of the slalom for lone pilots anymore. The masks are still waiting.',
   // Changelog 0.6.61 (Vorläufergruft allein fairer)
   'Allein unter Toten': 'Alone Among the Dead',
   'Wer ohne Partner in die Vorläufergruft hinabsteigt, findet die alten Tore gnädiger: Sie weichen weiter zurück, und die Zeitrune vergisst eure Berührung nicht mehr.':
