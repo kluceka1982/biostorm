@@ -287,6 +287,24 @@ function bell(f, t, d, vol, dest) {
 }
 
 /** Zwei leicht verstimmte Oszillatoren: breiter, schwebender Klang für Flächen und Chor. */
+/**
+ * Gehaltener Ton für Stücke mit legato: schwillt über att Sekunden an, hält bis zum Ende seines Takts (d) und
+ * verklingt über dieselbe Zeit. Der nächste Takt schwillt währenddessen an, die Summe bleibt gleich laut.
+ */
+function heldTone(f, t, d, type, vol, dest, att) {
+  const o = AC.createOscillator(),
+    g = AC.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + att);
+  g.gain.setValueAtTime(vol, t + d);
+  g.gain.linearRampToValueAtTime(0, t + d + att);
+  o.connect(g);
+  g.connect(dest);
+  o.start(t);
+  o.stop(t + d + att + 0.03);
+}
 function chorus(f, t, d, type, vol, dest, att) {
   tone(f * 1.004, t, d, type, vol, dest, 0, att);
   tone(f * 0.996, t, d, type, vol, dest, 0, att);
@@ -355,6 +373,9 @@ function parseMelody(text) {
      mel  optionale Melodie (Schreibweise siehe parseMelody)
    order legt die Reihenfolge der Teile fest; danach beginnt die Schleife von vorn.
    once: true = nur einmal spielen statt Schleife; fade: true an einem Teil = er blendet bis zur Stille aus.
+   legato = Flächen (drone, pad, choir) gehen über den Taktstrich ineinander über, statt je Takt zu verklingen;
+     die Zahl je Fläche ist ihr Lautstärke-Faktor (gehaltene Töne tragen mehr als anschwellende).
+   blend / blendOut: { in, out } = eigene Überblendung in Sekunden beim Wechsel in dieses Stück bzw. aus ihm heraus.
    lead = Wellenform der Melodie, cut = Helligkeit der Melodie (Filter in Hz).
    --------------------------------------------------------------------------- */
 
@@ -912,21 +933,23 @@ const SONGS = {
     bpm: 76,
     lead: 'sawtooth',
     cut: 1100,
+    legato: { drone: 0.6, pad: 0.6, choir: 0.6 }, // sonst fiele die Musik an jedem Bildwechsel in ein Loch
+    blend: { in: 2.2, out: 2.8 },
     parts: [
       // Bild 1 · Kerberos-System: leer und kalt
       { ch: 'Dm Eb', play: 'drone wind radio sonar' },
-      { ch: 'Dm', play: 'drone wind' },
+      { ch: 'Dm', play: 'drone wind pad' },
       // Bild 2 · Frachter: unter der Stille beginnt etwas zu schlagen
       { ch: 'Dm Eb', play: 'drone pad heart radio glass' },
-      { ch: 'Dm', play: 'drone heart' },
-      // Bild 3 · Das System verstummt: Chor, schwere Schläge, fallende Melodie, dann nur noch der Chor
+      { ch: 'Dm', play: 'drone heart pad' },
+      // Bild 3 · Das System verstummt: Chor, schwere Schläge, fallende Melodie, dann vor allem der Chor
       {
         ch: 'Bb A',
         play: 'drone pad choir heart kickHalf bass lead',
         mel: 'F5 - - - E5 - D5 - | C#5 - - - - - . . '
       },
-      { ch: 'A', play: 'drone choir' },
-      // Bild 4 · Hangar: Spannung steigt, Sechzehntel-Bass, Wirbel und ein Anlauf, der in die Stille läuft
+      { ch: 'A', play: 'drone choir heart' },
+      // Bild 4 · Hangar: Spannung steigt, Sechzehntel-Bass, Wirbel und ein Anlauf, der direkt in den Start mündet
       { ch: 'Gm A A', play: 'pad choir kick snareHalf tom bass16 arp16 riser' }
     ]
   },
@@ -938,6 +961,8 @@ const SONGS = {
     lead: 'square',
     cut: 2600,
     once: true,
+    blend: { in: 0.1, out: 2 }, // setzt genau auf dem Schlag ein, der Hangar klingt darunter aus
+    blendOut: { in: 0.5, out: 2.5 }, // Nachhall liegt unter dem ersten Sektor
     parts: [
       {
         ch: 'Dm Bb C A',
@@ -948,14 +973,17 @@ const SONGS = {
   },
 
   /* Story-Epilog (js/story.js), Bilder 1–3 (3 + 3 + 4 Takte): erst feierlich (d-Moll), dann warm und
-     heimkehrend in F-Dur, 76 BPM; danach eine stille Pause, bevor die Credits beginnen. */
+     heimkehrend in F-Dur, 76 BPM; geht ohne Pause in die Credits über. */
   epilog: {
     bpm: 76,
     lead: 'triangle',
     cut: 1800,
+    legato: { drone: 0.45, pad: 1, choir: 0.3 },
+    blend: { in: 1.5, out: 2.5 },
+    blendOut: { in: 1.2, out: 3 }, // weich in den Abspann
     parts: [
       { ch: 'Dm Bb F C', play: 'drone pad bell choir wind' },
-      { ch: 'Dm', play: 'drone choir' }, // kurz Luft holen vor der Heimkehr-Melodie
+      { ch: 'Dm', play: 'drone choir pad' }, // kurz Luft holen vor der Heimkehr-Melodie
       {
         ch: 'F C Dm Bb F C Bb C',
         play: 'kickHalf hatSoft bass pad arpSlow lead',
@@ -1133,12 +1161,22 @@ function playStep(name, i, t) {
   if (st == 0) leadF.frequency.setValueAtTime(S.def.cut || 2400, t);
 
   /* --- Flächen, einmal je Takt --- */
-  if (st == 0) {
+  if (st == 0 && S.def.legato) {
+    const att = barLen * 0.35,
+      K = S.def.legato;
+    if (on('drone')) heldTone(mtof(bass), t, barLen, 'triangle', MX.drone * K.drone, bassF, att);
+    for (const [k, up, type] of [['pad', 0, 'sawtooth'], ['choir', 12, 'triangle']])
+      if (on(k))
+        for (const n of iv)
+          for (const det of [1.004, 0.996]) heldTone(mtof(root + up + n) * det, t, barLen, type, MX[k] * K[k], padF, att);
+  } else if (st == 0) {
     if (on('drone')) tone(mtof(bass), t, barLen * 1.05, 'triangle', MX.drone, bassF, 0, barLen * 0.3);
     if (on('pad'))
       for (const n of iv) chorus(mtof(root + n), t, barLen * 1.05, 'sawtooth', MX.pad, padF, barLen * 0.35);
     if (on('choir'))
       for (const n of iv) chorus(mtof(root + 12 + n), t, barLen * 1.1, 'triangle', MX.choir, padF, barLen * 0.5);
+  }
+  if (st == 0) {
     if (on('wind')) sweep(t, barLen, MX.wind, 300 + (barNo % 3) * 150, 900 - (barNo % 2) * 300, padF);
     if (on('riser') && bar.last) sweep(t, barLen, MX.riser, 400, 5000, musG);
   }
@@ -1326,6 +1364,10 @@ let curMus = null;
 const musFade = new Map();
 /** Dauer einer Überblendung zwischen zwei Stücken in Sekunden. */
 const MUS_FADE = 1.4;
+/** Laufende eigene Überblendung ({ in, out } in Sekunden, aus blend/blendOut der Stücke) oder null = MUS_FADE. */
+let musBlend = null;
+/** Stück, dessen Datei zuletzt gewählt wurde (für blendOut). */
+let musFrom = null;
 /** Zeitpunkt des letzten musicTick (für die Überblendung). */
 let musLastT = 0;
 /** In der Pause wird die Musik auf diesen Anteil abgesenkt. */
@@ -1420,6 +1462,10 @@ function musicTick() {
     want = AC && musicOn && VOL.mus > 0 && el ? el : null;
   if (want !== curMus) {
     curMus = want;
+    const from = SONGS[musFrom],
+      to = SONGS[song];
+    musBlend = (to && to.blend) || (from && from.blendOut) || null;
+    musFrom = song;
     if (want && !musFade.has(want)) {
       want.currentTime = 0;
       musFade.set(want, 0);
@@ -1427,18 +1473,19 @@ function musicTick() {
     }
   }
 
-  const duck = (typeof paused != 'undefined' && paused ? PAUSE_DUCK : 1) * musDuckTick(now, dt),
-    step = dt / MUS_FADE;
+  const duck = (typeof paused != 'undefined' && paused ? PAUSE_DUCK : 1) * musDuckTick(now, dt);
   for (const [a, f] of musFade) {
-    const nf = a === curMus ? Math.min(1, f + step) : f - step;
+    const step = dt / (musBlend ? (a === curMus ? musBlend.in : musBlend.out) : MUS_FADE),
+      nf = a === curMus ? Math.min(1, f + step) : f - step;
     if (nf <= 0) {
       a.pause();
       musFade.delete(a);
       continue;
     }
     musFade.set(a, nf);
-    // Quadratische Kurve: klingt beim Überblenden gleichmäßiger als linear
-    musVolume(a, clamp(nf * nf * VOL.mus * duck, 0, 1));
+    // Sonst quadratisch; bei eigener Überblendung sinusförmig, damit in der Mitte kein Loch entsteht
+    const k = musBlend ? Math.sin((nf * Math.PI) / 2) : nf * nf;
+    musVolume(a, clamp(k * VOL.mus * duck, 0, 1));
   }
   // Synthesizer-Musik in der Pause ebenfalls absenken
   if (musG && AC) musG.gain.setTargetAtTime(SYNTH_MUS * VOL.mus * duck, AC.currentTime, 0.05);

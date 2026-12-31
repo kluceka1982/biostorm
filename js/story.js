@@ -6,8 +6,8 @@
    (eine letzte Spore treibt ins All, "ENDE?"). Der Twist läuft als eigene Folge erst nach den Credits
    (Phil, 2026-12-10): Sieg → Epilog → Abspann → Twist → Sieg-Bildschirm.
 
-   Musik (Phil, 2026-12-10): Zwischen den Abschnitten liegen stille, schwarze Pausen (gap), damit die Stücke
-   ausklingen können. Jedes Bild ist genau so lang wie seine Takte (bars) im zugehörigen Stück,
+   Musik: In Vorspann und Epilog gehen alle Stücke ohne Pause ineinander über (Phil, 2026-12-31: weiche Übergänge; Werte blend
+   und legato in js/audio.js). Nur vor und nach dem Twist liegt eine stille, schwarze Pause (gap). Jedes Bild ist genau so lang wie seine Takte (bars) im zugehörigen Stück,
    damit Musik und Bilder zusammen laufen. Vorspann 'prolog' (bedrohlich), beim Start 'prologLaunch' als Anlauf
    ins Spiel; Epilog 'epilog' (feierlich, dann fröhlich); Twist 'epilogEnd' (düster, blendet aus).
    Ein Bild mit eigenem song wechselt das Stück, so bleibt es auch beim Weiterblättern passend.
@@ -28,10 +28,9 @@
  * Bildtafeln des Vorspanns und des Epilogs. Texte deutsch, englisch in I18N (js/i18n.js).
  * scene = Name der Zeichenfunktion in STORY_SCENES, end = nach dem Text erscheint groß "ENDE?",
  * bars = Länge in Takten des laufenden Stücks (bestimmt die Dauer), song = mit diesem Bild beginnt ein anderes Stück.
- * gap = stille, schwarze Pause in Sekunden zwischen den Abschnitten (Phil: Übergänge brauchen Luft), song 'none' = Stille.
+ * gap = stille, schwarze Pause in Sekunden zwischen den Abschnitten (nur beim Twist), song 'none' = Stille.
  */
 const STORY_PRO = [
-  { gap: 2, song: 'none' }, // Stille vor dem ersten Bild
   {
     scene: 'system',
     song: 'prolog',
@@ -45,21 +44,17 @@ const STORY_PRO = [
     bars: 3,
     text: 'Die Flotte ist fort. Übrig sind zwei Abfangjäger der Grenzwache, Rufnamen Wolf und Rabe.'
   },
-  { gap: 2.5, song: 'none' }, // Atem holen vor dem Start
   {
     scene: 'launch',
     song: 'prologLaunch',
     bars: 4,
     text: 'Ihr Ziel: das Schwarmherz im Kern. Zwei Piloten. Ein Schwarm. Das letzte Gefecht.'
-  },
-  { gap: 2, song: 'none' } // kurz Stille, dann beginnt der erste Sektor
+  }
 ];
 const STORY_EPI = [
-  { gap: 2.5, song: 'none' }, // nach dem Endboss erst einmal Ruhe
   { scene: 'heartdeath', song: 'epilog', bars: 3, text: 'Das Schwarmherz zerbricht. Der Schwarm verliert seine Stimme.' },
   { scene: 'wither', bars: 3, text: 'Im ganzen System welken die Nester. Auf Kerberos gehen die Lichter wieder an.' },
-  { scene: 'home', bars: 4, text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' },
-  { gap: 3, song: 'none' } // ausklingen lassen, dann die Credits
+  { scene: 'home', bars: 4, text: '„Wolf an Rabe: Kurs nach Hause.“ – „Rabe hier. Die erste Runde geht auf mich.“' }
 ];
 /** Der Twist nach den Credits: Stille, ein einziges Bild (vier Takte des düsteren Stücks), wieder Stille. */
 const STORY_TWIST = [
