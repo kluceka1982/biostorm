@@ -18,7 +18,8 @@
 
    Online: Der Gastgeber zählt die Zeit (STORY) und spiegelt sie in G.sto; der Gast zeichnet daraus und
    schickt seine Tasten als {t:'story', a:'next'|'skip'} (js/net.js), so darf jeder für beide weiterblättern.
-   Grafik der Station, des Gasriesen und des Frachters: js/storyart.js. */
+   Seit v0.6.50 sind die Bilder neu gezeichnet: Station, Gasriese mit Ring, Frachter und Hangar in js/storyart.js,
+   Himmel, Brocken, der Planet mit dem Auge und die großen Schiffe in js/titleart.js und js/titlescene.js. */
 
 /* ---------- Inhalt ---------- */
 
@@ -250,6 +251,40 @@ function storyStars(t, vx, vy, streak = 0, dim = 1) {
   }
 }
 
+/** Sternennebel des Titelbilds als Hintergrund, leicht eingefärbt; danach noch wandernde Sterne davor. */
+function storySky(t, tint, vx = -2, vy = 0, streak = 0) {
+  gxImg(titleImg('titleSky'), 0, 0, { tint });
+  storyStars(t, vx, vy, streak, 0.8);
+}
+
+/** Gasriese um (cx, cy) mit Trümmerring davor und dahinter; auf der Nachtseite zucken Gewitter. */
+function storyGiant(cx, cy, t, tint) {
+  const R0 = ST_GIANT / 2,
+    dx = cx - ST_DISC.w / 2;
+  gxImg(titleImg('stDisc0'), snap(dx), snap(cy - ST_DISC.h / 2), { tint });
+  gxImg(titleImg('stGiant'), snap(cx - R0), snap(cy - R0), { tint });
+  const n = Math.floor(t / 0.9),
+    p = t / 0.9 - n;
+  if (hash(n, 61) > 0.35 && p < 0.3) {
+    const a = 2 + hash(n, 62) * 1.6, // linke, dunkle Seite
+      r = R0 * (0.45 + hash(n, 63) * 0.35);
+    stGlow(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 16, '#b8a0ff', (1 - p / 0.3) * 0.7);
+  }
+  gxImg(titleImg('stDisc1'), snap(dx), snap(cy), { tint });
+}
+
+/** Gesteinsbrocken im Vorder- oder Hintergrund: n Stück ziehen mit Tempo v vorbei, near = groß und dunkel. */
+function storyRocks(t, n, v, seed, near) {
+  for (let j = 0; j < n; j++) {
+    const art = vistaArt('titleShard' + (near ? j % 2 : 2 + (j % 3))),
+      speed = v * (0.7 + hash(j, seed) * 0.6),
+      span = LW + 120,
+      x = ((((hash(j, seed + 1) * span + speed * t) % span) + span) % span) - 60,
+      y = 30 + hash(j, seed + 2) * 215 + Math.sin(t * 0.4 + j) * 2;
+    gxImg(art.img, snap(x), snap(y), { tint: near ? '#4a4450' : '#8a7c88' });
+  }
+}
+
 /** Punkt auf dem Ring der Station (Winkel w), für Fenster; x/y = linke obere Ecke, k = Größe. */
 function stationRingPt(x, y, w, k = 1) {
   return [
@@ -265,19 +300,23 @@ function stationRingPt(x, y, w, k = 1) {
 function storyStation(x, y, t, lit, k = 1, tint) {
   const w = ST_STATION_W * k,
     h = ST_STATION_H * k;
-  gxImg(SP.stStation.img, x, y, { w, h, tint });
-  // Fenster: 16 Punkte am Ring, gehen der Reihe nach an
-  for (let j = 0; j < 16; j++) {
-    if (j / 16 >= lit) continue;
-    const [wx, wy] = stationRingPt(x, y, (j / 16) * TAU + 0.2, k),
+  gxImg(titleImg('stStation'), snap(x), snap(y), { w, h, tint });
+  // Fenster: Punkte am Ring und Reihen am Turm, gehen der Reihe nach an
+  for (let j = 0; j < 44; j++) {
+    if (j / 44 >= lit) continue;
+    const [wx, wy] = stationRingPt(x, y, (j / 44) * TAU + 0.2, k),
       fl = 0.75 + 0.25 * Math.sin(t * 3 + j * 1.7);
-    gxRect(snap(wx), snap(wy), k > 1.3 ? 2 : 1, 1, '#ffd98a', fl, true);
+    gxRect(snap(wx), snap(wy), hash(j, 4) > 0.6 ? 2 : 1, 1, hash(j, 7) > 0.85 ? '#9cf0ff' : '#ffd98a', fl, true);
+  }
+  for (let j = 0; j < 36; j++) {
+    if (hash(j, 12) > lit * 0.75) continue;
+    gxRect(snap(x + w / 2 + ((j % 4) - 1.5) * 4 * k), snap(y + h / 2 + (Math.floor(j / 4) * 6 - 28) * k), 1, 1, '#ffd98a', 0.8, true);
   }
   if (lit > 0.05) {
     // Positionslichter blinken abwechselnd, Antenne blitzt kurz
     const blink = Math.sin(t * 4) > 0;
-    gxRect(x + 3 * k, y + h / 2 - 1, 2, 2, '#ff3b30', blink ? 1 : 0.2, true);
-    gxRect(x + w - 5 * k, y + h / 2 - 1, 2, 2, '#5dff7a', blink ? 0.2 : 1, true);
+    gxRect(x + 2 * k, y + h / 2 - 31 * k, 2, 2, '#ff3b30', blink ? 1 : 0.2, true);
+    gxRect(x + w - 4 * k, y + h / 2 - 31 * k, 2, 2, '#5dff7a', blink ? 0.2 : 1, true);
     const strobe = t % 1.6 < 0.12 ? 1 : 0;
     gxRect(x + w / 2 + 3 * k - 1, y + 1, 2, 2, '#ffffff', strobe, true);
     if (strobe) stGlow(x + w / 2 + 3 * k, y + 2, 10, '#ffffff', 0.6);
@@ -328,144 +367,235 @@ function storyVeins(cx, cy, grow, k, col, t) {
 
 /** Zeichenfunktion je Szene: (t = Sekunden im Bild, len = Dauer des Bilds). */
 const STORY_SCENES = {
-  /** 1 · Kerberos-System: Gasriese, davor die Station, die ruhig ihre Lichter blinken lässt. */
+  /** 1 · Kerberos-System: Gasriese mit Ring, davor die Station, Erzschlepper pendeln durch ein Trümmerfeld. */
   system(t) {
-    storyStars(t, -3, 0);
-    const gx0 = 270 - t * 1.2;
-    gxImg(SP.stGiant.img, gx0, 36);
-    stGlow(gx0 + 100, 136, 130, '#ff9a5a', 0.14);
-    storyStation(60 + t * 2, 104, t, 1);
-    // Ein Erzschlepper pendelt als Lichtpunkt zwischen Station und Gasriese
-    const u = (t * 0.08) % 1,
-      sx = 190 + u * 120,
-      sy = 140 + Math.sin(u * Math.PI) * -14;
-    gxRect(snap(sx), snap(sy), 1, 1, '#ffb02e', 0.9, true);
-    stGlow(sx, sy, 6, '#ffb02e', 0.5);
+    storySky(t, '#c8b8d8', -3);
+    const cx = 348 - t * 1.4;
+    storyGiant(cx, 128, t);
+    stGlow(cx + 60, 70, 120, '#ff9a5a', 0.16);
+    storyRocks(t, 9, -5, 31, false);
+    storyStation(28 + t * 2, 76 + Math.sin(t * 0.5), t, 1);
+    // Drei Erzschlepper: Lichtpunkte mit Schweif zwischen Station und Ring
+    for (let j = 0; j < 3; j++) {
+      const u = (t * (0.07 + j * 0.02) + j * 0.37) % 1,
+        dir = j % 2 ? -1 : 1,
+        q = dir > 0 ? u : 1 - u,
+        sx = 150 + q * 210,
+        sy = 168 + j * 11 - Math.sin(u * Math.PI) * (22 + j * 8);
+      gxLine(sx, sy, sx - dir * 12, sy + dir * 1.5, 1, '#ffb02e', 0.4, true);
+      gxRect(snap(sx) - 1, snap(sy) - 1, 3, 1.5, '#8a99b0');
+      gxRect(snap(sx), snap(sy), 1, 1, '#ffd98a', 1, true);
+      stGlow(sx, sy, 8, '#ffb02e', 0.6);
+    }
+    storyRocks(t, 3, -15, 47, true);
   },
 
-  /** 2 · Der Erzfrachter zieht vorbei, in seiner Ladeluke pulsiert grünes Licht, Sporen rieseln heraus. */
+  /** 2 · Der Erzfrachter zieht vorbei; in der Luke pulsiert grünes Licht, zwei Augen gehen auf, Sporen rieseln heraus. */
   freighter(t) {
-    storyStars(t, -16, 0, 0.25);
-    gxImg(SP.stGiant.img, 360, 30, { w: 70, h: 70, a: 0.5 });
-    const fx = 40 + t * 7,
-      fy = 104 + Math.sin(t * 0.8) * 2;
-    // Triebwerksflammen am Heck (zum Bildrand hin), flackernd
-    for (const ey of [15, 24, 33]) {
-      const fl = 6 + Math.sin(t * 20 + ey) * 2;
-      gxLine(fx + 4, fy + ey, fx + 4 - fl, fy + ey, 2, '#ffb02e', 0.8, true);
-      stGlow(fx + 2, fy + ey, 10, '#ff9a3a', 0.5);
+    storySky(t, '#a8b4c8', -14, 0, 0.2);
+    storyRocks(t, 10, -14, 61, false);
+    const fx = snap(46 + t * 7),
+      fy = snap(92 + Math.sin(t * 0.8) * 2);
+    // Triebwerksflammen am Heck, flackernd, mit weißem Kern
+    for (const ey of ST_FREIGHTER_ENG) {
+      const fl = 30 + Math.sin(t * 20 + ey) * 4 + Math.sin(t * 37 + ey) * 3;
+      gxGradRect('h', fx + 3 - fl, fy + ey - 4, fl, 8, [[0, '#ff6a1400'], [1, '#ff9a3a']], 0.7, true);
+      gxGradRect('h', fx + 3 - fl * 0.5, fy + ey - 1.5, fl * 0.5, 3, [[0, '#ffffff00'], [1, '#fff4c8']], 0.9, true);
+      stGlow(fx, fy + ey, 22, '#ff9a3a', 0.6);
     }
-    gxImg(SP.stFreighter.sh, fx + 2, fy + 3);
-    gxImg(SP.stFreighter.img, fx, fy);
+    gxImg(titleImg('stFreighter'), fx, fy);
+    // Positionslichter an Brücke und Kran
+    if (t % 1.4 < 0.7) {
+      gxRect(fx + 254, fy + 3, 1.5, 1.5, '#ff3b30', 1, true);
+      stGlow(fx + 255, fy + 4, 9, '#ff3b30', 0.7);
+    }
+    stGlow(fx + 258, fy + 20, 20, '#9cf0ff', 0.25);
     // Grünes Pulsieren in der Ladeluke, wird mit der Zeit stärker
     const k = clamp(t / 2.5, 0, 1),
       pulse = 0.5 + 0.5 * Math.sin(t * 3.2) ** 2,
       hx = fx + ST_HATCH.x,
       hy = fy + ST_HATCH.y;
-    gxRect(hx + 1, hy + 1, ST_HATCH.w - 2, ST_HATCH.h - 2, '#9cff6a', k * (0.3 + 0.6 * pulse), true);
-    stGlow(hx + ST_HATCH.w / 2, hy + ST_HATCH.h / 2, 26, '#9cff6a', k * pulse * 0.8);
+    gxGradRect('v', hx, hy, ST_HATCH.w, ST_HATCH.h, [[0, '#9cff6a10'], [1, '#9cff6a']], k * (0.25 + 0.45 * pulse), true);
+    stGlow(hx + ST_HATCH.w / 2, hy + ST_HATCH.h / 2, 38, '#9cff6a', k * pulse * 0.8);
+    // Es schläft nicht lange: zwei Augen im Dunkel, erst ein Spalt, dann offen, mit Blinzeln
+    const eye = clamp((t - 4) / 0.8, 0, 1) * (t % 3.1 < 0.14 ? 0 : 1);
+    if (eye > 0)
+      for (const s of [-1, 1]) {
+        const ex = hx + ST_HATCH.w / 2 + s * 6,
+          h = Math.max(0.5, snap(eye * 3));
+        gxRect(ex - 2, hy + 6 - h / 2, 4, h, '#ff6a24');
+        gxRect(ex - 0.5, hy + 6 - h / 2, 1, h, '#1a0303');
+        stGlow(ex, hy + 6, 9, '#ff3b1e', eye * 0.9);
+      }
     // Sporen rieseln aus der Luke und bleiben hinter dem Schiff zurück
-    for (let j = 0; j < 10; j++) {
-      const ph = (t * 0.5 + j / 10) % 1,
-        sx = hx + hash(j, 5) * ST_HATCH.w - ph * 30,
-        sy = hy + ST_HATCH.h + ph * 26 + Math.sin(ph * 6 + j) * 2;
-      gxRect(snap(sx), snap(sy), 1, 1, '#c6ff5e', k * (1 - ph), true);
+    for (let j = 0; j < 34; j++) {
+      const ph = (t * (0.25 + hash(j, 6) * 0.2) + j / 34) % 1,
+        sx = hx + hash(j, 5) * ST_HATCH.w - ph * 90,
+        sy = hy + ST_HATCH.h - 2 + ph * (24 + hash(j, 8) * 46) + Math.sin(ph * 8 + j) * 3,
+        size = j % 5 ? 1 : 2;
+      gxRect(snap(sx), snap(sy), size, size, j % 3 ? '#c6ff5e' : '#7ab83a', k * (1 - ph), true);
+      if (size > 1) stGlow(sx + 1, sy + 1, 6, '#9cff6a', k * (1 - ph) * 0.6);
     }
+    storyRocks(t, 3, -46, 83, true);
   },
 
-  /** 3 · Das System verstummt: Adern überwuchern die Station, Fenster gehen aus, der Funk wird schwächer und reißt ab. */
+  /** 3 · Das System verstummt: Der Befall überwuchert die Station, Fenster gehen aus, der Funk reißt ab, der Schwarm kommt. */
   fall(t) {
-    storyStars(t, -1, 0, 0, 0.7);
-    gxImg(SP.stGiant.img, 330, 70, { w: 160, h: 160, tint: '#8a6a7a', a: 0.7 });
-    const k = 1.7 + t * 0.02,
-      x = 240 - (ST_STATION_W * k) / 2,
-      y = 140 - (ST_STATION_H * k) / 2;
-    storyStation(x, y, t, clamp(1 - t / 3.2, 0, 1), k, '#a8b8a8');
-    storyVeins(240, y + ST_STATION_H * k * 0.82, clamp((t - 0.4) / 4.5, 0, 1), k, '#5c8a3a', t);
+    storySky(t, '#c89aa0', -1);
+    gxImg(titleImg('stGiant'), 300, 44, { tint: '#6a4450' });
+    stGlow(420, 90, 110, '#c4301c', 0.16);
+    const k = 1.35,
+      sw = ST_STATION_W * k,
+      sh = ST_STATION_H * k,
+      x = 240 - sw / 2,
+      y = 140 - sh / 2 + Math.sin(t * 0.4) * 1.5,
+      grow = clamp((t - 0.4) / 4.5, 0, 1);
+    storyStation(x, y, t, clamp(1 - t / 3.2, 0, 1), k, '#a8a0a8');
+    // Befall wächst von der Andockbucht aus nach oben: vom Bild wird immer mehr sichtbar, die Kante franst aus
+    const sick = titleImg('stStationSick'),
+      cols = 26,
+      cw = sick.width / PXS / cols;
+    for (let j = 0; j < cols; j++) {
+      const rise = clamp(grow * 1.5 - Math.abs(j - cols / 2) * 0.03 - hash(j, 19) * 0.12, 0, 1),
+        part = Math.round(rise * 20) / 20; // feste Stufen, damit nur wenige Ausschnitte entstehen
+      if (part <= 0) continue;
+      const h = ST_STATION_H * part;
+      gxImg(sick, x + j * cw * k, y + (ST_STATION_H - h) * k, { frame: [j * cw, ST_STATION_H - h, cw, h], w: cw * k, h: h * k });
+    }
+    storyVeins(240, y + sh * 0.88, grow, 1.5, '#5a1a2a', t);
+    // Eiterlichter glimmen auf, sobald der Befall sitzt
+    for (let j = 0; j < 14; j++) {
+      const a = clamp(grow * 2 - 0.6 - hash(j, 25), 0, 1) * (0.5 + 0.5 * Math.sin(t * 2.4 + j));
+      stGlow(x + (0.12 + hash(j, 26) * 0.76) * sw, y + (0.25 + hash(j, 27) * 0.6) * sh, 11, j % 3 ? '#9cff6a' : '#ff5a3a', a * 0.7);
+    }
     // Funk: Ringe werden schwächer und hören ganz auf
-    storyRadio(240 + 3 * k, y + 2, t, clamp(1 - t / 3.6, 0, 1), '#7fd8ff');
+    storyRadio(240, y + 4, t, clamp(1 - t / 3.6, 0, 1), '#7fd8ff');
     // Roter Notschein, langsam pulsierend
-    stGlow(240, 140, 120, '#ff3b30', 0.1 + 0.08 * Math.sin(t * 2));
-    // Der Schwarm umkreist die Station: dunkle Punkte, die immer mehr werden
-    const n = Math.floor(clamp(t / 4, 0, 1) * 40);
+    stGlow(240, 140, 150, '#ff3b30', 0.12 + 0.09 * Math.sin(t * 2));
+    // Der Schwarm umkreist die Station: erst einzelne, dann Hunderte; nahe Tiere größer mit schlagenden Flügeln
+    const n = Math.floor(clamp((t - 0.5) / 4, 0, 1) * 130);
     for (let j = 0; j < n; j++) {
-      const a = t * (0.3 + hash(j, 3) * 0.5) + hash(j, 9) * TAU,
-        r = 70 + hash(j, 13) * 50;
-      gxRect(snap(240 + Math.cos(a) * r), snap(140 + Math.sin(a) * r * 0.45), 1, 1, '#9cbf8f', 0.8);
+      const a = t * (0.25 + hash(j, 3) * 0.5) + hash(j, 9) * TAU,
+        r = 90 + hash(j, 13) * 130,
+        bx = snap(240 + Math.cos(a) * r),
+        by = snap(140 + Math.sin(a) * r * 0.42 + Math.sin(t * 3 + j) * 2),
+        near = Math.sin(a) > 0.2 && j % 4 == 0;
+      gxRect(bx, by, near ? 2 : 1, 1, near ? '#3a1420' : '#8a4650');
+      if (!near) continue;
+      const wing = Math.sin(t * 26 + j) > 0 ? -1 : 1;
+      gxRect(bx - 1.5, by + wing * 0.5, 1.5, 0.5, '#a85060');
+      gxRect(bx + 2, by + wing * 0.5, 1.5, 0.5, '#a85060');
+      gxRect(bx + 0.5, by, 0.5, 0.5, '#ff5a3a');
     }
   },
 
-  /** 4 · Hangar der Grenzwache: Lampen gehen nacheinander an, darunter die zwei Abfangjäger. */
+  /** 4 · Hangar der Grenzwache: Lampen gehen nacheinander an, auf den Landefeldern stehen die zwei Abfangjäger. */
   hangar(t) {
-    gxGradRect('v', 0, 0, LW, LH, [
-      [0, '#06080c'],
-      [1, '#121822']
-    ]);
-    // Rückwand: Plattenfugen und ein Tor mit Warnstreifen, durch dessen Spalt Sterne zu sehen sind
-    for (let x = 0; x < LW; x += 40) gxRect(x, STORY_BAR_TOP, 1, 160, '#1d2430');
-    gxRect(0, 70, LW, 2, '#252d3a');
-    gxRect(180, 40, 120, 130, '#020306');
-    for (let j = 0; j < 12; j++) gxRect(184 + j * 10, 172, 5, 4, j % 2 ? '#e8bf3a' : '#151004');
-    for (const s of STORY_STARS.slice(0, 20)) gxRect(snap(184 + (s.x / LW) * 112), snap(44 + (s.y / LH) * 120), 1, 1, '#cfe6ff', s.b * 0.6);
-    // Boden mit Fluchtlinien
-    gxRect(0, 186, LW, 70, '#0e1219');
-    for (let j = -6; j <= 6; j++) gxLine(240 + j * 14, 186, 240 + j * 80, 260, 1, '#1d2430');
-    // Drei Deckenlampen schalten nacheinander ein (mit kurzem Flackern), Lichtkegel nach unten
-    [120, 240, 360].forEach((lx, j) => {
-      const on = t - 0.5 - j * 0.5,
-        a = on < 0 ? 0 : on < 0.3 ? (Math.sin(on * 60) > 0 ? 1 : 0.2) : 1;
-      gxRect(lx - 8, STORY_BAR_TOP + 2, 16, 2, '#c9d4e2', 0.3 + a * 0.7, true);
-      if (a > 0) {
-        // Lichtkegel: Zeile für Zeile breiter und schwächer (kein Kasten, sondern ein weicher Trichter)
-        for (let r = 0; r < 160; r += 2) {
-          const half = 6 + r * 0.32;
-          gxRect(lx - half, STORY_BAR_TOP + 4 + r, half * 2, 2, '#dcebff', a * 0.16 * (1 - r / 160), true);
-        }
-        stGlow(lx, STORY_BAR_TOP + 6, 24, '#dfeaff', a * 0.7);
+    // Durch das Tor sieht man den Nebel und fern den befallenen Planeten glimmen
+    gxImg(titleImg('titleSky'), 0, 0, { tint: '#b8a8c0' });
+    gxCircle(274, 88, 14, '#6a1420'); // geschlossene Lider hinter dem Riss
+    gxImg(titleImg('titlePlanet'), 252, 66, { w: 44, h: 44, tint: '#a08890' });
+    stGlow(274, 88, 26, '#ff5a2a', 0.35 + 0.12 * Math.sin(t * 2));
+    const lamps = [120, 240, 360].map((lx, j) => {
+        const on = t - 0.5 - j * 0.5;
+        return [lx, on < 0 ? 0 : on < 0.3 ? (Math.sin(on * 60) > 0 ? 1 : 0.2) : 1]; // kurzes Flackern beim Einschalten
+      }),
+      light = (lamps[0][1] + lamps[1][1] + lamps[2][1]) / 3,
+      hall = titleImg('stHangar');
+    gxImg(hall, 0, 0, { tint: '#303640' });
+    gxImg(hall, 0, 0, { a: light });
+    for (const [lx, a] of lamps) {
+      gxRect(lx - 12, STORY_BAR_TOP + 1, 24, 3, '#eaf4ff', 0.25 + a * 0.75);
+      if (a <= 0) continue;
+      // Lichtkegel: Zeile für Zeile breiter und schwächer (weicher Trichter)
+      for (let r = 0; r < 160; r += 2) {
+        const half = 8 + r * 0.34;
+        gxRect(lx - half, STORY_BAR_TOP + 4 + r, half * 2, 2, '#dcebff', a * 0.1 * (1 - r / 160), true);
+      }
+      stGlow(lx, STORY_BAR_TOP + 5, 34, '#dfeaff', a * 0.8);
+    }
+    // Die beiden Abfangjäger, dreifach so groß wie im Spiel, mit Schatten und langsam hochfahrenden Triebwerken
+    ST_PADS.forEach(([sx, sy], i) => {
+      const s = titleShip(i, 3),
+        glow = clamp((t - 2) / 1, 0, 1) * (0.6 + 0.4 * Math.sin(t * 6 + i)),
+        col = i ? '#ffb02e' : '#38e8ff';
+      gxImg(s.sh, sx - s.w / 2 + 5, sy - s.h / 2 + 8, { a: 0.9 });
+      gxImg(s.img, sx - s.w / 2, sy - s.h / 2, { tint: shade('#ffffff', -0.55 * (1 - light)) });
+      for (const ex of shipEngines(i).xs) {
+        gxRect(snap(sx + (ex + 0.5) * 3) - 1.5, sy + 25, 3, 2, col, glow, true);
+        stGlow(sx + (ex + 0.5) * 3, sy + 27, 15, col, glow * 0.8);
+      }
+      // Landefeld blinkt in der Pilotenfarbe
+      stGlow(sx, sy + 26, 46, col, 0.14 + glow * 0.12);
+      // Dampf entweicht seitlich
+      for (let j = 0; j < 10; j++) {
+        const p = (t * 0.5 + j / 10 + i * 0.3) % 1,
+          d = i ? 1 : -1;
+        gxCircle(sx + d * (18 + p * 26), sy + 24 - p * 6 + Math.sin(j) * 2, 1.5 + p * 5, '#a8b8c8', 0.12 * Math.sin(p * Math.PI) * clamp(t - 1.5, 0, 1));
       }
     });
-    // Die beiden Abfangjäger, dreifach vergrößert, mit Schatten und leise glimmenden Triebwerken
-    [
-      [170, 0],
-      [256, 1]
-    ].forEach(([sx, i]) => {
-      const s = SP['ship' + i][2],
-        sy = 132;
-      gxImg(s.sh, sx + 6, sy + 10, { w: s.w * 3, h: s.h * 3, a: 0.6 });
-      gxImg(s.img, sx, sy, { w: s.w * 3, h: s.h * 3 });
-      const glow = clamp((t - 2) / 1, 0, 1) * (0.6 + 0.4 * Math.sin(t * 6 + i));
-      stGlow(sx + s.w * 1.5, sy + s.h * 3, 12, i ? '#ffb02e' : '#38e8ff', glow);
-      gxRect(sx + s.w * 1.5 - 2, sy + s.h * 3 - 2, 4, 2, i ? '#ffb02e' : '#38e8ff', glow, true);
-    });
+    // Funken eines Schweißers am linken Laufsteg
+    const w = Math.floor(t / 1.7);
+    if (t - w * 1.7 < 0.7) {
+      stGlow(62, 108, 20, '#9cd8ff', 0.4 + 0.6 * hash(Math.floor(t * 30), 1));
+      for (let j = 0; j < 10; j++) {
+        const p = (t * 1.6 + j / 10) % 1;
+        gxRect(snap(62 + (hash(j, w) - 0.5) * 34 * p), snap(108 + p * p * 44 - p * 8), 1, 1, j % 2 ? '#ffd98a' : '#ffffff', 1 - p, true);
+      }
+    }
   },
 
-  /** 5 · Start: Die beiden Schiffe steigen aus dem Hangar ins All, Sterne rasen vorbei, am Ende ein heller Blitz. */
+  /** 5 · Start: Die Kamera folgt den Schiffen durchs Hangartor; voraus wächst der Planet, sein Auge öffnet sich, Blitz. */
   launch(t, len) {
-    const speed = 30 + t * 40;
-    storyStars(t * (1 + t * 0.6), 0, 60, 0.05 + t * 0.03);
-    // Hangarboden fällt nach unten weg
-    const fy = 190 + t * t * 18;
-    if (fy < LH) {
-      gxRect(0, fy, LW, LH - fy, '#0e1219');
-      for (let j = 0; j < 24; j++) gxRect(j * 20, fy, 10, 3, j % 2 ? '#e8bf3a' : '#151004');
+    const u = clamp(t / len, 0, 1),
+      cx = 240,
+      cy = 104,
+      open = terSmooth(clamp((t - len * 0.52) / 1.1, 0, 1)), // Auge geht auf
+      k = 0.22 + u * u * 0.86; // Größe des Planeten
+    gxImg(titleImg('titleSky'), 0, 0, { tint: '#c8b0b8' });
+    // Sterne stürzen vom Planeten weg nach außen, immer schneller
+    for (let j = 0; j < 110; j++) {
+      const p = (hash(j, 5) + t * (0.1 + u * 0.55) * (0.5 + hash(j, 6))) % 1,
+        a = hash(j, 7) * TAU,
+        r0 = 20 + p * p * 300,
+        r1 = r0 + 2 + p * u * 46;
+      gxLine(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, 1, '#cfe6ff', p * 0.8, true);
     }
-    // Schiffe: steigen beschleunigt und werden kleiner
-    [
-      [-34, 0],
-      [34, 1]
-    ].forEach(([dx, i]) => {
-      const s = SP['ship' + i][2],
-        k = 3 - clamp(t / len, 0, 1) * 1.6,
-        x = 240 + dx * (1 - t * 0.05) - (s.w * k) / 2,
-        y = 200 - t * t * 3 - t * 6 - (s.h * k) / 2,
-        col = i ? '#ffb02e' : '#38e8ff';
-      // Triebwerksflamme: flackernd, länger mit dem Tempo
-      const fl = (5 + speed * 0.06) * k * (0.85 + Math.random() * 0.15);
-      gxLine(x + (s.w * k) / 2, y + s.h * k, x + (s.w * k) / 2, y + s.h * k + fl, 3, col, 0.9, true);
-      gxLine(x + (s.w * k) / 2, y + s.h * k, x + (s.w * k) / 2, y + s.h * k + fl * 0.6, 1, '#ffffff', 0.9, true);
-      stGlow(x + (s.w * k) / 2, y + s.h * k + 4, 18, col, 0.9);
-      gxImg(s.img, x, y, { w: s.w * k, h: s.h * k });
+    gxGroup({ x: cx, y: cy, scale: k });
+    drawTitlePlanet(0, 0, open * 0.95, Math.sin(t * 0.9) * 0.25 * (1 - open), 0.6 * open, t, 0); // Lichter unten selbst, Gruppen skalieren sie nicht
+    gxEndGroup();
+    stGlow(cx, cy, 130 * k, '#c4301c', 0.25 + 0.1 * Math.sin(t * 3));
+    stGlow(cx, cy, 60 * k, '#ff7a24', open * 0.8);
+    stGlow(cx + 66 * k, cy - 66 * k, 70 * k, '#ff9a6a', 0.25);
+
+    // Die Schiffe geben Schub und werden zum Planeten hin kleiner; kurz bevor das Auge aufgeht, schwanken sie
+    [-1, 1].forEach((d, i) => {
+      const q = clamp((t - 0.3) / (len - 0.8), 0, 1),
+        z = 1 - terSmooth(q) * 0.72,
+        [px, py] = ST_PADS[i],
+        x = px + (cx + d * 16 - px) * terSmooth(q) + Math.sin(t * 1.4 + i * 2) * 4 * q,
+        y = py + (176 - py) * q - Math.sin(q * Math.PI) * 14,
+        s = titleShip(i, 3),
+        col = shipPaint(i).acc || (i ? '#ffb02e' : '#38e8ff'),
+        fl = (14 + Math.sin(t * 40 + i) * 3) * clamp(t * 2, 0, 1) * (1 + u) * z;
+      for (const ex of shipEngines(i).xs) {
+        const fx = x + (ex + 0.5) * 3 * z,
+          fy = y + 23 * z;
+        gxGradRect('v', fx - 2 * z, fy, 4 * z, fl * 1.6, [[0, col], [1, col + '00']], 1, true);
+        gxGradRect('v', fx - z, fy, 2 * z, fl, [[0, '#ffffff'], [1, '#ffffff00']], 1, true);
+        stGlow(fx, fy + 4, 26 * z, col, 0.8);
+      }
+      gxImg(s.img, x - (s.w * z) / 2, y - (s.h * z) / 2, { w: s.w * z, h: s.h * z, tint: shipPaint(i).tint });
     });
+
+    // Hangar gleitet vorbei: wächst um das Tor herum aus dem Bild und verblasst
+    const out = clamp((t - 0.2) / 1.7, 0, 1),
+      zoom = 1 + out * out * 3.2;
+    if (out < 1) {
+      gxGroup({ x: 240, y: 112, px: 240, py: 112, scale: zoom, a: 1 - clamp((out - 0.75) * 4, 0, 1) });
+      gxImg(titleImg('stHangar'), 0, 0);
+      gxEndGroup();
+    }
     // Heller Blitz zum Schluss, dann beginnt der Lauf
     const flash = clamp((t - (len - 1)) / 0.6, 0, 1);
     if (flash > 0) gxRect(0, 0, LW, LH, '#ffffff', flash * 0.8, true);
@@ -509,16 +639,18 @@ const STORY_SCENES = {
 
   /** E2 · Die Nester welken: Adern ziehen sich zurück, die Fenster gehen wieder an, Funk meldet sich zurück. */
   wither(t) {
-    storyStars(t, -2, 0);
-    gxImg(SP.stGiant.img, -40, 40, { w: 180, h: 180, a: 0.8 });
-    const k = 1.5,
+    storySky(t, '#a8b8d0', -2);
+    gxImg(titleImg('stGiant'), -110, 30);
+    const k = 1.1,
       x = 280 - (ST_STATION_W * k) / 2,
       y = 140 - (ST_STATION_H * k) / 2;
     storyStation(x, y, t, clamp((t - 1) / 3, 0, 1), k);
-    // Adern welken: werden kürzer und braun
-    storyVeins(280, y + ST_STATION_H * k * 0.82, clamp(1 - t / 3.5, 0, 1), k, '#5a4a32', t);
+    // Befall wird grau und bröckelt ab, die Adern werden kürzer und braun
+    const rest = clamp(1 - (t - 0.8) / 3.2, 0, 1);
+    if (rest > 0) gxImg(titleImg('stStationSick'), x, y, { w: ST_STATION_W * k, h: ST_STATION_H * k, a: rest, tint: '#8a7a6a' });
+    storyVeins(280, y + ST_STATION_H * k * 0.88, clamp(1 - t / 3.5, 0, 1), 1.4, '#5a4a32', t);
     // Funk wieder da, in kühlem Blau
-    storyRadio(280 + 3 * k, y + 2, t, clamp((t - 2.2) / 1, 0, 1), '#7fd8ff', 2.2);
+    storyRadio(280, y + 4, t, clamp((t - 2.2) / 1, 0, 1), '#7fd8ff', 2.2);
   },
 
   /** E3 · Heimflug: Über dem Horizont des Gasriesen geht die Sonne auf, die zwei Schiffe fliegen ihr entgegen. */
@@ -533,7 +665,7 @@ const STORY_SCENES = {
     ], 0.4 + rise * 0.6, true);
     stGlow(300, 210 - rise * 40, 80, '#ffd98a', 0.5 + rise * 0.5);
     // Gasriese als großer Horizont unten
-    gxImg(SP.stGiant.img, -60, 200, { w: 600, h: 600 });
+    gxImg(titleImg('stGiant'), -60, 200, { w: 600, h: 600 });
     gxGradRect('v', 0, 196, LW, 12, [
       [0, 'rgba(255,170,100,0)'],
       [1, 'rgba(255,170,100,0.5)']
@@ -545,7 +677,8 @@ const STORY_SCENES = {
     ].forEach(([dx, i]) => {
       const u = clamp(t / 12, 0, 1),
         k = 1 - u * 0.6,
-        s = SP['ship' + i][2],
+        big = titleShip(i, 2), // doppelt so fein gezeichnet, hier in halber Größe
+        s = { img: big.img, w: big.w * 0.6, h: big.h * 0.6 },
         x = 230 + dx * k + u * 70 - (s.w * k) / 2,
         y = 236 - u * 70 - (s.h * k) / 2,
         col = i ? '#ffb02e' : '#38e8ff';
@@ -666,8 +799,8 @@ function drawStory() {
   // Namen unter den Schiffen im Hangar
   if (p.scene == 'hangar') {
     ctx.globalAlpha = storyA * fadeIn(t, 2.2, 0.8);
-    txt('WOLF', (170 + 27) * 2, 410, 12, '#38e8ff');
-    txt('RABE', (256 + 27) * 2, 410, 12, '#ffb02e');
+    txt('WOLF', ST_PADS[0][0] * 2, 470, 12, '#38e8ff');
+    txt('RABE', ST_PADS[1][0] * 2, 470, 12, '#ffb02e');
     ctx.globalAlpha = 1;
   }
   storyDrawText(p, t, storyA, v.k + v.i);

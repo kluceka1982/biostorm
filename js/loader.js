@@ -295,6 +295,7 @@ function loadGpuList() {
   for (const n of ['far', 'mid', 'fg']) out.add(layer(LV[0].th, n));
   out.add(wallTex(LV[0].th));
   for (const job of vistaPrepare(0)) job().forEach(src => out.add(src)); // große Kulisse des Brutnests (js/vista.js)
+  for (const key of TITLE_ART()) out.add(titleImg(key)); // Titelbild, Intro und Story (js/titleart.js)
   LOAD_AHEAD.add(LV[0].th); // muss im Spiel nicht noch einmal vorgeladen werden (loadAheadTick)
   for (const n of ['far', 'mid']) if (LFILE['map_' + n] || BG_GEN.map[n]) out.add(layer('map', n));
   return [...out];
@@ -317,7 +318,7 @@ function loadWarmShaders() {
   GX.modern = true; // auch die Shader von "Modern" vorbereiten, falls später umgeschaltet wird
   try {
     gxBegin();
-    scene(0, null);
+    drawTitleScene(true);
     gxGlow(LW / 2, LH / 2, 20, '#c6ff5e', 0.5);
     gxEnd(0);
   } catch (e) {
@@ -376,6 +377,11 @@ function loadSetup() {
   const img = new Image();
   img.src = 'assets/sprites/ui_logo.png';
   LOAD.logo = img;
+  // Sternennebel des Titelbilds als Hintergrund, blendet ein, sobald er da ist
+  const sky = new Image();
+  sky.src = 'assets/title/sky.png';
+  LOAD.sky = sky;
+  LOAD.skyA = 0;
 }
 
 /** Text in Pixelschrift zeichnen (Mitte = x). */
@@ -425,6 +431,12 @@ function loadDraw(dt) {
   // Grund: fast schwarz, grüner Lichthof hinter dem Logo
   g.fillStyle = '#05070b';
   g.fillRect(0, 0, W, H);
+  if (LOAD.sky && LOAD.sky.complete && LOAD.sky.naturalWidth) {
+    LOAD.skyA = Math.min(1, LOAD.skyA + dt * 1.5);
+    g.globalAlpha = LOAD.skyA * 0.75;
+    g.drawImage(LOAD.sky, 0, 0, W, H);
+    g.globalAlpha = 1;
+  }
   const halo = g.createRadialGradient(W / 2, 230, 10, W / 2, 230, 360);
   halo.addColorStop(0, 'rgba(198,255,94,' + (0.08 + pulse * 0.04) + ')');
   halo.addColorStop(1, 'rgba(198,255,94,0)');
@@ -445,10 +457,12 @@ function loadDraw(dt) {
   // Logo, mit gelegentlichem Farbversatz wie die Überschrift des Intros
   const L = LOAD.logo;
   if (L && L.complete && L.naturalWidth) {
-    const lw = L.naturalWidth * 1.5,
-      lh = L.naturalHeight * 1.5,
+    // Größe an die Datei anpassen: so groß wie möglich, aber mit Rand und Abstand zum Balken
+    const k = Math.min(1.5, (W - 100) / L.naturalWidth, 210 / L.naturalHeight),
+      lw = Math.round(L.naturalWidth * k),
+      lh = Math.round(L.naturalHeight * k),
       lx = Math.round(W / 2 - lw / 2),
-      ly = 150;
+      ly = Math.round(206 - lh / 2);
     if (Math.sin(t * 7) > 0.97) {
       g.globalAlpha = 0.5;
       g.drawImage(L, lx - 3, ly, lw, lh);
@@ -456,6 +470,17 @@ function loadDraw(dt) {
       g.globalAlpha = 1;
     }
     g.drawImage(L, lx, ly, lw, lh);
+    // Auge im O glüht im Herzschlag (Lage als Anteil der Logo-Größe, passend zu mkLogo in js/logo.js)
+    const ex = lx + lw * 0.277,
+      ey = ly + lh * 0.456,
+      er = lh * 0.42,
+      eye = g.createRadialGradient(ex, ey, 0, ex, ey, er);
+    eye.addColorStop(0, 'rgba(255,90,50,' + (0.25 + 0.4 * Math.max(0, Math.sin(t * 2.6)) ** 4) + ')');
+    eye.addColorStop(1, 'rgba(255,40,30,0)');
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = eye;
+    g.fillRect(ex - er, ey - er, er * 2, er * 2);
+    g.globalCompositeOperation = 'source-over';
   } else loadText('BIOSTORM', W / 2, 210, 48, '#e8f1f4', '700 SIZEpx "Press Start 2P", monospace');
 
   // Fortschrittsbalken aus Segmenten; das vorderste Segment glimmt

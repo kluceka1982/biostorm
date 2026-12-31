@@ -250,11 +250,13 @@ function deepComb(cu, cv, gw = 1e6, gh = 1e6) {
 /** Alle Sprites, nach Name. Werden von buildSprites() erzeugt und von assets.js durch Dateien ersetzt. */
 const SP = {};
 /** Spielerschiff i mit Neigung tilt (-1..1). Neigung hebt eine Seite an, nur innerhalb der Form. */
-function shipSpr(i, tilt) {
+const shipSpr = (i, tilt) => mkSpr(18, 20, shipPx(i, tilt));
+/** Formfunktion des Werksschiffs (für mkSpr), auch in größerer Auflösung nutzbar (titleShip in js/titleart.js). */
+function shipPx(i, tilt) {
   const hull = i ? RAMP.steel2 : RAMP.steel,
     acc = i ? '#ffb02e' : '#38e8ff',
     sx = 1 - Math.abs(tilt) * 0.2;
-  return mkSpr(18, 20, (u0, v) => {
+  return (u0, v) => {
     const u = u0 / sx,
       tl0 = tilt * u * 2.4,
       ps = [],
@@ -273,7 +275,7 @@ function shipSpr(i, tilt) {
     ps.push(Pt(ell(u, v, 0, -0.3, 0.13, 0.28, 8.6), i ? RAMP.glass2 : RAMP.glass1));
     if (Math.abs(Math.abs(u) - 0.88) < 0.09 && Math.abs(v - 0.62) < 0.07) return { h: 3, c: acc };
     return Un(...ps);
-  });
+  };
 }
 /* ---------- Schiffsformen aus dem Hangar (ab v0.4.39, Phil: durch Abzeichen freischaltbar, rein optisch) ----------
    Jede Form ist so groß wie das Werksschiff (18 x 20), die Trefferzone bleibt gleich (Balance unberührt).
@@ -1186,60 +1188,7 @@ function buildSprites() {
     },
     null
   );
-  /* --- Intro: Kapsel auf dem Klick-Bildschirm, Brot mit Controller und Logo im Entwickler-Intro --- */
-  // Bio-Kapsel in einer Metallhalterung, mit leuchtendem Spalt (Dark-SciFi-Gegenstück zum Lagerfeuer)
-  SP.introPod = mkSpr(60, 64, (u, v) => {
-    // Leuchtender Spalt in der Mitte, oben und unten schmaler
-    if (Math.abs(u) < 0.07 * (1 - v * v) + 0.01 && Math.abs(v + 0.08) < 0.52) return { h: 20, c: '#c6ff5e' };
-    const egg = ell(u, v, 0, -0.08, 0.6, 0.86, 18),
-      // Adern: schmale Bänder entlang eines Rauschmusters
-      vein = Math.abs(Math.sin(u * 7 + vnoise(u * 4 + 3, v * 4) * 4)) < 0.16,
-      arms = [-1, 1].map(s =>
-        Pt(box(u - s * 0.66, v - 0.3, 0.16, 0.52, 13), RAMP.metal, { t: v > 0.6 ? -1 : 0 })
-      ),
-      base = Pt(box(u, v - 0.86, 0.9, 0.14, 9), RAMP.steel);
-    return Un(Pt(egg, vein ? RAMP.flesh : RAMP.chitin, { t: vein ? 1 : 0 }), ...arms, base);
-  });
-  // Brotlaib mit drei eingeschnittenen, warm glühenden Kerben
-  SP.bread = mkSpr(96, 48, (u, v) => {
-    // Laib: breite Kuppel, oben etwas unruhig wie eine echte Kruste
-    const top = vnoise(u * 6 + 11, 2) * 0.12,
-      loaf = ell(u, v, 0, 0.08 - top, 0.97, 0.86, 16);
-    if (!loaf) return null;
-    // Kerben: schräg gestellte schmale Rechtecke bei drei Positionen
-    for (const cx of [-0.45, 0, 0.45]) {
-      const [a, b] = rot(u - cx, v + 0.2, -0.55);
-      if (Math.abs(a) < 0.2 && Math.abs(b) < 0.06 + 0.03 * (1 - Math.abs(a) / 0.2))
-        return Pt(loaf * 0.75, RAMP.fire, { t: 1 });
-    }
-    // Mehlige Sprenkel und dunkle Poren
-    const n = hash(Math.round((u + 1) * 48), Math.round((v + 1) * 24));
-    return Pt(loaf, RAMP.crust, { t: n > 0.93 ? 1 : n < 0.07 ? -1 : 0 });
-  });
-  // Controller im Stil alter Konsolen, Metallgehäuse mit farbigen Knöpfen
-  SP.pad = mkSpr(64, 22, (u, v) => {
-    // Steuerkreuz links
-    if (
-      (Math.abs(u + 0.62) < 0.05 && Math.abs(v) < 0.42) ||
-      (Math.abs(u + 0.62) < 0.15 && Math.abs(v) < 0.13)
-    )
-      return { h: 4, m: RAMP.steel, t: -3 };
-    // Vier Knöpfe rechts in Spielfarben
-    const btn = [
-      [0.48, 0, '#ff5a4a'],
-      [0.62, -0.38, '#ffd25e'],
-      [0.62, 0.38, '#38e8ff'],
-      [0.76, 0, '#c6ff5e']
-    ];
-    for (const [bx, by, c] of btn) if (Math.hypot((u - bx) * 3.2, v - by) < 0.25) return { h: 6, c };
-    // Kleine Start/Select-Tasten in der Mitte
-    if (Math.abs(v - 0.15) < 0.12 && Math.abs(Math.abs(u) - 0.1) < 0.06) return { h: 4, c: '#ffb02e' };
-    return Un(
-      Pt(ell(u, v, -0.62, 0, 0.38, 1, 6), RAMP.metal),
-      Pt(ell(u, v, 0.62, 0, 0.38, 1, 6), RAMP.metal),
-      Pt(box(u, v, 0.66, 0.72, 5), RAMP.metal)
-    );
-  });
+  /* --- Intro: Logo im Entwickler-Intro (die übrigen Bilder stehen in js/titleart.js) --- */
   // Entwickler-Logo: spitze Klammern mit leuchtendem Kreuz, Cyan nach Violett
   SP.glowish = mkSpr(
     30,

@@ -1022,92 +1022,62 @@ function scene(th, planetY, tint) {
   drawWalls();
   if (tint) gxRect(0, 0, LW, LH, tint);
 }
-/** Titelbildschirm mit Menü und Online-Eingabe. */
+/** Titelbildschirm mit Menü und Online-Eingabe. Die Kulisse (Leitstand, Planet, Schiffe) zeichnet js/titlescene.js. */
 function drawTitle() {
-  // Welt-Ebene: Brutnest-Kulisse, Planet rechts, davor kreisen die beiden Schiffe
-  scene(0, null);
-  gxRect(0, 0, LW, LH, '#00000066');
-  const px = LW - 205 + snap(Math.sin(tt * 0.1) * 4),
-    py = 70 + snap(Math.sin(tt * 0.3) * 3);
-  // Grüner Lichthof um den Planeten (innen ab Radius 60 sichtbar, außen bei 140 weg)
-  gxRadial(px + 75, py + 75, 140, [
-    [0, '#c6ff5e22'],
-    [60 / 140, '#c6ff5e22'],
-    [1, '#c6ff5e00']
-  ]);
-  gxImg(SP.planet.img, px, py);
-  gxGlow(px + 75, py + 75, 120, '#c6ff5e', 0.12);
-  for (let k = 0; k < 2; k++) {
-    const a = tt * 0.6 + k * Math.PI,
-      x = 2 * (px + 75) + Math.cos(a) * 230,
-      y = 2 * (py + 75) + Math.sin(a) * 60 + 40;
-    // nur zeichnen, wenn das Schiff vor dem Planeten ist (untere Hälfte der Umlaufbahn)
-    if (Math.sin(a) > -0.2) drawShipAt(k, x, y, -Math.sin(a) * 0.8, 0);
-  }
-  // Abdunkelung links (Logo und Menü lesbar) und unten (Tastenhilfe, Version)
-  const sh = ctx.createLinearGradient(0, 0, W * 0.55, 0);
-  sh.addColorStop(0, '#05070bf4');
-  sh.addColorStop(0.7, '#05070bcc');
-  sh.addColorStop(1, '#05070b00');
-  ctx.fillStyle = sh;
-  ctx.fillRect(0, 0, W, H);
-  const sb = ctx.createLinearGradient(0, H - 70, 0, H);
+  const main = TM.mode == 'menu' && !OPT && !XMENU;
+  drawTitleScene(main);
+  // Abdunkelung unten, damit Tastenhilfe und Version auf dem Metallbalken lesbar bleiben
+  const sb = ctx.createLinearGradient(0, H - 46, 0, H);
   sb.addColorStop(0, '#05070b00');
+  sb.addColorStop(0.5, '#05070bcc');
   sb.addColorStop(1, '#05070bf0');
   ctx.fillStyle = sb;
-  ctx.fillRect(0, H - 70, W, 70);
+  ctx.fillRect(0, H - 46, W, 46);
 
-  drawTitleLogo(64, 104);
+  drawTitleLogo(20, 8, main);
 
   // Linke Spalte: Hauptmenü, Optionen, Extras oder Online-Tafel (Bausteine in js/titlemenu.js)
   const mx = 48,
     my = 206,
-    mw = 380,
-    main = TM.mode == 'menu' && !OPT && !XMENU;
+    mw = 380;
   // Extras, Hangar, Bestenliste (js/meta.js); etwas tiefer, weil darüber noch der Titel des Untermenüs steht
   if (TM.mode == 'menu' && XMENU && !OPT) drawExtras(mx, my + 20);
   else if (TM.mode == 'menu' && OPT) groupList(OPTION_ITEMS(), OPT, 'opt', mx, my - 10, mw, MENU_ACCENT, Math.min(OPT_ROW_H, groupListRowH(OPTION_ITEMS(), my - 10)));
-  else if (TM.mode == 'menu') groupList(TITLE_ITEMS(), MENU, 'title', mx, my, mw);
+  else if (TM.mode == 'menu') groupList(TITLE_ITEMS(), MENU, 'title', mx, my + 6, mw);
   else drawOnlineBox(mx, my, mw);
 
   // Rechts unten die Pilotenakte, nur im Hauptmenü selbst
-  if (main) drawPilotFile(W - 360, 452, 312);
+  if (main) drawPilotFile(W - 360, 446, 312);
 
   // Meldungen (z. B. "Gesperrt: …") und der Hinweis zum Ton über der Tastenhilfe
   if (TM.msg) wrap(TM.msg, 64, H - 62, 480, 17, 13, '#ffd25e');
   else if (!AC && !OPT) txt('Ins Bild klicken · Ton startet mit der ersten Taste', 64, H - 54, 12, '#6f8794', 'left', 500);
-  if (TM.mode == 'menu') drawHintBar(64, H - 22, !main);
+  if (TM.mode == 'menu') drawHintBar(48, H - 16, !main);
 
-  // Unten rechts: Versionsnummer (öffnet die Änderungshistorie) und Creator-Zeile
+  // Unten rechts auf dem Balken: Creator-Zeile, daneben die Versionsnummer (öffnet die Änderungshistorie)
   if (main && !CHLOG) {
-    const vx = W - 150,
-      vy = H - 58,
-      over = mouseIn(vx, vy, 140, 26);
-    hot(vx, vy, 140, 26, {
+    const vx = W - 100,
+      vy = H - 36,
+      over = mouseIn(vx, vy, 96, 32);
+    hot(vx, vy, 96, 32, {
       click: () => {
         CHLOG = { scroll: 0, max: 0 };
         sfx('select');
       }
     });
-    txt('v' + VERSION, W - 20, H - 38, 8, over ? MENU_ACCENT : '#8496a3', 'right');
-    if (over) txt('Änderungen', W - 86, H - 38, 12, MENU_ACCENT, 'right', 600);
+    txt('v' + VERSION, W - 16, H - 16, 8, over ? MENU_ACCENT : '#a9bcc6', 'right');
+    if (over) txt('Änderungen', W - 16, H - 44, 12, MENU_ACCENT, 'right', 600);
   }
-  txt('a bready game experiment - Glowishcoding 2026', W - 20, H - 16, 12, '#8496a3', 'right', 500);
+  txt('a bready game experiment - Glowishcoding 2026', W - (main ? 90 : 16), H - 16, 12, '#8496a3', 'right', 500);
   if (CHLOG) drawChangelog();
 }
 /**
- * Pixel-Logo (js/logo.js) mit Auge, Adern und Tropfen, darunter Unterstrich und Leitspruch.
- * (lx0, ly) = linke Kante und Grundlinie der Buchstaben wie beim früheren Schriftzug.
+ * Pixel-Logo (js/logo.js) mit linker oberer Ecke (x, y), 1 feines Logo-Pixel = 1 logischer Pixel (dieselbe Dichte
+ * wie die Kulisse). Nur im Hauptmenü darunter der Leitspruch als erste Zeile auf dem Bildschirm der Konsole.
  */
-function drawTitleLogo(lx0, ly) {
-  // 1 feines Logo-Pixel = 1 logischer Pixel; Buchstaben beginnen 4 Pixel unter der Oberkante des Sprites
-  const lh = LOGO_ROWS * LOGO_CELL * PXS;
-  drawLogo(ctx, lx0 - 4, ly - lh - LOGO_MY * PXS, 1, tt);
-  ctx.fillStyle = MENU_ACCENT;
-  ctx.fillRect(lx0, ly + 22, 120, 3);
-  ctx.fillStyle = MENU_ACCENT + '44';
-  ctx.fillRect(lx0 + 124, ly + 22, 236, 1);
-  txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', lx0, ly + 48, 15, '#c9d4e2', 'left', 600);
+function drawTitleLogo(x, y, line) {
+  drawLogo(ctx, x, y, 1, tt);
+  if (line) txt('Zwei Piloten. Ein Schwarm. Das letzte Gefecht.', 64, 180, 14, '#a9bcc6', 'left', 600);
 }
 /* ---------- Änderungshistorie ---------- */
 

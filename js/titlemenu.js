@@ -184,6 +184,19 @@ function drawGroupRow(it, j, menu, x, y, w, h, col, sub, e) {
     ctx.fillRect(x, y0, w, h - 2);
     ctx.fillStyle = col;
     ctx.fillRect(x, y0, 3, h - 2);
+    // Pixel-Kanten: gestufte Winkel oben und unten, die nach rechts in einzelne Punkte zerfallen
+    for (const yy of [y0, y0 + h - 4]) {
+      ctx.fillRect(x + 3, yy, 10, 2);
+      for (let k = 0; k < 14; k++) {
+        ctx.globalAlpha = e * (1 - k / 14) * 0.7;
+        ctx.fillRect(x + 16 + k * (4 + k), yy, 4, 2);
+      }
+      ctx.globalAlpha = e;
+    }
+    // Wandernder Lichtpunkt auf der Unterkante
+    ctx.globalAlpha = e * 0.8;
+    ctx.fillRect(x + ((tt * 120) % w), y0 + h - 4, 6, 2);
+    ctx.globalAlpha = e;
   }
   // Icon (fällt es weg, rückt der Name nicht nach, damit die Spalten bündig bleiben)
   menuIcon(it.ic, x + 16, y - 13, sel ? col : '#6f8794');
@@ -222,28 +235,40 @@ const bossTotal = () => new Set(LV.filter((L, k) => secOn(k)).map(L => L.bk).fil
 
 /**
  * Tafel "Pilotenakte" unten rechts: bester Teamscore, Abzeichen, besiegte Bosse, erkundete Sektoren.
- * Bewusst ohne Rahmen ringsum (nur Akzentkante links), damit sie leicht über der Kulisse liegt.
+ * Steht auf dem Monitor vor dem Fenster (drawTitleScene, js/titlescene.js); hinter jeder Zählung läuft ein
+ * Balken aus Pixel-Segmenten mit.
  */
 function drawPilotFile(x, y, w) {
   const bosses = LV.filter((L, k) => L.bk && META.bosses[L.bk] && LV.findIndex(M => M.bk == L.bk) == k).length,
     secs = LV.filter((L, k) => secOn(k) && META.secs && META.secs[k]).length,
     rows = [
-      ['Bester Teamscore', String(Math.max(best, hsBest()))],
-      ['Abzeichen', badgeCount() + ' / ' + BADGES.length],
-      ['Bosse besiegt', bosses + ' / ' + bossTotal()],
-      ['Sektoren erkundet', secs + ' / ' + LV.filter((L, k) => secOn(k)).length]
+      ['Bester Teamscore', Math.max(best, hsBest())],
+      ['Abzeichen', badgeCount(), BADGES.length],
+      ['Bosse besiegt', bosses, bossTotal()],
+      ['Sektoren erkundet', secs, LV.filter((L, k) => secOn(k)).length]
     ],
-    h = 40 + rows.length * 18,
-    e = flyEase(menuFly(MENU_FLY.key), 6);
+    e = flyEase(menuFly(MENU_FLY.key), 12);
   ctx.globalAlpha = e;
-  ctx.fillStyle = '#05070bcc';
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = MENU_ACCENT;
-  ctx.fillRect(x, y, 2, h);
-  txt('PILOTENAKTE', x + 16, y + 22, 8, '#5d7584', 'left');
-  rows.forEach(([a, b], k) => {
-    txt(a.toUpperCase(), x + 16, y + 46 + k * 18, 12, '#8496a3', 'left', 500);
-    txt(b, x + w - 16, y + 46 + k * 18, 12, '#e8f1f4', 'right', 600);
+  txt('PILOTENAKTE', x + 12, y + 20, 8, MENU_ACCENT, 'left');
+  // Herzschlag-Linie neben der Überschrift
+  for (let k = 0; k < 60; k++) {
+    const q = (k / 60 - tt * 0.4) % 1,
+      p = ((q % 1) + 1) % 1,
+      up = p > 0.4 && p < 0.44 ? -8 : p > 0.44 && p < 0.48 ? 6 : 0;
+    ctx.fillStyle = MENU_ACCENT + (k > 50 ? '66' : '33');
+    ctx.fillRect(x + w - 136 + k * 2, y + 15 + up, 2, 2);
+  }
+  rows.forEach(([name, n, all], k) => {
+    const ry = y + 45 + k * 22;
+    txt(name.toUpperCase(), x + 12, ry, 12, '#8496a3', 'left', 500);
+    txt(all ? n + ' / ' + all : String(n), x + w - 12, ry, 12, '#e8f1f4', 'right', 600);
+    if (!all) return;
+    const segs = 47,
+      on = n ? Math.max(1, Math.round((n / all) * segs)) : 0;
+    for (let j = 0; j < segs; j++) {
+      ctx.fillStyle = j < on ? (j == on - 1 ? '#f2ffd8' : MENU_ACCENT) : '#17222b';
+      ctx.fillRect(x + 12 + j * 6, ry + 5, 4, 2);
+    }
   });
   ctx.globalAlpha = 1;
 }

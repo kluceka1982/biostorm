@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.49';
+const VERSION = '0.6.50';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,16 @@ const VERSION = '0.6.49';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.50',
+    date: '2026-12-31',
+    title: 'Das Auge im Dunkel',
+    notes: [
+      'Hinter der Kommandobrücke hängt eine befallene Welt, und sie hat euch längst bemerkt. Seht ihr hin, sieht sie zurück.',
+      'Im Labor schwimmt etwas im Tank. Ein Tastendruck, und das Glas bekommt Risse.',
+      'Auch der Untergang von Kerberos zeigt sich neu: die Station, der Erzfrachter mit seiner Fracht, der Start der beiden letzten Jäger.'
+    ]
+  },
   {
     v: '0.6.49',
     date: '2026-12-30',

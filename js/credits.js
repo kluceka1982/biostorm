@@ -575,7 +575,7 @@ function credDrawEnd(age, a) {
   ctx.globalAlpha = a * fadeIn(age, 0.4, 1.2);
   drawLogo(ctx, W / 2 - lw / 2, 236 - lh * 0.75, k, tt);
   ctx.globalAlpha = a * fadeIn(age, 1.8, 1.2);
-  txt('Thanks for playing', W / 2, 296, 24, '#e8f1f4');
+  txt('Thanks for playing', W / 2, 336, 24, '#e8f1f4');
   ctx.globalAlpha = 1;
 }
 

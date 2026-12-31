@@ -1520,6 +1520,14 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.50 (Titelbild, Intro, Vorspann, Logo)
+  'Das Auge im Dunkel': 'The Eye in the Dark',
+  'Hinter der Kommandobrücke hängt eine befallene Welt, und sie hat euch längst bemerkt. Seht ihr hin, sieht sie zurück.':
+    'An infested world hangs beyond the bridge, and it noticed you long ago. Look at it, and it looks back.',
+  'Im Labor schwimmt etwas im Tank. Ein Tastendruck, und das Glas bekommt Risse.':
+    'Something floats in the tank down in the lab. One key press, and the glass begins to crack.',
+  'Auch der Untergang von Kerberos zeigt sich neu: die Station, der Erzfrachter mit seiner Fracht, der Start der beiden letzten Jäger.':
+    'The fall of Kerberos unfolds anew as well: the station, the ore freighter and its cargo, the launch of the last two fighters.',
   // Changelog 0.6.49 (große Kulissen)
   'Giganten in der Tiefe': 'Giants in the Deep',
   'Unter euch regt sich Riesiges. In jedem Sektor zieht jetzt etwas vorbei, gegen das eure Schiffe nur Staubkörner sind: ein schlagendes Herz im Brustkorb, ein Wal ohne Ende, ein Planet, der in Scherben geht.':

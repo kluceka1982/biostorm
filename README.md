@@ -45,6 +45,13 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.50
+- New title screen: the bridge of a derelict looks out on an infested planet with a living eye that follows the mouse and the menu cursor, with both ships from the hangar, drifting rocks, sinews and warning lamps (`js/titlescene.js`, artwork in `js/titleart.js`)
+- New game logo with thorns, sinews, dripping slime and battered steel (`js/logo.js`), also on the loading screen, in the page header and in the credits
+- Click screen "The swarm awakens" rebuilt as a lab with a creature in a tank that wakes up and cracks the glass; the developer intro now plays on a workbench (`js/intro.js`)
+- All five prologue panels redrawn with larger, more detailed artwork; the epilogue uses the new station and gas giant (`js/story.js`, `js/storyart.js`)
+- The artwork lives as swappable PNG files in `assets/title/`
+
 ### 0.6.49
 - Giant set pieces drift by deep below the ships, one per sector, between second 14 and 40 of the wave clock: beating ribcage (Brood Nest), whale (The Abyss), rotating docking ring (Kerberos), an eye that opens and follows the ships (Infested Core), a beast frozen in the glacier (Comet Tail), a battle cruiser breaking in two (Graveyard Fleet), a colossal sword under four forge hammers (The Forge), a planet torn to shards (The Maelstrom), a six-winged skeleton burning to ash (Solar Corona), a crawler with countless legs (Echo Grotto), an opening sarcophagus (Precursor Crypt) and a mask that is only a hologram (Mirage Bastion).
 - Purely visual: no damage, no collision, dimmed so enemies and bullets stay readable (`VISTA_DIM`). State is derived from `G.wt`, so nothing is synced online. Drawing in `js/vista.js`, artwork in `js/vistaart.js`, files in `assets/vistas/`, preloaded per sector.
