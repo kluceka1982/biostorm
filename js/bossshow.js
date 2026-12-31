@@ -270,10 +270,10 @@ function bossShowFinale(b) {
 }
 
 /**
- * Tempo des Spiels: 1 normal, darunter Zeitlupe (Abgang eines Bosses). Gilt für Logik und Teilchen,
+ * Tempo des Spiels: 1 normal, darunter Zeitlupe (Abgang eines Bosses, Innehalten im Kampf über b.ask). Gilt für Logik und Teilchen,
  * beim Gast über den Snapshot (b.slow).
  */
-const bossSlow = () => (G && G.boss && G.boss.dying && G.boss.slow) || 1;
+const bossSlow = () => (G && G.boss && (G.boss.dying ? G.boss.slow : G.boss.ask)) || 1;
 
 /* ---------- 3. Einmalige Effekte (Gastgeber und Gast, über pfxNet) ---------- */
 

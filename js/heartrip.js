@@ -4,6 +4,11 @@
    trägt ein einziger Zug den ganzen Kampf: Die Fangranke packt einen Piloten. Wer vom Boss WEG zieht, spannt sie,
    bis der Panzer an ihrem Ansatz aufreißt (die Ranke wird weißglühend, der Kranz um das Schiff füllt sich). Wer
    sich treiben lässt, wird herangezogen.
+   Ohne Worte erklärt: Wer noch keinen Panzer aufgerissen hat (b.got), für den hält das Spiel beim Zupacken inne
+   (Zeitlupe b.ask, Feld dunkel, nur Schiff, Ranke und Ansatz leuchten). Sobald er wegzieht, läuft alles weiter:
+   Er merkt, dass er selbst dran ist. Dazu reißt die Ranke das Schiff ein Stück zum Boss (Gegenhalten liegt dann
+   nahe), ein Geisterschiff macht das Wegfliegen vor, solange niemand zieht, und mit jeder Stufe Spannung brechen
+   am Panzer Risse auf, begleitet von steigenden Tönen.
    Zu zweit: Einer hält dagegen, die Wunde klafft, solange er zieht, nur der Partner trifft hinein.
    Allein:   Nach RIP.tearSolo Sekunden Ziehen reißt die Ranke ab, die Wunde bleibt RIP.openSolo Sekunden offen.
    Ohne den Zug kratzen Schüsse auf den Panzer nur Splitter ab (RIP.chip).
@@ -21,7 +26,8 @@
    Alles liegt in G.boss (geht mit jedem Snapshot an den Gast, nur der Gastgeber rechnet):
    st Phase (= ph, für js/impact.js), vineT Zeit bis zur nächsten Ranke, vines Fangranken { s Ansatz (Ventil, Hälfte,
    Rankenloch), st 'warn' | 'out' | 'hold' | 'back', t Restzeit, x/y Spitze, tx/ty Ziel, p Pilot (Index), k Spannung
-   0..1, sl Nachgeben zum Boss (px), on gerade gespannt, torn Panzer aufgerissen }, lash Rankenhiebe, sg Restzeit des
+   0..1, sl Nachgeben zum Boss (px), on gerade gespannt,
+   yk Restzeit des Rucks beim Zupacken, me > 0 der Pilot zieht selbst, ask Restzeit des Innehaltens, torn Panzer aufgerissen }, lash Rankenhiebe, sg Restzeit des
    Brüllens, spT Restzeit der Spiralsalve. Wunden stehen als Restzeit open am Ventil, an der Hälfte oder am Boss.
    Körper, Auftritt, Todeskampf und Sequenz: js/heart.js. Globale Namen mit rip/RIP. */
 
@@ -32,7 +38,9 @@
  * hoseHp/halfHp/coreHp Energie je Ventil, je Hälfte, der Kammer (× Bossstärke hk). chip Anteil auf dem alten Weg.
  * Ranke: every Pause bis zur nächsten, miss Pause nach einem Fehlgriff, quick Pause, wenn die zweite Hälfte folgt,
  *   warn Glimmen vor dem Schuss, v Tempo der Spitze, grab Greifradius, drag Zug zum Boss (px/s), slow Anteil der
- *   eigenen Bewegung im Griff.
+ *   eigenen Bewegung im Griff. yank Ruck beim Zupacken: time Dauer, v Tempo zum Boss, near näher heran nie.
+ * ask Innehalten beim Zupacken: time höchstens so viele Spielsekunden, k Tempo dabei, dim Dunkelheit des Feldes.
+ * ghost Geisterschiff als Vormacher: time Dauer eines Durchgangs, way Flugweg (Spielpixel).
  * Spannen: slack so viel Nachgeben gilt noch als gespannt, tear Zeit bis zum Aufreißen zu zweit / tearSolo allein,
  *   ease Verlust je Sekunde, wenn man nachgibt, keep unter dieser Spannung schließt sich die Wunde wieder,
  *   jerk Ruck je Herzschlag in Phase 3 (px), grip längster Griff ohne Aufreißen, spit Schaden beim Loslassen dann.
@@ -56,7 +64,10 @@ const RIP = {
   v: 560,
   grab: 24,
   drag: 48,
-  slow: 0.35,
+  slow: 0.45,
+  yank: { time: 0.28, v: 330, near: 230 },
+  ask: { time: 0.8, k: 0.3, dim: 0.62 },
+  ghost: { time: 1, way: 44 },
   slack: 14,
   tear: 1.1,
   tearSolo: 1.9,
@@ -176,6 +187,8 @@ function ripFan(x, y, dy, n, step) {
 
 /** Pro Bild (aus BOSS_EXT.heart.upd): Wunden schließen, dann die laufende Phase. */
 function ripUpd(b, dt) {
+  // Nach dem Ruck innehalten, solange ein Neuling im Griff noch nicht selbst zieht (bossSlow in js/bossshow.js)
+  b.ask = b.vines.some(v => v.st == 'hold' && v.ask > 0 && !(v.yk > 0)) ? RIP.ask.k : 0;
   let left = 0; // längste offene Wunde für den Zeitbalken
   for (const w of ripWounds(b)) {
     if (!(w.open > 0)) continue;
@@ -470,7 +483,7 @@ function ripLaunch(b) {
   free.sort((a, c) => Math.abs(ripRoot(b, a).x - p.x) - Math.abs(ripRoot(b, c).x - p.x));
   const s = free[0],
     o = ripRoot(b, s);
-  b.vines.push({ s, st: 'warn', t: RIP.warn, x: o.x, y: o.y, tx: 0, ty: 0, p: p.i, k: 0, sl: 0, on: 0, torn: 0, jerk: 0 });
+  b.vines.push({ s, st: 'warn', t: RIP.warn, x: o.x, y: o.y, tx: 0, ty: 0, p: p.i, k: 0, sl: 0, on: 0, yk: 0, me: 0, ask: 0, torn: 0, jerk: 0 });
   sfx('warn', 0, 0, o.x);
   return true;
 }
@@ -543,7 +556,9 @@ function ripReach(b, v, dt) {
   v.y += (dy / d) * step;
   const p = G.players.find(q => alive(q) && !(q.inv > 0) && !ripHeld(b, q.i) && Math.hypot(q.x - v.x, q.y - v.y) < RIP.grab);
   if (!p) return;
-  Object.assign(v, { st: 'hold', p: p.i, t: RIP.grip, k: 0, sl: 0 });
+  Object.assign(v, { st: 'hold', p: p.i, t: RIP.grip, k: 0, sl: 0, yk: RIP.yank.time, me: 0 });
+  v.ask = (b.got || []).includes(p.i) ? 0 : RIP.ask.time;
+  if (v.ask) sfx('timeslow', 0, 0, p.x);
   sfx('lock', 0, 0, p.x);
   pfxNet('hurt', p.x, p.y, '#ff6a7a');
 }
@@ -556,6 +571,8 @@ function ripGrip(b, v, p, dt) {
   }
   v.x = p.x;
   v.y = p.y;
+  if (v.me > 0) v.ask = 0;
+  else if (!(v.yk > 0)) v.ask = Math.max(0, v.ask - dt);
   const w = ripWound(b, v),
     duo = ripDuo();
   // Zu zweit zerreißt in Phase 2 erst der gemeinsame Zug den Bogen: Wer schon voll spannt, wartet auf den Partner
@@ -580,9 +597,16 @@ function ripGrip(b, v, p, dt) {
   else sfx('node', 0, 0, p.x);
 }
 
+/** Pilot der Ranke v hat es einmal geschafft: Bei ihm hält das Spiel nicht mehr inne. */
+function ripLearnt(b, v) {
+  b.got = b.got || [];
+  if (!b.got.includes(v.p)) b.got.push(v.p);
+}
+
 /** Der Panzer am Ansatz reißt auf. Allein reißt dabei die Ranke, zu zweit hält sie weiter. */
 function ripTear(b, v, w, duo) {
   const o = ripSpot(b, w);
+  ripLearnt(b, v);
   if (b.ph == 1) w.shut = 0;
   sfx('crack', 0, 0, o.x);
   sfx('open', 0, 0, o.x);
@@ -602,6 +626,7 @@ function ripTear(b, v, w, duo) {
 
 /** Phase 2 zu zweit: Beide ziehen, der Lichtbogen reißt, beide Hälften liegen offen. */
 function ripSnapArc(b) {
+  for (const v of b.vines) if (v.st == 'hold') ripLearnt(b, v);
   for (const h of b.halves) {
     h.open = RIP.open * ripTw();
     pfxNet('burst', h.x, h.y, 1.5, '#ffb02e');
@@ -767,7 +792,8 @@ function ripBoss() {
 
 /**
  * Pilot p im Griff einer Ranke: nur ein Teil der eigenen Bewegung, dazu der Zug zum Ansatz. Gespannt ist die Ranke,
- * wenn er sich trotzdem entfernt oder kaum nachgegeben hat (auch am Bildrand, wo er nicht weiter wegkommt).
+ * wenn er selbst wegsteuert (me) und sich trotz des Zuges entfernt oder kaum nachgegeben hat (auch am Bildrand,
+ * wo er nicht weiter wegkommt).
  */
 function ripPost(p, dt) {
   const b = ripBoss(),
@@ -777,18 +803,31 @@ function ripPost(p, dt) {
     d = Math.hypot(p.x - o.x, p.y - o.y) || 1,
     ux = (p.x - o.x) / d, // Richtung vom Boss weg
     uy = (p.y - o.y) / d,
-    pull = RIP.drag * dt + v.jerk;
+    yank = v.yk > 0 && d > RIP.yank.near, // frisch gepackt: Ruck zum Boss, zählt nicht als Nachgeben
+    pull = (yank ? RIP.yank.v : RIP.drag) * dt + v.jerk;
+  // Eigener Anteil weg vom Boss: klingt kurz nach, damit ein einzelnes Bild ohne Weg nicht zählt
+  if ((p.x - p.ox) * ux + (p.y - p.oy) * uy > 6 * dt) v.me = 0.12;
+  else v.me = Math.max(0, v.me - dt);
   v.jerk = 0;
+  v.yk = Math.max(0, v.yk - dt);
   p.x = p.ox + (p.x - p.ox) * RIP.slow - ux * pull;
   p.y = p.oy + (p.y - p.oy) * RIP.slow - uy * pull;
+  if (yank) {
+    v.on = 0;
+    return;
+  }
   const out = (p.x - p.ox) * ux + (p.y - p.oy) * uy; // was in diesem Bild vom Boss weg gelang
   v.sl = clamp(v.sl - out, 0, 90);
-  v.on = out > 0 || v.sl < RIP.slack ? 1 : 0;
+  v.on = v.me > 0 && (out > 0 || v.sl < RIP.slack) ? 1 : 0;
   if (window.BAL_NOCOOP) v.on = 0; // Messung ohne Zug (tools/balance.mjs)
   const k0 = v.k;
   v.k = clamp(v.k + (v.on ? dt / (ripDuo() ? RIP.tear : RIP.tearSolo) : -RIP.ease * dt), 0, 1);
-  // Vier knarzende Stufen beim Spannen: man hört, dass es etwas bringt
-  if (v.k > k0 && Math.floor(v.k * 4) > Math.floor(k0 * 4)) sfx('creak', 0, 0, p.x);
+  // Vier Stufen beim Spannen: Knarzen und ein steigender Ton, man hört, dass es etwas bringt
+  const step = Math.floor(v.k * 4);
+  if (v.k > k0 && step > Math.floor(k0 * 4)) {
+    sfx('creak', 0, 0, p.x);
+    sfx('echoTone' + step, 0, 0, p.x);
+  }
 }
 
 /** Wohin will Bot p? Gefesselt vom Ansatz weg, sonst unter die offene Wunde; [x, y] oder null. */
@@ -850,6 +889,9 @@ const ripHeat = k => RIP_HEAT[Math.min(RIP_HEAT.length - 1, Math.floor(k * RIP_H
 /** Alles, was über dem Körper liegt (aus BOSS_EXT.heart.draw). */
 function ripDraw(b) {
   if (b.dying) return;
+  // Innehalten: Boss und Feld treten zurück, davor leuchten Ranke, Ansatz und Schiff. Schatten- und
+  // Leuchtlauf der Boss-Bühne (BSHOW.pass) zeigen nur den Körper
+  if (b.ask && !BSHOW.pass) gxRect(-20, -20, W / 2 + 40, H / 2 + 40, '#05020a', RIP.ask.dim);
   if (b.ph == 2) ripDrawWhips(b);
   if (b.ph < 3) for (const w of ripWounds(b)) if (w.alive && w.open > 0) ripDrawWound(b, w);
   if (b.ph == 3) for (const l of b.lash) ripDrawLash(b, l);
@@ -917,21 +959,70 @@ function ripDrawVine(b, v) {
     gxRect(snap(X + Math.cos(a) * 19) - s / 2, snap(Y + Math.sin(a) * 19) - s / 2, s, s, on ? col : '#ff6a7a', on ? 1 : 0.6);
   }
   if (v.k >= 1) gxRing(X, Y, 20 + Math.sin(tt * 14), 20 + Math.sin(tt * 14), '#ffffff', 0.8);
-  // Zugpfeile laufen vom Boss weg, solange noch gezogen werden muss
+  ripDrawStrain(b, v);
+  if (v.k < 1 && !v.torn) ripDrawPull(v, X, Y, ox, oy);
+}
+
+/**
+ * Zugpfeile vom Boss weg. Zieht gerade niemand, sind sie groß und ein Geisterschiff in der Pilotenfarbe macht das
+ * Wegfliegen vor, an seinem Bug die straffe Ranke. X/Y Schiff, ox/oy Ansatz (Spielpixel).
+ */
+function ripDrawPull(v, X, Y, ox, oy) {
   const d = Math.hypot(X - ox, Y - oy) || 1,
-    ux = (X - ox) / d,
+    ux = (X - ox) / d, // Richtung vom Boss weg
     uy = (Y - oy) / d,
-    c = RIP_PCOL[v.p] || '#ffffff';
+    c = RIP_PCOL[v.p] || '#ffffff',
+    size = v.on ? 1 : 1.4,
+    from = v.on ? 26 : RIP.ghost.way + 16; // sonst vor dem Geisterschiff, damit beide lesbar bleiben
   for (let j = 0; j < 3; j++) {
     const q = (tt * 1.6 + j / 3) % 1,
-      px = X + ux * (26 + q * 24),
-      py = Y + uy * (26 + q * 24),
-      a = (v.on ? 0.55 : 1) * Math.sin(q * Math.PI);
+      px = X + ux * (from + q * 26),
+      py = Y + uy * (from + q * 26),
+      a = (v.on ? 0.5 : 1) * Math.sin(q * Math.PI);
     for (const s of [-1, 1]) {
-      const qx = px - ux * 6 - uy * 7 * s,
-        qy = py - uy * 6 + ux * 7 * s;
-      gxLine(px, py, qx, qy, 4, '#05070c', a * 0.8); // dunkler Rand: hebt sich auch vom hellen Boden ab
-      gxLine(px, py, qx, qy, 2.4, c, a);
+      const qx = px - (ux * 6 + uy * 7 * s) * size,
+        qy = py - (uy * 6 - ux * 7 * s) * size;
+      gxLine(px, py, qx, qy, 4 * size, '#05070c', a * 0.8); // dunkler Rand: hebt sich auch vom hellen Boden ab
+      gxLine(px, py, qx, qy, 2.4 * size, c, a);
+    }
+  }
+  if (v.on) return;
+  const s = shipSprites(v.p)[2],
+    q = (tt / RIP.ghost.time) % 1,
+    way = RIP.ghost.way * (1 - (1 - q) ** 2), // schnell los, sanft auslaufen
+    fade = Math.min(1, (1 - q) * 3);
+  gxLine(X, Y, X + ux * way, Y + uy * way, 1.5, '#ffe08a', 0.5 * fade);
+  // Zwei Silhouetten als Nachbilder, dann das Geisterschiff selbst (echtes Schiff, leicht durchsichtig)
+  for (const [back, a] of [[0.45, 0.16], [0.72, 0.28], [1, 0.95]]) {
+    const gx = X + ux * way * back,
+      gy = Y + uy * way * back;
+    gxImg(back < 1 ? s.wh : s.img, snap(gx) - (s.w >> 1), snap(gy) - (s.h >> 1), { a: a * fade, tint: back < 1 ? c : '#d8f4ff' });
+  }
+  gxGlow(X + ux * way, Y + uy * way, 16, c, 0.35 * fade);
+}
+
+/** Der Panzer an der Stelle, die gerade aufgezogen wird: Risse wachsen mit der Spannung, dahinter dringt Glut heraus. */
+function ripDrawStrain(b, v) {
+  const w = ripWound(b, v);
+  if (v.k < 0.05 || v.torn || w.open > 0) return;
+  const s = ripSpot(b, w),
+    X = lx(s.x),
+    Y = lx(s.y),
+    R = (b.ph == 1 ? 13 : 24) * (0.35 + 0.65 * v.k),
+    col = ripHeat(v.k),
+    jit = v.on ? Math.sin(tt * 60) * v.k : 0;
+  gxGlow(X, Y, R * 2, col, 0.3 + 0.6 * v.k);
+  for (let j = 0; j < 7; j++) {
+    // Zackiger Riss aus zwei Stücken, je Strahl eigene Länge und eigener Knick
+    const a = (j / 7) * TAU + 0.4,
+      r = R * (0.75 + 0.25 * Math.sin(j * 2.7)),
+      kx = X + Math.cos(a + 0.35) * r * 0.55 + jit,
+      ky = Y + Math.sin(a + 0.35) * r * 0.55,
+      ex = X + Math.cos(a) * r,
+      ey = Y + Math.sin(a) * r;
+    for (const [wide, c] of [[3, '#2a0610'], [1.5, col]]) {
+      gxLine(X + jit, Y, kx, ky, wide, c, 1);
+      gxLine(kx, ky, ex, ey, wide * 0.8, c, 1);
     }
   }
 }

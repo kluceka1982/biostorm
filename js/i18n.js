@@ -1522,6 +1522,12 @@ const I18N = {
     'Three sectors, three tactical bosses, a trader and a shared purse.',
   'Zu zweit an einer Tastatur oder online über einen Raumcode. Gamepads willkommen.':
     'Two pilots on one keyboard or online with a room code. Gamepads welcome.',
+  // Changelog 0.6.60 (Schwarmherz: Griff der Ranke verständlicher)
+  'Reiß dich los': 'Break Loose',
+  'Packt euch die Ranke des Schwarmherzens, hält die Welt den Atem an. Ein Schatten eures Schiffs zeigt den einzigen Ausweg: dagegenhalten.':
+    'When the tendril of the Swarm Heart seizes you, the world holds its breath. A shadow of your ship shows the only way out: fight the pull.',
+  'Mit jedem Ruck platzt der Panzer weiter auf. Ihr seht es, ihr hört es, ihr spürt es.':
+    'With every heave the armor splits further. You see it, you hear it, you feel it.',
   // Changelog 0.6.59 (Schwarmherz: Zerreißprobe)
   'Zerreißprobe': 'Torn Apart',
   'Seine Ranken packen nach euch. Lasst sie. Wer dagegenhält, reißt dem Schwarmherz den Panzer vom Leib, und euer Partner feuert in die offene Wunde.':

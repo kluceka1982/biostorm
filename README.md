@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.60
+- Swarm Heart: being grabbed now clearly asks for a reaction. The tendril yanks the ship towards the boss, then the game slows down and the field goes dark until the pilot pulls (only until they have torn the armor open once). A ghost ship demonstrates the pull, cracks grow in the armor with rising tones, and gamepads rumble on the grab.
+
 ### 0.6.59
 - Swarm Heart reworked ("Torn Apart", `js/heartrip.js`): its tendrils grab a pilot, pulling away from the boss tears the armor open. In co-op one pilot holds, the other fires into the wound; in phase 2 both pull the reactor halves apart until the arc snaps. Solo, the tendril snaps and the wound stays open for a few seconds.
 - New attacks: spore rings with a gap, whipping arc ends, telegraphed tendril lashes and a final frenzy at 25 % energy. The three forms, the music, the sequence before the fight and the death scene are unchanged.

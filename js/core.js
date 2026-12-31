@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.59';
+const VERSION = '0.6.60';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.59';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.60',
+    date: '2026-12-31',
+    title: 'Reiß dich los',
+    notes: [
+      'Packt euch die Ranke des Schwarmherzens, hält die Welt den Atem an. Ein Schatten eures Schiffs zeigt den einzigen Ausweg: dagegenhalten.',
+      'Mit jedem Ruck platzt der Panzer weiter auf. Ihr seht es, ihr hört es, ihr spürt es.'
+    ]
+  },
   {
     v: '0.6.59',
     date: '2026-12-31',
