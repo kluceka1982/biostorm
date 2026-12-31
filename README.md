@@ -45,6 +45,9 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.58
+- The giant sword in the Forge is now part of the ground as well: it lies in the perspective of the floor, hardened slag covers its edges, grip and tip, and molten seams glow where metal meets crust. The four hammers follow the same perspective, and the blade flares up with every blow.
+
 ### 0.6.57
 - Sarcophagus (Precursor Crypt), frozen beast (Comet Tail) and giant eye (Infested Core) are now part of the ground, like the ribcage in 0.6.56: they lie in the perspective of the floor and scroll with it. The beast is locked under the ice with only skull and horns breaking through, the eye grows out of the same biomass that covers the station, and the sarcophagus is half buried in moon dust and shattered slabs, with a broken lid whose upper half slides aside.
 

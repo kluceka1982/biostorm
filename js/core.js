@@ -1,6 +1,6 @@
 /* Biostorm · Grundlagen: Canvas, Fenstergröße, Vollbild, Hilfsfunktionen, Sektoren, Tastatur und Gamepads */
 /** Spielversion (Semantic Versioning: MAJOR.MINOR.PATCH). Bei jeder Veröffentlichung hochzählen, siehe CLAUDE.md. */
-const VERSION = '0.6.57';
+const VERSION = '0.6.58';
 /**
  * Änderungshistorie, neueste Version zuerst. Erscheint im Fenster hinter der Versionsnummer im Hauptmenü.
  * Einträge auf Deutsch schreiben und die englische Fassung in I18N (js/i18n.js) eintragen.
@@ -9,6 +9,15 @@ const VERSION = '0.6.57';
  * Reine Entwicklerarbeit beginnt mit "Hinter den Kulissen:".
  */
 const CHANGELOG = [
+  {
+    v: '0.6.58',
+    date: '2026-12-31',
+    title: 'Die Klinge im Schmiedebett',
+    notes: [
+      'In der Glutschmiede liegt das Riesenschwert nicht mehr obenauf. Schlacke ist über Schneide und Griff erstarrt, die Spitze steckt tief im glühenden Grund.',
+      'Die Hämmer schlagen trotzdem weiter. Mit jedem Schlag flammt die Klinge auf, als wäre sie noch nicht fertig.'
+    ]
+  },
   {
     v: '0.6.57',
     date: '2026-12-31',

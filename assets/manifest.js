@@ -545,6 +545,7 @@ window.BIOSTORM_ASSETS = {
     wreck0: 'vistas/cruiser_bow_grave.png',
     wreck1: 'vistas/cruiser_stern_grave.png',
     sword: 'vistas/sword_forge.png',
+    swordHot: 'vistas/sword_glow_forge.png',
     hammer: 'vistas/hammer_forge.png',
     planet: { file: 'vistas/planet_shards_void.png', frames: 13 },
     seraph: 'vistas/seraph_sun.png',

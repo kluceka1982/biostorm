@@ -19,7 +19,7 @@
  * art = benutzte Grafiken (zum Vorladen).
  */
 const VISTA_PLAN = {
-  // Brustkorb, Auge, Ungeheuer und Sarg stecken im Boden: Sie ziehen mit ihm vorbei (Unterkante anfangs far
+  // Brustkorb, Auge, Ungeheuer, Schwert und Sarg stecken im Boden: Sie ziehen mit ihm vorbei (Unterkante anfangs far
   // Bodenpixel voraus), dauern also länger; dur ist nur die Obergrenze
   0: [{ t: 0, dur: 62, k: 'ribs', x: 240, far: 480, art: ['ribs', 'heart'] }],
   1: [{ t: 16, dur: 16, k: 'whale', x: 240, art: ['whale'] }],
@@ -27,7 +27,7 @@ const VISTA_PLAN = {
   3: [{ t: 0, dur: 75, k: 'eye', x: 240, far: 480, art: ['eyeSocket', 'eyeLid0', 'eyeLid1', 'eyeBall', 'eyeIris'] }],
   4: [{ t: 0, dur: 75, k: 'beast', x: 240, far: 480, art: ['beast'] }],
   5: [{ t: 17, dur: 19, k: 'wreck', x: 240, art: ['wreck0', 'wreck1'] }],
-  6: [{ t: 17, dur: 19, k: 'sword', x: 240, art: ['sword', 'hammer'] }],
+  6: [{ t: 0, dur: 75, k: 'sword', x: 240, far: 420, art: ['sword', 'swordHot', 'hammer'] }],
   7: [{ t: 14, dur: 20, k: 'planet', x: 240, art: ['planet'] }],
   8: [{ t: 16, dur: 19, k: 'seraph', x: 240, art: ['seraph', 'halo'] }],
   9: [{ t: 20, dur: 18, k: 'crawler', x: 240, art: ['crawlSeg', 'crawlHead', 'crawlLeg'] }],
@@ -307,42 +307,54 @@ const VISTA_KINDS = {
     }
   },
 
-  /** Schwert auf dem Schmiedebett: Vier Hämmer schlagen reihum zu, jeder Schlag lässt die Klinge aufglühen. */
+  /** Schwert, im Schmiedebett eingesunken: Vier Hämmer schlagen reihum zu, jeder Schlag lässt die Klinge aufglühen. */
   sword(v, p, t) {
     const S = vistaArt('sword'),
       H1 = vistaArt('hammer'),
-      a = vistaFade(p),
-      y = -S.h + (LH + S.h) * p,
+      { cy } = VISTA_SWORD,
+      pos = vistaGround(v, S.h, cy);
+    if (!pos) return;
+    const { top } = pos,
       beat = 0.8, // Sekunden zwischen zwei Schlägen
       heat = Math.exp(-((t % beat) / beat) * 2.2);
-    gxImg(S.sh, snap(v.x - S.w / 2 + 8), snap(y + 12), { a });
-    gxImg(S.img, snap(v.x - S.w / 2), snap(y), { a, tint: vistaTint('#c8b4a8') });
-    // Glut in der Klinge: dasselbe Bild noch einmal leuchtend darüber, nur ab der Parierstange
-    gxImg(S.img, snap(v.x - S.w / 2), snap(y + S.h * 0.2), { a: (0.35 + 0.35 * heat) * a, tint: vistaTint('#ff5a18'), add: true, frame: [0, S.h * 0.2, S.w, S.h * 0.8] });
-    for (let i = 0; i < 4; i++) vistaGlow(v.x, y + S.h * (0.3 + i * 0.18), 62, '#ff5a18', (0.25 + 0.3 * heat) * a);
+    m7Decal(S.img, top);
+    m7Decal(vistaArt('swordHot').img, top, 0.12 + 0.5 * heat);
+    for (let i = 0; i < 4; i++) {
+      const o = m7Point(0, top + cy - 130 + i * 90);
+      vistaGlow(o.x, o.y, 62 * o.sx, '#ff5a18', 0.2 + 0.3 * heat);
+    }
     for (let i = 0; i < 4; i++) {
       const side = i % 2 ? 1 : -1, // -1 kommt von links, 1 von rechts
-        hy = y + S.h * [0.34, 0.5, 0.66, 0.82][i],
         c = (t / beat + 4 - i) % 4, // 0 = Schlag, danach langsam heben
         lift = c < 3.7 ? terSmooth(c / 1.6) : 1 - ((c - 3.7) / 0.3) ** 2,
         size = 0.62 + 0.14 * lift,
-        x = v.x + side * (50 + 46 * lift);
+        x = side * (50 + 46 * lift),
+        o = m7Point(0, top + cy - 125 + i * 82); // Schlagstelle auf der Klinge
+      if (o.y < -60 || o.y > LH + 60) continue;
+      // Hammer und Funken in der Perspektive des Bodens, damit der Schlag die Klinge auch trifft
+      const outer = gxGroup({ x: o.x, y: o.y, rot: M7.cam.rot });
+      outer.scale.set(o.sx, o.sy);
       for (const pass of [0, 1]) {
-        const g = gxGroup({ x: x + (pass ? 0 : 4 + 12 * lift), y: hy + (pass ? 0 : 6 + 20 * lift), px: H1.w / 2 + 86, py: H1.h / 2 });
+        const g = gxGroup({ x: x + (pass ? 0 : 4 + 12 * lift), y: pass ? 0 : 6 + 20 * lift, px: H1.w / 2 + 86, py: H1.h / 2 }),
+          img = pass ? H1.img : H1.sh,
+          look = pass ? { tint: vistaTint('#b8a8a0') } : {};
         g.scale.set(-side * size, size); // Vorlage zeigt mit dem Kopf nach rechts, also für die linke Wand
-        gxImg(pass ? H1.img : H1.sh, 0, 0, pass ? { a, tint: vistaTint('#b8a8a0') } : { a });
+        gxImg(img, 0, 0, look);
+        // Stiel bis in die Wand verlängern: fünf Ringe (170 Pixel) des Stiels wiederholen sich nahtlos
+        for (const n of [1, 2]) gxImg(img, -170 * n, 0, { ...look, frame: [0, 0, 170, H1.h] });
         gxEndGroup();
       }
       // Funkenkranz kurz nach dem Schlag
       if (c < 0.45) {
         const k = c / 0.45;
-        vistaGlow(x, hy, 56, '#ffb050', (1 - k) * a);
         for (let j = 0; j < 14; j++) {
           const d = hash(j, i) * TAU,
             r = 34 + k * (22 + 30 * hash(i, j));
-          gxLine(x + Math.cos(d) * r, hy + Math.sin(d) * r, x + Math.cos(d) * (r + 7), hy + Math.sin(d) * (r + 7), 1, '#ffb050', (1 - k) * 0.7 * a, true);
+          gxLine(x + Math.cos(d) * r, Math.sin(d) * r, x + Math.cos(d) * (r + 7), Math.sin(d) * (r + 7), 1, '#ffb050', (1 - k) * 0.7, true);
         }
+        vistaGlow(o.x + x * o.sx, o.y, 56 * o.sx, '#ffb050', 1 - k);
       }
+      gxEndGroup();
     }
   },
 
