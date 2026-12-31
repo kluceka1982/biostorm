@@ -20,10 +20,12 @@
  * Werte je Stufe.
  * Wellen-Gegner (nicht Mini-Bosse, nicht Bosse): waveHp Energie, fire Feuerrate, shot Kugeltempo, count Anzahl je Formation.
  *   fire und shot gelten über bal() auch für Mini-Bosse, die ihre Salven daran ausrichten.
- * Bosse: bossHp Energie zu zweit (allein gilt soloHp des Bosses, BOSS_CFG), tw Faktor der Zeitfenster
+ * Bosse: bossHp Faktor auf die Energie (allein zusätzlich zu soloHp des Bosses, BOSS_CFG), tw Faktor der Zeitfenster
  *   (Nachwachsen, Wiederkehr, Bedenkzeit; größer = mehr Luft), chip Schaden auf dem alten Weg ohne Koop-Zug
  *   (Boss-chip, Mini-Boss dmgK < 1).
  * Mini-Bosse: miniHp Faktor auf die Energie (zu zweit zusätzlich zu COOP_HP, js/coop.js).
+ *   bossHp und miniHp stehen seit v0.6.53 in Solo und Koop Normal auf 0,75 (Phil 2026-12-31: Bosse und Mini-Bosse
+ *   etwa ein Viertel leichter), Koop Hart blieb bewusst unverändert.
  * Lauf: lives Leben je Pilot zum Start (bei shared gemeinsamer Vorrat beider Piloten), conts Continues,
  *   price Händlerpreise, pickMax höchste Kanonenstufe aus Kapseln (vorher POWER_PICK_MAX), revives Rettungen
  *   aus der Kapsel je Sektor (Infinity = beliebig).
@@ -34,10 +36,10 @@ const DIFF = {
     fire: 0.9,
     shot: 1,
     count: 1,
-    bossHp: 1,
+    bossHp: 0.75,
     tw: 1.6,
     chip: 1,
-    miniHp: 1,
+    miniHp: 0.75,
     lives: 4,
     shared: false,
     conts: 3,
@@ -50,10 +52,10 @@ const DIFF = {
     fire: 1,
     shot: 1,
     count: 1.1,
-    bossHp: 1,
+    bossHp: 0.75,
     tw: 1,
     chip: 1,
-    miniHp: 1,
+    miniHp: 0.75,
     lives: 3,
     shared: false,
     conts: 3,

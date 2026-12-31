@@ -45,6 +45,10 @@ in a browser (a double-click is enough).
 
 The version is shown in the main menu (`VERSION` in `js/core.js`). Every release bumps the patch number (0.3.3 → 0.3.4); the minor number (0.4.0) only goes up for big milestones.
 
+### 0.6.53
+- All bosses and mini-bosses have 25% less energy in Solo and Co-op Normal (`bossHp` and `miniHp` in `js/diff.js`); Co-op Hard is unchanged. `bossHp` now applies to Solo as well, on top of each boss's `soloHp`.
+- Leviathan's gills keep their old toughness, otherwise they break one by one and block the stranglehold (`js/levi.js`)
+
 ### 0.6.52
 - Developer intro: the workbench behind the studio logo is gone, bread and controller stand in front of black again (`js/intro.js`)
 - Game over screen redrawn: the view out of a giant maw with both wrecks drifting past the infested planet, scores on an infested monitor (`js/endscene.js`, artwork in `js/endart.js`)

@@ -130,13 +130,16 @@ function leviMk(b) {
   b.spirT = 0;
   b.spirA = 0;
   b.seq = 0; // Zähler für die Angriffsfolge
+  // Kiemen ohne die Erleichterung bossHp < 1 (js/diff.js): Weichere Kiemen brächen schon vor dem Atemzug einzeln und lösten
+  // den gedämpften alten Weg aus, der Würgegriff käme seltener und der Kampf dauerte allein sogar länger (Bot, v0.6.53)
+  const gillHp = (C.gillHp * b.hk) / Math.min(1, diffK('bossHp'));
   b.parts = [0, 1].map(i => ({
     k: 'gill',
     x: W / 2,
     y: 0,
     r: 18,
-    hp: C.gillHp * b.hk,
-    max: C.gillHp * b.hk,
+    hp: gillHp,
+    max: gillHp,
     alive: 1,
     shut: i, // geschlossen: Schüsse prallen ab
     re: 0, // Zeit bis zum Nachwachsen nach der Zerstörung
