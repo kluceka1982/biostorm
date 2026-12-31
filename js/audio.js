@@ -962,7 +962,8 @@ const SONGS = {
     cut: 2600,
     once: true,
     blend: { in: 0.1, out: 2 }, // setzt genau auf dem Schlag ein, der Hangar klingt darunter aus
-    blendOut: { in: 0.5, out: 2.5 }, // Nachhall liegt unter dem ersten Sektor
+    blendOut: { in: 0.12, out: 2.5 }, // der erste Sektor setzt auf dem Schlag ein, der Nachhall liegt darunter
+    legato: { drone: 1, pad: 1.4, choir: 1 },
     parts: [
       {
         ch: 'Dm Bb C A',
