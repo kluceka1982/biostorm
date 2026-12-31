@@ -241,6 +241,17 @@ export function render(o) {
   return { w: W, h: H, data: out };
 }
 
+/** Legt gleich große Bilder nebeneinander (Animations- und Drehstufen). */
+export function strip(list) {
+  if (list.length == 1) return list[0];
+  const { w, h } = list[0],
+    data = new Uint8ClampedArray(w * list.length * h * 4);
+  list.forEach((im, k) => {
+    for (let y = 0; y < h; y++) data.set(im.data.subarray(y * w * 4, (y + 1) * w * 4), (y * w * list.length + k * w) * 4);
+  });
+  return { w: w * list.length, h, data };
+}
+
 /* ---------- PNG schreiben ---------- */
 const CRC = Array.from({ length: 256 }, (_, i) => {
   let c = i;

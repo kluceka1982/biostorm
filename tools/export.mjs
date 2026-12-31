@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import url from 'url';
+import { FIGURES } from './sculpt/figures.mjs';
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2]; // optional: Teil des Dateinamens, z. B. "music/" oder "ship"
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -17,6 +18,11 @@ const files = await p.evaluate(o => exportAll(o), only);
 let n = 0;
 for (const [f, b64] of Object.entries(files)) {
   if (only && !f.includes(only)) continue;
+  // Räumlich geformte Sprites kommen aus tools/sculpt.mjs und werden hier nicht überschrieben
+  if (FIGURES[path.basename(f, '.png')]) {
+    console.log('übersprungen (node tools/sculpt.mjs):', f);
+    continue;
+  }
   const fp = path.join(root, 'assets', f);
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   fs.writeFileSync(fp, Buffer.from(b64, 'base64'));
